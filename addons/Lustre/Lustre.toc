@@ -1,0 +1,60 @@
+## Interface: 16001
+## Title: Lustre (DaylightUI Plugin)
+## Notes: Textures, fonts, animations, V2 Color Palette swatches, V2 gradients, borders, portrait art and arrows for DaylightUI.
+## Author: DreamScape Visionery, LLC
+## Category: DaylightUI Plugins
+## Group: Lustre
+## IconTexture: Interface\AddOns\Lustre\Media\icon.png
+## Dependencies: DaylightUI
+# x-release-please-start-version
+## Version: 0.0.0
+# x-release-please-end
+## X-License: All Rights Reserved (see LICENSE); Data\ keeps the V2 Color Palette's and V2 gradient packs' own licenses (see Data\NOTICE.md); Textures\metal\ keeps the metal gradients' own license (see its NOTICE.md); every font in Fonts\ keeps its own license (beside it)
+## X-Website: https://github.com/V2-VanishsVault/v2-wow-addons
+
+# Plugin.lua sets the shared fields every later file reads; data comes before the files that register it.
+Core\Version.lua
+Overview.lua
+Core\Plugin.lua
+Data\Palette.lua
+Data\Gradients.lua
+Data\ArrowColors.lua
+Textures\Manifest.lua
+Textures\metal\Metals.lua
+Fonts\Catalog.lua
+Media.lua
+Fonts.lua
+FillSlices.lua
+Finishes.lua
+Tints.lua
+Gradients.lua
+GradientPlaces.lua
+GradientLooks.lua
+PageKit.lua
+GradientPage.lua
+LookEdits.lua
+LookColors.lua
+Metal.lua
+Shine.lua
+Glass.lua
+BorderLooks.lua
+Borders.lua
+PortraitLooks.lua
+PortraitRings.lua
+Ornaments.lua
+CircleDesigns.lua
+Circles.lua
+BorderPage.lua
+PortraitPage.lua
+ArrowTilt.lua
+ArrowArt.lua
+Arrows.lua
+MapArrows.lua
+NavArrows.lua
+ArrowPage.lua
+ExampleColors.lua
+TexturePage.lua
+Animations\BarMotions.lua
+Animations\WindowMotions.lua
+Animations\Glows.lua
+Swatches.lua

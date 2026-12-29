@@ -1,0 +1,83 @@
+local PAD = 14 -- as DaylightUI's rows
+local SIZES = { headline = "title", line = "body", title = "head", text = "body", needs = "small" }
+local COLORS = { headline = "TITLE", line = "LABEL", title = "VALUE", text = "TEXT", needs = "LABEL" }
+
+--- The page for DaylightUI's options: one card with one "custom" row. API = DaylightUI.API. It reads nothing of ours
+--- that loads later, so Core/Plugin.lua can register it.
+function Overview.Page(API)
+    local views = setmetatable({}, { __mode = "k" }) -- by row frame: nothing is written onto DaylightUI's
+
+    -- The card's width: a row takes its own from anchors, which the game works out a frame later.
+    local function widthOf(row)
+        local parent = row:GetParent()
+        local width = parent and parent:GetWidth() or 0
+        return width > 0 and width or row:GetWidth()
+    end
+    local function lay(view, width)
+        view.width = width
+        view.height = view.draw(math.max(1, width - 2 * PAD)) + 2 * PAD
+    end
+
+    local function build(row)
+        local view = { width = 0, height = Overview.height + 2 * PAD, texts = {} }
+        local host = CreateFrame("Frame", nil, row)
+        host:SetPoint("TOPLEFT", row, "TOPLEFT", PAD, -PAD)
+        host:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -PAD, PAD)
+        view.draw = Overview.Make(host, function(parent, kind)
+            local text = API.Text(parent, SIZES[kind])
+            view.texts[#view.texts + 1] = { region = text, color = COLORS[kind] }
+            return text
+        end)
+        views[row] = view
+        -- The options window has another width. On our own frame: the row's scripts are DaylightUI's. The page is
+        -- measured again in the next frame, because it is being laid out right now.
+        host:SetScript("OnSizeChanged", function()
+            local width, was = widthOf(row), view.height
+            if view.width > 0 and math.abs(width - view.width) >= 1 then
+                lay(view, width)
+                if view.height ~= was then
+                    C_Timer.After(0, function()
+                        API.RefreshOptions()
+                    end)
+                end
+            end
+        end)
+    end
+    local function update(row)
+        local view, colors = views[row], API.Colors()
+        for _, entry in ipairs(view.texts) do
+            local c = colors[entry.color]
+            entry.region:SetTextColor(c[1], c[2], c[3])
+        end
+        lay(view, widthOf(row))
+    end
+    local function height(row)
+        local view = views[row]
+        local width = widthOf(row)
+        if math.abs(width - view.width) >= 1 then
+            lay(view, width)
+        end
+        return view.height
+    end
+
+    return {
+        id = "overview",
+        label = "Overview",
+        desc = "What " .. Overview.title .. " does for you.",
+        groups = {
+            {
+                label = Overview.title,
+                items = {
+                    {
+                        type = "custom",
+                        label = "Overview",
+                        search = "overview features help",
+                        build = build,
+                        update = update,
+                        height = height,
+                    },
+                },
+            },
+        },
+    }
+end

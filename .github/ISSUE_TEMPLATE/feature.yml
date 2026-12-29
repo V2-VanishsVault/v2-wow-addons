@@ -1,0 +1,36 @@
+name: Idea
+description: Something Lustre, Guide Tandem or Lightning Bug could do. Ask here before building anything big.
+labels: [idea]
+body:
+  - type: dropdown
+    id: addon
+    attributes:
+      label: AddOn
+      options:
+        - Lustre
+        - Guide Tandem
+        - Lightning Bug
+        - A new AddOn, or the repository and its tooling
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What it would do in play
+      description: What you would see and do in game. Screenshots or sketches help.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: The problem it solves, and how you work around it today.
+
+  - type: checkboxes
+    id: build
+    attributes:
+      label: Building it
+      options:
+        - label: I would like to build this myself (see CONTRIBUTING.md first)

@@ -1,0 +1,157 @@
+-- luacheck configuration for the AddOns and their tests.
+-- The game runs Lua 5.1. luacheck accepts some newer syntax, so `bun run lint:parse` checks that too.
+
+std = "lua51"
+max_line_length = 120
+codes = true
+
+exclude_files = {
+    "addons/*/Libs/**",
+    -- Third-party libraries only the specs load, unmodified (tests/vendor/README.md).
+    "tests/vendor/**",
+    ".cache/**",
+    "node_modules/**",
+    "dist/**",
+    "reference/**",
+    -- Bun tooling and its fixtures.
+    "tools/forever-api/**",
+    -- LuaLS annotation stubs (`---@meta`): never loaded by the game or the tests, and they declare
+    -- the game's own read-only globals on purpose.
+    "types/**",
+}
+
+-- The only globals our AddOns may create (forever-lua.md, ADR-0003). Anything else needs
+-- an ADR and an entry here.
+globals = {
+    "LightningBugDB",
+    "SLASH_LIGHTNINGBUG1",
+    "SLASH_LIGHTNINGBUG2",
+    SlashCmdList = { other_fields = true },
+}
+
+-- WoW globals we read. Check each with `bun run api <name>` before adding it.
+read_globals = {
+    -- Lua extensions the client adds
+    "strsplit",
+    "strjoin",
+    "strtrim",
+    "strmatch",
+    "tinsert",
+    "tremove",
+    "wipe",
+    "date",
+    "time",
+    "debugstack",
+    "debuglocals",
+    "debugprofilestop",
+    "newproxy",
+    "issecretvalue",
+    "canaccessvalue",
+    "canaccesstable",
+    "geterrorhandler",
+    "seterrorhandler",
+    "CallErrorHandler",
+    "GetCallstackHeight",
+    "GetErrorCallstackHeight",
+    "hooksecurefunc",
+    "CopyTable",
+
+    -- Client, units, time
+    "GetBuildInfo",
+    "GetLocale",
+    "IsMacClient",
+    "WOW_PROJECT_ID",
+    "WOW_PROJECT_CAMELOT",
+    "GetTime",
+    "UnitName",
+    -- Guide Tandem (Core/Rivals.lua): the character whose AddOns it turns off, in the player's click (ADR-0124)
+    "UnitGUID",
+    "GetRealmName",
+    "GetTimePreciseSec",
+    "GetNormalizedRealmName",
+    "InCombatLockdown",
+    "Enum",
+    "C_AddOns",
+    -- Blizzard_SharedXML/EventUtil.lua: Guide Tandem waits for guide AddOns that load late, without a frame of its own
+    "EventUtil",
+    "C_RestrictedActions",
+    "C_StringUtil",
+    "C_Timer",
+    "C_UI",
+
+    -- UI
+    "CreateFrame",
+    "UIParent",
+    "GameTooltip",
+    "DEFAULT_CHAT_FRAME",
+    "STANDARD_TEXT_FONT",
+    -- Blizzard_SharedXMLBase/Color.lua: ColorMixin objects for Texture:SetGradient and color animations
+    "CreateColor",
+    -- Class info (Lustre's ExampleColors.lua). GetNumClasses and GetClassInfo are undocumented but
+    -- used by Blizzard's own Classic UI; C_CreatureInfo and UnitClass are in the API docs.
+    "GetNumClasses",
+    "GetClassInfo",
+    "C_CreatureInfo",
+    "UnitClass",
+    -- Lustre asks whether your own power is rage (GradientLooks.lua)
+    "UnitPowerType",
+    "UnitClassification",
+    -- Lustre's circles (Circles.lua): a unit's class, the screen's size, the player's face on the page
+    "UnitClassBase",
+    "UnitIsPlayer",
+    "GetPhysicalScreenSize",
+    "SetPortraitTexture",
+    -- Lustre's arrows (MapArrows.lua): the two maps, and where the player is and looks; checked before use
+    "Minimap",
+    "WorldMapFrame",
+    "GetPlayerFacing",
+    "GetCVarBool",
+    "C_Map",
+    -- Lustre's 3D looks (Finishes.lua): finds the bars made before a look was picked; checked before use
+    "EnumerateFrames",
+    -- No EventRegistry: no AddOn reads it, and Lightning Bug must never listen to BugGrabber's
+    -- events (ADR-0022). Add it back, for the AddOn that needs it, with a reason.
+    -- Lightning Bug's Escape checks (Window.lua): the player's cast and channel (documented), and two
+    -- undocumented FrameXML functions, always type-checked: SpellIsTargeting (a spell waiting for a
+    -- target) and StaticPopup_ForEachShownDialog (popups). Menu is Blizzard_Menu's table: only
+    -- Menu.GetManager():CloseMenus() is called (Button.lua).
+    "UnitCastingInfo",
+    "UnitChannelInfo",
+    "SpellIsTargeting",
+    "Menu",
+    -- MenuUtil (Blizzard_Menu/MenuUtil.lua): Lightning Bug's button menu calls only
+    -- MenuUtil.CreateContextMenu, type-checked and pcall'd, never written onto (ADR-0097)
+    "MenuUtil",
+    "StaticPopup_ForEachShownDialog",
+    -- Localized class names, read only (Lustre's ExampleColors.lua)
+    "LOCALIZED_CLASS_NAMES_MALE",
+    -- Blizzard_FrameXMLBase: the classes that can be played, read only (Lustre's ExampleColors.lua)
+    "CLASS_SORT_ORDER",
+    "PlaySound",
+    "PlaySoundFile",
+    "SOUNDKIT",
+    -- Blizzard's error frame and its queue, read once by Lightning Bug's back-fill (ADR-0022)
+    "ScriptErrorsFrame",
+    "ScriptErrors",
+
+    -- Libraries and other AddOns we only read
+    "LibStub",
+    "DaylightUI", -- the host Lustre and Guide Tandem plug into, and an optional look for Lightning Bug (ADR-0103, ADR-0105)
+    "DaylightGuides", -- the flags of Glowey's DaylightUI plugins, read by Guide Tandem (ADR-0124)
+    "BugGrabber", -- detection only (ADR-0022): Lightning Bug checks that it exists, never reads it
+}
+
+-- The Overview pages' text (scripts/overview.ts): a sentence is one string.
+files["addons/*/Overview.lua"] = { max_line_length = false }
+-- The parts scripts/overview.ts puts into each page, inside a table called Overview.
+files["tools/overview/**"] = { globals = { "Overview" } }
+
+-- Tests run in plain LuaJIT and drive the stubs, so they may use the debug and file libraries and
+-- define the spec helpers.
+files["tests/**"] = {
+    std = "luajit",
+    globals = { "describe", "it", "pending", "before_each", "after_each", "assert", "Harness", "setfenv" },
+    allow_defined_top = true,
+    self = false,
+    max_line_length = 140,
+}

@@ -1,0 +1,494 @@
+-- Registers Lustre with DaylightUI and sets the fields the other files share
+-- (docs/plan/lustre.md). Without a DaylightUI we know, it sets nothing and stays quiet:
+-- every later file checks ns.me first.
+local ADDON, ns = ...
+
+local MODULE = "Lustre"
+local MAJOR, MINOR = 1, 32
+
+local DUI = DaylightUI
+local API = type(DUI) == "table" and DUI.API
+if type(API) ~= "table" or API.major ~= MAJOR or type(API.minor) ~= "number" or API.minor < MINOR then
+    return
+end
+
+DUI:RegisterPlugin(MODULE, { needs = { MAJOR, MINOR } })
+
+--- What our pages say when an error of ours stopped a part (ADR-0117). so = what the player sees in its place.
+function ns.ErrorWords(so)
+    return "An error in Lustre switched this off, so "
+        .. so
+        .. ". Your error catcher has the report, such as Lightning Bug (/lbug). Type /reload to turn this on again."
+end
+
+ns.Samples = {} -- by page id, see sampleOf below
+
+-- Who listens to each setting: key -> list of functions.
+local listeners = {}
+
+-- DaylightUI refuses a page without a card, and shows no card whose rows are all hidden. So a page that gets its
+-- card later starts with this one, seen only when that never comes.
+-- ready() = its own card is there and works. broken() = it is not because of an error of ours: one that ns.Guard
+-- caught, or one that kept a file of ours from loading. Then the second line shows, which does not blame DaylightUI.
+local function noneYet(words, ready, broken)
+    return {
+        label = "Not available",
+        items = {
+            {
+                type = "text",
+                label = words,
+                hidden = function()
+                    return ready() or broken()
+                end,
+            },
+            {
+                type = "text",
+                label = ns.ErrorWords("DaylightUI draws its own look"),
+                hidden = function()
+                    return ready() or not broken()
+                end,
+            },
+        },
+    }
+end
+
+-- The live example above a page. The page's own file, which loads later, makes it with PageKit.lua. Without one
+-- DaylightUI shows none.
+local function sampleOf(id)
+    return function(parent)
+        local make = ns.Samples[id]
+        return make and make(parent)
+    end
+end
+
+-- The arrows of the Arrows page (ADR-0113), each with a switch and a look of its own, for when it does not follow
+-- all arrows. Arrows.lua says how to add one.
+local ARROWS = { "minimap", "map", "quest", "polestar", "restedxp", "zygor", "guidelime", "apr" }
+local function arrowDefaults()
+    -- The words for the colors are ArrowArt.lua's own, or those Tints.lua reads.
+    local function look()
+        return {
+            set = "modern",
+            shape = "round",
+            metal = "metal:silver",
+            gem = "gem:sapphire",
+            size = 1,
+            view = "tilted",
+        }
+    end
+    local out = { all = look() }
+    for _, id in ipairs(ARROWS) do
+        out[id] = look()
+        out[id].on, out[id].own = false, false
+        out[id].kept = false -- true once the player has a look of its own to come back to (ArrowPage.lua)
+    end
+    return out
+end
+
+-- The 3D look of each kind of bar (ADR-0116): "same" as all bars. Finishes.lua has the list.
+local function finishDefaults()
+    local out = {}
+    for _, id in ipairs({
+        "health",
+        "power",
+        "group",
+        "cast",
+        "plate",
+        "points",
+        "swing",
+        "cooldown",
+        "xp",
+        "meter",
+        "quest",
+        "tooltip",
+    }) do
+        out[id] = "same"
+    end
+    return out
+end
+
+local function borderDefaults()
+    local out = {}
+    for _, place in ipairs({ "window", "frame", "plate", "small", "addon", "minimap" }) do
+        out[place] = {
+            style = "same", -- as all borders, a part as what it is in (ADR-0127); "daylight"; or one of Borders.STYLES
+            color = "accent",
+            gems = "border",
+            metal = "radial-polished-steel",
+            finish = "none",
+            glow = "off",
+            shine = "off",
+        }
+    end
+    return out
+end
+
+-- Every setting of ours, as it is until the player changes it.
+local DEFAULTS = {
+    swatches = true,
+    -- Kept by the swatch panel itself; they have no row.
+    swatchFamily = "azure",
+    recent = {},
+    -- Kept by the gradient cards (GradientPlaces.lua says what they are).
+    gradientPlace = "UnitFrames:colors.health",
+    gradientInvert = {},
+    gradientBefore = {},
+    -- Textures (ADR-0116): the 3D look of all bars, none at the start, that of each kind, and what the page shows.
+    finish = "none",
+    finishFor = finishDefaults(),
+    finishStrength = 1,
+    finishPlace = "all",
+    texturePreview = "fire",
+    menuLooks = "all", -- the 3D versions in DaylightUI's texture menus, or "flat" for none (Media.lua, ADR-0120)
+    previewColor = "accent", -- the color of the example, and what some colors ask besides (ExampleColors.lua)
+    previewClass = "own",
+    previewFamily = "azure",
+    previewStep = "50",
+    previewGradient = "synthwave-penthouse-view",
+    -- Borders (ADR-0107, ADR-0109): which style is on is DaylightUI's own setting, Shell style. The colors
+    -- are the words Tints.lua reads.
+    borderColor = "accent",
+    borderGlow = "off", -- Glass
+    borderMetal = "radial-polished-steel", -- Brushed metal
+    borderGems = "border", -- Jeweled: a color for its gems, or "border" for that of the border
+    borderFinish = "none", -- a metal's surface on a border in a color: "brushed", "polished", "high-polish"
+    borderShine = "off", -- a light that runs over the border: "open", "calm", "often" (Shine.lua, ADR-0132)
+    borderPlace = "all", -- what the page is about
+    borderFor = borderDefaults(), -- the places with a border of their own (ADR-0118, ADR-0127)
+    borderGlowKept = "", -- the border glow settings the player changed while a style held them (Borders.lua)
+    -- Portraits: everything off.
+    portraitPlace = "ring", -- what the page is about
+    stackLooks = false, -- true: ring, your own image and circle together (PortraitLooks.lua)
+    portraitLast = "", -- which of the three was picked last: "ring", "own", "circle", or "" when not known
+    ring = "none",
+    ringColor = "accent",
+    ringMetal = "radial-polished-steel",
+    studs = "steel",
+    studsColor = "accent",
+    eliteArt = "dragon",
+    eliteColor = "daylight",
+    eliteLook = "drawn",
+    eliteMetal = "radial-polished-steel",
+    rareArt = "dragon",
+    rareColor = "daylight",
+    rareLook = "drawn",
+    rareMetal = "radial-polished-steel",
+    ownArt = "dragon",
+    ownColor = "daylight",
+    ownLook = "drawn",
+    ownMetal = "radial-polished-steel",
+    -- The circles' design and gradient are saved by class, as circles.Mage.design; no design is off.
+    circles = {
+        target = false,
+        focus = false,
+        party = false,
+        raid = false,
+        speed = 1,
+        bright = 1,
+        sparks = "few",
+        simple = false,
+    },
+    arrowPlace = "all", -- what the page is about
+    arrows = arrowDefaults(),
+}
+
+-- The Overview page stands before our others. It is only words and a picture: without it all else works.
+local function withOverview(pages)
+    if ns.Overview then
+        table.insert(pages, 1, ns.Overview.Page(API))
+    end
+    return pages
+end
+
+-- The Overview page (Overview.lua), then five with settings. Color starts with what is ours alone and where our
+-- other looks appear, because most sit in DaylightUI's own menus; GradientPage.lua adds the gradient cards below
+-- that. Textures, Borders, Portraits and Arrows get their cards from TexturePage.lua, BorderPage.lua,
+-- PortraitPage.lua and ArrowPage.lua. Their rows ask when shown, long after load.
+DUI:RegisterModule(MODULE, {
+    plugin = MODULE,
+    label = "Lustre",
+    defaults = DEFAULTS,
+    options = {
+        pages = withOverview({
+            {
+                id = "main",
+                label = "Color",
+                desc = "Color swatches and V2 gradients for the accent, the borders and the bars.",
+                sample = sampleOf("main"),
+                groups = {
+                    {
+                        label = "Color picker",
+                        items = {
+                            {
+                                type = "toggle",
+                                key = "swatches",
+                                label = "V2 swatches",
+                                desc = "Shows the V2 Color Palette beside the color picker.",
+                            },
+                        },
+                    },
+                    {
+                        label = "Where to find the rest",
+                        items = {
+                            {
+                                type = "text",
+                                label = "Bar textures: Look, Appearance, Bar texture. Their names start with Lustre.",
+                            },
+                            {
+                                type = "text",
+                                label = "Window animations and button glows: Look, Appearance, Motion.",
+                            },
+                            {
+                                type = "text",
+                                label = "Bar animations: Bar animation, on the page of the bars you want to change.",
+                            },
+                        },
+                    },
+                },
+            },
+            {
+                id = "textures",
+                label = "Textures",
+                -- What "Reset page" does before it goes through the sliders. Our own rows are ones it does not know.
+                resetAll = function()
+                    if ns.ResetTextures then
+                        ns.ResetTextures()
+                    end
+                end,
+                desc = "3D looks for your bars, whatever texture they have. Everything is off until you pick it.",
+                sample = sampleOf("textures"),
+                groups = {
+                    noneYet("DaylightUI's list of shared textures is missing, so there is nothing to show.", function()
+                        return ns.ResetTextures ~= nil
+                    end, function()
+                        return LibStub ~= nil and LibStub("LibSharedMedia-3.0", true) ~= nil
+                    end),
+                },
+            },
+            {
+                id = "borders",
+                label = "Borders",
+                resetAll = function()
+                    if ns.ResetBorders then
+                        ns.ResetBorders()
+                    end
+                end,
+                desc = "The border of windows, frames, nameplates, small icons, other addons and the minimap. "
+                    .. "Everything is off until you pick it.",
+                sample = sampleOf("borders"),
+                groups = {
+                    noneYet("Borders do not work with this version of DaylightUI, so it keeps its own.", function()
+                        return ns.ResetBorders ~= nil and ns.Borders.ready == true
+                    end, function()
+                        -- Without the internals it needs, Borders.lua says so with ready = false.
+                        return ns.bordersError ~= nil or not ns.Borders or ns.Borders.ready == true
+                    end),
+                },
+            },
+            {
+                id = "portraits",
+                label = "Portraits",
+                resetAll = function()
+                    if ns.ResetPortraits then
+                        ns.ResetPortraits()
+                    end
+                end,
+                desc = "Rings, images and turning circles round portraits. Everything is off until you pick it.",
+                sample = sampleOf("portraits"),
+                groups = {
+                    noneYet("Portraits do not work with this version of DaylightUI, so it keeps its own.", function()
+                        return ns.ResetPortraits ~= nil and ns.PortraitPageReady()
+                    end, function()
+                        return ns.ResetPortraits == nil
+                            or ns.ringsError ~= nil
+                            or ns.ornamentsError ~= nil
+                            or ns.circlesError ~= nil
+                    end),
+                },
+            },
+            {
+                id = "arrows",
+                label = "Arrows",
+                resetAll = function()
+                    if ns.ResetArrows then
+                        ns.ResetArrows()
+                    end
+                end,
+                desc = "Arrows of our own on the maps and to show the way. Everything is off until you turn it on.",
+                sample = sampleOf("arrows"),
+                groups = {
+                    noneYet("Arrows do not work with this version of DaylightUI, so you keep the old ones.", function()
+                        return ns.ResetArrows ~= nil
+                    end, function()
+                        return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end),
+                },
+            },
+        }),
+    },
+    OnSettingChanged = function(_, path, value)
+        for _, fn in ipairs(listeners[path] or {}) do
+            ns.Try(fn, value) -- an error in one keeps nothing from the others
+        end
+    end,
+})
+
+local me = API.For(MODULE)
+
+ns.DUI, ns.API, ns.me = DUI, API, me
+
+-- Errors we have passed on, so that code run on every paint cannot send the same one again and again.
+local told = {}
+
+--- Hands an error to the game's error handler, where an error catcher (Lightning Bug) picks it up. Once for each.
+function ns.Report(message)
+    local secret = issecretvalue(message)
+    if not secret then
+        message = tostring(message)
+        if told[message] then
+            return
+        end
+        told[message] = true
+    end
+    pcall(geterrorhandler(), message)
+end
+
+local function answer(ok, ...)
+    if not ok then
+        ns.Report((...))
+    end
+    return ok, ...
+end
+
+--- pcall for all of Lustre: the same answers, and an error is never lost. Use this, never pcall.
+function ns.Try(fn, ...)
+    return answer(pcall(fn, ...))
+end
+
+--- Reports the rows DaylightUI refuses (its API.md, the options rows): it names them in chat alone, where no error
+--- catcher looks. defaults = where a row's default is; left out, the row has its own.
+function ns.CheckRows(page, items, defaults)
+    local function wrong(item)
+        if type(item) ~= "table" or type(item.type) ~= "string" then
+            return "has no type"
+        elseif type(item.label) ~= "string" and not (item.type == "text" and type(item.label) == "function") then
+            return "has no label"
+        elseif item.type == "button" and type(item.func) ~= "function" then
+            return "has no func"
+        elseif item.type == "custom" and type(item.build) ~= "function" then
+            return "has no build"
+        elseif item.type == "toggle" or item.type == "slider" then
+            local default = item.default
+            if defaults and type(item.key) == "string" then
+                default = defaults[item.key]
+            end
+            if type(item.key) ~= "string" then
+                return "has no key"
+            elseif item.type == "toggle" then
+                return type(default) ~= "boolean" and "has no default" or nil
+            elseif type(default) ~= "number" then
+                return "has no default"
+            elseif type(item.min) ~= "number" or type(item.max) ~= "number" or item.min >= item.max then
+                return "has a bad range"
+            elseif default < item.min or default > item.max then
+                return "has a default outside its range"
+            end
+        end
+    end
+    for i, item in ipairs(items) do
+        local why = wrong(item)
+        if why then
+            local name = type(item) == "table" and item.label or nil
+            ns.Report(string.format("Lustre: row %d (%s) of %s %s", i, tostring(name), page, why))
+        end
+    end
+end
+for _, page in ipairs(DUI:GetModule(MODULE).options.pages) do
+    for _, group in ipairs(page.groups) do
+        ns.CheckRows(MODULE .. "." .. page.id, group.items, DEFAULTS)
+    end
+end
+
+-- Pages of earlier test versions. A link to one opens the page that has its rows now; "Borders and portraits"
+-- (looks) is two pages, so the setting in the link decides.
+ns.Try(me.Wrap, API, "OpenOptions", function(open, where, setting, ...)
+    if where == "Lustre.gradients" then
+        where = "Lustre.main"
+    elseif where == "Lustre.looks" then
+        local border = type(setting) ~= "string" or string.find(setting, "^border")
+        where = border and "Lustre.borders" or "Lustre.portraits"
+    end
+    return open(where, setting, ...)
+end)
+
+--- One of our settings, or its default. Works before login too.
+function ns.Get(key)
+    return me.Get(MODULE, key)
+end
+
+--- Saves one of our settings. False before login.
+function ns.Set(key, value)
+    return me.Set(MODULE, key, value)
+end
+
+--- What one of our settings is until the player changes it: ns.Default("circles.speed"). nil when it has none.
+function ns.Default(key)
+    local value = DEFAULTS
+    for part in string.gmatch(key, "[^.]+") do
+        if type(value) ~= "table" then
+            return nil
+        end
+        value = value[part] -- may be false
+    end
+    return value
+end
+
+--- Calls fn(value) whenever that setting changes, from the options page or from ns.Set.
+function ns.OnSetting(key, fn)
+    listeners[key] = listeners[key] or {}
+    table.insert(listeners[key], fn)
+end
+
+--- The path of one of our textures, "gem" or "metal/<name>". Its extension comes from Textures/Manifest.lua.
+function ns.Texture(name)
+    local entry = ns.TextureManifest and ns.TextureManifest[name]
+    return "Interface\\AddOns\\"
+        .. ADDON
+        .. "\\Textures\\"
+        .. string.gsub(name, "/", "\\")
+        .. "."
+        .. (entry and entry.ext or "tga")
+end
+
+--- A table one of DaylightUI's own modules keeps for itself, an internal: ns.Internal("UnitFrames", "UF").
+--- nil when it is not there.
+function ns.Internal(module, name)
+    local found = DUI:GetModule(module)
+    local part = found and type(found.ns) == "table" and found.ns[name]
+    return type(part) == "table" and part or nil
+end
+
+--- One line in chat.
+function ns.Say(text)
+    DEFAULT_CHAT_FRAME:AddMessage("Lustre: " .. text)
+end
+
+--- For code that leans on DaylightUI's internals. guard = ns.Guard(field, stop), then guard(fn) gives a
+--- function that calls fn until the first error. That error is kept in ns[field], stop() puts DaylightUI's
+--- own look back, and nothing guarded under the same field runs again. The game's error handler gets the error
+--- once, so an error catcher shows it: a part of ours that goes away without a word cannot be fixed.
+function ns.Guard(field, stop)
+    return function(fn)
+        return function(...)
+            if ns[field] then
+                return
+            end
+            local ok, err = ns.Try(fn, ...)
+            if not ok and not ns[field] then
+                ns[field] = tostring(err)
+                ns.Try(stop)
+                C_Timer.After(0, API.RefreshOptions) -- an open page of ours says what stopped
+            end
+        end
+    end
+end
