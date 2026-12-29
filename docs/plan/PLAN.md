@@ -16,6 +16,7 @@ Read this first; it sets expectations for everything below.
 | Logic on health, auras, cooldowns or the combat log | **Not doable** | Secret values, and a combat log that is closed to AddOns ([ADR-0016](../decisions/ADR-0016-combat-taint-and-secret-value-rules.md)) |
 | Raw Lua typed in by a player | **Rejected** | Functions and named commands instead ([ADR-0008](../decisions/ADR-0008-actions-are-functions-and-named-commands.md)) |
 | Catch errors from any AddOn | **Partly** | Uncaught errors only, not those inside another AddOn's `pcall`. While BugGrabber is on, no other AddOn can catch errors, so Lightning Bug offers to turn it off ([ADR-0022](../decisions/ADR-0022-lightning-bug-replaces-buggrabber.md)) |
+| Report an error to its AddOn's author for the player | **Partly** | A filled-in GitHub link the player copies and submits, when the AddOn names its repository. An AddOn cannot send it: the game gives it no network, browser or clipboard ([ADR-0055](../decisions/ADR-0055-a-report-link-in-lightning-bug-for-a-prefilled-github-issue.md)) |
 | Copy to the clipboard with one click | **Not known, assume no** | `CopyToClipboard` is meant for Blizzard's own code. We select the text; the player presses the keys ([ADR-0096](../decisions/ADR-0096-lightning-bugs-copy-selects-all-escape-closes.md)) |
 | Divide and Conquer (AddOn bisect) | **Risky until tested** | Each step needs a reload of the interface. Whether AddOn code may start one on Forever is not tested |
 
@@ -43,15 +44,30 @@ Before a release of Lightning Bug, the owner decides on two license questions:
 
 ## Next: the Info Bar, inside Lustre
 
-Our own info bar in place of DaylightUI's Data bar, as a page of Lustre with **one Enable switch**, off at the start ([ADR-0112](../decisions/ADR-0112-the-info-bar-is-a-part-of-lustre.md), [research 32](../research/32-info-bars.md)). It waits for the owner's list of what goes on the bar.
+Our own info bar in place of DaylightUI's Data bar, as a page of Lustre with **one Enable switch**, off at the start ([ADR-0112](../decisions/ADR-0112-the-info-bar-is-a-part-of-lustre.md), [research 32](../research/32-info-bars.md)). Brief and design: [info-bar.md](info-bar.md).
 
-- [ ] The owner sends the list.
-- [ ] A plan for the blocks and the page, then the build.
+- [x] The owner sends the list.
+- [x] A plan for the blocks and the page, then the build.
+- [ ] The owner tests it in the game (rows 642 to 677 of [the test run](../agents/in-game-test-run.md)).
+- [ ] Realistic gray bar textures in the same manner ([lustre.md](lustre.md)).
 
 ## Later
 
-- **Announcer**, a plugin of its own for DaylightUI ([lustre.md](lustre.md)). Not started.
-- **Lightning Bug: time and memory.** What each AddOn costs, from the game's own `C_AddOnProfiler`: recent and peak time, slow frames, memory while the window is open.
+- **Lustre: weather on the frames, festive decorations, new styles for DaylightUI's banners and scenes** (owner, 2026-12-29; not started): [lustre.md](lustre.md), "Later".
+- **Lightning Bug: performance as graphs** (owner, 2026-12-29; not started). Only what AddOns cost, not the game's own frame rate or ping: those belong to the Info Bar.
+  - For each AddOn: time per frame now, recent, peak, slow frames, and memory. A graph over time for one AddOn or a few side by side, and a list of the most expensive. Processor time comes from the game's own `C_AddOnProfiler`.
+  - Memory comes from `UpdateAddOnMemoryUsage`, which is itself slow: read it only while the window is open, seldom, and not in combat.
+  - The game keeps no history. A graph starts when we start to record, so we decide how long to keep it and what recording may cost.
+- **Lightning Bug: report to any AddOn's author** (owner, 2026-12-29; not started). Today Report works for our own AddOns only ([ADR-0055](../decisions/ADR-0055-a-report-link-in-lightning-bug-for-a-prefilled-github-issue.md)); this needs an ADR that changes that.
+  - Find the author's contact in the AddOn's `.toc` file with `C_AddOns.GetAddOnMetadata`: `X-Github`, `X-Website`, `X-Curse-Project-ID`, `X-Wago-ID`, `X-Discord`, `X-eMail`. A GitHub repository comes first, because an issue can be opened there.
+  - Seen on the owner's computer (2026-12-29): 20 `.toc` lines give a GitHub address, 37 a CurseForge project. Some AddOns are made of several folders, so the number of AddOns is lower. Others give nothing.
+  - **An AddOn cannot send anything.** The game gives AddOns no network, browser or clipboard. The nearest is what Report does now: a link with the issue filled in, which the player copies, opens and submits.
+  - **No companion program on the computer** (owner, 2026-12-29).
+  - **Copy opens a dialog** (owner, 2026-12-29) that says how to use what was copied and where to paste it, from the author's contact details: a GitHub issue, a Discord server, a CurseForge or Wago page, a website or an email address. Many authors give support on Discord, so it is a place of its own. Each address can be copied too, because an AddOn cannot open it. Without any contact the dialog says so and gives general help.
+  - Discord has a limit on the length of a message (2,000 characters without a subscription; check it when building), so the dialog offers a short version for it.
+  - **Support details from the authors themselves** (owner, 2026-12-29: `.toc` fields, not an SDK): a few documented fields in an AddOn's `.toc` file, not a library to put in. They need no code, load nothing, and still work when the AddOn breaks while it loads, which is when they matter most. For example `X-LightningBug-Report` (where to report), `X-LightningBug-Discord` and `X-LightningBug-Note` (what the author wants to know). They win over the common fields above, which stay as the fallback. Names not final.
+  - A second step, only if authors ask for it: a small optional call that adds an AddOn's own details to a report, such as its settings. The author's code would run while an error is handled, so it needs a time and length limit, and the player must see the text before it is copied.
+  - To settle first: only a GitHub issue can be filled in by link, and another author's form has fields we do not know, so title and text only; not every repository takes issues; authors should not get the same report many times; names stay removed; an error is sometimes blamed on the wrong AddOn, so the player confirms.
 - **Lightning Bug: Divide and Conquer**, only if a test shows that a reload can be started. Turn off half of the AddOns, see if the problem stays, go on with the right half; put everything back at the end.
 - **Player pages on vanishsvault.com/learn** ([ADR-0036](../decisions/ADR-0036-player-and-developer-documentation-on-vanishsvault-com-learn.md)).
 

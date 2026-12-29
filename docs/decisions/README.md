@@ -78,5 +78,11 @@ Accepted ADRs are never edited except for typos and links. To change a decision,
 | [0134](ADR-0134-the-whole-repository-is-all-rights-reserved.md) | The whole repository is All Rights Reserved; libraries, fonts and the V2 colors keep their own licenses (supersedes the MIT part of ADR-0024) | Accepted | Owner (the license), agent (its wording) |
 | [0135](ADR-0135-lustre-ships-open-licensed-fonts.md) | Lustre ships 20 open-licensed font families, unmodified, as "Lustre Outfit" and so on | Accepted | Owner (the fonts), agent (sources, names, languages, budget) |
 | [0136](ADR-0136-only-the-gradients-lustre-uses.md) | The repository holds only the 129 V2 gradients Lustre uses, not the whole sampler | Accepted | Agent (within ADR-0037) |
+| [0137](ADR-0137-how-the-info-bar-is-laid-out.md) | The Info Bar: up to four bars, five sections, items moved by hand, each with an icon or a label | Accepted | Owner (the brief), agent (details) |
+| [0138](ADR-0138-gloweys-recipes-gives-the-profession-details.md) | Profession details come from the game, and more from Glowey's Recipes when it is on | Accepted | Owner (the source), agent (how) |
+| [0139](ADR-0139-the-info-bars-art-and-its-budget.md) | The Info Bar's icons and materials are drawn by our scripts; full-color icons are the game's own by reference; the texture budget grows from 5.98 to 6.7 MiB | Accepted | Owner (icons in one color or full color, the looks), agent (how they are drawn, sizes, budget; reversible) |
+| [0140](ADR-0140-helper-addons-fill-what-the-game-does-not-tell.md) | Other AddOns fill what the game does not tell, those made for DaylightUI first, and the player is told | Accepted | Owner (the rule), agent (the first list) |
+| [0141](ADR-0141-realistic-looks-for-the-info-bar.md) | The Info Bar's looks are realistic, AI-made pictures in strips of 4096 pixels, shipped as BLP; amends 0139 | Accepted | Owner (realistic, no separators, little repetition), agent (how) |
+| [0142](ADR-0142-the-announcer-is-lustres-banners.md) | No Announcer AddOn: it becomes the banner styles of Lustre | Accepted | Owner |
 
 "Agent" ADRs were made by an agent within the owner's brief, are reversible, and are open to the owner's veto: say so and a superseding ADR records the change.

@@ -30,7 +30,8 @@ local listeners = {}
 -- card later starts with this one, seen only when that never comes.
 -- ready() = its own card is there and works. broken() = it is not because of an error of ours: one that ns.Guard
 -- caught, or one that kept a file of ours from loading. Then the second line shows, which does not blame DaylightUI.
-local function noneYet(words, ready, broken)
+-- so = what the player sees in its place, when that is not DaylightUI's own look.
+local function noneYet(words, ready, broken, so)
     return {
         label = "Not available",
         items = {
@@ -43,7 +44,7 @@ local function noneYet(words, ready, broken)
             },
             {
                 type = "text",
-                label = ns.ErrorWords("DaylightUI draws its own look"),
+                label = ns.ErrorWords(so or "DaylightUI draws its own look"),
                 hidden = function()
                     return ready() or not broken()
                 end,
@@ -123,6 +124,42 @@ local function borderDefaults()
     return out
 end
 
+-- The Info Bar (docs/plan/info-bar.md, ADR-0137). Every list here must stay empty: DaylightUI takes default values out
+-- of saved lists, one by one, so an entry the player removed would come back. InfoBar/Settings.lua fills them once.
+local function infoBarDefaults()
+    local out = {
+        on = false,
+        seeded = false, -- true once the first layout was made; an emptied bar then stays empty
+        locked = false, -- true: only right-click and drag moves an item
+        hints = true, -- tooltips name an AddOn that would tell more (ADR-0140)
+        dataBarKept = false, -- true once the player turned DaylightUI's own bar back on beside ours
+        bars = {},
+        places = {},
+        items = {}, -- each item's own settings; its file has their defaults
+    }
+    for i, edge in ipairs({ "bottom", "top", "left", "right" }) do
+        local upright = i > 2
+        local bar = {
+            on = i == 1,
+            edge = edge,
+            width = upright and "fit" or "full", -- "fit" its contents, "fixed" (length), or the "full" edge
+            length = upright and 400 or 800,
+            height = upright and 64 or 24, -- across the bar, also when it stands upright
+            look = "daylight",
+            textEffect = "auto", -- "none", "shadow", "outline", "both"; "auto" goes by the look
+            sections = {},
+            fade = { mode = "never", alpha = 0, mouseover = true, delay = 4.5 }, -- DaylightUI's own words
+        }
+        local places = {}
+        for n = 1, 5 do
+            bar.sections["s" .. n] = true
+            places["s" .. n] = {}
+        end
+        out.bars["b" .. i], out.places["b" .. i] = bar, places
+    end
+    return out
+end
+
 -- Every setting of ours, as it is until the player changes it.
 local DEFAULTS = {
     swatches = true,
@@ -190,6 +227,7 @@ local DEFAULTS = {
     },
     arrowPlace = "all", -- what the page is about
     arrows = arrowDefaults(),
+    infoBar = infoBarDefaults(),
 }
 
 -- The Overview page stands before our others. It is only words and a picture: without it all else works.
@@ -200,10 +238,10 @@ local function withOverview(pages)
     return pages
 end
 
--- The Overview page (Overview.lua), then five with settings. Color starts with what is ours alone and where our
+-- The Overview page (Overview.lua), then six with settings. Color starts with what is ours alone and where our
 -- other looks appear, because most sit in DaylightUI's own menus; GradientPage.lua adds the gradient cards below
--- that. Textures, Borders, Portraits and Arrows get their cards from TexturePage.lua, BorderPage.lua,
--- PortraitPage.lua and ArrowPage.lua. Their rows ask when shown, long after load.
+-- that. Textures, Borders, Portraits, Arrows and Info Bar get their cards from TexturePage.lua, BorderPage.lua,
+-- PortraitPage.lua, ArrowPage.lua and InfoBar/Page.lua. Their rows ask when shown, long after load.
 DUI:RegisterModule(MODULE, {
     plugin = MODULE,
     label = "Lustre",
@@ -322,6 +360,25 @@ DUI:RegisterModule(MODULE, {
                     end, function()
                         return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
                     end),
+                },
+            },
+            {
+                id = "infobar",
+                label = "Info Bar",
+                resetAll = function()
+                    if ns.ResetInfoBar then
+                        ns.ResetInfoBar()
+                    end
+                end,
+                desc = "Bars with the things you want to keep an eye on: gold, durability, bags, time and more. "
+                    .. "Everything is off until you turn it on.",
+                sample = sampleOf("infobar"),
+                groups = {
+                    noneYet("The Info Bar does not work with this version of DaylightUI.", function()
+                        return ns.ResetInfoBar ~= nil and ns.infoBarError == nil
+                    end, function()
+                        return ns.infoBarError ~= nil or ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end, "no bar shows"),
                 },
             },
         }),
@@ -450,14 +507,14 @@ function ns.OnSetting(key, fn)
 end
 
 --- The path of one of our textures, "gem" or "metal/<name>". Its extension comes from Textures/Manifest.lua.
-function ns.Texture(name)
+function ns.Texture(name, ext)
     local entry = ns.TextureManifest and ns.TextureManifest[name]
     return "Interface\\AddOns\\"
         .. ADDON
         .. "\\Textures\\"
         .. string.gsub(name, "/", "\\")
         .. "."
-        .. (entry and entry.ext or "tga")
+        .. (ext or entry and entry.ext or "tga")
 end
 
 --- A table one of DaylightUI's own modules keeps for itself, an internal: ns.Internal("UnitFrames", "UF").

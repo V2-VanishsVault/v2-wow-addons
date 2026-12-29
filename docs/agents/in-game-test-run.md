@@ -596,6 +596,66 @@ Restart the game first: a `/reload` does not find new files.
 | 640 | Pick Lustre Jost Bold for the unit frames; `/reload`; then restart the game | The font is still there both times, from the first moment. No Lua error | ADR-0135 | |
 | 641 | Fight an easy hostile mob with Lustre Fira Code picked | Numbers count without jumping sideways. No Lua error | ADR-0135 | |
 
+### The Info Bar
+
+Restart the game first: a `/reload` does not find new files. Do these with your usual character.
+
+#### Setting it up
+
+| # | Do | You should see | Checks | Result |
+| --- | --- | --- | --- | --- |
+| 642 | Lustre's options, the Info Bar page, with the Info Bar off | An example bar, the words "The Info Bar is switched off", and a list that already holds the first items | ADR-0137 | |
+| 643 | Click "Turn it on" | One bar along the bottom, from edge to edge. DaylightUI's Data bar is gone and its action bars moved up. No Lua error | ADR-0137 | |
+| 644 | Look at the icons on the bar and in the page's list | The game's own pictures, or ours in color. No green squares, no question marks | ADR-0139 | |
+| 645 | Pick each look for bar 1: rock, metal, wood, glass, the nine classes, then "Like DaylightUI" | A realistic background each time, without a seam, not stretched. **Write down** where you see something repeat. Text can be read on each | ADR-0141 | |
+| 646 | With Rock picked, try each choice for the text: fits the look, plain, shadow, outline, both | The text changes at once. "Fits the look" gives outline and shadow | ADR-0141 | |
+| 647 | Change bar 1's thickness from the least to the most | A thin bar shows a slice of the picture, a thick one shows it larger. It is never squeezed | ADR-0141 | |
+| 648 | Set the width to fit, then to a fixed length, then to the whole edge | As long as its items; then the length you set; then from edge to edge | ADR-0137 | |
+| 649 | Turn on bars 2, 3 and 4. Put the four bars at the top, bottom, left and right, all with the same look | The side bars end at the top and bottom bars. The picture starts at another place on each bar and runs down the upright ones. Sections on upright bars run from Top to Bottom | ADR-0137, ADR-0141 | |
+
+#### Items and their places
+
+| # | Do | You should see | Checks | Result |
+| --- | --- | --- | --- | --- |
+| 650 | Page: "Add..." with several bars on, then again with one bar and one section left on | It asks for the bar and the section. The second time it does not ask | ADR-0137 | |
+| 651 | Page: drag an item by its line in the list to another section. Do it again and press Escape before you let go | A line shows where it will land, and it lands there. After Escape nothing has moved | ADR-0137 | |
+| 652 | On the bar: drag an item with the left button, then one with the right button, also to another bar | A copy follows the pointer and it lands at the mark. No click fires | ADR-0137 | |
+| 653 | Lock the positions, then drag with the left and with the right button | Left: nothing moves, a click still works. Right: it moves | ADR-0137 | |
+| 654 | Turn off a section that holds items, then turn it on again | **Write down** what the page says about its items. They come back | ADR-0137 | |
+| 655 | Set an item to its name in place of its icon, then to one-color icons | "Durability:" in place of the anvil; then white icons | ADR-0137, ADR-0139 | |
+
+#### What the items show
+
+| # | Do | You should see | Checks | Result |
+| --- | --- | --- | --- | --- |
+| 656 | Loot coins, hand in a quest, sell something, repair, take a flight, then point at Currency | Each amount stands under its own source. **Write down** what lands under "Other" | ADR-0137 | |
+| 657 | Wait some seconds and point at Currency again | All currencies the game has, with icons, names and how many. Battleground marks and event tokens show, also at 0. No stutter | ADR-0137 | |
+| 658 | Set the money to text, then to coin icons | "2g 1s 45c"; then an icon before each number | ADR-0137 | |
+| 659 | Point at Durability, first away from a vendor, then at one that repairs | Each piece with its percentage. The cost to repair, or a plain sentence that it is not known yet | ADR-0137 | |
+| 660 | Point at Bags; click it; then use an item from a bag | Each bag with its room, and what is worth selling. The bags open. The item is used, with no "action blocked" | ADR-0137, ADR-0140 | |
+| 661 | Point at Professions before you open any profession window. Open and close one, then point again | First it asks you to open the window once. Then the recipes that can still give a point, in the game's colors | ADR-0138 | |
+| 662 | The same with Glowey's Recipes on, with Mining or Herbalism | What you can gather for points, and what comes next. Without that AddOn, one line names it | ADR-0138, ADR-0140 | |
+| 663 | Skills: change your weapon and hit easy hostile mobs until a point is gained | The bars follow the weapon in your hand, and the number rises | ADR-0137 | |
+| 664 | Stats and XP: compare with the character window, then kill something and hand in a quest | The same numbers. The XP of this session is right | ADR-0137 | |
+| 665 | Performance, Friends, Guild, Party Loot, Speed and Mail: point at each and click each | Numbers match the game's own windows. The windows open. No "action blocked" | ADR-0137 | |
+| 666 | Location: walk between two zones and past a border of a subzone; click it | Name, levels and PvP color change. The world map opens | ADR-0137 | |
+| 667 | Clock: try 12 and 24 hours, realm time, the sun or moon, and the line of the day | The time is right. The spark stands in the middle at noon. The background runs from night to day to night | ADR-0137 | |
+| 668 | Hearthstone: point at it, click it, then click it again with "Cast on key down" off in the game's options | The inn's name. It casts once each time | ADR-0137 | |
+| 669 | Lightning Bug: type `/run error("info bar test")` | The item counts one more and turns red. Pointing at it lists the error, a click opens the window | ADR-0137 | |
+
+#### In a fight, and off again
+
+| # | Do | You should see | Checks | Result |
+| --- | --- | --- | --- | --- |
+| 670 | Fight an easy hostile mob: point at every item, and click Bags, Friends, Guild, Location and Skills | No Lua error and no "action blocked". Some lines say that they show after the fight | ADR-0137 | |
+| 671 | Start to drag an item, then get into a fight | The drag ends and the item stays where it was | ADR-0137 | |
+| 672 | Turn the Info Bar off during a fight, then end the fight | No "action blocked". After the fight DaylightUI's Data bar and action bars are back in their places | ADR-0137 | |
+| 673 | Turn it on again, `/reload`, then restart the game | Bars, items, looks and places are kept. **Write down** the frame rate with four bars on and with none | ADR-0137 | |
+| 674 | In a dungeon or a battleground, when you next go: point at Guild, Stats and Speed | No Lua error. Values the game hides are dimmed or say so | ADR-0137 | |
+| 675 | Bid on something at the Auction House and get outbid; take the gold from the mail; point at Currency | The returned bid stands under the Auction House, not under Mail | ADR-0137 | |
+| 676 | Settings for Currency: pick a character you no longer have, then "Take it out of the list" | It asks for a second click, then the character is gone from the list | ADR-0137 | |
+| 677 | An upright bar with Currency and Location | Gold, silver and copper stand below each other. Long names wrap between words and are not cut | ADR-0137 | |
+
 ## Session 19: Finish
 
 Do this last, after Session 27. Goal: write the SavedVariables and confirm nothing was lost.

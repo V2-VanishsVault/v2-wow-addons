@@ -1,0 +1,656 @@
+-- The Info Bar's page (InfoBar/Page.lua): the list with its buttons and its dragging, "Add an item", what "Settings
+-- for" shows, the example, the rows an item brings, and the helper AddOns.
+local Info = dofile("tests/Lustre/infobar.lua")(Harness)
+local Pages = dofile("tests/stubs/pages.lua")
+local item, saved = Info.item, Info.saved
+
+local PATH = "addons/Lustre/InfoBar/Page.lua"
+
+-- settings = the saved Info Bar (nil: never used); items = what is registered, else a, b and c.
+local function boot(settings, items)
+    local it = Info.boot({
+        infoBar = settings,
+        art = true,
+        before = function(IB, it)
+            for _, one in ipairs(items or { item("a"), item("b"), item("c") }) do
+                IB.Register(one)
+            end
+            local chunk = assert(loadfile(PATH))
+            setfenv(chunk, it.env)
+            chunk("Lustre", it.ns)
+        end,
+    })
+    it.page = Pages.open(it.session, it.dui, "Lustre.infobar")
+    it.session:flush()
+    it.page.refresh()
+
+    function it.pick(id) -- in the menu that is open
+        it.fake.menu.pick(id)
+        it.session:flush()
+        it.page.refresh()
+    end
+    function it.menu()
+        local out = {}
+        for i, key in ipairs(it.fake.menu.keys) do
+            out[i] = it.fake.menu.values[key]
+        end
+        return table.concat(out, ", ")
+    end
+    function it.open(label)
+        it.fake.menu = nil
+        it.session:script(it.page.row(label).control, "OnClick")
+    end
+    function it.about(id)
+        it.open("Settings for")
+        it.pick(id)
+    end
+    -- The lines of the list, from the top: { frame, name, note }.
+    function it.lines()
+        local out = {}
+        for _, kid in ipairs(it.page.row("Bars and items").host.testKids) do
+            if kid:IsShown() and kid:GetScript("OnDragStart") then
+                out[#out + 1] = { frame = kid, name = kid.testTexts[1]:GetText(), note = kid.testTexts[2]:GetText() }
+            end
+        end
+        return out
+    end
+    function it.line(name)
+        for _, line in ipairs(it.lines()) do
+            if line.name == name then
+                return line
+            end
+        end
+    end
+    function it.names()
+        local out = {}
+        for i, line in ipairs(it.lines()) do
+            out[i] = line.name
+        end
+        return table.concat(out, ", ")
+    end
+    -- The line's buttons, in the order they were made.
+    function it.press(name, which)
+        local button = it.line(name).frame.testKids[({ remove = 1, down = 2, up = 3 })[which]]
+        assert(button:IsEnabled(), which .. " is off")
+        it.session:script(button, "OnClick")
+        it.session:flush()
+        it.page.refresh()
+    end
+    return it
+end
+
+local function shows(it, label)
+    return it.page.row(label) ~= nil
+end
+
+local function native(it, key)
+    for _, row in ipairs(it.page.rows) do
+        if row.item.key == key then
+            return row.item
+        end
+    end
+end
+
+describe("the Info Bar's page", function()
+    it("reports nothing, and no card is left out", function()
+        local it = boot(saved({ b1 = { s1 = { "a" } } }))
+        assert.are.same({}, it.seen)
+        local cards = {}
+        for _, entry in ipairs(it.fake.groups) do
+            if entry.page == "Lustre.infobar" then
+                cards[#cards + 1] = entry.group.label
+            end
+        end
+        assert.are.same({ "Info Bar", "Bars and items", "Settings", "AddOns that add more" }, cards)
+    end)
+
+    it("lays out the first items once it is looked at, while the bar is still off", function()
+        local it = boot(nil, { item("currency"), item("clock") })
+        assert.is_false(it.IB.IsOn())
+        assert.equals("Bar 1 (bottom), The currency, Empty, The clock, Empty, Empty", it.names())
+        assert.equals("The Info Bar is switched off.", it.page.why())
+        assert.equals(0, #it.IB.Shown())
+        it.page.fix()
+        it.session:flush()
+        assert.is_true(it.IB.IsOn())
+        assert.equals(1, #it.IB.Shown())
+    end)
+
+    it("shows an example only while the bar itself cannot be seen", function()
+        local it = boot(saved({ b1 = { s1 = { "a" } } }))
+        assert.equals(0, it.page.tall)
+        it.IB.Set("bars.b1.fade.mode", "ooc")
+        assert.truthy(it.page.why():find("fades", 1, true))
+        assert.is_true(it.page.tall > 0)
+        it.about("bar:b2")
+        assert.equals("Bar 2 (top)", it.page.title())
+        assert.truthy(it.page.now():find("Nothing stands on this bar", 1, true))
+        it.page.fix()
+        assert.equals(true, it.IB.Get("bars.b2.on"))
+        assert.equals(0, it.page.tall)
+    end)
+
+    it("starts no event and no timer for the example", function()
+        local started = 0
+        local it = boot(saved({ b1 = { s1 = { "a" } } }, { on = false }), {
+            item("a", "1", {
+                every = 1,
+                start = function()
+                    started = started + 1
+                end,
+            }),
+        })
+        it.page.refresh()
+        assert.is_true(it.page.tall > 0)
+        assert.equals(0, started)
+        assert.is_false(it.IB.IsLive("a"))
+    end)
+end)
+
+describe("the list of bars and items", function()
+    local PLACES = { b1 = { s1 = { "a", "b" }, s3 = { "c" } } }
+
+    it("shows each section that is on, and an item of one that is off", function()
+        local it = boot(saved(PLACES, { bars = { b1 = { sections = { s2 = false, s3 = false } } } }))
+        assert.equals("Bar 1 (bottom), The a, The b, The c, Empty, Empty", it.names())
+        assert.equals("Hidden", it.line("The c").note)
+        assert.equals("", it.line("The a").note)
+    end)
+
+    it("keeps the items of a bar that is off in sight", function()
+        local it = boot(saved(PLACES, { bars = { b1 = { on = false } } }))
+        assert.equals("Bar 1 (bottom), The a, The b, The c", it.names())
+        assert.equals("Off", it.line("Bar 1 (bottom)").note)
+    end)
+
+    it("moves an item up and down, on into the next section that is on", function()
+        local it = boot(saved(PLACES, { bars = { b1 = { sections = { s2 = false } } } }))
+        it.press("The a", "down")
+        assert.are.same({ "b", "a" }, it.IB.Places("b1", "s1"))
+        it.press("The a", "down")
+        assert.are.same({ "a", "c" }, it.IB.Places("b1", "s3"))
+        it.press("The a", "up")
+        assert.are.same({ "b", "a" }, it.IB.Places("b1", "s1"))
+        it.press("The a", "up")
+        assert.are.same({ "a", "b" }, it.IB.Places("b1", "s1"))
+        assert.has_error(function()
+            it.press("The a", "up")
+        end)
+        it.press("The c", "down")
+        it.press("The c", "down")
+        assert.are.same({ "b1", "s5", 1 }, { it.IB.Where("c") })
+        assert.has_error(function()
+            it.press("The c", "down")
+        end)
+    end)
+
+    it("jumps over a section that is off, also when an item stands there", function()
+        local it =
+            boot(saved({ b1 = { s1 = { "a" }, s2 = { "b" } } }, { bars = { b1 = { sections = { s2 = false } } } }))
+        it.press("The a", "down")
+        assert.are.same({ "b1", "s3", 1 }, { it.IB.Where("a") })
+        it.press("The a", "up")
+        assert.are.same({ "b1", "s1", 1 }, { it.IB.Where("a") })
+    end)
+
+    it("takes an item off, and offers it again", function()
+        local it = boot(saved(PLACES))
+        it.press("The b", "remove")
+        assert.equals(nil, it.IB.Where("b"))
+        assert.equals(nil, it.line("The b"))
+        it.open("Add an item")
+        assert.equals("The b", it.menu())
+    end)
+
+    it("opens the settings of what is clicked", function()
+        local it = boot(saved(PLACES))
+        it.session:script(it.line("The b").frame, "OnClick")
+        it.page.refresh()
+        assert.is_true(shows(it, "In front"))
+        assert.is_false(shows(it, "Edge"))
+        it.session:script(it.line("Bar 1 (bottom)").frame, "OnClick")
+        it.page.refresh()
+        assert.is_true(shows(it, "Edge"))
+    end)
+end)
+
+describe("dragging in the list", function()
+    local function begin(settings, name)
+        local it = boot(settings)
+        local host = it.page.row("Bars and items").host
+        host.GetLeft, host.GetRight, host.GetTop =
+            function()
+                return 100
+            end, function()
+                return 900
+            end, function()
+                return 700
+            end
+        it.down.LeftButton = true
+        it.start = it.line(name).frame
+        -- The pointer over a line, at a share of its height from the top.
+        function it.over(target, share, left)
+            local _, _, _, _, y = it.line(target).frame:GetPoint(1)
+            local k = it.env.UIParent:GetEffectiveScale()
+            it.world.cursor = { (left or 400) * k, (700 + y - 24 * share) * k }
+            for _, frame in ipairs(it.world.frames) do
+                if frame:GetScript("OnUpdate") and not frame:GetScript("OnKeyDown") and frame:IsVisible() then
+                    it.session:script(frame, "OnUpdate", 0.01)
+                    it.ghost = frame
+                end
+            end
+        end
+        it.session:script(it.start, "OnDragStart", "LeftButton")
+        return it
+    end
+    local PLACES = { b1 = { s1 = { "a", "b" }, s3 = { "c" } } }
+
+    it("puts an item before or behind the one it is let go on, and in an empty section", function()
+        local it = begin(saved(PLACES), "The a")
+        it.over("The c", 0.2)
+        assert.equals(it.env.UIParent, it.ghost:GetParent()) -- not in the window, which would cut it off
+        assert.are.same({ "a", "b" }, it.IB.Places("b1", "s1"))
+        it.session:script(it.start, "OnDragStop")
+        assert.are.same({ "a", "c" }, it.IB.Places("b1", "s3"))
+        assert.is_false(it.ghost:IsShown())
+        it.page.refresh()
+
+        it.session:script(it.line("The a").frame, "OnDragStart", "LeftButton")
+        it.over("The c", 0.8)
+        it.session:script(it.start, "OnDragStop")
+        assert.are.same({ "c", "a" }, it.IB.Places("b1", "s3"))
+        it.page.refresh()
+
+        it.session:script(it.line("The a").frame, "OnDragStart", "LeftButton")
+        it.over("Empty", 0.5) -- the first one: Left Center
+        it.session:script(it.start, "OnDragStop")
+        assert.are.same({ "a" }, it.IB.Places("b1", "s2"))
+        assert.are.same({}, it.seen)
+    end)
+
+    it("works while the places are locked: that is for the bars", function()
+        local it = begin(saved(PLACES, { locked = true }), "The a")
+        it.over("The b", 0.9)
+        it.session:script(it.start, "OnDragStop")
+        assert.are.same({ "b", "a" }, it.IB.Places("b1", "s1"))
+    end)
+
+    it("moves nothing beside the list, and never into a section that is off", function()
+        local it = begin(saved(PLACES), "The a")
+        it.over("The c", 0.5, 1200)
+        it.session:script(it.start, "OnDragStop")
+        assert.are.same({ "a", "b" }, it.IB.Places("b1", "s1"))
+
+        it = begin(saved(PLACES, { bars = { b1 = { sections = { s3 = false } } } }), "The a")
+        it.over("The c", 0.5)
+        it.session:script(it.start, "OnDragStop")
+        assert.are.same({ "c" }, it.IB.Places("b1", "s3"))
+    end)
+
+    it("ends when the button is let go unheard, and is cancelled when the window closes", function()
+        local it = begin(saved(PLACES), "The a")
+        it.over("The b", 0.9)
+        it.down.LeftButton = nil
+        it.over("The b", 0.9)
+        assert.are.same({ "b", "a" }, it.IB.Places("b1", "s1"))
+        assert.is_false(it.ghost:IsShown())
+
+        it = begin(saved(PLACES), "The a")
+        it.over("The b", 0.9)
+        it.page.close()
+        assert.is_false(it.ghost:IsShown())
+        assert.are.same({ "a", "b" }, it.IB.Places("b1", "s1"))
+    end)
+end)
+
+describe("adding an item", function()
+    it("asks for the bar and the section only when there is a choice", function()
+        local one = { s1 = false, s2 = false, s4 = false, s5 = false }
+        local it = boot(saved({ b1 = { s3 = { "a" } } }, { bars = { b1 = { sections = one } } }))
+        it.open("Add an item")
+        assert.equals("The b, The c", it.menu())
+        it.pick("b")
+        assert.are.same({ "a", "b" }, it.IB.Places("b1", "s3"))
+        assert.is_true(shows(it, "In front")) -- its settings are open
+
+        it = boot(saved({}))
+        it.open("Add an item")
+        it.pick("a")
+        assert.equals("The a: Left, The a: Left Center, The a: Center, The a: Right Center, The a: Right", it.menu())
+        it.pick("s4")
+        assert.are.same({ "b1", "s4", 1 }, { it.IB.Where("a") })
+
+        it.IB.Set("bars.b3.on", true)
+        it.open("Add an item")
+        it.pick("b")
+        assert.equals("The b: Bar 1 (bottom), The b: Bar 3 (left side)", it.menu())
+        it.pick("b3")
+        assert.equals("The b: Top, The b: Upper Center, The b: Center, The b: Lower Center, The b: Bottom", it.menu())
+        it.pick("s1")
+        assert.are.same({ "b3", "s1", 1 }, { it.IB.Where("b") })
+    end)
+
+    it("leaves out what cannot be used, and has nothing to click when all is placed or no bar is on", function()
+        local gone = item("b", "1", {
+            available = function()
+                return false
+            end,
+        })
+        local it = boot(saved({ b1 = { s1 = { "a" } } }), { item("a"), gone })
+        assert.is_false(it.page.row("Add an item").control:IsEnabled())
+        it = boot(saved({}, { bars = { b1 = { on = false } } }))
+        assert.is_false(it.page.row("Add an item").control:IsEnabled())
+    end)
+end)
+
+describe("the settings of a bar", function()
+    it("change the bar in focus only", function()
+        local it = boot(saved({ b1 = { s1 = { "a" } } }))
+        it.about("bar:b2")
+        it.page.click("Show this bar")
+        it.page.click("Look", "Wood")
+        assert.equals("wood", it.IB.Bar("b2").look)
+        assert.equals("daylight", it.IB.Bar("b1").look)
+        assert.equals("Wood", it.page.checked("Look"))
+        assert.equals(14, #it.page.tiles("Look"))
+        it.page.click("Show this bar")
+        assert.is_false(it.IB.Bar("b2").on)
+        assert.is_true(shows(it, "Edge")) -- still about this bar
+    end)
+
+    it("gives a bar that is turned a thickness that fits", function()
+        local it = boot(saved({}))
+        it.open("Edge")
+        it.pick("left")
+        assert.equals(64, it.IB.Bar("b1").height)
+        assert.is_true(shows(it, "Width"))
+        assert.is_false(shows(it, "Height"))
+        it.IB.Set("bars.b1.height", 90)
+        it.open("Edge")
+        it.pick("right")
+        assert.equals(90, it.IB.Bar("b1").height)
+        it.open("Edge")
+        it.pick("top")
+        assert.equals(24, it.IB.Bar("b1").height)
+        assert.is_true(shows(it, "Height"))
+    end)
+
+    it("shows only the rows that do something", function()
+        local it = boot(saved({}))
+        assert.is_false(shows(it, "Fixed length"))
+        it.open("Length")
+        it.pick("fixed")
+        assert.is_true(shows(it, "Fixed length"))
+        assert.is_false(shows(it, "How visible when faded"))
+        it.open("Fade")
+        it.pick("ooc")
+        assert.equals("ooc", it.IB.Get("bars.b1.fade.mode"))
+        assert.is_true(shows(it, "How visible when faded"))
+    end)
+
+    it("turns a section off and on", function()
+        local it = boot(saved({}))
+        it.page.click("Sections") -- the first switch
+        assert.is_false(it.IB.Bar("b1").sections.s1)
+        it.page.click("Sections")
+        assert.is_true(it.IB.Bar("b1").sections.s1)
+    end)
+end)
+
+describe("the settings of an item", function()
+    it("are icon or label, the icon's style and color, and what the item brings", function()
+        local asked
+        local it = boot(saved({ b1 = { s1 = { "a", "b" } } }), {
+            item("a", "1", {
+                defaults = { worst = true, size = 3 },
+                options = function(get)
+                    return {
+                        { type = "toggle", key = "worst", label = "Worst piece" },
+                        {
+                            type = "slider",
+                            key = "size",
+                            label = "How many",
+                            min = 1,
+                            max = 5,
+                            hidden = function(own)
+                                asked = own("worst")
+                                return asked ~= get("worst") or not asked
+                            end,
+                        },
+                    }
+                end,
+            }),
+            item("b"),
+        })
+        assert.are.same({}, it.seen)
+        assert.is_false(shows(it, "Worst piece"))
+        it.about("item:a")
+        assert.is_true(shows(it, "Worst piece"))
+        local row = native(it, "infoBar.items.a.worst")
+        assert.equals(true, row.default)
+        assert.is_true(shows(it, "How many"))
+        it.fake.playerSets("Lustre", "infoBar.items.a.worst", false)
+        assert.is_false(shows(it, "How many"))
+        it.open("In front")
+        it.pick("label")
+        assert.equals("label", it.IB.ItemGet("a", "show"))
+        assert.equals("icon", it.IB.ItemGet("b", "show"))
+        assert.is_false(shows(it, "Icon color")) -- the game's own pictures at the start
+        it.open("Icon colors")
+        it.pick("solid")
+        assert.is_true(shows(it, "Icon color"))
+        it.about("item:b")
+        assert.is_false(shows(it, "Worst piece"))
+        assert.is_false(shows(it, "Icon color")) -- each item has its own
+    end)
+
+    it("are not asked of an item that cannot be used: the calls they need may be missing", function()
+        local it = boot(saved({}), {
+            item("a", "1", {
+                available = function()
+                    return false
+                end,
+                options = function()
+                    error("asked")
+                end,
+            }),
+        })
+        assert.are.same({}, it.seen)
+    end)
+
+    it("stay on the page when one item's options fail", function()
+        local it = boot(saved({ b1 = { s1 = { "a", "b" } } }), {
+            item("a", "1", {
+                options = function()
+                    error("broken options")
+                end,
+            }),
+            item("b"),
+        })
+        assert.equals(1, #it.seen)
+        it.about("item:a")
+        assert.is_true(shows(it, "In front"))
+    end)
+end)
+
+describe("the rest of the page", function()
+    it("says which helper AddOns there are and which one is used", function()
+        local it = boot(saved({}))
+        it.IB.AddHelper("prices", {
+            name = "First",
+            ready = function()
+                return false
+            end,
+        })
+        for _, name in ipairs({ "Second", "Third" }) do
+            it.IB.AddHelper("prices", {
+                name = name,
+                ready = function()
+                    return true
+                end,
+            })
+        end
+        it.page.refresh()
+        local words = {}
+        for _, text in ipairs(it.page.row("AddOns that add more").host.testTexts) do
+            if text:IsShown() then
+                words[#words + 1] = text:GetText()
+            end
+        end
+        assert.truthy(table.concat(words, "|"):find("First|Not on|Second|Used|Third|On, not needed", 1, true))
+    end)
+
+    it("goes back to the start with Reset page", function()
+        local it =
+            boot(saved({ b2 = { s1 = { "a" } } }, { bars = { b2 = { on = true, look = "wood" } }, locked = true }))
+        it.ns.ResetInfoBar()
+        it.session:flush()
+        it.page.refresh()
+        it.session:flush()
+        assert.is_false(it.IB.IsOn())
+        assert.equals(false, it.IB.Get("locked"))
+        assert.equals("daylight", it.IB.Bar("b2").look)
+        assert.equals(nil, it.IB.Where("a"))
+        assert.are.same({}, it.seen)
+    end)
+end)
+
+describe("the text of a bar", function()
+    it("has a menu, and the bar in use wears the pick", function()
+        local it = boot(saved({ b1 = { s1 = { "a" } } }))
+        it.open("Text")
+        assert.equals("Fits the look, Plain, Shadow, Outline, Outline and shadow", it.menu())
+        it.pick("outline")
+        assert.equals("outline", it.IB.Bar("b1").textEffect)
+        assert.are.same({}, it.seen)
+    end)
+end)
+
+describe("the page's rows and Reset page", function()
+    -- As DaylightUI does it: the page's own reset, then every row with a key goes to its default, hidden ones too.
+    local function resetPage(it)
+        it.ns.ResetInfoBar()
+        for _, row in ipairs(it.page.rows) do
+            local one = row.item
+            if one.key then
+                local default = one.default
+                if type(default) == "function" then
+                    default = default()
+                end
+                local value = it.ns.Get(one.key)
+                if value ~= nil and type(default) ~= "table" and value ~= default then
+                    it.ns.Set(one.key, default)
+                end
+            end
+        end
+        it.session:flush()
+    end
+
+    it("leave every bar as it was at the start", function()
+        local it = boot(saved({}, {
+            bars = { b1 = { on = true, edge = "left", height = 90 }, b3 = { edge = "top", height = 30, length = 700 } },
+        }))
+        resetPage(it)
+        for _, bar in ipairs(it.IB.BARS) do
+            local first = it.ns.Default("infoBar.bars." .. bar)
+            for _, key in ipairs({ "edge", "height", "length", "width", "look" }) do
+                assert.equals(first[key], it.IB.Bar(bar)[key], bar .. " " .. key)
+            end
+        end
+        assert.are.same({}, it.seen)
+    end)
+
+    it("have a default that fits the way the bar stands now", function()
+        local it = boot(saved({}, { bars = { b1 = { on = true, edge = "left", height = 90 } } }))
+        assert.equals(64, it.page.row("Width").item.default)
+        it.IB.Set("bars.b1.edge", "top")
+        assert.equals(24, it.page.row("Height").item.default)
+    end)
+end)
+
+describe("a menu of a bar", function()
+    it("changes nothing when the choice in use is picked again", function()
+        local it = boot(saved({ b1 = { s1 = { "a" } } }))
+        local mover = it.fake.movers["plugin.Lustre.infobar1"]
+        it.fake.moveFrame("plugin.Lustre.infobar1", "CENTER", it.env.UIParent, "CENTER", 0, 0)
+        it.session:flush()
+        it.open("Edge")
+        it.pick("bottom")
+        assert.is_true(mover.at ~= nil)
+        assert.equals(0, mover.resets)
+        it.open("Edge")
+        it.pick("top")
+        assert.equals(nil, mover.at)
+    end)
+end)
+
+describe("a bar with too little room", function()
+    local function long(id)
+        return item(id, "123456789012", { label = "a long name" })
+    end
+    local function crowded(length, items)
+        return boot(
+            saved({ b1 = { s1 = { "a", "b", "c" } } }, {
+                bars = { b1 = { on = true, width = "fixed", length = length } },
+                items = items,
+            }),
+            { long("a"), long("b"), long("c") }
+        )
+    end
+
+    it("says at the item that it has no place, and draws the page again when that changes", function()
+        local it = crowded(300)
+        assert.equals("", it.line("The a").note)
+        assert.equals("No room on the bar", it.line("The b").note)
+        assert.equals("", it.line("Bar 1 (bottom)").note) -- no name was wanted
+        local before = it.fake.refreshes
+        it.IB.Set("bars.b1.length", 800)
+        it.session:flush()
+        assert.is_true(it.fake.refreshes > before)
+        it.page.refresh()
+        assert.equals("", it.line("The b").note)
+        before = it.fake.refreshes
+        it.IB.Apply()
+        it.session:flush()
+        assert.equals(before, it.fake.refreshes)
+    end)
+
+    it("says at the bar that icons stand for the names", function()
+        local names = { a = { show = "label" }, b = { show = "label" }, c = { show = "label" } }
+        local it = crowded(330, names)
+        assert.equals("", it.line("The b").note)
+        assert.equals("Too short for names, so icons show", it.line("Bar 1 (bottom)").note)
+        it.IB.Set("bars.b1.length", 800)
+        it.session:flush()
+        it.page.refresh()
+        assert.equals("", it.line("Bar 1 (bottom)").note)
+        assert.are.same({}, it.seen)
+    end)
+end)
+
+describe("a helper AddOn that is not ready", function()
+    it("says what is missing, or its name", function()
+        local it = boot(saved({}))
+        it.IB.Helpers = function()
+            return {
+                {
+                    kind = "prices",
+                    adds = "Prices",
+                    helpers = {
+                        { name = "First", missing = "First, with its prices turned on", on = false },
+                        { name = "Second", missing = "Second, turned on", on = true, used = true },
+                        { name = "Third", on = false },
+                    },
+                },
+            }
+        end
+        it.page.refresh()
+        local words = {}
+        for _, text in ipairs(it.page.row("AddOns that add more").host.testTexts) do
+            words[#words + 1] = text:IsShown() and text:GetText() or nil
+        end
+        assert.truthy(
+            table.concat(words, "|"):find("First, with its prices turned on|Not on|Second|Used|Third|Not on", 1, true)
+        )
+    end)
+end)

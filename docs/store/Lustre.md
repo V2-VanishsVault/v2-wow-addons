@@ -4,7 +4,7 @@
 
 ![Our ninja mascot presents Lustre](../../tools/overview/art/mascot-jeweler.webp)
 
-**Give your DaylightUI some shine.** Gradients, textures, borders, portraits and arrows, all from the options you already know.
+**Give your DaylightUI some shine.** Gradients, textures, borders, portraits, arrows and info bars, all from the options you already know.
 
 ## Gradients that glow
 
@@ -29,6 +29,10 @@ Drakes, phoenixes, roses and more: drawn, realistic or in metal. For elites, rar
 ## Arrows that show the way
 
 Pick a shape, a metal and a gem. Arrows that guide you can lie tilted in 3D, or be seen from above.
+
+## Info bars your way
+
+Up to four bars for gold, bags, durability, the time and more. Drag each item where you want it.
 
 ## What you need
 

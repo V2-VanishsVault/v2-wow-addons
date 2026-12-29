@@ -98,7 +98,7 @@ end
 describe("the texture manifest", function()
     it("lists files that exist", function()
         local ns = boot()
-        assert.equals(606, count(ns.TextureManifest))
+        assert.equals(774, count(ns.TextureManifest))
         for name, texture in pairs(ns.TextureManifest) do
             local file = io.open("addons/Lustre/Textures/" .. name .. "." .. texture.ext, "rb")
             assert.truthy(file, name)
@@ -117,7 +117,8 @@ describe("the texture manifest", function()
         local ns = boot()
         local names = composed(ns)
         for name, texture in pairs(ns.TextureManifest) do
-            if texture.kind ~= "bar" and not names[name] then
+            -- The Info Bar's are looked at in infobar_art_spec.lua.
+            if texture.kind ~= "bar" and not names[name] and not string.find(name, "^infobar/") then
                 assert.truthy(string.find(code, '"' .. name .. '"', 1, true), name)
             end
         end

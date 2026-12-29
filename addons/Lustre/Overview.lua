@@ -5,7 +5,7 @@ local _, ns = ...
 local Overview = {
     title = "Lustre",
     headline = "Give your DaylightUI some shine.",
-    line = "Gradients, textures, borders, portraits and arrows, all from the options you already know.",
+    line = "Gradients, textures, borders, portraits, arrows and info bars, all from the options you already know.",
     needs = "Needs DaylightUI.",
     mascot = "Interface\\AddOns\\Lustre\\Media\\mascot.png",
     right = 512 / 512, -- how much of the file's width he takes
@@ -35,6 +35,10 @@ local Overview = {
         {
             title = "Arrows that show the way",
             text = "Pick a shape, a metal and a gem. Arrows that guide you can lie tilted in 3D, or be seen from above.",
+        },
+        {
+            title = "Info bars your way",
+            text = "Up to four bars for gold, bags, durability, the time and more. Drag each item where you want it.",
         },
     },
 }

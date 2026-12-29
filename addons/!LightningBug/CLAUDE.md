@@ -1,6 +1,6 @@
 # Lightning Bug
 
-The error catcher. It catches Lua errors from any AddOn, shows a movable, lockable button with a glowing bug icon, and opens a window with the details. It replaces BugGrabber and BugSack (ADR-0022). Later phases add performance metrics and an AddOn bisect mode. A lightning bug is a firefly (ADR-0003).
+The error catcher. It catches Lua errors from any AddOn, shows a movable, lockable button with a glowing bug icon, and opens a window with the details. It replaces BugGrabber and BugSack (ADR-0022). Later phases add performance graphs for AddOns, reports to any AddOn's author, and an AddOn bisect mode (all planned, none started: `docs/plan/PLAN.md`). A lightning bug is a firefly (ADR-0003).
 
 It must keep working when DaylightUI, or any other AddOn, is broken, because that is when it matters most.
 

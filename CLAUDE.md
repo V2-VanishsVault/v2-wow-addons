@@ -6,7 +6,7 @@ Three World of Warcraft: Forever AddOns in one public repository, each checked, 
 
 | AddOn | Folder | What it is | Scope |
 | --- | --- | --- | --- |
-| Lustre | `addons/Lustre/` | A plugin for DaylightUI: bar textures, animations, V2 Color Palette swatches beside the color picker, a Color page that puts V2 gradients on the accent, borders and bars, gradient palettes, a Textures page with 3D looks for the bars, a Borders page, a Portraits page with rings, images and animated circles, and an Arrows page (ADR-0103, ADR-0104, ADR-0106, ADR-0107, ADR-0109, ADR-0110, ADR-0113, ADR-0116, ADR-0118, ADR-0119, ADR-0120, ADR-0126, ADR-0127, ADR-0132; plan: [docs/plan/lustre.md](docs/plan/lustre.md)) | `lustre` |
+| Lustre | `addons/Lustre/` | A plugin for DaylightUI: bar textures, animations, V2 Color Palette swatches beside the color picker, a Color page that puts V2 gradients on the accent, borders and bars, gradient palettes, a Textures page with 3D looks for the bars, a Borders page, a Portraits page with rings, images and animated circles, an Arrows page, and the Info Bar with a page of its own (ADR-0103, ADR-0104, ADR-0106, ADR-0107, ADR-0109, ADR-0110, ADR-0113, ADR-0116, ADR-0118, ADR-0119, ADR-0120, ADR-0126, ADR-0127, ADR-0132, ADR-0137, ADR-0141; plan: [docs/plan/lustre.md](docs/plan/lustre.md)) | `lustre` |
 | Guide Tandem | `addons/GuideTandem/` | A plugin for DaylightUI: the player's guide AddOn (Polestar, RestedXP, Guidelime, Zygor Guides or Azeroth Pilot Reloaded, one at a time) in DaylightUI's look, and the quest list as a second tab on its window. Only files in `Guides/` may name a guide AddOn (ADR-0121, ADR-0122, ADR-0123, ADR-0124) | `tandem` |
 | Lightning Bug | `addons/!LightningBug/` | Error catcher with a glowing bug button; replaces BugGrabber. Works alone, and takes DaylightUI's look when it is there (ADR-0003, ADR-0022, ADR-0105) | `lbug` |
 
@@ -25,6 +25,7 @@ Each AddOn folder has its own `CLAUDE.md`, which loads when you work on files th
 | `tools/v2-palette/` | Copies of the V2 Color Palette's files, under V2's own license (ADR-0023, ADR-0024) |
 | `tools/v2-gradients/` | The gradient sampler that ships, not the full packs (ADR-0033, ADR-0037): `picks.json` (the ids), `sampler.json` (generated: their CSS values) and each pack's commercial license. The full packs are read only from the owner's catalog; `bun run check:gradients` refuses any other file here |
 | `tools/lustre-art/` | Lustre's realistic portrait images and icon: the AI-made originals, their prompts, and the scripts that fit them to our drawings |
+| `tools/info-bar-art/` | The Info Bar's realistic looks: the AI-made originals, their texts, and the script that cuts them into strips (ADR-0141) |
 | `tools/lustre-arrows/` | Lustre's arrows: the owner's art, and the script that makes the gray layers (ADR-0113) |
 | `tools/guide-tandem-art/`, `tools/lightning-bug-art/` | The pictures of Guide Tandem's and Lightning Bug's icons, and Lightning Bug's sound (ADR-0129, ADR-0131) |
 | `tools/overview/` | The Overview pages (ADR-0128): the words for the game and the stores, the mascot art, the shared Lua |
@@ -58,8 +59,9 @@ Run from the repository root. `bun install` once installs Biome, StyLua, rumdl a
 | `bun run wfg:sync` | Refresh the local wowforeverguides.com cache |
 | `bun run textures:build`, `bun run check:textures` | Redraw Lustre's textures and their `Manifest.lua` from `scripts/textures.ts` and the files it imports; check the files on disk match |
 | `bun scripts/icons.ts build`, `bun run check:icons` | Redraw the AddOn-list icons; check them |
-| `bun scripts/circles/build.ts check`, `bun tools/lustre-art/fit.ts check`, `bun tools/lustre-arrows/build.ts check` | Draw Lustre's class circles again, fit its realistic images again, or draw its arrows again, and compare every pixel with the shipped files. Not part of `check`: run the one you changed |
+| `bun scripts/circles/build.ts check`, `bun tools/lustre-art/fit.ts check`, `bun tools/lustre-arrows/build.ts check`, `bun tools/info-bar-art/build.ts check` | Draw Lustre's class circles again, fit its realistic images again, draw its arrows again, or cut the Info Bar's looks again, and compare every pixel with the shipped files. Not part of `check`: run the one you changed |
 | `bun scripts/sheet.ts bar`, `bun scripts/sheet.ts portrait` | Draw textures as the game shows them, on bars or portraits, into `dist/sheets/` |
+| `bun scripts/info-bar-sheet.ts` | Draw the Info Bar's icons and looks as the game shows them, into `dist/sheets/` |
 | `bun run lustre:build`, `bun run check:lustre` | Rewrite Lustre's `Data/` (the V2 palette as hex, gradients, gradient palettes, licenses) from `tools/v2-palette` and `tools/v2-gradients` with `scripts/lustre.ts`; check the files on disk match |
 | `bun run overview:build`, `bun run check:overview`, `bun scripts/overview.ts mascot` | Write each Overview page and store text from `tools/overview/`; check them; remake the mascot pictures (needs ImageMagick) |
 | `bun run check:provenance` | The pinned pictures are the approved ones, V2 colors have their notice, and no shipped texture matches a file in the owner's reference folders (ADR-0051; missing folders are skipped) |

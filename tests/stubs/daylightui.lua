@@ -26,6 +26,7 @@
 --     invert, hidden, disabled, locked } (the last three true, or a function given a getter);
 --     refuse["scope.path"] = a reason to refuse that write
 --   switches = every API.Switch, with the state it shows in .on
+--   movers, fades, casters, bottomRoom, addInfoPanel() = what the Info Bar uses; each is explained where it is made
 --   writes = every me.SetSetting and me.ResetSetting: { scope, path, value, ok, why }
 --   shellStyles["Plugin:key"], painters = { kind, fn, owns, owner, dead }, held = live me.Override handles
 --   paint(kind, frame, parts, info) = DaylightUI painted a frame: every live painter of its kind runs
@@ -169,6 +170,134 @@ local function addLook(API, env, fake)
         end
         fake.switches[#fake.switches + 1] = switch
         return switch
+    end
+    -- A StatusBar with the player's fill, from 0 to 1.
+    function API.Bar(parent)
+        local bar = CreateFrame("StatusBar", nil, parent)
+        bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+        bar:SetMinMaxValues(0, 1)
+        return bar
+    end
+    function API.ProgressBar(parent, height)
+        local bar = API.Bar(parent)
+        bar:SetHeight(height or 6)
+        return bar
+    end
+    function API.BarAccent(bar, alpha)
+        bar:SetAlpha(alpha or 1)
+    end
+    -- A box to type in: opts = { search, hint, numeric, onChange }. Session:type types into it.
+    function API.Input(parent, inputOpts)
+        local box = CreateFrame("EditBox", nil, parent)
+        box.opts = inputOpts or {}
+        box:SetScript("OnTextChanged", function(self, byPlayer)
+            if box.opts.onChange and byPlayer then
+                box.opts.onChange(self:GetText())
+            end
+        end)
+        return box
+    end
+    function API.IsUnlocked()
+        return fake.unlocked == true
+    end
+    function API.TooltipStyle()
+        return "rich"
+    end
+    -- One secure button for the rows of a window. fake.casters holds each: its spec, and as in DaylightUI its button
+    -- (made at the first Over, with the row it lies on). It takes nothing in a fight, and lets go when one starts.
+    -- While it is dragged, Hide only forgets the row and the button stays shown. It is never hidden in its OnDragStop;
+    -- a second later it goes by itself, unless it has a row again or the pointer is still on it (button._mouseOver).
+    function API.Caster(spec)
+        if type(spec) ~= "table" or type(spec.name) ~= "string" then
+            return nil
+        end
+        local caster = { spec = spec }
+        fake.casters[#fake.casters + 1] = caster
+        local function make()
+            local button = CreateFrame("Button", spec.name, env.UIParent, "SecureActionButtonTemplate")
+            button:RegisterForDrag("LeftButton")
+            button._protected = true
+            local hide = button.Hide
+            function button.Hide(self)
+                assert(not self.stopping, "the caster's button was hidden inside its OnDragStop")
+                hide(self)
+            end
+            local function tell(name, row, ...)
+                if row and spec[name] then
+                    spec[name](row, ...)
+                end
+            end
+            button:SetScript("OnEnter", function(self)
+                tell("enter", self.row)
+            end)
+            button:SetScript("OnLeave", function(self)
+                if env.InCombatLockdown() then
+                    tell("leave", self.row)
+                else
+                    caster.Hide()
+                end
+            end)
+            button:SetScript("OnDragStart", function(self)
+                if self.row then
+                    self.dragging, self.dragRow = true, self.row
+                    tell("drag", self.row)
+                end
+            end)
+            button:SetScript("OnDragStop", function(self)
+                local from = self.dragRow
+                self.dragging, self.dragRow, self.stopping = nil, nil, true
+                tell("drop", from)
+                self.stopping = nil
+                if not self.row then
+                    env.C_Timer.After(1, function()
+                        if not (self.row or self.dragging or env.InCombatLockdown() or self:IsMouseOver()) then
+                            self:Hide()
+                        end
+                    end)
+                end
+            end)
+            button:SetScript("PostClick", function(self, mouseButton)
+                tell("post", self.row, mouseButton)
+            end)
+            return button
+        end
+        function caster.Over(row, attributes)
+            local button = caster.button
+            if env.InCombatLockdown() or button and button.dragging then
+                return nil
+            elseif not attributes then
+                caster.Hide()
+                return nil
+            end
+            button = button or make()
+            caster.button = button
+            button.row, button.attributes = row, attributes
+            button:Show()
+            return button
+        end
+        function caster.Hide(entering)
+            local button = caster.button
+            if not button then
+                return
+            end
+            local row = button.row
+            button.row = nil
+            if entering then
+                button.dragging = nil
+            end
+            if not button.dragging and (entering or not env.InCombatLockdown()) then
+                button:Hide()
+            end
+            if row and spec.leave then
+                spec.leave(row)
+            end
+        end
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("PLAYER_REGEN_DISABLED")
+        watcher:SetScript("OnEvent", function()
+            caster.Hide(true)
+        end)
+        return caster
     end
     function API.Icon(parent, file, size)
         assert(type(file) == "string", "API.Icon needs a file name")
@@ -431,6 +560,12 @@ function Daylight.install(session, opts)
         repaints = {},
         styleRepaints = 0,
         held = {},
+        otherHolds = {},
+        movers = {},
+        fades = {},
+        casters = {},
+        scale = 1, -- DaylightUI's Scale setting, which every mover's frame takes
+        bottomRoom = 0,
         saved = copy(opts.saved or {}),
         general = copy(opts.general or { accent = "daylight", gradients = { palette = "daylight", colors = {} } }),
         loggedIn = false,
@@ -617,6 +752,75 @@ function Daylight.install(session, opts)
         return fake.modules[name]
     end
 
+    -- Puts a mover's frame on its spot, after a fight like DaylightUI. Offsets are in the screen's units.
+    function fake.placeMover(key)
+        local mover = fake.movers[key]
+        DUI.AfterCombat(function()
+            local frame = mover.frame
+            frame:SetScale(fake.scale * mover.size)
+            if mover.suspended then
+                return
+            end
+            local spot = mover.at or mover.default
+            if type(spot) == "function" then
+                spot = spot()
+            end
+            local k = frame:GetEffectiveScale() / env.UIParent:GetEffectiveScale()
+            local x, y = spot[4] or 0, spot[5] or 0
+            if not mover.at then -- a frame never moved: the play area moves it in, a controller's bars lift it
+                local side = string.find(spot[3], "LEFT") and 1 or string.find(spot[3], "RIGHT") and -1 or 0
+                x = x + side * (fake.inset or 0)
+                y = y + (string.find(spot[3], "BOTTOM") and fake.lift or 0)
+            end
+            frame:ClearAllPoints()
+            frame:SetPoint(spot[1], spot[2], spot[3], x / k, y / k)
+            mover.placed = mover.placed + 1
+            fake.fire("FramePlaced", key)
+        end, "mover:" .. key)
+    end
+    -- The player drags a frame in unlock mode.
+    function fake.moveFrame(key, ...)
+        fake.movers[key].at = { ... }
+        fake.placeMover(key)
+    end
+    -- The internal Movers, as far as the room at the bottom goes: fake.bottomRoom, and each value it was given.
+    fake.rooms = {}
+    DUI.Movers = {
+        -- fake.inset: how far in the play area starts. fake.lift: how far a controller's bars lift a frame.
+        Inset = function()
+            return fake.inset or 0
+        end,
+        SetBottomRoom = function(px)
+            assert(type(px) == "number", "SetBottomRoom needs a number")
+            fake.bottomRoom = px
+            fake.rooms[#fake.rooms + 1] = px
+        end,
+        BottomRoom = function()
+            return fake.bottomRoom
+        end,
+    }
+    -- DaylightUI's Info Panel module with its Data bar: its settings, and the internal that says how much room it takes.
+    -- fake.refreshPanel() = one of the many moments it works that room out again.
+    function fake.addInfoPanel(databar)
+        fake.addScope("InfoPanel", { databar = databar or { enabled = true, height = 20 } })
+        local module = fake.modules.InfoPanel
+        module.ns = {
+            DataBar = {
+                Room = function(db)
+                    return db.databar.enabled and db.databar.height or 0
+                end,
+            },
+        }
+        function fake.refreshPanel()
+            DUI.Movers.SetBottomRoom(module.ns.DataBar.Room(module.db))
+        end
+        function module.OnSettingChanged()
+            fake.refreshPanel() -- as the module does when its Data bar goes on or off
+        end
+        fake.refreshPanel()
+        return module
+    end
+
     if not opts.noGradients then
         -- An internal of DaylightUI (not in API.md): only what a plugin calls.
         DUI.Gradients = {
@@ -706,6 +910,9 @@ function Daylight.install(session, opts)
             return
         end
         handle.dead = true
+        if handle.restore then
+            handle.restore()
+        end
         if handle.override then
             for i = #fake.held, 1, -1 do
                 if fake.held[i] == handle then
@@ -839,8 +1046,16 @@ function Daylight.install(session, opts)
             end
             return out
         end
-        function API.Menu(owner, keys, values, current, onPick, width)
-            fake.menu = { owner = owner, keys = keys, values = values, current = current, pick = onPick, width = width }
+        function API.Menu(owner, keys, values, current, onPick, width, menuOpts)
+            fake.menu = {
+                owner = owner,
+                keys = keys,
+                values = values,
+                current = current,
+                pick = onPick,
+                width = width,
+                opts = menuOpts,
+            }
         end
     end
     function API.IsOptionsShown()
@@ -929,10 +1144,103 @@ function Daylight.install(session, opts)
             end
             return painter
         end
-        function me.Override(scope, values)
-            local handle = { override = true, scope = scope, values = copy(values), owner = name }
+        -- me.Override(scope, { [path] = value, ... }), or (scope, path, value) for one. As in DaylightUI one plugin
+        -- holds a setting: nil for one that is held already, and for a module that is not there. The setting reads as
+        -- the held value until API.Off(handle), or until the player changes it. Both fire SettingChanged with the
+        -- source "hold". fake.otherHolds["scope.path"] = true: another plugin was first.
+        --
+        -- Only the form for one setting changes the value here: the older specs of the other form read what is held
+        -- from fake.held.
+        function me.Override(scope, path, value)
+            if type(path) == "table" then
+                local handle = { override = true, scope = scope, values = copy(path), owner = name }
+                fake.held[#fake.held + 1] = handle
+                return handle
+            end
+            if not scopeTable(scope) or holder(scope, path) or fake.otherHolds[scope .. "." .. path] then
+                return nil
+            end
+            local handle = { override = true, scope = scope, values = { [path] = value }, owner = name }
+            local was = copy(API.GetSetting(scope, path))
+            function handle.restore()
+                if handle.values[path] ~= nil then -- else the player changed it, and theirs stays
+                    set(scope, path, was, "hold")
+                end
+            end
             fake.held[#fake.held + 1] = handle
+            set(scope, path, value, "hold")
             return handle
+        end
+        -- Movers. A frame gets its default spot, is scaled by fake.scale times its own size, and FramePlaced fires.
+        -- fake.movers["plugin.<name>.<key>"] = { frame, label, default, opts, suspended, placed = how often,
+        -- saves, resets, at = { point, rel, relPoint, x, y } once a spec moved it with fake.moveFrame }.
+        local function full(key)
+            return "plugin." .. name .. "." .. key
+        end
+        function me.RegisterMover(frame, key, label, default, moverOpts)
+            if type(frame) ~= "table" or not isText(key) or fake.movers[full(key)] then
+                return false
+            end
+            frame:SetMovable(true)
+            frame:SetClampedToScreen(true)
+            fake.movers[full(key)] = {
+                frame = frame,
+                key = full(key),
+                label = label,
+                default = default,
+                opts = moverOpts,
+                size = 1,
+                placed = 0,
+                saves = 0,
+                resets = 0,
+            }
+            fake.placeMover(full(key))
+            return true
+        end
+        function me.SuspendMover(key, suspended)
+            local mover = fake.movers[full(key)]
+            if not mover then
+                return false
+            end
+            mover.suspended = suspended == true
+            if not mover.suspended then
+                fake.placeMover(mover.key)
+            end
+            return true
+        end
+        function me.SaveMover(key)
+            local mover = fake.movers[full(key)]
+            if mover then
+                mover.saves = mover.saves + 1
+            end
+            return mover ~= nil
+        end
+        function me.ResetMover(key)
+            local mover = fake.movers[full(key)]
+            if mover then
+                mover.resets, mover.at, mover.size = mover.resets + 1, nil, 1
+                fake.placeMover(mover.key)
+            end
+            return mover ~= nil
+        end
+        function me.SetMoverScale(key, scale)
+            local mover = fake.movers[full(key)]
+            if mover then
+                mover.size = math.max(0.5, math.min(2, scale))
+                fake.placeMover(mover.key)
+            end
+            return mover ~= nil
+        end
+        function me.IsPreviewing()
+            return fake.unlocked == true
+        end
+        -- fake.fades["plugin.<name>.<key>"] = the area; its frames() is what the engine would fade.
+        function me.RegisterFade(def)
+            if type(def) ~= "table" or not isText(def.key) or fake.fades[full(def.key)] then
+                return false
+            end
+            fake.fades[full(def.key)] = def
+            return true
         end
         function me.On(event, fn)
             return API.On(event, fn, name)

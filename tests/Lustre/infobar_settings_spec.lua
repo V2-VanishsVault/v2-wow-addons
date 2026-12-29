@@ -1,0 +1,128 @@
+-- The Info Bar's places: adding, moving, removing, repairing and the first layout (InfoBar/Settings.lua).
+local Info = dofile("tests/Lustre/infobar.lua")(Harness)
+
+local function list(it, bar, section)
+    return table.concat(it.IB.Places(bar, section), " ")
+end
+
+describe("the Info Bar's places", function()
+    it("makes the first layout once, and leaves a bar the player emptied empty", function()
+        local it = Info.boot()
+        assert.equals("", list(it, "b1", "s1")) -- off: nothing is made yet
+        it.IB.Set("on", true)
+        it.session:flush()
+        assert.equals("currency durability bags", list(it, "b1", "s1"))
+        assert.equals("clock", list(it, "b1", "s3"))
+        assert.equals("location performance", list(it, "b1", "s5"))
+        for _, id in ipairs({ "currency", "durability", "bags", "clock", "location", "performance" }) do
+            assert.is_true(it.IB.Remove(id))
+        end
+        it.IB.Set("on", false)
+        it.session:flush()
+        it.IB.Set("on", true)
+        it.session:flush()
+        assert.equals("", list(it, "b1", "s1"))
+    end)
+
+    it("does not lay out over places the player made before the bar was on", function()
+        local it = Info.boot()
+        assert.is_true(it.IB.Add("clock", "b2", "s4"))
+        it.IB.Set("on", true)
+        it.session:flush()
+        assert.equals("", list(it, "b1", "s1"))
+        assert.equals("clock", list(it, "b2", "s4"))
+    end)
+
+    it("keeps an item in one place at a time", function()
+        local it = Info.boot({ infoBar = Info.saved({ b1 = { s1 = { "a", "b" } } }) })
+        assert.is_true(it.IB.Add("a", "b1", "s2"))
+        assert.equals("b", list(it, "b1", "s1"))
+        assert.equals("a", list(it, "b1", "s2"))
+        assert.are.same({ "b1", "s2", 1 }, { it.IB.Where("a") })
+        assert.is_true(it.IB.Remove("a"))
+        assert.equals(nil, it.IB.Where("a"))
+        assert.is_false(it.IB.Remove("a"))
+    end)
+
+    it("takes an index as the place the item has afterwards", function()
+        local it = Info.boot({ infoBar = Info.saved({ b1 = { s1 = { "a", "b", "c" } } }) })
+        it.IB.Move("a", "b1", "s1", 2)
+        assert.equals("b a c", list(it, "b1", "s1"))
+        it.IB.Move("c", "b1", "s1", 1)
+        assert.equals("c b a", list(it, "b1", "s1"))
+        it.IB.Move("c", "b1", "s1", 99)
+        assert.equals("b a c", list(it, "b1", "s1"))
+        it.IB.MoveBefore("c", "b1", "s1", "a")
+        assert.equals("b c a", list(it, "b1", "s1"))
+        it.IB.MoveBefore("b", "b1", "s1", nil)
+        assert.equals("c a b", list(it, "b1", "s1"))
+    end)
+
+    it("never changes the saved list itself, only saves a new one", function()
+        local it = Info.boot({ infoBar = Info.saved({ b1 = { s1 = { "a", "b" } } }) })
+        local before = it.IB.Get("places.b1.s1")
+        it.IB.Move("b", "b1", "s1", 1)
+        it.IB.Places("b1", "s1")[1] = "x"
+        assert.are.same({ "a", "b" }, before)
+        assert.are.same({ "b", "a" }, it.IB.Get("places.b1.s1"))
+    end)
+
+    it("says which bars and sections can take an item, and asks when there is a choice", function()
+        local it = Info.boot({ infoBar = Info.saved() })
+        local choices = it.IB.Choices()
+        assert.equals(1, #choices)
+        assert.equals("b1", choices[1].id)
+        assert.equals("Bar 1 (bottom)", choices[1].name)
+        assert.equals(5, #choices[1].sections)
+        assert.equals("Left Center", choices[1].sections[2].name)
+        assert.are.same({ false, "section" }, { it.IB.Add("a") })
+        for i = 2, 5 do
+            it.IB.Set("bars.b1.sections.s" .. i, false)
+        end
+        assert.is_true(it.IB.Add("a"))
+        assert.are.same({ "b1", "s1", 1 }, { it.IB.Where("a") })
+        it.IB.Set("bars.b3.on", true)
+        assert.are.same({ false, "bar" }, { it.IB.Add("c") })
+        assert.equals("Top", it.IB.Choices()[2].sections[1].name)
+        assert.are.same({ false, "bar" }, { it.IB.Add("c", "b9", "s1") })
+    end)
+
+    it("repairs the lists at login: an item twice, and what is no id; an unknown item stays", function()
+        local it = Info.boot({
+            infoBar = Info.saved({ b1 = { s1 = { "a", 5, "a", "later" }, s2 = { "a", "b" }, s3 = "x" } }),
+        })
+        assert.are.same({ "a", "later" }, it.IB.Get("places.b1.s1"))
+        assert.are.same({ "b" }, it.IB.Get("places.b1.s2"))
+        assert.are.same({}, it.IB.Get("places.b1.s3"))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("reads a damaged bar as one that can be drawn", function()
+        local it = Info.boot({
+            infoBar = Info.saved(
+                nil,
+                { bars = { b1 = { on = true, edge = "middle", width = 7, height = -4, length = "x" } } }
+            ),
+        })
+        local bar = it.IB.Bar("b1")
+        assert.equals("bottom", bar.edge)
+        assert.equals("full", bar.width)
+        assert.equals(800, bar.length)
+        assert.is_true(bar.height >= 10)
+    end)
+
+    it("puts everything back on Reset page, which turns the bar off", function()
+        local it = Info.boot({ infoBar = Info.saved({ b1 = { s1 = { "a" } } }, { locked = true }) })
+        assert.equals(1, #it.IB.Shown())
+        it.ns.ResetInfoBar()
+        it.session:flush()
+        assert.is_false(it.IB.IsOn())
+        assert.is_false(it.IB.Get("locked"))
+        assert.equals(nil, it.IB.Where("a"))
+        assert.equals(0, #it.IB.Shown())
+        -- The defaults are not the saved table: a change after a reset must not stick to them.
+        it.IB.Set("bars.b1.height", 50)
+        it.ns.ResetInfoBar()
+        assert.equals(24, it.IB.Get("bars.b1.height"))
+    end)
+end)

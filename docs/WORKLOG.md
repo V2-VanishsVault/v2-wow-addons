@@ -4,6 +4,16 @@ A running record of where the work stands, newest first, so a paused session (hu
 
 ## 2026-12-29
 
+### Session 2: the Info Bar
+
+- **The Info Bar is built inside Lustre**, in `addons/Lustre/InfoBar/`: up to 4 bars, 5 sections each, 16 kinds of items with tooltips, dragging on the bar and on its page. Brief and file list: [the plan](plan/info-bar.md). Facts behind it: [research 35](research/35-info-bar-data.md).
+- **Decisions:** how it is laid out ([ADR-0137](decisions/ADR-0137-how-the-info-bar-is-laid-out.md)), professions ([ADR-0138](decisions/ADR-0138-gloweys-recipes-gives-the-profession-details.md)), its art ([ADR-0139](decisions/ADR-0139-the-info-bars-art-and-its-budget.md), [ADR-0141](decisions/ADR-0141-realistic-looks-for-the-info-bar.md)), helper AddOns ([ADR-0140](decisions/ADR-0140-helper-addons-fill-what-the-game-does-not-tell.md)). The Announcer is no AddOn of its own ([ADR-0142](decisions/ADR-0142-the-announcer-is-lustres-banners.md)).
+- **Realistic looks:** 13, from AI-made pictures in `tools/info-bar-art/`. Nine second pictures were near copies of the first and were made again.
+- **Reviewed from four sides** (the brief, safety in a fight, the data, the frames): 21 findings confirmed by a second look, then fixed.
+- **Planned, not started:** realistic gray bar textures; weather, festive decorations, banners and scenes ([the plan](plan/lustre.md)); graphs and author contacts for Lightning Bug ([PLAN.md](plan/PLAN.md)).
+- **Nothing of it has been seen in the game.** Least certain: whether the game loads our BLP files, which currencies and event tokens it knows, and what it hides in a fight. The rows are 642 to 677 in [the test run](agents/in-game-test-run.md).
+- Next: the owner restarts the game with this branch and tests the Info Bar (rows 642 to 677) and the fonts (638 to 641).
+
 ### Session 1: this repository
 
 - **This repository is new** ([ADR-0133](decisions/ADR-0133-a-repository-of-their-own-for-the-three-addons.md)). Lustre, Guide Tandem and Lightning Bug came over from the owner's earlier monorepo, with their generators, tests, art, prompts, scripts, workflows and agent set-up. The Git history starts here. The records keep their numbers, so the index has gaps.
@@ -25,8 +35,6 @@ Open for the owner:
 - Should Lustre's page warn about red, orange and pink in a circle's own colors too?
 
 - Rings and circles run a gradient from top to bottom, borders from left to right. Should they match?
-
-- The list of what goes on the Info Bar ([ADR-0112](decisions/ADR-0112-the-info-bar-is-a-part-of-lustre.md)).
 
 - Before a release: the GitHub App, its variable and secret, and the branch rules with "Repository checks", "Lustre CI", "GuideTandem CI" and "LightningBug CI" ([RELEASING.md](RELEASING.md)).
 
