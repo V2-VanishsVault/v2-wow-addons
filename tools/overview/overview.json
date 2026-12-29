@@ -1,0 +1,103 @@
+[
+  {
+    "addon": "Lustre",
+    "title": "Lustre",
+    "page": true,
+    "headline": "Give your DaylightUI some shine.",
+    "line": "Gradients, textures, borders, portraits and arrows, all from the options you already know.",
+    "needs": "Needs DaylightUI.",
+    "mascot": "mascot-jeweler",
+    "shown": 240,
+    "features": [
+      {
+        "title": "Gradients that glow",
+        "text": "30 vivid V2 gradients for your accent, borders and bars. Pick a place, click a gradient, see it at once.",
+        "picture": "lustre-gradients"
+      },
+      {
+        "title": "Bars with texture",
+        "text": "37 bar textures, from runes to marble. Add a 3D look such as Glass, Tube or Bevel to any of them.",
+        "picture": "lustre-bars"
+      },
+      {
+        "title": "Borders where you want them",
+        "text": "Six border styles, with separate choices for windows, frames, nameplates, small icons, other AddOns and the minimap.",
+        "picture": "lustre-borders"
+      },
+      {
+        "title": "Magic behind your portrait",
+        "text": "12 animated circles. Any class can use any of them.",
+        "picture": "lustre-circles"
+      },
+      {
+        "title": "Portraits worth a second look",
+        "text": "Drakes, phoenixes, roses and more: drawn, realistic or in metal. For elites, rares and yourself.",
+        "picture": "lustre-portraits"
+      },
+      {
+        "title": "Arrows that show the way",
+        "text": "Pick a shape, a metal and a gem. Arrows that guide you can lie tilted in 3D, or be seen from above.",
+        "picture": "lustre-arrows"
+      }
+    ]
+  },
+  {
+    "addon": "GuideTandem",
+    "title": "Guide Tandem",
+    "page": true,
+    "headline": "Your guide and your quests, side by side.",
+    "line": "One window, two tabs, in your DaylightUI colors.",
+    "needs": "Needs DaylightUI and one of these guide AddOns: Polestar, RestedXP, Guidelime, Zygor Guides or Azeroth Pilot Reloaded.",
+    "mascot": "mascot-pathfinder",
+    "shown": 240,
+    "features": [
+      {
+        "title": "Two tabs, one window",
+        "text": "Guide on one tab, your quest list on the other. A dot tells you when the hidden tab has news.",
+        "picture": "tandem-tabs"
+      },
+      {
+        "title": "Dressed to match",
+        "text": "Your guide's window takes on your DaylightUI colors, font and border. For RestedXP, DaylightUI's own look does most of that.",
+        "picture": "tandem-look"
+      },
+      {
+        "title": "Bring your own guide",
+        "text": "Works with Polestar, RestedXP, Guidelime, Zygor Guides and Azeroth Pilot Reloaded, one at a time.",
+        "picture": "tandem-guides"
+      },
+      {
+        "title": "Keeps going in a fight",
+        "text": "Your guide and quest counts keep updating. The tabs lock until the fight is over.",
+        "picture": "tandem-fight"
+      }
+    ]
+  },
+  {
+    "addon": "!LightningBug",
+    "title": "Lightning Bug",
+    "page": false,
+    "headline": "Catch the bug. Keep playing.",
+    "line": "A small glowing bug instead of a pop-up in your face.",
+    "needs": "Works on its own. Replaces BugGrabber and BugSack.",
+    "mascot": "mascot-lightning-bugs",
+    "shown": 240,
+    "features": [
+      {
+        "title": "Quiet until you need it",
+        "text": "When an AddOn breaks, a little bug lights up. Click it when you have time.",
+        "picture": "lbug-button"
+      },
+      {
+        "title": "Says what went wrong",
+        "text": "See which AddOn is to blame and what the error means, in plain words.",
+        "picture": "lbug-window"
+      },
+      {
+        "title": "A report the author can use",
+        "text": "One click selects it, ready to copy. Your character and realm names are taken out.",
+        "picture": "lbug-report"
+      }
+    ]
+  }
+]

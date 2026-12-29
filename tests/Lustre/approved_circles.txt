@@ -1,0 +1,210 @@
+astral.breathe {1=0.1 2=6}
+astral.class MAGE
+astral.gradient {key=ice line={1={1=0.901961 2=0.968627 3=1} 2={1=0.627451 2=0.85098 3=1}} name=Ice blue stops={1={1=0.184314 2=0.615686 3=1} 2={1=0.109804 2=0.423529 3=0.941176}}}
+astral.label Astral
+astral.layers.1 {1={1=glow 2=glow-mid 3=glow-small 4=glow-small} 2=star 3=glow 4=0.52}
+astral.layers.2 {1={1=orbit 2=orbit-mid 3=orbit-small 4=orbit-tiny} 2=orbit 3=orbit 4=0.75}
+astral.layers.3 {1={1=star 2=star-mid 3=star-small 4=star-tiny} 2=star 3=line 4=0.8}
+astral.layers.4 {1={1=script 2=script-mid 3=script-small 4=script-tiny} 2=script 3=line 4=0.85 small=0.72}
+astral.places {1={1=star 2=0 3=1.875} 2={1=star 2=120 3=1.875} 3={1=star 2=240 3=1.875} 4={1=star 2=80 3=2.05} 5={1=star 2=200 3=2.05} 6={1=star 2=320 3=2.05} 7={1=script 2=25 3=1.53} 8={1=script 2=97 3=1.53} 9={1=script 2=170 3=1.53} 10={1=script 2=243 3=1.53} 11={1=script 2=315 3=1.53} 12={1=orbit 2=50 3=1.8} 13={1=orbit 2=290 3=1.8}}
+astral.shimmer {1={1=3 2=hot 3=0.4} 2={1=4 2=hot 3=0.55}}
+astral.size 4.5
+astral.spark {1=spark 2=0.17 3=0.36}
+astral.turn {orbit=120 script=48 star=-80}
+astral.wedge {1=wedge 2=1.5 3=9}
+summoner.breathe {1=0.05 2=6.3}
+summoner.class MAGE
+summoner.gradient {key=ice line={1={1=0.901961 2=0.968627 3=1} 2={1=0.627451 2=0.85098 3=1}} name=Ice blue stops={1={1=0.184314 2=0.615686 3=1} 2={1=0.109804 2=0.423529 3=0.941176}}}
+summoner.label Summoner
+summoner.layers.1 {1={1=glow 2=glow 3=glow 4=glow} 3=glow 4=0.17}
+summoner.layers.2 {1={1=star-bloom 2=star-bloom 3=star-bloom 4=star-bloom} 2=star 3=bloom 4=0.5 small=0.4}
+summoner.layers.3 {1={1=script-bloom 2=script-bloom 3=script-bloom 4=script-bloom} 2=script 3=bloom 4=0.45 small=0.36}
+summoner.layers.4 {1={1=orbit 2=orbit-mid 3=orbit-mid 4=orbit-mid} 2=orbit 3=line 4=0.62 small=0}
+summoner.layers.5 {1={1=script 2=script-mid 3=script-small 4=script-tiny} 2=script 3=line 4=0.92 small=0.7}
+summoner.layers.6 {1={1=star 2=star-mid 3=star-small 4=star-tiny} 2=star 3=line 4=0.8 small=0.95}
+summoner.places {1={1=star 2=0 3=1.79} 2={1=star 2=120 3=1.79} 3={1=star 2=240 3=1.79} 4={1=star 2=47 3=1.98} 5={1=star 2=167 3=1.98} 6={1=star 2=287 3=1.98} 7={1=star 2=23.5 3=1.825} 8={1=star 2=143.5 3=1.825} 9={1=star 2=263.5 3=1.825} 10={1=script 2=15 3=1.42} 11={1=script 2=105 3=1.42} 12={1=script 2=195 3=1.42} 13={1=script 2=285 3=1.42}}
+summoner.shimmer {1={1=6 2=hot 3=0.28} 2={1=2 2=warm 3=0.25} 3={1=5 2=hot 3=0.5} 4={1=3 2=warm 3=0.25}}
+summoner.size 4.5
+summoner.spark {1=spark 2=0.15 3=0.32}
+summoner.turn {orbit=90 script=-45 star=60}
+summoner.wedge {1=wedge 2=1 3=8}
+moonscript.breathe {1=0.06 2=6}
+moonscript.class MAGE
+moonscript.gradient {key=ice line={1={1=0.901961 2=0.968627 3=1} 2={1=0.627451 2=0.85098 3=1}} name=Ice blue stops={1={1=0.184314 2=0.615686 3=1} 2={1=0.109804 2=0.423529 3=0.941176}}}
+moonscript.label Moonscript
+moonscript.layers.1 {1={1=halo 2=halo 3=halo 4=halo} 3=glow 4=0.26}
+moonscript.layers.2 {1={1=moons-glow 2=moons-glow-small 3=moons-glow-small 4=moons-glow-small} 2=moons 3=glow 4=0.5}
+moonscript.layers.3 {1={1=triangles-glow 2=triangles-glow-small 3=triangles-glow-small 4=triangles-glow-small} 2=tri 3=glow 4=0.8}
+moonscript.layers.4 {1={1=script-glow 2=script-glow-small 3=script-glow-small 4=script-glow-small} 2=script 3=glow 4=0.6}
+moonscript.layers.5 {1={1=moons 2=moons-small 3=moons-small 4=moons-tiny} 2=moons 3=line 4=0.6 over=true}
+moonscript.layers.6 {1={1=triangles 2=triangles-small 3=triangles-small 4=triangles-tiny} 2=tri 3=line 4=0.95 over=true}
+moonscript.layers.7 {1={1=script 2=script-small 3=script-small 4=script-tiny} 2=script 3=line 4=0.95 over=true}
+moonscript.places {1={1=tri 2=0 3=1.88} 2={1=tri 2=120 3=1.88} 3={1=tri 2=240 3=1.88} 4={1=tri 2=60 3=1.95} 5={1=tri 2=180 3=1.95} 6={1=tri 2=300 3=1.95} 7={1=moons 2=60 3=1.71} 8={1=moons 2=180 3=1.71} 9={1=moons 2=300 3=1.71} 10={1=script 2=30 3=1.5} 11={1=script 2=120 3=1.5} 12={1=script 2=210 3=1.5} 13={1=script 2=300 3=1.5}}
+moonscript.shimmer {1={1=4 2=hot 3=0.6} 2={1=6 2=hot 3=0.5}}
+moonscript.size 4.4
+moonscript.spark {1=spark 2=0.22 3=0.4}
+moonscript.turn {moons=150 script=60 tri=-90}
+moonscript.wedge {1=wedge 2=1 3=11}
+warlock-smoke.breathe {1=0.12 2=7}
+warlock-smoke.class WARLOCK
+warlock-smoke.gradient {key=purple-forest name=Purple to forest stops={1={1=0.5961 2=0.3922 3=0.9255} 2={1=0.4706 2=0.2039 3=0.902} 3={1=0.1451 2=0.749 3=0.3647} 4={1=0.3412 2=0.8745 3=0.5333}}}
+warlock-smoke.label Fumes
+warlock-smoke.layers.1 {1={1=glow 2=glow 3=glow-small} 2=star 3=glow 4=0.8 over=true}
+warlock-smoke.layers.2 {1={1=haze 2=haze 3=haze} 2=haze 3=bloom 4=0.75 over=true small=0.35 veil=true}
+warlock-smoke.layers.3 {1={1=fumes 2=fumes-mid 3=fumes-small} 2=star 3=line 4=1 over=true small=0.7 veil=true}
+warlock-smoke.layers.4 {1={1=ring 2=ring-mid 3=ring-small} 2=script 3=orbit 4=0.78 over=true small=0.8}
+warlock-smoke.layers.5 {1={1=ring 2=ring-mid 3=ring-small} 2=script 3=orbit 4=0.55 small=0.4 veil=true}
+warlock-smoke.layers.6 {1={1=star 2=star-mid 3=star-small} 2=star 3=line 4=0.82 over=true small=0.9}
+warlock-smoke.layers.7 {1={1=star 2=star-mid 3=star-small} 2=star 3=hot 4=0.6 small=0.5 veil=true}
+warlock-smoke.places {1={1=star 2=0 3=2.09} 2={1=star 2=71 3=2.03} 3={1=star 2=144.5 3=2.06} 4={1=star 2=216 3=2.05} 5={1=star 2=287.5 3=2.05} 6={1=star 2=37 3=1.17} 7={1=star 2=105 3=1.18} 8={1=star 2=178.5 3=1.19} 9={1=star 2=251.5 3=1.18} 10={1=star 2=323.5 3=1.18} 11={1=script 2=13 3=1.79} 12={1=script 2=118 3=1.81} 13={1=script 2=189.5 3=1.77} 14={1=script 2=230.5 3=1.73} 15={1=script 2=298 3=1.67}}
+warlock-smoke.shimmer {1={1=6 2=hot 3=0.4} 2={1=3 2=warm 3=0.5} 3={1=4 2=hot 3=0.45}}
+warlock-smoke.size 4.8
+warlock-smoke.spark {1=ember 2=0.13 3=0.27 rise=0.36}
+warlock-smoke.turn {haze=-160 script=-105 star=80}
+warlock-smoke.veil {1=veil 2=1.15 3=-46}
+warlock-smoke.wedge {1=wedge 2=1 3=12}
+warlock-hex.breathe {1=0.1 2=6.5}
+warlock-hex.class WARLOCK
+warlock-hex.gradient {key=purple-forest name=Purple to forest stops={1={1=0.5961 2=0.3922 3=0.9255} 2={1=0.4706 2=0.2039 3=0.902} 3={1=0.1451 2=0.749 3=0.3647} 4={1=0.3412 2=0.8745 3=0.5333}}}
+warlock-hex.label Hex
+warlock-hex.layers.1 {1={1=glow 2=glow 3=glow-small} 2=star 3=glow 4=0.72 over=true}
+warlock-hex.layers.2 {1={1=smoke 2=smoke 3=smoke-small} 2=star 3=warm 4=0.75 over=true small=0.6 veil=true}
+warlock-hex.layers.3 {1={1=ring 2=ring-mid 3=ring-small} 2=script 3=line 4=0.9 over=true small=0.85}
+warlock-hex.layers.4 {1={1=wisps 2=wisps 3=wisps-small} 2=star 3=line 4=1 over=true small=0.8 veil=true}
+warlock-hex.layers.5 {1={1=star 2=star-mid 3=star-small} 2=star 3=line 4=1 over=true}
+warlock-hex.layers.6 {1={1=star 2=star-mid 3=star-small} 2=star 3=hot 4=0.55 veil=true}
+warlock-hex.places {1={1=star 2=358.5 3=2.02} 2={1=star 2=73.5 3=2.03} 3={1=star 2=142.5 3=2.02} 4={1=star 2=214.5 3=2.03} 5={1=star 2=286.5 3=2.02} 6={1=star 2=36 3=1.18} 7={1=star 2=106.5 3=1.18} 8={1=star 2=180 3=1.17} 9={1=star 2=251.5 3=1.18} 10={1=star 2=319 3=1.21} 11={1=script 2=10.5 3=1.81} 12={1=script 2=44.5 3=1.76} 13={1=script 2=188 3=1.81} 14={1=script 2=296 3=1.81} 15={1=script 2=330 3=1.74}}
+warlock-hex.shimmer {1={1=5 2=hot 3=0.4} 2={1=4 2=warm 3=0.5} 3={1=3 2=hot 3=0.45}}
+warlock-hex.size 4.8
+warlock-hex.spark {1=ember 2=0.13 3=0.26 rise=0.3}
+warlock-hex.turn {script=-110 star=75}
+warlock-hex.veil {1=veil 2=1.15 3=-52}
+warlock-hex.wedge {1=wedge 2=1 3=10}
+oathbound.breathe {1=0.07 2=6.5}
+oathbound.class PALADIN
+oathbound.gradient {key=vow name=Vow of gold stops={1={1=0.843 2=0.627 3=0.161} 2={1=0.984 2=0.875 3=0.541} 3={1=0.843 2=0.627 3=0.161} 4={1=0.843 2=0.627 3=0.161} 5={1=0.769 2=0.337 3=0.027}}}
+oathbound.label Oathbound
+oathbound.layers.1 {1={1=halo 2=halo 3=halo} 3=glow 4=0.2}
+oathbound.layers.2 {1={1=sun-glow 2=sun-glow 3=sun-glow} 2=sun 3=glow 4=0.5}
+oathbound.layers.3 {1={1=knot-glow 2=knot-glow 3=knot-glow} 2=knot 3=bloom 4=0.62 small=0.5}
+oathbound.layers.4 {1={1=script-glow 2=script-glow 3=script-glow} 2=script 3=glow 4=0.34 small=0.26}
+oathbound.layers.5 {1={1=sun 2=sun-mid 3=sun-small} 2=sun 3=orbit 4=0.8 over=true small=0.9}
+oathbound.layers.6 {1={1=script 2=script-mid 3=script-small} 2=script 3=orbit 4=0.62 over=true small=0.7}
+oathbound.layers.7 {1={1=knot 2=knot-mid 3=knot-small} 2=knot 3=line 4=1 over=true}
+oathbound.places {1={1=knot 2=0 3=1.96} 2={1=knot 2=51.43 3=1.96} 3={1=knot 2=102.86 3=1.96} 4={1=knot 2=154.29 3=1.96} 5={1=knot 2=205.71 3=1.96} 6={1=knot 2=257.14 3=1.96} 7={1=knot 2=308.57 3=1.96} 8={1=sun 2=0 3=2.24} 9={1=sun 2=51.43 3=2.24} 10={1=sun 2=102.86 3=2.24} 11={1=sun 2=154.29 3=2.24} 12={1=sun 2=205.71 3=2.24} 13={1=sun 2=257.14 3=2.24} 14={1=sun 2=308.57 3=2.24} 15={1=script 2=0 3=1.46} 16={1=script 2=102.86 3=1.46} 17={1=script 2=205.71 3=1.46} 18={1=script 2=308.57 3=1.46}}
+oathbound.shimmer {1={1=7 2=hot 3=0.6} 2={1=6 2=hot 3=0.3} 3={1=5 2=warm 3=0.3}}
+oathbound.size 4.6
+oathbound.spark {1=spark 2=0.17 3=0.36}
+oathbound.turn {knot=-75 script=54 sun=140}
+oathbound.wedge {1=wedge 2=1 3=9}
+vesper.breathe {1=0.08 2=8}
+vesper.class PRIEST
+vesper.gradient {key=vesper name=Vesper light stops={1={1=0.973 2=0.788 3=0.235} 2={1=0.969 2=0.447 3=0.533} 3={1=0.827 2=0.416 3=0.898} 4={1=0.533 2=0.298 3=0.914} 5={1=0.42 2=0.251 3=0.855}}}
+vesper.label Vesper
+vesper.layers.1 {1={1=halo 2=halo 3=halo} 3=glow 4=0.12 veil=true}
+vesper.layers.2 {1={1=rose-glow 2=rose-glow 3=rose-glow} 2=rose 3=glow 4=0.22}
+vesper.layers.3 {1={1=wings-glow 2=wings-glow 3=wings-glow} 2=wings 3=glow 4=1 veil=true}
+vesper.layers.4 {1={1=rose 2=rose-mid 3=rose-small} 2=rose 3=line 4=0.55 over=true small=0.7}
+vesper.layers.5 {1={1=wings 2=wings-mid 3=wings-small} 2=wings 3=line 4=0.35 over=true}
+vesper.layers.6 {1={1=wings 2=wings-mid 3=wings-small} 2=wings 3=line 4=1 over=true veil=true}
+vesper.layers.7 {1={1=eclipse 2=eclipse-mid 3=eclipse-small} 2=eclipse 3=line 4=0.8 over=true}
+vesper.layers.8 {1={1=script 2=script-mid 3=script-mid} 2=script 3=line 4=0.95 over=true small=0}
+vesper.places {1={1=wings 2=0 3=1.88} 2={1=wings 2=120 3=1.88} 3={1=wings 2=240 3=1.88} 4={1=wings 2=60 3=1.9} 5={1=wings 2=180 3=1.9} 6={1=wings 2=300 3=1.9} 7={1=wings 2=33 3=2.25} 8={1=wings 2=87 3=2.25} 9={1=wings 2=153 3=2.25} 10={1=wings 2=207 3=2.25} 11={1=wings 2=273 3=2.25} 12={1=wings 2=327 3=2.25} 13={1=rose 2=0 3=1.5} 14={1=rose 2=90 3=1.5} 15={1=rose 2=210 3=1.5} 16={1=rose 2=300 3=1.5} 17={1=eclipse 2=180 3=2.04} 18={1=eclipse 2=0 3=1.93}}
+vesper.shimmer {1={1=6 2=hot 3=0.65} 2={1=4 2=hot 3=0.35} 3={1=8 2=hot 3=0.4}}
+vesper.size 5
+vesper.spark {1=spark 2=0.16 3=0.38}
+vesper.turn {eclipse=-210 rose=-96 script=70 wings=150}
+vesper.veil {1=veil 2=1.3 3=-34}
+vesper.wedge {1=wedge 2=1 3=13}
+warrior.breathe {1=0.1 2=5}
+warrior.class WARRIOR
+warrior.gradient {key=forge name=Forge stops={1={1=0.949 2=0 3=0} 2={1=1 2=0.216 3=0} 3={1=1 2=0.49 3=0.098} 4={1=1 2=0.867 3=0.098}}}
+warrior.label Battle-forged
+warrior.layers.1 {1={1=halo 2=halo 3=halo} 3=glow 4=0.2}
+warrior.layers.2 {1={1=cracks 2=cracks 3=cracks} 2=cracks 3=warm 4=0.8 small=0.4 veil=true}
+warrior.layers.3 {1={1=braid-glow 2=braid-glow 3=braid-glow} 2=braid 3=glow 4=0.65 small=0.45 veil=true}
+warrior.layers.4 {1={1=slash-glow 2=slash-glow 3=slash-glow} 2=slash 3=glow 4=0.6 small=0.4 veil=true}
+warrior.layers.5 {1={1=swords-glow 2=swords-glow 3=swords-glow} 2=blades 3=glow 4=0.9 small=0.85}
+warrior.layers.6 {1={1=slash 2=slash-mid 3=slash-small} 2=slash 3=line 4=0.75 small=0.6 veil=true}
+warrior.layers.7 {1={1=braid 2=braid-mid 3=braid-small} 2=braid 3=line 4=1 over=true small=0.75 veil=true}
+warrior.layers.8 {1={1=swords 2=swords-mid 3=swords-small} 2=blades 3=line 4=1 over=true}
+warrior.places {1={1=blades 2=57.265 3=2.164} 2={1=blades 2=147.265 3=2.164} 3={1=blades 2=237.265 3=2.164} 4={1=blades 2=327.265 3=2.164} 5={1=blades 2=45 3=1.655} 6={1=blades 2=135 3=1.655} 7={1=blades 2=225 3=1.655} 8={1=blades 2=315 3=1.655} 9={1=blades 2=309.886 3=1.825} 10={1=blades 2=39.886 3=1.825} 11={1=blades 2=129.886 3=1.825} 12={1=blades 2=219.886 3=1.825} 13={1=slash 2=20 3=1.8} 14={1=slash 2=140 3=1.8} 15={1=slash 2=260 3=1.8} 16={1=braid 2=0 3=1.81} 17={1=braid 2=90 3=1.81} 18={1=braid 2=180 3=1.81} 19={1=braid 2=270 3=1.81}}
+warrior.shimmer {1={1=7 2=hot 3=0.4} 2={1=6 2=hot 3=0.3} 3={1=8 2=hot 3=0.5}}
+warrior.size 4.4
+warrior.spark {1=spark 2=0.2 3=0.42}
+warrior.turn {blades=80 braid=150 cracks=-320 slash=-46}
+warrior.veil {1=veil 2=1 3=80}
+warrior.wedge {1=wedge 2=1 3=7}
+rogue.breathe {1=0.12 2=7}
+rogue.class ROGUE
+rogue.gradient {key=venom name=Venom stops={1={1=0.373 2=0.435 3=0.561} 2={1=0.106 2=0.639 3=0.686} 3={1=0.18 2=0.82 3=0.608} 4={1=0.573 2=0.824 3=0.188}}}
+rogue.label Venom and Shadow
+rogue.layers.1 {1={1=smoke 2=smoke 3=smoke} 2=venom 3=glow 4=0.75 over=true small=0.5 veil=true}
+rogue.layers.2 {1={1=iris-glow 2=iris-glow 3=iris-glow} 2=iris 3=glow 4=0.55 small=0.3 veil=true}
+rogue.layers.3 {1={1=venom-glow 2=venom-glow 3=venom-glow} 2=venom 3=glow 4=0.6 small=0.4 veil=true}
+rogue.layers.4 {1={1=daggers-glow 2=daggers-glow 3=daggers-glow-small} 2=knives 3=glow 4=0.75 small=1}
+rogue.layers.5 {1={1=iris 2=iris-mid 3=iris-small} 2=iris 3=line 4=1 over=true small=0.4 veil=true}
+rogue.layers.6 {1={1=cipher 2=cipher-mid 3=cipher-mid} 2=cipher 3=line 4=1 over=true small=0 veil=true}
+rogue.layers.7 {1={1=venom 2=venom-mid 3=venom-small} 2=venom 3=line 4=1 over=true small=0.85 veil=true}
+rogue.layers.8 {1={1=daggers 2=daggers-mid 3=daggers-small} 2=knives 3=line 4=1 over=true}
+rogue.places {1={1=knives 2=8.343 3=2.082} 2={1=knives 2=128.343 3=2.082} 3={1=knives 2=248.343 3=2.082} 4={1=venom 2=85.691 3=2.032} 5={1=venom 2=152.696 3=1.989} 6={1=venom 2=240.454 3=2.059} 7={1=venom 2=314.953 3=1.955} 8={1=iris 2=104 3=1.5} 9={1=iris 2=206.857 3=1.5} 10={1=iris 2=309.714 3=1.5} 11={1=iris 2=52.571 3=1.5}}
+rogue.shimmer {1={1=8 2=hot 3=0.55} 2={1=5 2=hot 3=0.5} 3={1=6 2=hot 3=0.6}}
+rogue.size 4.4
+rogue.spark {1=spark 2=0.18 3=0.36}
+rogue.turn {cipher=140 iris=-56 knives=95 venom=-170}
+rogue.veil {1=veil 2=1 3=95}
+rogue.wedge {1=wedge 2=1 3=-10}
+wildgrove.breathe {1=0.05 2=7}
+wildgrove.class DRUID
+wildgrove.gradient {key=wildgrove name=Wildgrove stops={1={1=0.573 2=0.824 3=0.188} 2={1=0.157 2=0.839 3=0.408} 3={1=0.969 2=0.761 3=0.129}}}
+wildgrove.label Wildgrove
+wildgrove.layers.1 {1={1=glow 2=glow 3=glow} 3=glow 4=0.2 veil=true}
+wildgrove.layers.2 {1={1=antler-bloom 2=antler-bloom 3=antler-bloom} 2=antler 3=bloom 4=0.6 small=0.4}
+wildgrove.layers.3 {1={1=knot-bloom 2=knot-bloom 3=knot-bloom} 2=knot 3=bloom 4=0.55 small=0.35}
+wildgrove.layers.4 {1={1=seeds 2=seeds-mid 3=seeds-mid} 2=seeds 3=orbit 4=0.6 small=0 veil=true}
+wildgrove.layers.5 {1={1=antler 2=antler-mid 3=antler-small} 2=antler 3=line 4=0.9 over=true small=0.95}
+wildgrove.layers.6 {1={1=knot 2=knot-mid 3=knot-small} 2=knot 3=line 4=0.92 over=true small=0.8}
+wildgrove.layers.7 {1={1=antler 2=antler-mid 3=antler-small} 2=antler 3=hot 4=0.25 small=0.3}
+wildgrove.places {1={1=antler 2=8.2 3=2.131} 2={1=antler 2=329.7 3=2.144} 3={1=antler 2=60 3=1.99} 4={1=antler 2=128.2 3=2.135} 5={1=antler 2=89.6 3=2.134} 6={1=antler 2=180 3=1.99} 7={1=antler 2=248.3 3=2.135} 8={1=antler 2=209.5 3=2.152} 9={1=antler 2=300 3=1.99} 10={1=knot 2=0 3=1.653} 11={1=knot 2=98.9 3=1.594} 12={1=knot 2=196.3 3=1.636} 13={1=knot 2=294.2 3=1.616}}
+wildgrove.shimmer {1={1=6 2=hot 3=0.45} 2={1=5 2=hot 3=0.4} 3={1=3 2=warm 3=0.3}}
+wildgrove.size 4.5
+wildgrove.spark {1=spark 2=0.15 3=0.32}
+wildgrove.turn {antler=-110 knot=75 seeds=-160}
+wildgrove.veil {1=veil 2=1 3=-34}
+wildgrove.wedge {1=wedge 2=1 3=10}
+wildhunt.breathe {1=0.07 2=7}
+wildhunt.class HUNTER
+wildhunt.gradient {key=wildhunt name=Wild Hunt stops={1={1=0.573 2=0.824 3=0.188} 2={1=0.18 2=0.82 3=0.608} 3={1=0.118 2=0.443 3=0.961}}}
+wildhunt.label Wild Hunt
+wildhunt.layers.1 {1={1=glow 2=glow 3=glow} 2=sky 3=glow 4=0.4 veil=true}
+wildhunt.layers.2 {1={1=bows-bloom 2=bows-bloom 3=bows-bloom} 2=bows 3=bloom 4=0.8 small=0.55}
+wildhunt.layers.3 {1={1=beasts-bloom 2=beasts-bloom 3=beasts-bloom} 2=beasts 3=bloom 4=0.55 small=0.25}
+wildhunt.layers.4 {1={1=arrows 2=arrows-mid 3=arrows-small} 2=arrows 3=orbit 4=0.6 over=true small=0.45}
+wildhunt.layers.5 {1={1=beasts 2=beasts-mid 3=beasts-small} 2=beasts 3=line 4=0.88 over=true small=0.5}
+wildhunt.layers.6 {1={1=bows 2=bows-mid 3=bows-small} 2=bows 3=line 4=0.95 over=true}
+wildhunt.layers.7 {1={1=bows 2=bows-mid 3=bows-small} 2=bows 3=hot 4=0.28 small=0.3}
+wildhunt.places {1={1=beasts 2=14.3 3=2.156} 2={1=beasts 2=88 3=1.98} 3={1=beasts 2=119.5 3=2.109} 4={1=beasts 2=221 3=1.6} 5={1=bows 2=0 3=2.161} 6={1=bows 2=46.3 3=1.85} 7={1=arrows 2=23.8 3=2.016} 8={1=bows 2=120.1 3=2.162} 9={1=bows 2=166.3 3=1.85} 10={1=arrows 2=143.9 3=2.013} 11={1=bows 2=239.9 3=2.162} 12={1=bows 2=286.3 3=1.85} 13={1=arrows 2=264 3=2.011}}
+wildhunt.shimmer {1={1=6 2=hot 3=0.4} 2={1=5 2=hot 3=0.25} 3={1=3 2=warm 3=0.1}}
+wildhunt.size 4.5
+wildhunt.spark {1=spark 2=0.15 3=0.34}
+wildhunt.turn {arrows=55 beasts=90 bows=-120 sky=240}
+wildhunt.veil {1=veil 2=1 3=-40}
+wildhunt.wedge {1=wedge 2=1 3=9}
+stormcall.breathe {1=0.07 2=5}
+stormcall.class SHAMAN
+stormcall.gradient {key=elements name=Five Elements stops={1={1=0.118 2=0.443 3=0.961} 2={1=0.106 2=1 3=0.914} 3={1=0.157 2=0.839 3=0.408} 4={1=0.969 2=0.761 3=0.129} 5={1=1 2=0.302 3=0.098}}}
+stormcall.label Stormcall
+stormcall.layers.1 {1={1=glow 2=glow 3=glow} 3=glow 4=0.26 veil=true}
+stormcall.layers.2 {1={1=water-bloom 2=water-bloom 3=water-bloom} 2=water 3=bloom 4=0.55 small=0.4}
+stormcall.layers.3 {1={1=bolts-bloom 2=bolts-bloom 3=bolts-bloom} 2=bolts 3=bloom 4=0.65 small=0.5}
+stormcall.layers.4 {1={1=air 2=air-mid 3=air-small} 2=air 3=line 4=0.55 over=true small=0.5}
+stormcall.layers.5 {1={1=water 2=water-mid 3=water-small} 2=water 3=line 4=0.95 over=true small=0.95}
+stormcall.layers.6 {1={1=forks 2=forks-mid 3=forks-mid} 2=bolts 3=line 4=0.9 small=0 veil=true}
+stormcall.layers.7 {1={1=bolts 2=bolts-mid 3=bolts-small} 2=bolts 3=hot 4=0.95 small=0.95}
+stormcall.places {1={1=bolts 2=0 3=2.08} 2={1=bolts 2=66 3=1.24} 3={1=bolts 2=10.8 3=1.922} 4={1=bolts 2=120 3=2.08} 5={1=bolts 2=186 3=1.24} 6={1=bolts 2=132.1 3=2.001} 7={1=bolts 2=240 3=2.08} 8={1=bolts 2=306 3=1.24} 9={1=bolts 2=251.9 3=2.012} 10={1=water 2=62.2 3=1.98} 11={1=water 2=129.9 3=1.845} 12={1=water 2=203.7 3=1.943} 13={1=water 2=266.9 3=1.82} 14={1=water 2=339.7 3=1.943}}
+stormcall.shimmer {1={1=7 2=hot 3=0.5} 2={1=5 2=hot 3=0.5} 3={1=3 2=warm 3=0.4}}
+stormcall.size 4.5
+stormcall.spark {1=spark 2=0.16 3=0.36}
+stormcall.turn {air=130 bolts=-70 water=60}
+stormcall.veil {1=veil 2=1 3=17}
+stormcall.wedge {1=wedge 2=1 3=7}

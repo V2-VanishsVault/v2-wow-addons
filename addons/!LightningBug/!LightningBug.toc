@@ -1,0 +1,34 @@
+## Interface: 16001
+## Title: Lightning Bug
+## Notes: Catches Lua errors from every AddOn and shows them behind a glowing bug button.
+## Author: DreamScape Visionery, LLC
+## Category: Development Tools
+## IconTexture: Interface\AddOns\!LightningBug\Media\icon.png
+# x-release-please-start-version
+## Version: 0.0.0
+# x-release-please-end
+## SavedVariables: LightningBugDB
+## LoadSavedVariablesFirst: 1
+## X-License: All Rights Reserved (see LICENSE), except Libs\LibStub (public domain), Libs\CallbackHandler-1.0 (BSD-style), Libs\LibDataBroker-1.1 (no license stated upstream) and Libs\LibDBIcon-1.0 (Ace3 Style BSD per its project page, All Rights Reserved per its .toc), see the files beside each
+## X-Website: https://github.com/V2-VanishsVault/v2-wow-addons
+
+# Version.lua, then Capture.lua, come first: Capture installs the error handler before any other file can fail.
+Version.lua
+Capture.lua
+# The embedded libraries load after Capture.lua, so an error in them is caught (ADR-0100, ADR-0102).
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\lib.xml
+Client.lua
+Text.lua
+Report.lua
+Store.lua
+Replace.lua
+Button.lua
+Overview.lua
+Window.lua
+Broker.lua
+MinimapButton.lua
+Slash.lua
+Init.lua

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "separate-pull-requests": true,
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "/",
+  "initial-version": "0.1.0",
+  "bump-minor-pre-major": true,
+  "prerelease": true,
+  "pull-request-title-pattern": "chore(release): release${component} ${version}",
+  "changelog-sections": [
+    { "type": "feat", "section": "Features" },
+    { "type": "fix", "section": "Bug Fixes" },
+    { "type": "perf", "section": "Performance" },
+    { "type": "revert", "section": "Reverts" }
+  ],
+  "packages": {
+    "addons/!LightningBug": {
+      "component": "LightningBug",
+      "extra-files": [
+        { "type": "generic", "path": "!LightningBug.toc" },
+        { "type": "generic", "path": "Version.lua" }
+      ]
+    },
+    "addons/Lustre": {
+      "component": "Lustre",
+      "extra-files": [
+        { "type": "generic", "path": "Lustre.toc" },
+        { "type": "generic", "path": "Core/Version.lua" }
+      ]
+    },
+    "addons/GuideTandem": {
+      "component": "GuideTandem",
+      "extra-files": [
+        { "type": "generic", "path": "GuideTandem.toc" },
+        { "type": "generic", "path": "Core/Version.lua" }
+      ]
+    }
+  }
+}

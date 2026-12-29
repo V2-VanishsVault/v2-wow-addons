@@ -1,0 +1,7 @@
+# Guide Tandem's art
+
+Nothing here goes into the AddOn's package. It is under [Guide Tandem's license](../../addons/GuideTandem/LICENSE).
+
+`arrow.png` is the clear crystal arrow of the icon (ADR-0131), 400 x 400, made on 2026-12-28 with an online AI image tool (Nano Banana 3, 2048 x 2048, clear background). We chose one of two results, cut off the empty border and made it smaller. `scripts/jewel.ts` tints it, and `bun scripts/icons.ts build` makes the shipped files from it. The prompt:
+
+> Photorealistic studio photograph of a single solid cut crystal navigation arrow, the classic map navigation arrowhead: one sharp tip pointing straight up, two swept-back wings, and a deep V-shaped notch in the bottom edge. Seen straight from the front. It has ONLY FOUR very large flat facets, split by one raised ridge from the tip down to the notch, so the left half and the right half differ clearly in brightness: one bright, one darker, with a wide polished bevel around the outer edge. No small facets, no engraving, no pattern. Each facet is one broad smooth plane of polished solid glass with a soft gradient and one clean reflection. Crisp, bright beveled edges. Heavy, solid, real crystal with realistic studio softbox lighting. Completely colorless: only white, gray and near black. Upright, symmetrical, centered, filling most of the frame with a small margin. Must be recognizable as a navigation arrow at 16 pixels. Clean cutout on a fully transparent background: no surface, no shadow, no glow, no sparkle, no text.

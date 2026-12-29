@@ -1,0 +1,38 @@
+## Interface: 16001
+## Title: Guide Tandem (DaylightUI Plugin)
+## Notes: Your leveling guide and your quest tracker in one window, in DaylightUI's look.
+## Author: DreamScape Visionery, LLC
+## Category: DaylightUI Plugins
+## Group: GuideTandem
+## IconTexture: Interface\AddOns\GuideTandem\Media\icon.png
+## Dependencies: DaylightUI
+## OptionalDeps: Polestar, RXPGuides, Guidelime, ZygorGuidesViewerForever, APR, ShortestPathForever, DaylightUI_Quests, DaylightAddonSkins
+## SavedVariablesPerCharacter: GuideTandemCharDB
+# x-release-please-start-version
+## Version: 0.0.0
+# x-release-please-end
+## X-License: All Rights Reserved (see LICENSE)
+## X-Website: https://github.com/V2-VanishsVault/v2-wow-addons
+
+# Plugin.lua sets the shared fields every later file reads. Page.lua reads what the guides have added: it is the last.
+Core\Version.lua
+Overview.lua
+Core\Plugin.lua
+Core\Rivals.lua
+Core\Guides.lua
+Paint.lua
+Ask.lua
+List.lua
+Tabs.lua
+Dock.lua
+# One adapter for each guide AddOn, in the order of the menu "Your guide".
+Guides\Polestar.lua
+Guides\PolestarControls.lua
+Guides\PolestarLook.lua
+Guides\RestedXP.lua
+Guides\Guidelime.lua
+Guides\Zygor.lua
+Guides\AzerothPilot.lua
+# A companion: no guide, it stands beside one or beside the quest list.
+Guides\ShortestPath.lua
+Page.lua
