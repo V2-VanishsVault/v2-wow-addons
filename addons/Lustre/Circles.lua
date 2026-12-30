@@ -11,13 +11,13 @@
 -- picture with a gradient of two colors, without any mask, so without a veil too.
 --
 -- All frames of a circle share one frame level, so only the sublevels order their pictures: -8 to -1 for the
--- eight layers, 0 up for the shimmer, 6 and 7 for the sparks.
+-- eight layers, 0 up for the shimmer. The sparks have a level of their own, one above.
 --
 -- Off until picked: the player's class has no design, and no other portrait is asked for. Then there is no
 -- painter, no listener and no frame. The same while the circles rest because another look has its turn
 -- (PortraitLooks.lua). The client moves everything through AnimationGroups; Lua runs when a frame
--- is painted and once per spark. All frames are plain ones of ours, so nothing here needs to wait for the end of
--- a fight. An error switches the circles off (ns.circlesError).
+-- is painted, and at the start and end of a spark. All frames are plain ones of ours, so nothing here needs to
+-- wait for the end of a fight. An error switches the circles off (ns.circlesError).
 --
 -- Sizes and places are in portrait radii, angles in degrees clockwise from the top.
 local _, ns = ...
@@ -74,8 +74,18 @@ Circles.DEFAULTS = {
     bright = 1,
     sparks = "few",
     simple = false,
+    reverse = false, -- everything turns the other way
+    width = "full", -- or "narrow": the same hole, the outer edge closer (ns.NarrowCircle)
+    bySpec = false, -- the circle of the character's own specialization, once a design has one
 }
-local SPARKS = { none = 0, few = 4, more = 8 }
+-- count = how many a circle has, rest = the least and most seconds between two flares of one, size = how much larger
+-- than the design says. The designs' own sizes are for the rays; the bright middle is a fifth of that.
+local SPARKS = {
+    none = { count = 0, rest = { 1, 1 }, size = 1 },
+    few = { count = 4, rest = { 2.5, 7 }, size = 1.4 },
+    more = { count = 8, rest = { 0.6, 2.6 }, size = 1.7 },
+    others = { count = 2, rest = { 3, 9 }, size = 1.4 }, -- on party and raid frames, for "few" and "more"
+}
 
 local function get(key)
     local value = ns.Get("circles." .. key)
@@ -133,10 +143,87 @@ local function pickedStyle(class)
     end
 end
 
--- The design another player of a class gets: the picked one when it is of that class, else its first.
+-- The design another player of a class gets: the picked one when it is of that class, else its first. Never one for a
+-- specialization: the game tells us only our own.
 local function othersStyle(class)
     local design = pickedStyle(class)
-    return design and design.class == class and design or Circles.StylesFor(class)[1]
+    if design and design.class == class and not design.spec then
+        return design
+    end
+    for _, one in ipairs(Circles.StylesFor(class)) do
+        if not one.spec then
+            return one
+        end
+    end
+end
+
+--- Whether a class has a design for one of its specializations. The page offers "By specialization" only then.
+function Circles.HasSpecs(class)
+    for _, design in ipairs(Circles.StylesFor(class)) do
+        if design.spec then
+            return true
+        end
+    end
+    return false
+end
+
+--- The character's specialization: the number of the talent tree with the most points, 1 to 3, in the order of the
+--- game's talent window. nil when no tree leads or the game does not say. This client has no call for it: these are
+--- the calls its own talent window makes. It tells nothing of other players without inspecting them.
+function Circles.OwnSpec()
+    local spec, traits = C_SpecializationInfo, C_Traits
+    if not (spec and spec.GetCombatConfigIDForSpecGroup and spec.GetActiveSpecGroup and traits) then
+        return nil
+    end
+    local group = spec.GetActiveSpecGroup()
+    local config = plain(group) and spec.GetCombatConfigIDForSpecGroup(group)
+    local info = plain(config) and config and traits.GetConfigInfo(config)
+    local tree = info and info.treeIDs and info.treeIDs[1]
+    local trees = plain(tree) and traits.GetGroupDisplayInfoByTreeID(tree)
+    if not trees then
+        return nil
+    end
+    local ids, number = {}, {}
+    for i, one in ipairs(trees) do
+        ids[i], number[one.groupID] = one.groupID, i
+    end
+    local best, most = nil, 0
+    for _, one in ipairs(traits.GetGroupCurrencyInfo(config, ids) or {}) do
+        local points = one.currencyInfos and one.currencyInfos[1]
+        local spent = points and plain(points.spent) and points.spent or 0
+        if spent > most then
+            best, most = number[one.traitNodeGroupID], spent
+        elseif spent == most then
+            best = nil
+        end
+    end
+    return best
+end
+
+--- The design on the player's own portrait: the picked one, or with "By specialization" the one of the character's
+--- own. Picking none is still off.
+function Circles.OwnStyle(class)
+    local design = pickedStyle(class)
+    if design and get("bySpec") == true and Circles.HasSpecs(class) then
+        local spec = Circles.OwnSpec()
+        for _, one in ipairs(spec and Circles.StylesFor(class) or {}) do
+            if one.spec == spec then
+                return one
+            end
+        end
+        return othersStyle(class) or design
+    end
+    return design
+end
+
+-- A design as wide as the player wants it.
+local narrow = setmetatable({}, { __mode = "k" })
+local function version(design)
+    if get("width") ~= "narrow" then
+        return design
+    end
+    narrow[design] = narrow[design] or ns.NarrowCircle(design)
+    return narrow[design]
 end
 
 --- The id of the design picked for a class, or "none".
@@ -282,6 +369,11 @@ local function picture(design, art)
     return (string.gsub(ns.Texture("circles/" .. design.id .. "-" .. art), "/", "\\"))
 end
 
+-- The wedge, a veil or the spark: a narrow version has no such pictures of its own.
+local function shared(design, art)
+    return picture(design.full or design, art)
+end
+
 local function paintGradient(texture, bottom, top, alpha)
     texture:SetGradient(
         "VERTICAL",
@@ -313,14 +405,23 @@ local function loop(owner, how)
     return group
 end
 
--- Positive degrees turn counter-clockwise in the game, so clockwise is minus.
-local function spin(group, target, seconds)
+-- Positive degrees turn counter-clockwise in the game, so clockwise is minus. way = -1 turns it all round.
+local function turnWay(set, way)
+    if set.way ~= way then
+        set.way = way
+        for _, one in ipairs(set.spins) do
+            one.anim:SetDegrees(one.seconds * way > 0 and -360 or 360)
+        end
+    end
+end
+
+local function spin(set, group, target, seconds)
     local anim = animate(group, target, "Rotation", math.abs(seconds), "NONE")
     if not anim then
         return false
     end
-    anim:SetDegrees(seconds > 0 and -360 or 360)
     anim:SetOrigin("CENTER", 0, 0)
+    set.spins[#set.spins + 1] = { anim = anim, seconds = seconds }
     return true
 end
 
@@ -355,7 +456,7 @@ end
 local function buildVeil(set, veil)
     local mask = set.frame:CreateMaskTexture()
     mask:SetPoint("CENTER", set.frame, "CENTER", 0, 0)
-    if mask:SetTexture(picture(set.design, veil[1]), CLAMP, CLAMP) == false then
+    if mask:SetTexture(shared(set.design, veil[1]), CLAMP, CLAMP) == false then
         mask:Hide()
         return false
     end
@@ -367,7 +468,7 @@ local function buildVeil(set, veil)
         end
     end
     set.turns[name] = set.turns[name] or loop(set.frame, "REPEAT")
-    return spin(set.turns[name], mask, veil[3]) and mask
+    return spin(set, set.turns[name], mask, veil[3]) and mask
 end
 
 -- A set is one design on one frame: made once, then only shown, colored and sized. Returns nil when the
@@ -382,6 +483,7 @@ local function build(root, design, simple)
         frame = child(root),
         loops = {}, -- groups that always run at the same speed
         turns = {}, -- groups that follow the player's turning speed
+        spins = {}, -- everything that turns: { anim, seconds }
         layers = {},
         shimmer = {},
         veils = {}, -- by the design's veil table: a mask, or false
@@ -395,7 +497,7 @@ local function build(root, design, simple)
             return
         end
         set.turns[name] = set.turns[name] or loop(set.frame, "REPEAT")
-        ok = spin(set.turns[name], region, design.turn[name]) and ok
+        ok = spin(set, set.turns[name], region, design.turn[name]) and ok
     end
 
     local function layer(parent, i, over)
@@ -431,10 +533,10 @@ local function build(root, design, simple)
     if not simple then
         set.wedge = set.frame:CreateMaskTexture()
         set.wedge:SetPoint("CENTER", set.frame, "CENTER", 0, 0)
-        ok = set.wedge:SetTexture(picture(design, design.wedge[1]), CLAMP, CLAMP) ~= false and ok
+        ok = set.wedge:SetTexture(shared(design, design.wedge[1]), CLAMP, CLAMP) ~= false and ok
         free(set.wedge)
         local group = loop(set.frame, "REPEAT")
-        ok = spin(group, set.wedge, design.wedge[3]) and ok
+        ok = spin(set, group, set.wedge, design.wedge[3]) and ok
         set.loops[#set.loops + 1] = group
     end
     for i, spec in ipairs(design.shimmer) do
@@ -456,6 +558,7 @@ local function build(root, design, simple)
         set.frame:Hide()
         return nil
     end
+    turnWay(set, 1)
     return set
 end
 
@@ -556,23 +659,26 @@ end
 -- Sparks: one pool for every circle
 ---------------------------------------------------------------------------------------------------
 
-local UP, FLARE = 0.18, 0.9 -- seconds: brightening, and the whole flare
-local REST_MIN, REST_MAX = 3, 12
-local GAP = 0.55 -- between the starts of any two flares on screen, so never three in a second
+-- Each spark is a small frame of its own. A timer shows it, in full, and hides it again; the animations only soften
+-- that. So a spark is seen even where an animation does nothing (ADR-0148).
+local UP, HOLD, FLARE = 0.15, 0.4, 1.2 -- seconds: brightening, then staying; and the whole flare
+local LEAST = 14 -- a spark is never smaller than this, in the frame's units
+local GAP = 0.55 -- between the starts of any two flares of one queue, so never three in a second
 local NEVER = -100
 
 local pool, booked = {}, {} -- free sparks; and those in use, each with .at, the start of its flare
 local guard
 
--- The first moment from `when` on with no other flare's start within GAP.
+-- The first moment from `when` on with no other flare's start within GAP. Party and raid frames have a queue of
+-- their own, or forty of them would leave no room for the player's.
 local function freeTime(spark, when)
     local moved = true
     while moved do
         moved = false
         for _, other in ipairs(booked) do
-            if other ~= spark and math.abs(other.at - when) < GAP then
+            if other ~= spark and other.ring.crowd == spark.ring.crowd and math.abs(other.at - when) < GAP then
                 -- By a varied amount: a fixed one lines the flares up into a steady tick.
-                when, moved = other.at + GAP + 0.001 + math.random() * 1.5, true
+                when, moved = other.at + GAP + 0.001 + math.random() * 0.3, true
             end
         end
     end
@@ -584,17 +690,29 @@ local function point(angle, distance)
     return math.sin(rad) * distance, math.cos(rad) * distance
 end
 
--- Picks the next flare: when, where, how large, and which color of the gradient lies there.
+local function after(spark, seconds, fn)
+    spark.timer = C_Timer.NewTimer(seconds, spark[fn])
+end
+
+-- Books the next flare.
 local function nextFlare(spark, first)
     local r = spark.ring
     if not (r and r.running) then
         return
     end
-    local design = r.set.design
+    local low, high = r.sparkKind.rest[1], r.sparkKind.rest[2]
     local now = GetTime()
-    local rest = first and (0.4 + math.random() * 7) or (REST_MIN + math.random() * (REST_MAX - REST_MIN))
-    spark.at = freeTime(spark, now + rest)
+    spark.at = freeTime(spark, now + (first and 0.3 + math.random() or low + math.random() * (high - low)))
+    after(spark, spark.at - now, "flare")
+end
 
+-- The flare: where, how large, and which color of the gradient lies there.
+local function flare(spark)
+    local r = spark.ring
+    if not (r and r.running) then
+        return
+    end
+    local design = r.set.design
     local n
     repeat
         n = math.random(#design.places)
@@ -605,81 +723,91 @@ local function nextFlare(spark, first)
     until not taken
     spark.place = n
 
-    -- The turning is known, so the spark is put where its glyph will be and moves along with it.
+    -- The turning is known, so the spark is put where its glyph is now and moves along with it.
     local place, R = design.places[n], r.R
-    local seconds = design.turn[place[1]]
-    local from = place[2] + (spark.at - r.startedAt) * r.speed * 360 / seconds
+    local turned = r.way * r.speed * 360 / design.turn[place[1]] -- degrees a second
+    local from = place[2] + (GetTime() - r.startedAt) * turned
     local x0, y0 = point(from, place[3])
-    local x1, y1 = point(from + FLARE * r.speed * 360 / seconds, place[3] + math.random() * 0.08)
+    local x1, y1 = point(from + FLARE * turned, place[3] + math.random() * 0.08)
     y1 = y1 + (design.spark.rise or 0)
-    local size = 2 * R * (design.spark[2] + (design.spark[3] - design.spark[2]) * math.random())
+    local size = 2 * R * (design.spark[2] + (design.spark[3] - design.spark[2]) * math.random()) * r.sparkKind.size
+    size = math.max(LEAST, size)
     local height = 0.5 - y0 / design.size
     local glow, line = Circles.At(r.colors.glow, height), mix(Circles.At(r.colors.line, height), ONE, 0.65)
     for _, part in ipairs(spark.parts) do
         local color = part.wide and glow or line
         part.texture:SetSize(size * (part.wide or 1), size * (part.wide or 1))
-        part.texture:ClearAllPoints()
-        part.texture:SetPoint("CENTER", spark.frame, "CENTER", x0 * R, y0 * R)
-        part.texture:SetVertexColor(color[1], color[2], color[3])
-        part.texture:SetAlpha(0) -- after the color, which resets it
-        part.move:SetOffset((x1 - x0) * R, (y1 - y0) * R)
-        local wait = spark.at - now
-        part.up:SetStartDelay(wait)
-        part.down:SetStartDelay(wait + UP)
-        part.grow:SetStartDelay(wait)
-        part.move:SetStartDelay(wait)
+        part.texture:SetVertexColor(color[1], color[2], color[3], 1)
     end
+    spark.frame:SetSize(size, size)
+    spark.frame:ClearAllPoints()
+    spark.frame:SetPoint("CENTER", r.root, "CENTER", x0 * R, y0 * R)
+    spark.move:SetOffset((x1 - x0) * R, (y1 - y0) * R)
+    spark.frame:SetAlpha(1) -- the last flare ended at 0
+    spark.frame:Show()
     spark.group:Play()
+    after(spark, FLARE, "fade")
+end
+
+local function fade(spark)
+    spark.group:Stop()
+    spark.frame:Hide()
+    nextFlare(spark)
 end
 
 local function newSpark()
-    local spark = { frame = CreateFrame("Frame", nil, UIParent), parts = {}, at = NEVER }
-    spark.frame:EnableMouse(false)
-    spark.group = spark.frame:CreateAnimationGroup()
-    for i, wide in ipairs({ 1.25, false }) do -- a colored one, and a nearly white one on it
-        local texture = spark.frame:CreateTexture(nil, "BACKGROUND", nil, 5 + i)
+    local frame = CreateFrame("Frame", nil, UIParent)
+    frame:EnableMouse(false)
+    frame:Hide()
+    local spark = { frame = frame, parts = {}, at = NEVER }
+    for i, wide in ipairs({ 1.5, false }) do -- a colored one, and a nearly white one on it
+        local texture = frame:CreateTexture(nil, "OVERLAY", nil, i)
         texture:SetBlendMode("ADD")
-        texture:SetAlpha(0)
+        texture:SetPoint("CENTER", frame, "CENTER", 0, 0)
         free(texture)
-        local part = { texture = texture, wide = wide or nil }
-        part.up = animate(spark.group, texture, "Alpha", UP, "OUT")
-        part.down = animate(spark.group, texture, "Alpha", FLARE - UP, "IN")
-        part.grow = animate(spark.group, texture, "Scale", FLARE, "OUT")
-        part.move = animate(spark.group, texture, "Translation", FLARE, "NONE")
-        if not (part.up and part.down and part.grow and part.move) then
-            return nil
-        end
-        part.up:SetFromAlpha(0)
-        part.up:SetToAlpha(1)
-        part.down:SetFromAlpha(1)
-        part.down:SetToAlpha(0)
-        part.grow:SetScaleFrom(0.3, 0.3)
-        part.grow:SetScaleTo(1, 1)
-        part.grow:SetOrigin("CENTER", 0, 0)
-        spark.parts[i] = part
+        spark.parts[i] = { texture = texture, wide = wide or nil }
     end
-    spark.group:SetScript(
-        "OnFinished",
-        guard(function()
-            nextFlare(spark)
-        end)
-    )
+    -- All of them move the frame that owns the group, so none needs a target.
+    local group = frame:CreateAnimationGroup()
+    group:SetToFinalAlpha(true) -- else it would shine once more before the timer hides it
+    local function anim(kind, seconds, smoothing)
+        local one = group:CreateAnimation(kind)
+        one:SetDuration(seconds)
+        one:SetSmoothing(smoothing)
+        return one
+    end
+    local up = anim("Alpha", UP, "OUT")
+    up:SetFromAlpha(0)
+    up:SetToAlpha(1)
+    local down = anim("Alpha", FLARE - UP - HOLD, "IN")
+    down:SetStartDelay(UP + HOLD)
+    down:SetFromAlpha(1)
+    down:SetToAlpha(0)
+    local grow = anim("Scale", UP + HOLD, "OUT")
+    grow:SetScaleFrom(0.5, 0.5)
+    grow:SetScaleTo(1, 1)
+    grow:SetOrigin("CENTER", 0, 0)
+    spark.move = anim("Translation", FLARE, "NONE")
+    spark.group = group
+    spark.flare = guard(function()
+        flare(spark)
+    end)
+    spark.fade = guard(function()
+        fade(spark)
+    end)
     return spark
 end
 
 local function takeSpark(r)
     local spark = table.remove(pool) or newSpark()
-    if not spark then
-        return
-    end
     spark.ring, spark.place = r, nil
     spark.frame:SetParent(r.root)
-    spark.frame:SetFrameLevel(r.level)
-    spark.frame:ClearAllPoints()
-    spark.frame:SetAllPoints(r.root)
-    spark.frame:Show()
+    spark.frame:SetFrameLevel(r.level + 1)
+    local file = shared(r.set.design, r.set.design.spark[1])
     for _, part in ipairs(spark.parts) do
-        part.texture:SetTexture(picture(r.set.design, r.set.design.spark[1]))
+        if part.texture:SetTexture(file) == false then
+            ns.Report("the circle's spark does not load: " .. file)
+        end
     end
     booked[#booked + 1] = spark
     r.sparks[#r.sparks + 1] = spark
@@ -690,7 +818,11 @@ local function dropSparks(r)
     for i = #r.sparks, 1, -1 do
         local spark = r.sparks[i]
         r.sparks[i] = nil
-        spark.ring, spark.at = nil, NEVER
+        spark.at = NEVER
+        if spark.timer then
+            spark.timer:Cancel()
+            spark.timer = nil
+        end
         spark.group:Stop()
         spark.frame:Hide()
         for k = #booked, 1, -1 do
@@ -698,6 +830,7 @@ local function dropSparks(r)
                 table.remove(booked, k)
             end
         end
+        spark.ring = nil
         pool[#pool + 1] = spark
     end
 end
@@ -742,11 +875,8 @@ local function run(r)
         group:SetAnimationSpeedMultiplier(r.speed)
         group:Play()
     end
-    for _ = 1, r.sparkCount do
-        local spark = takeSpark(r)
-        if spark then
-            nextFlare(spark, true)
-        end
+    for _ = 1, r.sparkKind.count do
+        nextFlare(takeSpark(r), true)
     end
 end
 
@@ -796,8 +926,8 @@ local function setOf(r, design, simple)
     end
 end
 
--- Draws a ring whose root has its parent and place. look = { design, gradient, speed, bright, sparks (a number),
--- simple }, R = the portrait's radius.
+-- Draws a ring whose root has its parent and place. look = { design, gradient, speed, bright, sparks (one of
+-- SPARKS), simple, reverse, crowd = true for party and raid }, R = the portrait's radius.
 local function show(r, look, R, level, alpha)
     local root, design = r.root, look.design
     local size = R * design.size
@@ -809,16 +939,22 @@ local function show(r, look, R, level, alpha)
         return
     end
     -- What the turning and the sparks depend on. A new color alone restarts nothing.
-    local motion = table.concat({ design.id, tostring(set.simple), look.speed, look.sparks, R }, "/")
+    -- The radius only roughly: it must not start everything again when the portrait's width comes back a hair other.
+    local way, kind = look.reverse and -1 or 1, look.sparks
+    local motion = table.concat({ design.id, tostring(set.simple), look.speed, way, kind.count }, "/")
+        .. string.format("/%.1f", R)
     if r.set ~= set or r.motion ~= motion then
         rest(r)
         if r.set and r.set ~= set then
             r.set.frame:Hide()
         end
     end
-    r.set, r.motion, r.R, r.speed, r.sparkCount = set, motion, R, look.speed, look.sparks
+    r.set, r.motion, r.R, r.speed, r.way = set, motion, R, look.speed, way
+    r.sparkKind, r.crowd = kind, look.crowd == true
+    turnWay(set, way)
 
-    local cut = Circles.CutFor(root, size)
+    -- By the full version's width, so that a narrow circle leaves out no more of the design.
+    local cut = Circles.CutFor(root, R * (design.full or design).size)
     if r.gradient ~= look.gradient or r.dressed ~= set or r.cut ~= cut or r.size ~= size then
         local gradient = look.gradient
         if set.simple then
@@ -840,7 +976,7 @@ local function show(r, look, R, level, alpha)
         frame:SetFrameLevel(r.level)
     end
     for _, spark in ipairs(r.sparks) do
-        spark.frame:SetFrameLevel(r.level)
+        spark.frame:SetFrameLevel(r.level + 1)
     end
     set.frame:Show()
     root:SetAlpha(look.bright * alpha)
@@ -904,6 +1040,7 @@ local ownClass
 local looks = {} -- place -> class -> look or false; made anew after a setting
 local seen = {} -- frame -> { kind, unit, isPreview }, while on
 local handles, painters = {}, {}
+local talents -- the frame that hears of new talents, made when "By specialization" first needs it
 
 -- The class of the player a frame shows; nil for creatures, and when the game keeps it secret.
 local function classOf(frame, unit, isPreview)
@@ -925,21 +1062,23 @@ end
 local function makeLook(place, class)
     local design
     if place == "player" then
-        design = pickedStyle(class)
+        design = Circles.OwnStyle(class)
     else
         design = othersStyle(class)
     end
     if not design then
         return false
     end
-    local sparks, speed, bright = SPARKS[get("sparks")] or 0, get("speed"), get("bright")
+    local sparks, speed, bright = SPARKS[get("sparks")] or SPARKS.none, get("speed"), get("bright")
     return {
-        design = design,
+        design = version(design),
         gradient = Circles.Gradient(Circles.GradientWord(class), design),
         speed = type(speed) == "number" and speed > 0 and speed or 1,
         bright = type(bright) == "number" and bright or 1,
-        sparks = UNITS[place] and sparks or math.min(sparks, 2),
+        sparks = (UNITS[place] or sparks.count == 0) and sparks or SPARKS.others,
+        crowd = not UNITS[place],
         simple = get("simple") == true,
+        reverse = get("reverse") == true,
     }
 end
 
@@ -994,6 +1133,9 @@ end
 
 local function stop()
     running = false
+    if talents then
+        talents:UnregisterAllEvents()
+    end
     local oldHandles, oldPainters = handles, painters
     handles, painters, seen, looks = {}, {}, {}, {}
     for _, r in pairs(rings) do
@@ -1044,6 +1186,21 @@ local function listen(wanted)
     end
 end
 
+-- New talents may make it another specialization. Heard of only while a circle depends on it.
+local function hearTalents(wanted, fn)
+    if wanted and not talents then
+        talents = CreateFrame("Frame")
+        talents:SetScript("OnEvent", fn)
+    elseif talents then
+        talents:UnregisterAllEvents()
+    end
+    if wanted then
+        for _, event in ipairs({ "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED" }) do
+            talents:RegisterEvent(event)
+        end
+    end
+end
+
 -- Paint does not say whether a frame is a sample; these events do. DaylightUI tells a new listener of every frame
 -- there is, so nothing has to be kept while the circles are off.
 local function made(kind, frame, unit, isPreview)
@@ -1064,7 +1221,8 @@ local function hear(event, fn)
     end
 end
 
-local refresh = guard(function()
+local refresh
+refresh = guard(function()
     if not Circles.ready then
         return
     end
@@ -1083,6 +1241,7 @@ local refresh = guard(function()
         return
     end
     listen(wanted)
+    hearTalents(mine and get("bySpec") == true and Circles.HasSpecs(ownClass), refresh)
     if running then
         for frame, info in pairs(seen) do
             apply(frame, info.isPreview, lookFor(frame, info))
@@ -1123,7 +1282,8 @@ end
 
 --- A picture for the page: a circle `size` wide, turning round the player's own face while it is seen.
 --- picture.Set(style, word, live, covered): one of STYLES or nil for none, and a gradient's word (nil = the design's
---- own). live = true: at the picked speed and brightness. covered = true: stepped back, as behind an image.
+--- own). live = true: at the picked speed, brightness and direction, with the sparks. covered = true: stepped back,
+--- as behind an image.
 --- picture.Size(size): another size, seen from the next Set on.
 function Circles.Picture(parent, size)
     local frame = CreateFrame("Frame", nil, parent)
@@ -1159,12 +1319,13 @@ function Circles.Picture(parent, size)
         local R = size / style.size
         local level = frame:GetFrameLevel()
         show(r, {
-            design = style,
+            design = version(style), -- the face stays as large: a narrow circle is one that ends closer to it
             gradient = gradient,
             speed = live and get("speed") or 1,
             bright = live and get("bright") or 1,
-            sparks = 0,
+            sparks = live and SPARKS[get("sparks")] or SPARKS.none,
             simple = get("simple"),
+            reverse = live and get("reverse") == true,
         }, R, level, covered and 0.5 or 1)
         face:SetFrameLevel(level + 1)
         head:SetSize(2 * R, 2 * R)

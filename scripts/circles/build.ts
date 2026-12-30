@@ -13,6 +13,9 @@
  * cut is drawn close to the size it is shown at. A picture ships at the smallest size that cannot be told
  * from the drawing at the largest size it is shown at.
  *
+ * Every design also has a narrow version, "<id>-narrow-<layer>": the same drawings with their radii pressed together
+ * (narrow.ts, ADR-0148).
+ *
  * The files: astral, moonscript and summoner (mage) each have a raster and a script of their own. The other nine
  * share light.ts and summoner-raster.ts, and one kit per family: warlock-kit.ts, holy-kit.ts (with holy-hand.ts, the
  * writing), martial-kit.ts and wild-kit.ts. How a design turns and is colored is data in CircleDesigns.lua.
@@ -24,6 +27,7 @@ import { decodePng, packPng } from "../png.ts";
 import { astral } from "./astral.ts";
 import type { Drawn, Layer } from "./light.ts";
 import { moonscript } from "./moonscript.ts";
+import { narrowed } from "./narrow.ts";
 import { oathbound } from "./oathbound.ts";
 import { rogue } from "./rogue.ts";
 import { shrink } from "./shrink.ts";
@@ -190,7 +194,9 @@ async function main(args: string[]): Promise<number> {
 
 if (!Bun.isMainThread) {
   self.onmessage = (event: MessageEvent<string>) => {
-    self.postMessage(DESIGNS[event.data]?.());
+    const drawn = DESIGNS[event.data]?.();
+    if (drawn) for (const [name, layer] of narrowed(event.data, drawn)) drawn.set(name, layer);
+    self.postMessage(drawn);
   };
 } else if (import.meta.main) {
   process.exit(await main(process.argv.slice(2)));

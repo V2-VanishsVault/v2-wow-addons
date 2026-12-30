@@ -11,13 +11,14 @@ Status: early development (0.x).
 | 37 flat bar textures, named "Lustre Fire" and so on, each also with a 3D look: "Lustre Fire (Tube)" | Look, Appearance, Bar texture, and DaylightUI's other bar texture menus |
 | 3D looks for your bars, with any bar texture: Tube, Glass, Bevel, Ingot, Satin and Velvet | Lustre's Textures page |
 | 30 vivid V2 gradients | Lustre's own Color page |
-| Border styles: Bezel, Neon tube, Double line, Jeweled, Glass and Brushed metal, for all borders or apart for windows, frames, nameplates, small icons, other addons and the minimap | Lustre's Borders page. For all borders also Look, Appearance, Borders and shadows, Shell style |
+| Border styles: Bezel, Neon tube, Double line, Jeweled, Glass and Brushed metal, for all borders or apart for windows, frames, nameplates, small icons, other addons, the minimap, action buttons and Day and Night, each with its own width | Lustre's Borders page. For all borders also Look, Appearance, Borders and shadows, Shell style |
 | Portrait rings: Bevel, Twin, Rope, Gem, Studs and Brushed metal | Lustre's Portraits page |
 | Images round portraits: Drake, Phoenix, Serpent, Thorned rose and Crystal crown, each drawn, realistic or in metal, for elites, rares and yourself; or DaylightUI's dragon in V2 colors | Lustre's Portraits page |
 | Twelve animated circles behind portraits. Any class can use any of them | Lustre's Portraits page |
 | Your own arrow on the minimap and the world map, and the arrows that show the way, of DaylightUI, Polestar, RestedXP, Zygor Guides, Guidelime and Azeroth Pilot Reloaded: three sets of seven shapes, with a metal and a gem in the color you pick | Lustre's Arrows page |
-| Up to four info bars with gold, bags, durability, the time and more, each item where you drag it | Lustre's Info Bar page |
-| The time of day as a small scene: the sun or moon on an arch, a low arc, a line, or a ring that can lie round the minimap | Lustre's Day and Night page |
+| Up to four info bars with gold, bags, durability, the time and more, each item where you drag it. Each bar is horizontal or vertical, at any edge or free, with a name of your own | Lustre's Info Bar page |
+| The time of day as a small scene in the border of your frames: the sun or moon on an arch, a low arc, a line, or a ring that can lie round the minimap | Lustre's Day and Night page |
+| Your mouse pointer, easy to find: ten animations around it with no ring needed, eight trails from soft light to smoke, and a ring with your global cooldown and casts. You choose the color, the size and how bright it is | Lustre's Cursor page |
 | Gradient palettes for bars: V2 Colors, V2 Color Gradients, V2 Synthwave, V2 Pop and V2 Rare Earth | Lustre's Color page, and Look, Gradients, Gradient palette |
 | 20 font families, most in regular and bold, named "Lustre Outfit", "Lustre Outfit Bold" and so on: clean, condensed, for code, futuristic and fantasy | DaylightUI's font menus |
 | Window animations | Look, Appearance, in the Motion section |
@@ -107,7 +108,7 @@ Five ideas come soft and crisp: Arcane and Arcane Circle, Shadow and Smoke, Holy
 
 Both work like the Color page. Everything on them is off until you pick it.
 
-1. **Settings for**: what you are changing. Borders has seven: all borders, windows, frames, nameplates, small icons, other addons and the minimap. Portraits has five: the ring, elites and bosses, rares, your own portrait, and the animated circle.
+1. **Settings for**: what you are changing. Borders has nine: all borders, windows, frames, nameplates, small icons, other addons, the minimap, action buttons, and Day and Night. Portraits has five: the ring, elites and bosses, rares, your own portrait, and the animated circle.
 2. **The live example** shows your choice at once. If it will not show in game, a line says why, with a button where a setting can fix it.
 3. **Undo** takes back your last click on that page. DaylightUI's **Reset page** button puts everything on the page back as it was at the start, for all your classes.
 4. **The tiles**: click one to use it. **None** gives you DaylightUI's own look back; on Borders that tile is called **Daylight Default**. For an image that includes the color of the dragon. You can still give DaylightUI's dragon a color: click one after None.
@@ -118,6 +119,7 @@ Both work like the Color page. Everything on them is off until you pick it.
 - **All borders** is the one that windows, frames and nameplates follow. Give one of them a style and it has a border of its own, with its own color, finish and glow. **Same as all borders** takes it back. **Daylight Default** works for one of them too.
 - Windows are bags, the character window, DaylightUI's other windows and boxes, what is in them, and its options. Nameplates are nameplates. Frames are all the rest: unit frames, bars, chat, meters, the quest tracker, the minimap, tooltips and menus.
 - Small icons are square icons and buttons up to 56 wide, wherever they are. Other addons is what other AddOns draw in DaylightUI's look, such as RestedXP and Mage's Table. Minimap is the box around the map. Until you pick a style for one, it looks like the window or frame it belongs to. If one box is several of these, small icons go first, then other addons, then the minimap.
+- **Border width** makes the borders of a place thinner or thicker. 100% goes by size: a tiny icon gets a thin border, a window keeps DaylightUI's. Nameplates start from DaylightUI's own width. Cast bars and buffs keep DaylightUI's width.
 - The thickness is DaylightUI's and the same for all of them, except where DaylightUI has its own setting, as for action buttons.
 - **Finish** gives Bezel, Neon tube, Double line and Jeweled the surface of a metal, in the color you picked: Brushed, Polished or High Polish. None leaves them plain.
 - **Shine** lets a light run over the border from the top left to the bottom right, never over what is inside: once when a window or frame opens, every 20 seconds, or every 8. It is off at the start. Nameplates, small icons, tooltips and portrait rings have none, and it rests while Motion effects is off in DaylightUI.
@@ -137,6 +139,7 @@ Both work like the Color page. Everything on them is off until you pick it.
 - Elites, rares and your own portrait each have their own image, so you can still tell them apart. On nameplates, DaylightUI's dragon takes the color but not the image.
 - A drawn image takes a color. A realistic one keeps its own colors. The third way is a metal or a gemstone. Images for elites, bosses and rares never rest.
 - Any class can use any of the twelve animated circles. Those of your own class come first, and your pick is saved for each class. A circle can also show round your target, your focus, and party and raid frames. Other players get a circle of their own class: the one you picked on a character of that class if it is one of theirs, else the first. "Two colors only" is a simpler circle that is lighter to draw.
+- **Width** makes a circle narrower round the same portrait. **Reverse direction** turns everything the other way. **Sparks** sets how many lights flash on the lines.
 
 Borders, rings and circles show all colors of a gradient, images the first and last. Red, orange and pink are easy to confuse with the threat warning. The page says so under your accent, a V2 color or a V2 gradient that has one of them. It says nothing under a circle's own colors or the gradients made for the circles, though some of them have red, orange or pink too.
 

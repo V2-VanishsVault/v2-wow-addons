@@ -103,6 +103,9 @@ read_globals = {
     "UnitIsPlayer",
     "GetPhysicalScreenSize",
     "SetPortraitTexture",
+    -- and the character's talents, asked as Blizzard's own talent window does; checked before use
+    "C_SpecializationInfo",
+    "C_Traits",
     -- Lustre's arrows (MapArrows.lua): the two maps, and where the player is and looks; checked before use
     "Minimap",
     "WorldMapFrame",
@@ -229,6 +232,9 @@ read_globals = {
     "CLASS_SORT_ORDER",
     "PlaySound",
     "PlaySoundFile",
+    -- The keys of a copy, held or not (Lightning Bug's Window.lua, ADR-0146); type-checked before use
+    "IsControlKeyDown",
+    "IsMetaKeyDown",
     "SOUNDKIT",
     -- Blizzard's error frame and its queue, read once by Lightning Bug's back-fill (ADR-0022)
     "ScriptErrorsFrame",
@@ -248,6 +254,16 @@ files["tools/overview/**"] = { globals = { "Overview" } }
 
 -- The ring round the minimap follows the map's size in Edit Mode, which only this callback tells (ADR-0143).
 files["addons/Lustre/DayArc/Arc.lua"] = { read_globals = { "EventRegistry" } }
+
+-- A cast whose times the game keeps to itself, handed on to its own swipe (ADR-0155).
+files["addons/Lustre/Cursor/Ring.lua"] = { read_globals = { "UnitCastingDuration", "UnitChannelDuration" } }
+
+-- Runs the Cursor page's real Lua in plain LuaJIT, with stand-ins for the few game functions it calls.
+files["scripts/cursor-sheet.lua"] = {
+    std = "luajit",
+    globals = { "CreateFrame", "CreateColor", "GetTime", "UnitClass", "issecretvalue" },
+    self = false,
+}
 
 -- Tests run in plain LuaJIT and drive the stubs, so they may use the debug and file libraries and
 -- define the spec helpers.

@@ -14,6 +14,9 @@
 -- somewhere: with none, DaylightUI runs exactly as without Lustre. The few that tell the three apart are in only while
 -- one of them differs.
 --
+-- How wide each border is goes by the size of its box (ADR-0147, BorderWidth.lua). Action buttons are a place of their
+-- own, with hooks of their own (ActionBorders.lua).
+--
 -- An error is always reported, and costs as little as it can. One about a single frame or nameplate leaves that one
 -- with DaylightUI's border until another style is picked (see each). Several of them, or one in putting our hooks in
 -- or out, take everything out again (ns.bordersError).
@@ -25,7 +28,7 @@ end
 
 local me, API, DUI, Metal, Glass, Shine = ns.me, ns.API, ns.DUI, ns.Metal, ns.Glass, ns.Shine
 local Style = DUI.Style
-local Borders, Looks = ns.Borders, ns.BorderLooks
+local Borders, Looks, Width, Actions = ns.Borders, ns.BorderLooks, ns.BorderWidth, ns.ActionBorders
 local PLACES, used, ALL, looks, busy = Looks.PLACES, Looks.used, Looks.ALL, Looks.of, Looks.busy
 local during, placeOf, lookOf = Looks.during, Looks.placeOf, Looks.lookOf
 local banded, styleOf, faceFor, facedOn = Looks.banded, Looks.styleOf, Looks.faceFor, Looks.facedOn
@@ -1044,7 +1047,9 @@ end
 -- The shell has another size, maybe without a layout: whether gems fit, how many and how large, and the metal.
 local function resize(s, w, h)
     local g = laid[s] and laid[s].g
-    if not (styleOf(s) and g and known(w) and known(h)) then
+    if Width.Changed(s) then
+        return Style.LayoutShell(s) -- which comes back here with nothing left to change
+    elseif not (styleOf(s) and g and known(w) and known(h)) then
         return
     end
     g.W, g.H = w, h
@@ -1730,24 +1735,13 @@ local function wrapStops()
 end
 
 -- Windows, frames and nameplates apart: DaylightUI asks for its one style in the middle of a shell's layout, so we keep
--- in mind whose that is, and answer for its place.
+-- in mind whose that is (aroundLayout), and answer for its place.
 local function wrapPlaces(on)
     if not on then
         return drop(placeHandles)
     elseif next(placeHandles) then
         return
     end
-    keep(
-        me.Wrap(Style, "LayoutShell", function(original, s, ...)
-            if type(s) == "table" then
-                Looks.Forget(s, onAuraButton(s)) -- it may have been marked, moved or resized since
-                Looks.Watch(s)
-                Looks.Laid(s)
-            end
-            return during("laying", s, original, s, ...)
-        end),
-        placeHandles
-    )
     keep(
         me.Wrap(Style, "PickedShellStyle", function(original)
             local s = busy.laying
@@ -1818,6 +1812,38 @@ function wrapLights(on)
     )
 end
 
+-- Around every layout of a shell, while a style of ours is on somewhere: who it is, and how wide its border.
+local function aroundLayout()
+    local take = each("shell", function(s)
+        -- (An action button's width is its own look's, also while it has no style of ours: ActionBorders.lua.)
+        if
+            Looks.fullStyleOf(s)
+            and not s.opts.shellStyle
+            and placeOf(s) ~= "plate"
+            and not Actions.Has(s:GetParent())
+        then
+            Width.Take(s, Looks.Percent(s))
+        else
+            Width.Give(s)
+        end
+    end)
+    local laidOut = each("shell", Width.Laid)
+    return function(original, s, ...)
+        if type(s) ~= "table" then
+            return original(s, ...)
+        end
+        local aura = onAuraButton(s)
+        Looks.Forget(s, aura) -- it may have been marked, moved or resized since
+        if not aura then
+            take(s)
+        end
+        Looks.Watch(s)
+        Looks.Laid(s)
+        during("laying", s, original, s, ...)
+        laidOut(s)
+    end
+end
+
 local ownBand = false -- true while DaylightUI paints a nameplate we gave up: the band's color is its own then
 
 local function install()
@@ -1831,6 +1857,9 @@ local function install()
         local border, band, shadow, pair = original(look, heavy)
         -- (Who gives no look either draws action buttons: small icons.)
         local other = look == nil and looks.small ~= ALL and looks.small or looks.frame
+        if look == nil and Actions.Asking() then
+            other = looks.action
+        end
         local mine = s and lookOf(s) or busy.plate and looks.plate or other
         if heavy and band == Style.BAND and not (type(look) == "table" and look.accentPair) and banded(mine.style) then
             band = ownBand and band or mine.rest
@@ -1844,6 +1873,8 @@ local function install()
         busy.asking = nil
         if s and spared[s] and band == lookOf(s).rest then
             band = Style.BAND
+        elseif s and border == Style.BORDER and Looks.fullStyleOf(s) and Width.Thin(s) then
+            border = lookOf(s).rest -- a tiny icon: one thin line, in the border's color instead of black
         end
         return border, band, shadow, pair
     end))
@@ -1868,6 +1899,7 @@ local function install()
         end
     end, "join")
     wrapStops()
+    keep(me.Wrap(Style, "LayoutShell", aroundLayout()))
     local Body, Socket = ns.Internal("Nameplates", "Body"), ns.Internal("UnitFrames", "Socket")
     if has(Body, "Layout", "Paint") then
         -- The same for a nameplate, which asks RestColorsOf without saying who it is.
@@ -1879,6 +1911,27 @@ local function install()
             busy.plate, ownBand = b, spared[b] == true
             local ran, why = ns.Try(original, b)
             busy.plate, ownBand = was, false
+            if not ran then
+                error(why, 0) -- DaylightUI's own: its caller hears of it as without us
+            end
+        end))
+        -- A nameplate's own thickness, by the player's "Border width" for nameplates. DaylightUI asks for it here
+        -- alone.
+        keep(me.Wrap(Body, "Layout", function(original, b, ...)
+            local theirs, percent = b.opts.borderPx, Borders.WidthOf("plate")
+            if percent == 100 or not looks.plate.style then
+                return original(b, ...)
+            end
+            b.opts.borderPx = function(general)
+                local px = theirs
+                if type(px) == "function" then
+                    px = px(general)
+                end
+                local w, h = Width.Size(b.frame)
+                return Width.Px(px or general, w, h, percent)
+            end
+            local ran, why = ns.Try(original, b, ...)
+            b.opts.borderPx = theirs
             if not ran then
                 error(why, 0) -- DaylightUI's own: its caller hears of it as without us
             end
@@ -1916,6 +1969,8 @@ local function remove()
         busy[what] = nil
     end
     step(Looks.Unwatch)
+    step(Actions.Hook, false)
+    step(Width.Stop)
     step(holdGlow, true)
     step(hideAll)
     if wrong then
@@ -1942,11 +1997,26 @@ local function repaint()
     end
 end
 
+-- What lies in a nameplate is moved in by its border, and only its whole layout does that. DaylightUI does that one for
+-- its own settings alone, so it is asked for whenever ours change the width.
+local function widenPlates()
+    local percent = looks.plate.style and Borders.ready and Borders.WidthOf("plate") or 100
+    local was = Looks.plateWidth or 100
+    Looks.plateWidth = percent
+    local Manager = percent ~= was and ns.Internal("Nameplates", "Manager")
+    if Manager and type(Manager.Refresh) == "function" then
+        DUI.AfterRestrictions(function()
+            ns.Try(Manager.Refresh)
+        end, "Lustre:plates")
+    end
+end
+
 function fail()
     Borders.ready = false
     remove()
     ALL.style = Looks.chosen()
     repaint() -- our colors go off the bands
+    widenPlates()
 end
 
 -- Nameplates in the style they have now, or in none of ours.
@@ -1978,6 +2048,7 @@ local refresh = guard(function()
             end
         end
         shown = {}
+        widenPlates()
         return
     end
     for _, part in ipairs(Looks.PARTS) do
@@ -1995,6 +2066,7 @@ local refresh = guard(function()
         install()
     end
     wrapPlaces(Looks.apart)
+    Actions.Hook(styles.action ~= nil, guard)
     changed = holdGlow() or changed
     if changed or restyled then
         local before = shown.plate
@@ -2007,6 +2079,7 @@ local refresh = guard(function()
         if before and before ~= styles.plate then -- (a nameplate is told by nobody but its own layout)
             restylePlates()
         end
+        widenPlates()
     end
 end)
 
@@ -2014,7 +2087,7 @@ end)
 -- The page's picture of a style: a small bar with that border
 ---------------------------------------------------------------------------------------------------
 
-local SAMPLE_BORDER = 7
+local SAMPLE_BORDER = 7 -- the picture's border, unless options.px says another
 local FLAT_END = { angled = false, top = 0, bottom = 0 }
 
 -- A border glow round the picture: eight pieces of one round light, its middle stretched along the edges.
@@ -2104,11 +2177,25 @@ local function ownBorder()
     return heavy, px, lines, bands
 end
 
+--- For a border that is no rectangle (DayArc/Scene.lua's ring): whether it has a band, DaylightUI's thickness in
+--- pixels, the colors of its outline and of the band, each left to right, the player's width in percent, and whether it
+--- is glass.
+function Borders.Round(place)
+    local heavy, px, lines, bands = ownBorder()
+    local look = Looks.At(place)
+    if not (Borders.ready and look.style) then
+        return heavy, px, lines, bands, 100, false
+    end
+    local glass = look.style.glass == true
+    return true, px, { { 0, 0, 0 } }, not look.style.metal and look.read or { look.rest }, Borders.WidthOf(place), glass
+end
+
 --- A picture, width by height. picture.Set(style, stops, options): one of STYLES in these colors, or nil for
 --- DaylightUI's own border as its settings have it now. options: { glow = "off", "soft" or "neon" } for Glass,
 --- { face = a metal face's key } for Brushed metal, { finish = as saved } for a style with a color, { gems = their
---- colors }, { shine = the id of one of Shine.Choices() }. Without a glow or a face it shows the one picked for all
---- borders, without the others none. Glass is clear: what lies behind the picture shows through its edge.
+--- colors }, { shine = the id of one of Shine.Choices() }, { px = how many pixels wide it is }. Without a glow or a
+--- face it shows the one picked for all borders, without the others none. Glass is clear: what lies behind the picture
+--- shows through its edge.
 function Borders.Picture(parent, width, height)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetSize(width, height)
@@ -2167,6 +2254,8 @@ function Borders.Picture(parent, width, height)
 
     function frame.Set(style, stops, options)
         options = options or {}
+        T = (options.px or SAMPLE_BORDER) * one
+        g.T = T
         local face = style and style.metal and Metal.Known(options.face or ns.Get("borderMetal"))
         local tint
         if face then
@@ -2285,7 +2374,7 @@ local function lightAnew()
 end
 for i = 0, #PLACES do
     local place = PLACES[i] or "all"
-    for _, name in ipairs({ "color", "gems", "metal", "finish", "shine" }) do
+    for _, name in ipairs({ "color", "gems", "metal", "finish", "shine", "width" }) do
         ns.OnSetting(Borders.SettingKey(place, name), refresh)
     end
     ns.OnSetting(Borders.SettingKey(place, "glow"), lightAnew)

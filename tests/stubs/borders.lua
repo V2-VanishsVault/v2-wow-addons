@@ -273,6 +273,8 @@ return function(Harness, assert)
             if st then
                 local look = { borderPx = 8, cornerPx = 6, heavy = true, border = { 0, 0, 0, 1 }, w = 200, h = 80 }
                 look.frame = s:GetParent()
+                look.borderPx = Style.BorderPx(look.frame)
+                look.heavy = look.borderPx >= 3
                 st.layout(s.layer, look)
             end
         end

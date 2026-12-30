@@ -46,6 +46,7 @@ const TEXTURE_PATHS = [
   "scripts/bar-textures.ts",
   "scripts/border-textures.ts",
   "scripts/circles/",
+  "scripts/cursor-textures.ts",
   "scripts/day-arc-textures.ts",
   "scripts/firefly.ts",
   "scripts/futhark-runes.ts",

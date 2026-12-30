@@ -74,7 +74,7 @@ describe("the Currency item on the bar", function()
 
     it("puts gold, silver and copper below each other on an upright bar", function()
         local it = boot("Currency", "currency")
-        it.IB.Set("bars.b1.edge", "left")
+        it.IB.Set("bars.b1.place", "left")
         assert.equals("2g | 1s | 45c", it.bar("currency"))
         it.IB.ItemSet("currency", "copper", false)
         assert.equals("2g | 1s", it.bar("currency"))
@@ -82,7 +82,7 @@ describe("the Currency item on the bar", function()
         assert.equals("3g", it.bar("currency"))
         it.game.money = 0
         assert.equals("0c", it.bar("currency"))
-        it.IB.Set("bars.b1.edge", "bottom")
+        it.IB.Set("bars.b1.place", "bottom")
         it.game.money = 20145
         assert.equals("2g 1s", it.bar("currency"))
     end)
@@ -552,7 +552,7 @@ describe("the Hearthstone item", function()
 
     it("gives the inn and the time a line each on an upright bar", function()
         local it = boot("Hearthstone", "hearthstone", stone)
-        it.IB.Set("bars.b1.edge", "left")
+        it.IB.Set("bars.b1.place", "left")
         it.game.inn = "The Crossroads"
         it.game.cooldown = { 900, 1800, 1 }
         assert.equals("The Crossroads | 29 min", it.bar("hearthstone"))

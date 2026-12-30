@@ -89,6 +89,16 @@ describe("the Info Bar while it is off", function()
     end)
 end)
 
+-- The player drags a bar in unlock mode and locks again.
+local function drag(it, bar, x, y)
+    it.fake.unlocked = true
+    it.fake.moveFrame("plugin.Lustre.infobar" .. bar, "CENTER", it.env.UIParent, "CENTER", x, y)
+    it.session:flush()
+    it.fake.unlocked = false
+    it.fake.fire("UnlockChanged", false)
+    it.session:flush()
+end
+
 describe("a bar", function()
     it("is as wide as the screen at any scale of DaylightUI's", function()
         for _, scale in ipairs({ 0.64, 1, 1.3 }) do
@@ -108,7 +118,7 @@ describe("a bar", function()
 
     it("stands on the bar before it when both have the same edge", function()
         local it = boot({
-            infoBar = saved(nil, { bars = { b2 = { on = true, edge = "bottom" } } }),
+            infoBar = saved(nil, { bars = { b2 = { on = true, place = "bottom" } } }),
             items = {},
         })
         assert.equals(2, #it.IB.Shown())
@@ -125,10 +135,10 @@ describe("a bar", function()
 
     it("goes to its new edge, away from where the player had moved it", function()
         local it = boot({ infoBar = saved(), items = {} })
-        it.fake.moveFrame("plugin.Lustre.infobar1", "CENTER", it.env.UIParent, "CENTER", 0, 0)
+        drag(it, 1, 0, 0)
         it.session:flush()
         assert.equals(0, it.fake.bottomRoom) -- moved away: no room is needed
-        it.IB.Set("bars.b1.edge", "top")
+        it.IB.Set("bars.b1.place", "top")
         it.session:flush()
         local _, bottom, _, height = Info.rect(it.IB.Shown()[1].frame, it.env.UIParent)
         assert.near(1080, bottom + height, 0.01)
@@ -184,7 +194,7 @@ describe("the icons and looks of ours", function()
             local it = boot({
                 art = true,
                 infoBar = saved({ b1 = { s1 = { "a", "b" } } }, {
-                    bars = { b1 = { on = true, edge = "left", look = look, width = "full", height = 60 } },
+                    bars = { b1 = { on = true, place = "left", look = look, width = "full", height = 60 } },
                 }),
                 items = { item("a", "1", { icon = "bags" }), item("b", "1", { icon = "no-such-icon" }) },
             })
@@ -410,10 +420,10 @@ describe("a bar on each edge", function()
             items = { item("a") },
             infoBar = saved({}, {
                 bars = {
-                    b1 = { on = true, edge = "left", width = "full", height = 60 },
-                    b2 = { on = true, edge = "bottom", width = "full", height = 24 },
-                    b3 = { on = true, edge = "top", width = "full", height = 40 },
-                    b4 = { on = true, edge = "right", width = "full", height = 60 },
+                    b1 = { on = true, place = "left", width = "full", height = 60 },
+                    b2 = { on = true, place = "bottom", width = "full", height = 24 },
+                    b3 = { on = true, place = "top", width = "full", height = 40 },
+                    b4 = { on = true, place = "right", width = "full", height = 60 },
                 },
             }),
         })
@@ -490,7 +500,7 @@ end)
 
 describe("a secret label", function()
     it("is shown alone", function()
-        for _, edge in ipairs({ "bottom", "left" }) do
+        for _, place in ipairs({ "bottom", "left" }) do
             local it = boot({
                 items = {
                     item("a", nil, {
@@ -501,7 +511,7 @@ describe("a secret label", function()
                 },
                 infoBar = saved(
                     { b1 = { s1 = { "a" } } },
-                    { bars = { b1 = { on = true, edge = edge } }, items = { a = { show = "label" } } }
+                    { bars = { b1 = { on = true, place = place } }, items = { a = { show = "label" } } }
                 ),
             })
             assert.are.same({}, it.seen)
@@ -570,12 +580,12 @@ describe("a text on an upright bar", function()
 
     it("is measured at its full width again when the bar is turned, also in a fight", function()
         local it = boot({
-            infoBar = saved({ b1 = { s1 = { "a" } } }, { bars = { b1 = { on = true, edge = "left", height = 64 } } }),
+            infoBar = saved({ b1 = { s1 = { "a" } } }, { bars = { b1 = { on = true, place = "left", height = 64 } } }),
             items = { item("a", LONG, { icon = false, label = false }) },
         })
         it.session:setCombat(true)
         it.IB.Set("bars.b1.height", 24)
-        it.IB.Set("bars.b1.edge", "bottom")
+        it.IB.Set("bars.b1.place", "bottom")
         it.session:flush()
         assert.equals(180, Info.frame(it, "a"):GetWidth())
         assert.equals(0, textThat(it, "a", LONG):GetWidth()) -- none set: as wide as it is
@@ -596,10 +606,10 @@ describe("an item that gives other cells on an upright bar", function()
         }))
         it.session:flush()
         assert.is_true(textThat(it, "a", "flat") ~= nil)
-        it.IB.Set("bars.b1.edge", "left")
+        it.IB.Set("bars.b1.place", "left")
         it.session:flush()
         assert.is_true(textThat(it, "a", "upright") ~= nil)
-        it.IB.Set("bars.b1.edge", "top")
+        it.IB.Set("bars.b1.place", "top")
         it.session:flush()
         assert.is_true(textThat(it, "a", "flat") ~= nil)
         it.IB.Move("a", "b3", "s1")
@@ -652,13 +662,13 @@ describe("a bar the player moved", function()
     it("leaves its place at the edge to the others, and takes it again", function()
         local it = boot({
             infoBar = saved(nil, {
-                bars = { b2 = { on = true, edge = "bottom" }, b3 = { on = true, edge = "left", width = "full" } },
+                bars = { b2 = { on = true, place = "bottom" }, b3 = { on = true, place = "left", width = "full" } },
             }),
             items = {},
         })
         assert.near(24, (bottomOf(it, 2)), 0.01)
         assert.near(48, (bottomOf(it, 3)), 0.01)
-        it.fake.moveFrame(MOVER, "CENTER", it.env.UIParent, "CENTER", 0, 0)
+        drag(it, 1, 0, 0)
         it.session:flush()
         assert.near(0, (bottomOf(it, 2)), 0.01)
         assert.equals(24, it.fake.bottomRoom)
@@ -670,7 +680,8 @@ describe("a bar the player moved", function()
         assert.near(0, (bottomOf(it, 2)), 0.01) -- nothing is left at the bottom, so the upright one reaches it
         it.IB.Set("bars.b2.on", true)
         it.session:flush()
-        it.dui.API.For("Lustre").ResetMover("infobar1")
+        assert.equals("free", it.IB.Bar("b1").place)
+        it.IB.SetPlace("b1", "bottom")
         it.session:flush()
         assert.near(24, (bottomOf(it, 2)), 0.01)
         assert.equals(48, it.fake.bottomRoom)
@@ -678,10 +689,10 @@ describe("a bar the player moved", function()
     end)
 
     it("is not one that DaylightUI moved in or lifted", function()
-        local function places(edge, inset, lift)
+        local function places(place, inset, lift)
             local it = boot({
                 infoBar = saved(nil, {
-                    bars = { b1 = { on = true, edge = edge }, b2 = { on = true, edge = edge } },
+                    bars = { b1 = { on = true, place = place }, b2 = { on = true, place = place } },
                 }),
                 items = {},
             })
@@ -703,10 +714,10 @@ describe("a bar the player moved", function()
 
     it("is known to be away right after login, and settles", function()
         local it = boot({
-            infoBar = saved(nil, { bars = { b2 = { on = true, edge = "bottom" } } }),
+            infoBar = saved(nil, { bars = { b2 = { on = true, place = "bottom" } } }),
             items = {},
         })
-        it.fake.moveFrame(MOVER, "CENTER", it.env.UIParent, "CENTER", 0, 0)
+        drag(it, 1, 0, 0)
         it.session:flush()
         it.IB.Set("on", false)
         it.session:flush()
@@ -721,7 +732,7 @@ describe("a bar the player moved", function()
 
     it("loses its saved spot at once with a reset, also when it is hidden by then", function()
         local it = boot({ infoBar = saved(), items = {} })
-        it.fake.moveFrame(MOVER, "CENTER", it.env.UIParent, "CENTER", 0, 0)
+        drag(it, 1, 0, 0)
         it.session:flush()
         it.ns.ResetInfoBar()
         it.session:flush()
@@ -731,23 +742,23 @@ describe("a bar the player moved", function()
 
     it("loses it when its edge changes while the Info Bar is off", function()
         local it = boot({ infoBar = saved(), items = {} })
-        it.fake.moveFrame(MOVER, "CENTER", it.env.UIParent, "CENTER", 0, 0)
+        drag(it, 1, 0, 0)
         it.IB.Set("on", false)
         it.session:flush()
-        it.IB.Set("bars.b1.edge", "top")
+        it.IB.Set("bars.b1.place", "top")
         assert.equals(nil, it.fake.movers[MOVER].at)
     end)
 
     it("loses it in a later session when DaylightUI did not know the bar in this one", function()
         local it = boot({ infoBar = saved(nil, { on = false }), items = {} })
-        it.IB.Set("bars.b1.edge", "top")
+        it.IB.Set("bars.b1.place", "top")
         it.session:flush()
         local kept = it.IB.Copy(it.ns.Get("infoBar"))
         it = boot({ infoBar = kept, items = {} })
         it.IB.Set("on", true)
         it.session:flush()
         assert.equals(1, it.fake.movers[MOVER].resets)
-        it.fake.moveFrame(MOVER, "CENTER", it.env.UIParent, "CENTER", 0, 0)
+        drag(it, 1, 0, 0)
         it.session:flush()
         it.IB.Set("on", false)
         it.session:flush()
@@ -755,5 +766,232 @@ describe("a bar the player moved", function()
         it.session:flush()
         assert.equals(1, it.fake.movers[MOVER].resets) -- once is enough
         assert.is_true(it.fake.movers[MOVER].at ~= nil)
+    end)
+end)
+
+describe("a free bar", function()
+    local MOVER = "plugin.Lustre.infobar1"
+    local function middleOf(it, n)
+        local x, y, width, height = Info.rect(it.IB.Shown()[n].frame, it.env.UIParent)
+        return x + width / 2 - 960, y + height / 2 - 540, width, height
+    end
+
+    it("stays where it was when Free is picked, and leaves its edge to the others", function()
+        for _, scale in ipairs({ 1, 0.8 }) do
+            local it = boot({
+                scale = scale,
+                infoBar = saved({ b1 = { s1 = { "a" } } }, { bars = { b2 = { on = true, place = "bottom" } } }),
+                items = { item("a") },
+            })
+            local x, y = middleOf(it, 1)
+            it.IB.SetPlace("b1", "free")
+            it.session:flush()
+            local x2, y2, width = middleOf(it, 1)
+            assert.near(x, x2, 0.01)
+            assert.near(y, y2, 0.01)
+            assert.is_true(width < 960) -- as long as its items now
+            local _, bottom, _, height = Info.rect(it.IB.Shown()[2].frame, it.env.UIParent)
+            assert.near(0, bottom, 0.01)
+            assert.near(height, it.fake.bottomRoom, 0.01)
+            assert.are.same({}, it.seen)
+        end
+    end)
+
+    it("is what a bar becomes when it is dragged off its edge, as long as it was", function()
+        local it = boot({ infoBar = saved({ b1 = { s1 = { "a" } } }), items = { item("a") } })
+        drag(it, 1, 50, 100)
+        local bar = it.IB.Bar("b1")
+        assert.are.same({ "free", false, "full" }, { bar.place, bar.upright, bar.width })
+        local x, y, width = middleOf(it, 1)
+        assert.are.same({ 50, 100, 1920 }, { x, y, width })
+        assert.equals(0, it.fake.bottomRoom)
+        assert.equals(0, it.fake.movers[MOVER].resets)
+        it.dui.API.For("Lustre").ResetMover("infobar1") -- its Reset in unlock mode
+        it.session:flush()
+        x, y = middleOf(it, 1)
+        assert.near(0, x, 0.01)
+        assert.near(12 - 540, y, 0.01)
+    end)
+
+    it("is not what a bar becomes that is slid along its edge", function()
+        local it = boot({ infoBar = saved(nil, { bars = { b1 = { on = true, width = "fixed" } } }), items = {} })
+        drag(it, 1, 200, 12 - 540)
+        assert.equals("bottom", it.IB.Bar("b1").place)
+        assert.equals(200, (middleOf(it, 1)))
+        assert.equals(24, it.fake.bottomRoom)
+        -- A new height would leave it off the edge: it goes back there, and keeps the size the player gave it.
+        it.fake.movers[MOVER].size = 1.2
+        it.fake.placeMover(MOVER)
+        it.session:flush()
+        it.IB.Set("bars.b1.height", 60)
+        it.session:flush()
+        assert.equals("bottom", it.IB.Bar("b1").place)
+        assert.near(1.2, it.fake.movers[MOVER].size, 0.01)
+        local _, bottom = Info.rect(it.IB.Shown()[1].frame, it.env.UIParent)
+        assert.near(0, bottom, 0.01)
+    end)
+
+    it("is what a bar becomes that was moved away before there were free bars", function()
+        local it =
+            boot({ infoBar = saved(nil, { on = false, bars = { b1 = { on = true, edge = "bottom" } } }), items = {} })
+        local register = it.dui.API.For("Lustre").RegisterMover
+        it.ns.me.RegisterMover = function(frame, key, ...)
+            local ok = register(frame, key, ...)
+            it.fake.moveFrame("plugin.Lustre." .. key, "CENTER", it.env.UIParent, "CENTER", 30, 40)
+            return ok
+        end
+        it.IB.Set("on", true)
+        it.session:flush()
+        assert.equals("free", it.IB.Bar("b1").place)
+        local x, y = middleOf(it, 1)
+        assert.are.same({ 30, 40 }, { x, y })
+        assert.is_true(it.IB.Get("bars.b1.settled"))
+        assert.are.same({}, it.seen)
+    end)
+end)
+
+describe("a bar that was slid along its edge", function()
+    local function boot3()
+        local it = boot({
+            infoBar = saved(nil, {
+                bars = { b1 = { on = true }, b2 = { on = true, place = "bottom", width = "fixed", length = 400 } },
+            }),
+            items = {},
+        })
+        drag(it, 2, 200, 24 + 12 - 540)
+        assert.equals("bottom", it.IB.Bar("b2").place)
+        return it
+    end
+
+    -- Only the bar the player drags is let go. The others get another place from us, also in unlock mode.
+    it("does not become free when we move what is under it in unlock mode", function()
+        for _, change in ipairs({
+            function(it)
+                it.IB.Set("bars.b1.height", 60)
+            end,
+            function(it)
+                it.fake.moveFrame("plugin.Lustre.infobar1", "CENTER", it.env.UIParent, "CENTER", 0, 0)
+            end,
+        }) do
+            local it = boot3()
+            it.fake.unlocked = true
+            it.fake.fire("UnlockChanged", true)
+            it.session:flush()
+            change(it)
+            it.session:flush()
+            assert.equals("bottom", it.IB.Bar("b2").place)
+            it.fake.unlocked = false
+            it.fake.fire("UnlockChanged", false)
+            it.session:flush()
+            assert.equals("bottom", it.IB.Bar("b2").place)
+            local _, bottom = Info.rect(it.IB.Shown()[2].frame, it.env.UIParent)
+            assert.near(it.IB.Bar("b1").place == "free" and 0 or 60, bottom, 0.01)
+            assert.are.same({}, it.seen)
+        end
+    end)
+end)
+
+describe("a new place picked in a fight", function()
+    local MOVER = "plugin.Lustre.infobar1"
+
+    it("is taken after it, and the bar keeps the size the player gave it", function()
+        for _, place in ipairs({ "top", "free" }) do
+            local it = boot({ infoBar = saved(), items = {} })
+            it.fake.movers[MOVER].size = 1.2
+            it.fake.placeMover(MOVER)
+            it.session:flush()
+            it.session:setCombat(true)
+            it.IB.SetPlace("b1", place)
+            it.session:flush()
+            it.session:setCombat(false)
+            it.session:fire("PLAYER_REGEN_ENABLED")
+            it.session:flush()
+            assert.near(1.2, it.fake.movers[MOVER].size, 0.01)
+            local _, bottom, _, height = Info.rect(it.IB.Shown()[1].frame, it.env.UIParent)
+            assert.near(place == "top" and 1080 - height or 0, bottom, 0.01)
+            assert.are.same({}, it.seen)
+        end
+    end)
+
+    it("keeps the size of a bar that is hidden", function()
+        local it = boot({ infoBar = saved(), items = {} })
+        it.fake.movers[MOVER].size = 1.2
+        it.fake.placeMover(MOVER)
+        it.session:flush()
+        it.IB.Set("bars.b1.on", false)
+        it.session:flush()
+        it.IB.SetPlace("b1", "top")
+        it.IB.Set("bars.b1.on", true)
+        it.session:flush()
+        assert.near(1.2, it.fake.movers[MOVER].size, 0.01)
+    end)
+end)
+
+describe("a bar turned against its edge", function()
+    it("carries the bars after it on its end, and makes no room at the bottom", function()
+        local long = "1"
+        local it = boot({
+            infoBar = saved({ b1 = { s1 = { "a", "b" } } }, {
+                bars = { b1 = { on = true, way = "upright", height = 64 }, b2 = { on = true, place = "bottom" } },
+            }),
+            items = {
+                item("a", nil, {
+                    cells = function()
+                        return { { text = long } }
+                    end,
+                }),
+                item("b"),
+            },
+        })
+        local ui = it.env.UIParent
+        local _, bottom, width, height = Info.rect(it.IB.Shown()[1].frame, ui)
+        assert.near(0, bottom, 0.01)
+        assert.near(64, width, 0.01)
+        local _, second = Info.rect(it.IB.Shown()[2].frame, ui)
+        assert.near(height, second, 0.01)
+        assert.is_true((it.fake.bottomRoom or 0) <= 20)
+        it.IB.Set("bars.b1.on", false)
+        it.session:flush()
+        _, second = Info.rect(it.IB.Shown()[1].frame, ui)
+        assert.near(0, second, 0.01)
+        assert.are.same({}, it.seen)
+    end)
+
+    it("lies flat at the side", function()
+        local it = boot({
+            infoBar = saved({ b1 = { s1 = { "a" } } }, {
+                bars = { b1 = { on = true, place = "right", way = "flat" }, b2 = { on = true, place = "right" } },
+            }),
+            items = { item("a") },
+        })
+        local x, y, width, height = Info.rect(it.IB.Shown()[1].frame, it.env.UIParent)
+        assert.near(1920, x + width, 0.01)
+        assert.near(540, y + height / 2, 0.01)
+        assert.near(24, height, 0.01)
+        local x2, _, width2 = Info.rect(it.IB.Shown()[2].frame, it.env.UIParent)
+        assert.near(x, x2 + width2, 0.01)
+    end)
+end)
+
+describe("the name of a bar in DaylightUI", function()
+    it("changes at once, also on a handle that is there", function()
+        local it = boot({ infoBar = saved(), items = {} })
+        local mover = it.fake.movers["plugin.Lustre.infobar1"]
+        assert.equals("Info Bar 1", mover.label)
+        local handle = it.env.CreateFrame("Frame")
+        local text = handle:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        local other = handle:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        text:SetText("Info Bar 1")
+        other:SetText("G1")
+        handle.GetRegions = function()
+            return text, other
+        end
+        it.fake.handles = { ["plugin.Lustre.infobar1"] = handle }
+        it.IB.SetName("b1", "Gold@@x")
+        it.session:flush()
+        assert.equals("Info Bar: Gold@x", mover.label)
+        assert.equals("Info Bar: Gold@x", text:GetText())
+        assert.equals("G1", other:GetText())
+        assert.are.same({}, it.seen)
     end)
 end)

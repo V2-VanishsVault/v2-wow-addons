@@ -108,10 +108,10 @@ local function ring()
     return byId(Rings.STYLES, ns.Get("ring"))
 end
 
--- The picked design, and the player's class.
+-- The design on the player's portrait, and the player's class.
 local function circle()
     local class = Circles.OwnClass()
-    return byId(Circles.STYLES, class and Circles.Picked(class)), class
+    return class and Circles.OwnStyle(class), class
 end
 
 local function circleKey(name) -- "design" or "gradient"
@@ -874,6 +874,38 @@ local function circleSwitch(key, label, note, test)
     })
 end
 
+-- A row of words to pick from. o: key, title, words, choices = { { id, name }, ... }
+local function circleWords(o)
+    local tiles = {}
+    for i, one in ipairs(o.choices) do
+        tiles[i] = {
+            name = one[2],
+            id = one[1],
+            click = function()
+                page.Save({ { key = "circles." .. o.key, value = one[1] } })
+            end,
+        }
+    end
+    return Kit.TileRow({
+        label = o.title,
+        title = o.title,
+        search = WORDS .. " animated circle " .. o.words,
+        hidden = unless("circle", circleOn),
+        width = 80,
+        height = 26,
+        tiles = tiles,
+        state = function()
+            local now = ns.Get("circles." .. o.key)
+            for i, tile in ipairs(tiles) do
+                if tile.id == now then
+                    return i, true
+                end
+            end
+            return nil, true
+        end,
+    })
+end
+
 local classes, seen = {}, {}
 for _, one in ipairs(Circles.CLASSES) do
     if #Circles.StylesFor(one.id) > 0 and not seen[one.id] then
@@ -894,32 +926,23 @@ add({
             .. ".",
         hidden = unless("circle"),
     },
-    circleSwitch("simple", "Two colors only", "A simpler circle, lighter to draw", circleOn),
-    Kit.TileRow({
-        label = "Sparks",
-        title = "Sparks",
-        search = WORDS .. " animated circle sparks",
-        hidden = unless("circle", circleOn),
-        width = 80,
-        height = 26,
-        tiles = (function()
-            local out = {}
-            for i, one in ipairs({ { "none", "None" }, { "few", "Few" }, { "more", "More" } }) do
-                out[i] = {
-                    name = one[2],
-                    id = one[1],
-                    click = function()
-                        page.Save({ { key = "circles.sparks", value = one[1] } })
-                    end,
-                }
-            end
-            return out
-        end)(),
-        state = function()
-            local now = ns.Get("circles.sparks")
-            return now == "none" and 1 or now == "more" and 3 or 2, true
-        end,
+    circleSwitch("bySpec", "By specialization", "The circle made for your talents, when there is one", function()
+        return circleOn() and hasClass() and Circles.HasSpecs(Circles.OwnClass())
+    end),
+    circleWords({
+        key = "width",
+        title = "Width",
+        words = "size smaller narrow full scale",
+        choices = { { "full", "Full" }, { "narrow", "Narrow" } },
     }),
+    circleSwitch("simple", "Two colors only", "A simpler circle, lighter to draw", circleOn),
+    circleWords({
+        key = "sparks",
+        title = "Sparks",
+        words = "sparks",
+        choices = { { "none", "None" }, { "few", "Few" }, { "more", "More" } },
+    }),
+    circleSwitch("reverse", "Reverse direction", "Everything turns the other way", circleOn),
     {
         type = "slider",
         key = "circles.speed",

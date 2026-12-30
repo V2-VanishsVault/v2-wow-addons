@@ -12,6 +12,7 @@ local CORE = {
         "/ArrowPage%.lua$",
         "/InfoBar/Page%.lua$",
         "/DayArc/Page%.lua$",
+        "/Cursor/Page%.lua$",
     },
 }
 

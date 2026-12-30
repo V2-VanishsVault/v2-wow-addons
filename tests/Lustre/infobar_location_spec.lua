@@ -92,7 +92,7 @@ describe("the Location item", function()
 
     it("puts zone and subzone below each other on an upright bar", function()
         local state, it = boot()
-        it.IB.Set("bars.b1.edge", "right")
+        it.IB.Set("bars.b1.place", "right")
         assert.equals("Westfall | Sentinel Hill | 10-20 | Contested", it.show("location"))
         assert.equals("WARN", it.cells("location")[2].color)
         it.IB.ItemSet("location", "place", "sub")

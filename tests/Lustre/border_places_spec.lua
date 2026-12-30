@@ -162,11 +162,11 @@ describe("borders by place", function()
 
     it("puts in the hooks that tell the places apart only while one differs", function()
         local t = boot("Lustre:bezel")
-        assert.equals(1, wrapped(t)) -- the resting color alone
+        assert.equals(2, wrapped(t)) -- the resting color, and the layout, which the width goes with
         set(t, "plate", "style", "neon")
         assert.equals(3, wrapped(t))
         set(t, "plate", "style", "same")
-        assert.equals(1, wrapped(t))
+        assert.equals(2, wrapped(t))
         set(t, "plate", "style", "neon")
         t.pick("daylight")
         assert.equals(3, wrapped(t))

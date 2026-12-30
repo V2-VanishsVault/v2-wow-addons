@@ -214,7 +214,7 @@ const nearest = (v: number) =>
   Math.fround(LEVELS.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a)));
 /** Finishes the layers, and adds the wedge and the spark, which are the same in all three. */
 export function shipped(art: Record<string, Plane>): Drawn {
-  const all = Object.entries({ ...art, wedge: wedge(64), spark: spark(48) });
+  const all = Object.entries({ ...art, wedge: wedge(64), spark: spark(64) });
   return new Map(
     all.map(([n, p]) => {
       const soft = /glow|bloom|wedge|veil|spark/.test(n);

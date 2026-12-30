@@ -19,6 +19,7 @@ local function api()
 end
 
 IB.AddHelper("characters", {
+    id = "syndicator",
     name = "Syndicator",
     ready = function()
         local found = api()

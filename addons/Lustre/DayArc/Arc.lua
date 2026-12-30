@@ -49,7 +49,7 @@ function Arc.Words()
 end
 
 function Arc.Look()
-    return { shape = get("shape"), sky = get("sky"), land = get("land"), rim = get("rim") }
+    return { shape = get("shape"), sky = get("sky"), land = get("land") }
 end
 
 function Arc.Around()
@@ -329,6 +329,8 @@ end
 me.On("SettingChanged", function(scope, path)
     if scope == "Lustre" and (path == "dayArc" or string.sub(path, 1, 7) == "dayArc.") and path ~= "dayArc.newSpot" then
         Arc.Apply()
+    elseif scope == "Lustre" and string.sub(path, 1, 6) == "border" then
+        Arc.Apply() -- the ring's borders are ours to draw again
     end
 end)
 

@@ -18,9 +18,11 @@ local PREFIX = "Lustre:"
 -- What can have a border of its own. Every shell is one of the first three: in a window, on a nameplate, or any other
 -- frame. The parts are carved out of windows and frames (ADR-0127): a shell can be several at once, and the first in
 -- this order that has a border of its own decides. While a part has none, its shells are what they were without it.
+-- "action" are the buttons of DaylightUI's action bars (ADR-0147, ActionBorders.lua), "dayarc" is Day and Night
+-- (ADR-0150).
 local BASES = { "window", "frame", "plate" }
-local PARTS = { "small", "addon", "minimap" }
-local PLACES = { "window", "frame", "plate", "small", "addon", "minimap" }
+local PARTS = { "dayarc", "action", "small", "addon", "minimap" }
+local PLACES = { "window", "frame", "plate", "dayarc", "action", "small", "addon", "minimap" }
 local LARGEST = 56 -- the longest side of a small icon or button, in the frame's own units
 local SQUARE = 1.5 -- and how much longer than its other side: a bar is no icon
 
@@ -32,10 +34,12 @@ local ALL_KEYS = {
     finish = "borderFinish",
     glow = "borderGlow",
     shine = "borderShine",
+    width = "borderWidth",
 }
 
 --- The setting that holds one part of a border. place: "all" or one of PLACES. name: "color", "gems",
---- "metal", "finish", "glow", "shine", and for one place "style" too (for all that is DaylightUI's own setting).
+--- "metal", "finish", "glow", "shine", "width", and for one place "style" too (for all that is DaylightUI's own
+--- setting).
 function Borders.SettingKey(place, name)
     if place == nil or place == "all" then
         return ALL_KEYS[name]
@@ -103,7 +107,7 @@ local SHINE = {
     id = "shine",
     name = "shine",
     label = "Shine",
-    skip = { plate = true, small = true },
+    skip = { plate = true, small = true, action = true },
     choices = Shine.Choices,
     get = function(place)
         return Shine.Known(valueOf(place, "shine"))
@@ -243,6 +247,11 @@ Looks.apart = false -- one of them has a border of its own
 -- The places that count now: the bases, and each part with a border of its own.
 local used = { "window", "frame", "plate" }
 local usedParts = {}
+local smallApart = false -- small icons are one of them
+-- How wide the borders of a place are, in percent of what BorderWidth.lua finds right for the size of the box. Each
+-- place has its own, whomever it follows otherwise, and all of them go with that for all borders.
+local widths = {}
+local widthsApart = false -- the places do not all have the same
 
 -- Whom DaylightUI is at work for, while one of our wraps has it run (see during):
 --   laying  the shell it lays out       asking  the shell whose resting colors it looks up
@@ -288,6 +297,12 @@ function Borders.Places()
         if type(Minimap) == "table" then
             out[#out + 1] = { id = "minimap", label = "Minimap", part = true }
         end
+        if ns.ActionBorders and ns.ActionBorders.Known() then
+            out[#out + 1] = { id = "action", label = "Action buttons", part = true }
+        end
+        if ns.DayScene then
+            out[#out + 1] = { id = "dayarc", label = "Day and Night", part = true }
+        end
     end
     return out
 end
@@ -302,10 +317,22 @@ function Borders.PlaceStyle(place)
     return (id == "daylight" or type(id) == "string" and BY_KEY[PREFIX .. id]) and id or "same"
 end
 
+-- The base most of a part belongs to.
+local PARENT = { addon = "window", small = "frame", minimap = "frame", action = "frame", dayarc = "frame" }
+
 --- Whose border a place shows while it has none of its own: "all", or for a part the base most of it belongs to.
 function Borders.Follows(place)
-    local base = place == "addon" and "window" or (place == "small" or place == "minimap") and "frame"
+    local base = PARENT[place]
     return base and Borders.PlaceStyle(base) ~= "same" and base or "all"
+end
+
+--- The width a place's borders have, in percent of the automatic one: its own, times that for all borders.
+function Borders.WidthOf(place)
+    local function times(where)
+        local value = valueOf(where, "width")
+        return type(value) == "number" and value > 0 and value or 1
+    end
+    return math.floor(times("all") * (place == "all" and 1 or times(place)) * 100 + 0.5)
 end
 
 -- DaylightUI's windows that it does not mark as such, by their global names. Not DaylightUICdmEditor: that is the whole
@@ -381,6 +408,16 @@ function IS.small(frame)
         and type(rawget(frame, "spec")) ~= "table"
 end
 
+-- A button of DaylightUI's action bars, the stance and pet bars' and a controller's too.
+function IS.action(frame)
+    return ns.ActionBorders ~= nil and ns.ActionBorders.Has(frame)
+end
+
+-- Day and Night's own frame (DayArc/Arc.lua).
+function IS.dayarc(frame)
+    return rawget(frame, "lustreDayArc") == true
+end
+
 -- Made by another AddOn, or lying on something it made: DaylightUI's own button in a plugin's window.
 function IS.addon(frame)
     for _ = 1, 30 do
@@ -451,15 +488,21 @@ local function isPart(s, part)
     return known[part]
 end
 
-local function placeOf(s)
+local function baseOf(s)
     local base = placeBy[s]
     if not base then
         local look = s.opts.look
         base = type(look) == "table" and look[1] == "Nameplates" and "plate"
+            or IS.dayarc(s:GetParent()) and "frame" -- also its examples, which lie in a window
             or inWindow(s:GetParent()) and "window"
             or "frame"
         placeBy[s] = base
     end
+    return base
+end
+
+local function placeOf(s)
+    local base = baseOf(s)
     if base ~= "plate" then
         for _, part in ipairs(usedParts) do
             if isPart(s, part) then
@@ -468,6 +511,19 @@ local function placeOf(s)
         end
     end
     return base
+end
+
+--- How wide a shell's border is to be, in percent of the automatic width.
+function Looks.Percent(s)
+    local base = baseOf(s)
+    if base ~= "plate" and widthsApart then
+        for _, part in ipairs(PARTS) do
+            if isPart(s, part) then
+                return widths[part]
+            end
+        end
+    end
+    return widths[base]
 end
 
 --- Before a shell's layout: what it is may have changed since. On an aura button only the size can.
@@ -480,29 +536,32 @@ function Looks.Forget(s, isAura)
         known.last = known.small or known.small == nil and known.last
         known.small = nil
         if not isAura then
-            known.addon, known.minimap = nil, nil
+            known.addon, known.minimap, known.action, known.dayarc = nil, nil, nil, nil
         end
     end
 end
 
--- While small icons have a border of their own, a frame that grows past the limit, or shrinks below it, is laid out
--- again at once: DaylightUI itself lays a shell out only when it has to. A frame of ours on the shell hears of it. None
--- on an aura button, which takes no script, nor on a button of the game's that DaylightUI wants left quiet.
+-- A border's width goes by the size of its frame, and small icons can have a border of their own. So a frame whose size
+-- makes another one of its border is laid out again at once: DaylightUI itself lays a shell out only when it has to. A
+-- frame of ours on the shell hears of it. None on an aura button, which takes no script, nor on a button of the game's
+-- that DaylightUI wants left quiet.
 local watchers = setmetatable({}, { __mode = "k" }) -- shell -> the frame
 local laidSmall = setmetatable({}, { __mode = "k" }) -- shell -> it was laid out as a small icon
 local function resized(s)
     local is = IS.small(s:GetParent())
-    if is ~= nil and is ~= (laidSmall[s] == true) then
+    if smallApart and is ~= nil and is ~= (laidSmall[s] == true) or ns.BorderWidth.Changed(s) then
         Style.LayoutShell(s)
     end
 end
 --- After a shell's layout: what it was laid out as. (What a paint asked since does not count: the band stands.)
 function Looks.Laid(s)
-    laidSmall[s] = usedParts[1] == "small" and placeOf(s) == "small" or nil
+    laidSmall[s] = smallApart and placeOf(s) == "small" or nil
 end
 function Looks.Watch(s)
     local watcher = watchers[s]
-    if usedParts[1] ~= "small" or Looks.aura[s] or s.opts.quiet or watcher and watcher.on or placeOf(s) == "plate" then
+    if watcher and watcher.on or Looks.aura[s] or s.opts.quiet or placeOf(s) == "plate" then
+        return
+    elseif not (smallApart or ns.BorderWidth.Follows(s)) then
         return
     end
     if not watcher then
@@ -536,7 +595,7 @@ local function seekMinimap()
         for _ = 1, 30 do
             up = up and up:GetParent()
             local s = up and up ~= UIParent and Style.GetShell(up)
-            if s and looks.minimap ~= ALL and not (facts[s] and facts[s].minimap) then
+            if s and not (facts[s] and facts[s].minimap) then
                 ns.Try(Style.LayoutShell, s)
             end
         end
@@ -559,6 +618,12 @@ end
 
 local function lookOf(s)
     return Looks.apart and looks[placeOf(s)] or ALL
+end
+
+--- The look a place shows now, its own or that of whom it follows.
+function Looks.At(place)
+    local look = looks[place] or ALL
+    return look == ALL and PARENT[place] and looks[PARENT[place]] or look
 end
 
 -- The style picked in DaylightUI's setting, if it is one of ours.
@@ -663,16 +728,27 @@ local function readLooks()
     for i = #usedParts, 1, -1 do
         usedParts[i] = nil
     end
+    smallApart = false
     for _, part in ipairs(PARTS) do
         if Borders.PlaceStyle(part) ~= "same" then
             used[#used + 1] = part
             usedParts[#usedParts + 1] = part
+            smallApart = smallApart or part == "small"
         end
     end
-    if usedParts[1] ~= "small" then
-        Looks.Unwatch()
+    local widened = false
+    widthsApart = false
+    for _, place in ipairs(PLACES) do
+        local percent = Borders.WidthOf(place)
+        widened = widened or widths[place] ~= percent
+        widths[place] = percent
+        widthsApart = widthsApart or percent ~= widths[PLACES[1]]
     end
-    local wants = usedParts[#usedParts] == "minimap"
+    changed = changed or widened
+    if not smallApart then
+        Looks.Unwatch() -- the next layout has those back that the width needs
+    end
+    local wants = usedParts[#usedParts] == "minimap" or widths.minimap ~= widths.frame
     if wants and not soughtMinimap then
         seekMinimap()
     end

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Lustre (DaylightUI Plugin)
-## Notes: Textures, fonts, animations, V2 Color Palette swatches, V2 gradients, borders, portrait art, arrows, info bars and a day and night clock for DaylightUI.
+## Notes: Textures, fonts, animations, V2 Color Palette swatches, V2 gradients, borders, portrait art, arrows, info bars, a day and night clock and cursor effects for DaylightUI.
 ## Author: DreamScape Visionery, LLC
 ## Category: DaylightUI Plugins
 ## Group: Lustre
@@ -39,6 +39,8 @@ Metal.lua
 Shine.lua
 Glass.lua
 BorderLooks.lua
+BorderWidth.lua
+ActionBorders.lua
 Borders.lua
 PortraitLooks.lua
 PortraitRings.lua
@@ -92,6 +94,13 @@ InfoBar\Page.lua
 # On the screen: it uses the Info Bar's tooltip.
 DayArc\Arc.lua
 DayArc\Page.lua
+# Round the mouse pointer (docs/plan/cursor.md).
+Cursor\Pieces.lua
+Cursor\Around.lua
+Cursor\Trail.lua
+Cursor\Ring.lua
+Cursor\Cursor.lua
+Cursor\Page.lua
 Animations\BarMotions.lua
 Animations\WindowMotions.lua
 Animations\Glows.lua

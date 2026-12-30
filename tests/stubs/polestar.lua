@@ -15,6 +15,11 @@
 -- tables there. DB().settings is an empty table, another one for each profile that comes: the settings in use are
 -- fake.stored, by their paths. UI.LayoutCard saves setups in DB().lookSnapshots and restores them in one Batch.
 -- UI.StepList is the list of all steps: its frame is in the window's body and shows only while that is visible.
+-- fake.target(kind) = one more button of the target list ("targetRow" or "targetMark"), secure as the real rows are;
+-- fake.near(row, on) = a mob for it is close; fake.hoverTarget(row, on) = the mouse. A skin's hook gets them as in the
+-- real one: under pcall, and an error turns the skin off. GuideFrame.rows are the step's lines, each with its Mark:
+-- fake.aim(index) = the arrow points at that line, line.added = the textures others made on it. opts.noMark = a Polestar without them.
+-- opts.handoff = {} gives Nav.handoff: { away = Shortest Path Forever does not answer, yielding = it runs its own }.
 -- polestar.Engine and GuideFrame.TabStyleFrames hold the guides and the buttons of the tab styles edge and strip.
 local Polestar = {}
 
@@ -30,6 +35,13 @@ local DEFAULTS = {
     ["ui.compact"] = false,
     ["ui.opacity"] = 1,
     ["guideWindow.tabStyle"] = "underline",
+    ["guideWindow.targetBar"] = true,
+    ["guideWindow.targetBarWidth"] = 2,
+    ["guideWindow.targetBarColor"] = false,
+    ["buttons.backing"] = "panel",
+    ["buttons.backingColor"] = false,
+    ["buttons.border"] = true,
+    ["buttons.hoverColor"] = false,
 }
 
 -- Paths to nested tables, as Polestar saves them, and back.
@@ -171,6 +183,23 @@ function Polestar.install(session, opts)
         elseif #paths > 1 then
             fire("SETTING_CHANGED", "", nil)
         end
+    end
+
+    ---------------------------------------------------------------------- the hand-off to Shortest Path Forever
+    if opts.handoff then
+        DEFAULTS["nav.spfHandoff"] = false
+        P.Nav = {
+            handoff = {
+                Available = function()
+                    return not opts.handoff.away
+                end,
+                Yielding = function()
+                    return opts.handoff.yielding == true and not P.Get("nav.spfHandoff")
+                end,
+            },
+        }
+    else
+        DEFAULTS["nav.spfHandoff"] = nil
     end
 
     ---------------------------------------------------------------------- profiles
@@ -333,6 +362,56 @@ function Polestar.install(session, opts)
             frame.psSkin.hover = frame.psSkin.hover or frame:CreateTexture(nil, "HIGHLIGHT")
             return frame.psSkin.hover
         end
+        Theme.SkinKit = kit
+        -- The target list. Polestar paints a button, then hands it to the skin's hook.
+        local targets = {}
+        local function edge(button)
+            if button.psHover then
+                kit.border(button, Theme.Accent())
+            elseif button.closeUnit then
+                kit.border(button, 0, 1, 0, 1)
+            else
+                kit.border(button, 0.5, 0.5, 0.5, 1)
+            end
+            button.psBorderSize = button.closeUnit and 2 or 1
+        end
+        local function hand(button)
+            local id = Theme.SkinId()
+            local hook = skins[id].hooks and skins[id].hooks.actionButton
+            if hook then
+                local ok, err = pcall(hook, button, button.psKind, button.psSkinParts, button.psHover == true)
+                if not ok then
+                    fail(id, err)
+                end
+            end
+        end
+        local function paintTarget(button)
+            hideAll(button.psKit) -- another skin may have been here
+            local ground = button.psSkinParts.ground
+            ground:SetShown(P.Get("buttons.backing") ~= "none")
+            local own = P.Get("buttons.backingColor") or (fake.tokens and fake.tokens.panel) or { 0.5, 0.5, 0.5 }
+            ground:SetVertexColor(own[1], own[2], own[3], 1)
+            edge(button)
+            hand(button)
+        end
+        function fake.target(kind)
+            local secure = kind == "targetRow" and "SecureActionButtonTemplate" or nil
+            local button = env.CreateFrame("Button", nil, UIParent, secure)
+            button.psKind = kind
+            button.psSkinParts = { ground = button:CreateTexture(nil, "BACKGROUND") }
+            targets[#targets + 1] = button
+            paintTarget(button)
+            return button
+        end
+        function fake.near(button, on)
+            button.closeUnit = on and "nameplate1" or nil
+            edge(button) -- without the hook, as in the real one
+        end
+        function fake.hoverTarget(button, on)
+            button.psHover = on or nil
+            edge(button)
+            hand(button)
+        end
         local WINDOWS = { window = true, guide = true, toast = true }
         -- Polestar's own look: gray, so a spec can tell it from ours.
         local function house(frame)
@@ -404,6 +483,12 @@ function Polestar.install(session, opts)
                 if frame:IsVisible() then
                     paint(frame)
                 end
+            end
+            for _, button in ipairs(targets) do
+                paintTarget(button)
+            end
+            for _, line in ipairs(P.UI.GuideFrame and P.UI.GuideFrame.rows or {}) do
+                line.psPaint(line.Mark) -- by a reference of its own: nobody can hook this
             end
             refreshing = false
             if again then
@@ -482,6 +567,54 @@ function Polestar.install(session, opts)
             end
         end,
     }
+
+    -- The lines of the step. The one that the arrow points at has the mark.
+    fake.aimed = 1
+    if not opts.noMark then
+        GF.rows = {}
+        function GF.PaintMark(mark)
+            local own = P.Get("guideWindow.targetBarColor")
+            mark:SetVertexColor(unpack(own or { 0.5, 0.4, 0.9 }))
+            mark:SetWidth(P.Get("guideWindow.targetBarWidth"))
+            mark:SetAlpha(P.Get("guideWindow.targetBar") and 1 or 0)
+        end
+        local paintMark = GF.PaintMark
+        function GF.ShowMark(line, on)
+            line.Mark:SetShown(on and true or false)
+        end
+        function GF.UpdateTargets()
+            for i, line in ipairs(GF.rows) do
+                GF.ShowMark(line, i == fake.aimed)
+            end
+        end
+        function fake.line()
+            local line = CreateFrame("Button", nil, GF.parts.body)
+            line.Mark = line:CreateTexture(nil, "ARTWORK")
+            line.Mark:Hide()
+            line.psPaint = paintMark
+            paintMark(line.Mark)
+            local create = line.CreateTexture
+            line.added = {} -- what others draw on it
+            function line.CreateTexture(...)
+                local texture = create(...)
+                table.insert(line.added, texture)
+                return texture
+            end
+            GF.rows[#GF.rows + 1] = line
+            return line
+        end
+        function fake.aim(index)
+            fake.aimed = index
+            GF.UpdateTargets()
+        end
+        P.On("SETTING_CHANGED", function(path)
+            if string.find(path, "^guideWindow%.targetBar") then
+                for _, line in ipairs(GF.rows) do
+                    paintMark(line.Mark)
+                end
+            end
+        end)
+    end
 
     -- The list of all steps. It takes the height the window has when it opens.
     local StepList = { open = false }
@@ -587,6 +720,12 @@ function Polestar.install(session, opts)
             return unpack(buttons)
         end
         GF.frame, GF.parts, GF.bodyView = F, parts, parts.view
+        if fake.line then
+            for _ = 1, 3 do
+                fake.line()
+            end
+            fake.aim(fake.aimed)
+        end
 
         function GF.Minimal()
             return P.Get("ui.minimal")

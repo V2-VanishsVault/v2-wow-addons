@@ -110,7 +110,7 @@ end
 
 local function borderDefaults()
     local out = {}
-    for _, place in ipairs({ "window", "frame", "plate", "small", "addon", "minimap" }) do
+    for _, place in ipairs({ "window", "frame", "plate", "small", "addon", "minimap", "action", "dayarc" }) do
         out[place] = {
             style = "same", -- as all borders, a part as what it is in (ADR-0127); "daylight"; or one of Borders.STYLES
             color = "accent",
@@ -119,6 +119,7 @@ local function borderDefaults()
             finish = "none",
             glow = "off",
             shine = "off",
+            width = 1, -- times the automatic width (ADR-0147), and times that of all borders
         }
     end
     return out
@@ -136,12 +137,19 @@ local function infoBarDefaults()
         bars = {},
         places = {},
         items = {}, -- each item's own settings; its file has their defaults
+        helpers = { professions = "auto", prices = "auto", characters = "auto" }, -- who is asked (ADR-0149)
     }
-    for i, edge in ipairs({ "bottom", "top", "left", "right" }) do
+    for i, place in ipairs({ "bottom", "top", "left", "right" }) do
         local upright = i > 2
         local bar = {
             on = i == 1,
-            edge = edge,
+            name = "", -- the player's; "" reads as "Bar 1"
+            place = place, -- "top", "bottom", "left", "right", or "free" (moved in unlock mode)
+            way = "auto", -- upright at the left and right, else flat; or "flat", "upright"
+            settled = false, -- true once a spot saved before there was "free" was looked at
+            freeX = 0, -- where a free bar stands until it is dragged: its center from the screen's
+            freeY = 0,
+            freeWidth = "fit", -- the width while it is free, or turned against its edge
             width = upright and "fit" or "full", -- "fit" its contents, "fixed" (length), or the "full" edge
             length = upright and 400 or 800,
             height = upright and 64 or 24, -- across the bar, also when it stands upright
@@ -182,6 +190,52 @@ local function dayArcDefaults()
     }
 end
 
+-- Cursor (docs/plan/cursor.md, ADR-0155): three parts round the mouse pointer. The ids of looks are those of
+-- Cursor/Around.lua and Cursor/Trail.lua, the colors are words Tints.lua reads, or "class".
+local function cursorDefaults()
+    return {
+        place = "around", -- what the page is about
+        theirsKept = false, -- true once the player turned DaylightUI's own ring back on beside ours
+        around = {
+            on = false,
+            look = "spark",
+            when = "always", -- "combat", "move", "shake", "rest"
+            stay = 2, -- seconds it stays after a move, a shake or a rest
+            distance = 34,
+            size = 14,
+            speed = 1,
+            reverse = false,
+            counts = { spark = 1, orbs = 3, runes = 5, stars = 4, pulse = 2, embers = 14, sonar = 3, marks = 4 },
+            color = "accent",
+            opacity = 1,
+        },
+        trail = {
+            on = false,
+            look = "light",
+            when = "always", -- or "combat"
+            length = 260,
+            width = 14,
+            stay = 0.6,
+            density = 1,
+            color = "accent",
+            opacity = 1,
+        },
+        ring = {
+            on = false,
+            when = "always", -- or "combat"
+            size = 48,
+            thickness = 3,
+            color = "accent",
+            opacity = 1,
+            glow = 0.4,
+            motion = "run",
+            gcd = true,
+            flash = true,
+            cast = true,
+        },
+    }
+end
+
 -- Every setting of ours, as it is until the player changes it.
 local DEFAULTS = {
     swatches = true,
@@ -212,6 +266,7 @@ local DEFAULTS = {
     borderGems = "border", -- Jeweled: a color for its gems, or "border" for that of the border
     borderFinish = "none", -- a metal's surface on a border in a color: "brushed", "polished", "high-polish"
     borderShine = "off", -- a light that runs over the border: "open", "calm", "often" (Shine.lua, ADR-0132)
+    borderWidth = 1, -- times the automatic width, which goes by the box's size (BorderWidth.lua, ADR-0147)
     borderPlace = "all", -- what the page is about
     borderFor = borderDefaults(), -- the places with a border of their own (ADR-0118, ADR-0127)
     borderGlowKept = "", -- the border glow settings the player changed while a style held them (Borders.lua)
@@ -246,11 +301,15 @@ local DEFAULTS = {
         bright = 1,
         sparks = "few",
         simple = false,
+        reverse = false,
+        width = "full",
+        bySpec = false,
     },
     arrowPlace = "all", -- what the page is about
     arrows = arrowDefaults(),
     infoBar = infoBarDefaults(),
     dayArc = dayArcDefaults(),
+    cursor = cursorDefaults(),
 }
 
 -- The Overview page stands before our others. It is only words and a picture: without it all else works.
@@ -261,10 +320,10 @@ local function withOverview(pages)
     return pages
 end
 
--- The Overview page (Overview.lua), then seven with settings. Color starts with what is ours alone and where our
+-- The Overview page (Overview.lua), then eight with settings. Color starts with what is ours alone and where our
 -- other looks appear, because most sit in DaylightUI's own menus; GradientPage.lua adds the gradient cards below
 -- that. The others get their cards from TexturePage.lua, BorderPage.lua, PortraitPage.lua, ArrowPage.lua,
--- InfoBar/Page.lua and DayArc/Page.lua. Their rows ask when shown, long after load.
+-- InfoBar/Page.lua, DayArc/Page.lua and Cursor/Page.lua. Their rows ask when shown, long after load.
 DUI:RegisterModule(MODULE, {
     plugin = MODULE,
     label = "Lustre",
@@ -334,7 +393,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetBorders()
                     end
                 end,
-                desc = "The border of windows, frames, nameplates, small icons, other addons and the minimap. "
+                desc = "The border of windows, frames, nameplates, action buttons, small icons and more. "
                     .. "Everything is off until you pick it.",
                 sample = sampleOf("borders"),
                 groups = {
@@ -421,6 +480,25 @@ DUI:RegisterModule(MODULE, {
                     end, function()
                         return ns.dayArcError ~= nil or ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
                     end, "it does not show"),
+                },
+            },
+            {
+                id = "cursor",
+                label = "Cursor",
+                resetAll = function()
+                    if ns.ResetCursor then
+                        ns.ResetCursor()
+                    end
+                end,
+                desc = "Find your mouse pointer at a glance: animations around it, a trail and a ring. "
+                    .. "Everything is off until you turn it on.",
+                sample = sampleOf("cursor"),
+                groups = {
+                    noneYet("The Cursor page does not work with this version of DaylightUI.", function()
+                        return ns.ResetCursor ~= nil and ns.cursorError == nil
+                    end, function()
+                        return ns.cursorError ~= nil or ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end, "nothing of it shows"),
                 },
             },
         }),

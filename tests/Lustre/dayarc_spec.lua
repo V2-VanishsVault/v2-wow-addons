@@ -83,9 +83,16 @@ local function boot(set)
         local mover = it.mover()
         return mover and mover.frame:IsShown() and mover.frame or nil
     end
+    -- What lies on the frame: DaylightUI's border, the picture, and what has the mouse.
+    function it.box()
+        return it.arc().kids[1].kids[1]
+    end
+    function it.view()
+        return it.arc().kids[1].kids[2]
+    end
     function it.textures()
         local out = {}
-        for _, texture in ipairs(it.arc().kids[1].drawn) do
+        for _, texture in ipairs(it.view().drawn) do
             local file = texture:GetTexture()
             if texture:IsShown() and file and texture:GetAlpha() > 0 then
                 out[file:match("([%w-]+)%.%a+$")] = texture
@@ -119,7 +126,7 @@ local function boot(set)
         end
     end
     function it.hover()
-        return it.arc().kids[1].kids[1]
+        return it.arc().kids[1].kids[3]
     end
     for key, value in pairs(set or {}) do
         it.set(key, value)
@@ -176,11 +183,11 @@ describe("Day and Night", function()
 
     it("shows sun and moon in the sky of the hour, behind the land", function()
         local it = boot({ on = true })
-        assert.equals("arch-rim, glow-core, land-forest, sky-day, sun", it.shown())
+        assert.equals("glow-core, land-forest, sky-day, sun", it.shown())
         it.at(0)
-        assert.equals("arch-rim, glow-core, land-forest, moon, sky-night", it.shown())
+        assert.equals("glow-core, land-forest, moon, sky-night", it.shown())
         it.at(6)
-        assert.equals("arch-rim, glow-core, land-forest, sky-dawn, sun", (it.shown():gsub("sky%-night, ", "")))
+        assert.equals("glow-core, land-forest, sky-dawn, sun", (it.shown():gsub("sky%-night, ", "")))
         it.at(18)
         assert.truthy(it.shown():find("moon", 1, true))
         assert.truthy(it.shown():find("sky-dusk", 1, true))
@@ -223,7 +230,7 @@ describe("Day and Night", function()
 
     it("shows the whole day at once on the ring and the line", function()
         local it = boot({ on = true, shape = "ring" })
-        assert.equals("glow-core, ring, ring-rim, sun", it.shown())
+        assert.equals("disc, glow-core, ring, sun", it.shown())
         local function spot(hour)
             it.at(hour)
             local point = it.textures()[hour == 12 and "sun" or "moon"]._points[1]
@@ -234,11 +241,10 @@ describe("Day and Night", function()
         near(100, x)
         assert.truthy(noon > 180 and midnight < 20)
         it.set("shape", "line")
-        assert.equals("glow-core, line, line-rim, moon", it.shown())
+        assert.equals("glow-core, line, moon", it.shown())
         assert.truthy(spot(0) < 20)
         near(160, (spot(12)))
         it.set("sky", false)
-        it.set("rim", "none")
         assert.equals("glow-core, sun", it.shown())
         assert.equals(0, #it.seen)
     end)
@@ -284,7 +290,7 @@ describe("Day and Night", function()
     it("writes the time, where the shape has room for it", function()
         local it = boot({ on = true })
         local function text()
-            return it.arc().kids[1].testTexts[1]
+            return it.view().testTexts[1]
         end
         assert.equals("12:00 PM", text():GetText())
         assert.equals("BOTTOM", text()._points[1][1])
@@ -310,7 +316,7 @@ describe("Day and Night", function()
                 it.set("land", land.id)
                 for _, hour in ipairs({ 0, 6, 12, 18 }) do
                     it.at(hour)
-                    for _, texture in pairs(it.textures()) do
+                    for _, texture in pairs(it.textures()) do -- (the border's own file is DaylightUI's)
                         local path = texture:GetTexture():gsub("\\", "/"):gsub("^Interface/AddOns/", "addons/")
                         local file = assert(io.open(path, "rb"), path)
                         file:close()
@@ -322,12 +328,64 @@ describe("Day and Night", function()
         assert.truthy(looked > 100)
     end)
 
+    it("stands in DaylightUI's own border, which knows it, but for the ring and with the sky off", function()
+        local it = boot({ on = true, rim = "gold" }) -- (what earlier versions saved changes nothing)
+        assert.equals(true, it.box().lustreDayArc)
+        local function framed()
+            return it.box():IsShown()
+        end
+        local last = function()
+            return it.fake.skins[#it.fake.skins]
+        end
+        assert.truthy(framed())
+        assert.equals(it.box(), last().frame)
+        assert.equals(8, last().opts.borderPx(8)) -- 130 high: DaylightUI's own
+        assert.equals(1, last().opts.borderPx(1))
+        it.set("shape", "line")
+        assert.truthy(framed())
+        assert.equals(5, last().opts.borderPx(8)) -- 27 high
+        it.set("shape", "ring")
+        assert.falsy(framed())
+        it.set("shape", "low")
+        assert.truthy(framed())
+        it.set("sky", false)
+        assert.falsy(framed())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("draws the ring's two borders in the colors and width of Day and Night's place", function()
+        local it = boot({ on = true, shape = "ring" })
+        local function band() -- the second of four circles at the outer edge: the band
+            local n, sizes = 0, {}
+            for _, texture in ipairs(it.view().drawn) do
+                if tostring(texture:GetTexture()):find("dayarc.disc") and texture:IsShown() then
+                    n = n + 1
+                    sizes[n] = texture
+                end
+            end
+            return sizes[2], n
+        end
+        local tex, count = band()
+        assert.equals(8, count)
+        assert.same(it.ns.DUI.Style.BAND[1], tex.swept[2])
+        local wide = tex:GetWidth()
+        it.ns.Set("borderFor.dayarc.style", "bezel")
+        it.ns.Set("borderFor.dayarc.color", "color:teal:50")
+        it.session:flush()
+        tex = band()
+        assert.equals(it.ns.Tints.Stops("color:teal:50")[1][1], tex.swept[2])
+        local before = tex:GetWidth()
+        assert.equals(wide, before) -- it goes by the size of the ring, with or without a style
+        it.ns.Set("borderFor.dayarc.width", 0.6)
+        it.session:flush()
+        assert.truthy((band()):GetWidth() < before)
+        assert.equals(0, #it.seen)
+    end)
+
     it("cuts sun and moon only where there is an edge", function()
         local it = boot({ on = true })
         assert.equals(1, #it.textures().sun._masks)
         it.set("sky", false)
-        assert.equals(1, #it.textures().sun._masks)
-        it.set("rim", "none")
         assert.equals(0, #it.textures().sun._masks)
         assert.equals(0, #it.textures()["glow-core"]._masks)
     end)

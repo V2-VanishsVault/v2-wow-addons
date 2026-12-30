@@ -51,7 +51,7 @@ describe("Core/Plugin.lua", function()
         function()
             local _, dui = boot()
             local def = dui.fake.modules.Lustre
-            assert.equals(8, #def.options.pages)
+            assert.equals(9, #def.options.pages)
             assert.equals("overview", def.options.pages[1].id)
             assert.equals("main", def.options.pages[2].id)
             assert.equals("Color", def.options.pages[2].label)
@@ -66,6 +66,7 @@ describe("Core/Plugin.lua", function()
             assert.equals("infobar", def.options.pages[7].id)
             assert.equals("Info Bar", def.options.pages[7].label)
             assert.equals("daynight", def.options.pages[8].id)
+            assert.equals("cursor", def.options.pages[9].id)
             assert.equals("Day and Night", def.options.pages[8].label)
             assert.equals("Color picker", def.options.pages[2].groups[1].label)
             local toggles, texts = 0, 0
@@ -275,8 +276,9 @@ describe("Core/Plugin.lua", function()
                 end
             end
         end
-        -- Two for the circles, the strength of the 3D looks, a size for each arrow and for all, and Day and Night's.
-        assert.equals(2 + 1 + 1 + #ns.Arrows.TARGETS + 14, found)
+        -- Two for the circles, the strength of the 3D looks, a size for each arrow and for all, Day and Night's, and a
+        -- border width for each place and for all.
+        assert.equals(2 + 1 + 1 + #ns.Arrows.TARGETS + 14 + 1 + #ns.BorderLooks.PLACES + 26, found)
     end)
 
     it("opens that page for a link to the Gradients page of earlier versions, and only for that", function()

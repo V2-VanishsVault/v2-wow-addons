@@ -428,6 +428,7 @@ local function askGather(line, rank)
 end
 
 IB.AddHelper("professions", {
+    id = "glowey",
     name = "Glowey's Recipes",
     ready = function()
         local calls = api()

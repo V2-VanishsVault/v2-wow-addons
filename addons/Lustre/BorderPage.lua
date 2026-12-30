@@ -3,8 +3,9 @@
 -- offers, and its color.
 -- Core/Plugin.lua declares the page. A new style needs no change here: the tiles come from Borders.STYLES. The
 -- pick for all borders is DaylightUI's own setting "Shell style". Windows, frames and nameplates follow it until they
--- get a border of their own (ADR-0118), and small icons, other AddOns and the minimap follow those (ADR-0127):
--- "Settings for" says which one the page is about.
+-- get a border of their own (ADR-0118), and small icons, other AddOns, the minimap (ADR-0127), action buttons
+-- (ADR-0147) and Day and Night (ADR-0150) follow those: "Settings for" says which one the page is about. The width is
+-- the one setting every place has for itself, also while it follows (ADR-0147).
 local _, ns = ...
 if not ns.me or type(ns.me.AddOptionsGroup) ~= "function" then
     return
@@ -17,9 +18,17 @@ local PARTS = { "color", "gems", "metal", "finish", "glow", "shine" } -- what a 
 local THIN, FINE, THICK = 3, 6, 8 -- pixels: DaylightUI's least for a band, ours for every detail, its default
 local EXAMPLE_WIDTH, EXAMPLE_HEIGHT, PICTURE_WIDTH, PICTURE_HEIGHT = 260, 64, 118, 36
 -- The example of a place, when it is smaller:
-local SIZES =
-    { frame = { 220, 44 }, plate = { 160, 22 }, small = { 40, 40 }, addon = { 200, 52 }, minimap = { 64, 64 } }
+local SIZES = {
+    frame = { 220, 44 },
+    plate = { 160, 22 },
+    small = { 40, 40 },
+    addon = { 200, 52 },
+    minimap = { 64, 64 },
+    action = { 44, 44 },
+    dayarc = { 120, 60 },
+}
 local DEFAULT = "Daylight Default" -- the tile for DaylightUI's own border, and what the example calls it
+local PLAIN = "DaylightUI's thin border" -- the tile action buttons begin with
 local SAME = { all = "Same as all borders", window = "Same as windows", frame = "Same as frames" }
 local AS = { all = ", as all borders", window = ", as windows", frame = ", as frames" }
 
@@ -111,6 +120,9 @@ end
 
 local SAID = { glow = "glow ", shine = "shine: " }
 local function words(style)
+    if place().id == "action" and follows() then
+        return "Now: " .. PLAIN
+    end
     local as = follows() and AS[source()] or ""
     if not style then
         local daylight = Borders.PlaceStyle(source()) == "daylight"
@@ -154,10 +166,10 @@ local function setShape(name, new)
     return set(name, new)
 end
 
--- Nameplates and small icons have no shine.
+-- Nameplates, small icons and action buttons have no shine.
 local function shines()
     local id = place().id
-    return id ~= "plate" and id ~= "small"
+    return id ~= "plate" and id ~= "small" and id ~= "action"
 end
 
 -- Every place has a border of its own, so the one for all of them shows on nothing.
@@ -177,8 +189,8 @@ local function lasting()
     local style = picked()
     if unused() then
         return { text = "Windows, frames and nameplates each have a border of their own, so this one does not show." }
-    elseif not style then
-        return nil
+    elseif not style or place().id == "action" then
+        return nil -- (action buttons take nothing but the style from the settings asked for below)
     end
     local px = shape("borderPx")
     local thin = type(px) == "number" and px < THIN
@@ -245,6 +257,16 @@ local function reason()
     return why
 end
 
+-- How wide the border of the example is: as in game on a box of its size, with the player's width.
+local function samplePx(size)
+    local id = place().id
+    local base = id == "action" and 16 or shape("borderPx")
+    if plateOwn() or id == "plate" or type(base) ~= "number" then
+        base = type(base) == "number" and plateOwn() and base or 4 -- a nameplate's is DaylightUI's own rule
+    end
+    return ns.BorderWidth.Px(base, size[1], size[2], Borders.WidthOf(id), THIN)
+end
+
 ns.Samples.borders = Kit.Sample({
     title = function()
         return place().label
@@ -272,7 +294,9 @@ ns.Samples.borders = Kit.Sample({
             -- Only here and on the tiles that pick it does the shine run: a page full of it would be too much.
             local options = details(source())
             options.shine = shines() and value("shine") or nil
-            picture.Set(style, stops(), options)
+            options.px = samplePx(size)
+            local plain = place().id == "action" and follows() -- its tile's border, not that of what it follows
+            picture.Set(not plain and style or nil, stops(), options)
             return EXAMPLE_HEIGHT + 16, words(style)
         end
     end,
@@ -347,7 +371,7 @@ local function tilesNow()
     if id == "all" then
         return forAll
     end
-    forOne[1].name = SAME[Borders.Follows(id)]
+    forOne[1].name = id == "action" and PLAIN or SAME[Borders.Follows(id)]
     return forOne
 end
 
@@ -390,13 +414,25 @@ local items = {
     about("plate", "Nameplates: the bars over the heads of players and creatures."),
     about(
         "small",
-        "Small icons: square icons and buttons up to 56 wide, in windows, on bars and in other addons. Until you pick "
+        "Small icons: square icons and buttons up to 56 wide, in windows, on bars and in other addons. The smaller the "
+            .. "icon, the thinner its border. Until you pick "
             .. "a style, they look like the window or frame they are in."
     ),
     about(
         "addon",
         "Other addons: what other addons draw in DaylightUI's look, such as RestedXP and Mage's Table. Until you pick "
             .. "a style, they look like your windows and frames."
+    ),
+    about(
+        "action",
+        "Action buttons: the buttons of DaylightUI's action bars, in every shape. Until you pick a style, they keep "
+            .. "DaylightUI's thin border. The gems of Jeweled and the finishes need more room than a round or cut "
+            .. "button has, so they do not show there."
+    ),
+    about(
+        "dayarc",
+        "Day and Night: the frame round the scene, or the color of the ring. Until you pick a style, it looks like "
+            .. "frames."
     ),
     about(
         "minimap",
@@ -421,7 +457,9 @@ local items = {
             return nil, true
         end,
         paint = function(item, tile, each)
-            if tile.id == "same" then
+            if tile.id == "same" and place().id == "action" then
+                return paint(item, nil, each)
+            elseif tile.id == "same" then
                 local from = Borders.Follows(place().id)
                 return paint(item, styleAt(from), each, nil, from)
             end
@@ -515,6 +553,28 @@ for _, option in ipairs(options) do
     })
 end
 
+-- One slider for each place: DaylightUI ties a slider to its setting.
+for i = 0, #ns.BorderLooks.PLACES do
+    local id = ns.BorderLooks.PLACES[i] or "all"
+    items[#items + 1] = {
+        type = "slider",
+        key = Borders.SettingKey(id, "width"),
+        label = "Border width",
+        desc = (
+            id == "plate" and "100% is the width DaylightUI gives nameplates."
+            or "100% goes by size: the smaller the box, the thinner its border. Never under one pixel."
+        ) .. (id == "all" and " Each place in the list above has its own on top of this." or ""),
+        default = 1,
+        min = 0.25,
+        max = 2,
+        step = 0.05,
+        unit = "%",
+        hidden = function()
+            return off() or place().id ~= id or picked() == nil or id == "action" and follows()
+        end,
+    }
+end
+
 items[#items + 1] = {
     type = "button",
     label = "Border thickness",
@@ -525,7 +585,7 @@ items[#items + 1] = {
     end,
     hidden = function()
         local px = shape("borderPx")
-        return off() or picked() == nil or type(px) ~= "number" or px < THIN or px >= FINE
+        return off() or picked() == nil or place().id == "action" or type(px) ~= "number" or px < THIN or px >= FINE
     end,
 }
 
@@ -579,7 +639,8 @@ add(ns.LookColors.Rows({
 --- what the page is about.
 function ns.ResetBorders()
     local keys = { "borderGlowKept" }
-    for _, where in ipairs({ "all", "window", "frame", "plate", "small", "addon", "minimap" }) do
+    for _, where in ipairs({ "all", "window", "frame", "plate", "small", "addon", "minimap", "action", "dayarc" }) do
+        keys[#keys + 1] = Borders.SettingKey(where, "width")
         if where ~= "all" then
             keys[#keys + 1] = Borders.SettingKey(where, "style")
         end

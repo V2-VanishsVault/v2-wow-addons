@@ -6,14 +6,18 @@ local item, saved = Info.item, Info.saved
 
 local PATH = "addons/Lustre/InfoBar/Page.lua"
 
--- settings = the saved Info Bar (nil: never used); items = what is registered, else a, b and c.
-local function boot(settings, items)
+-- settings = the saved Info Bar (nil: never used); items = what is registered, else a, b and c. more(IB) = what else
+-- happens before the page is made.
+local function boot(settings, items, more)
     local it = Info.boot({
         infoBar = settings,
         art = true,
         before = function(IB, it)
             for _, one in ipairs(items or { item("a"), item("b"), item("c") }) do
                 IB.Register(one)
+            end
+            if more then
+                more(IB)
             end
             local chunk = assert(loadfile(PATH))
             setfenv(chunk, it.env)
@@ -107,7 +111,7 @@ describe("the Info Bar's page", function()
     it("lays out the first items once it is looked at, while the bar is still off", function()
         local it = boot(nil, { item("currency"), item("clock") })
         assert.is_false(it.IB.IsOn())
-        assert.equals("Bar 1 (bottom), The currency, Empty, The clock, Empty, Empty", it.names())
+        assert.equals("Bar 1, The currency, Empty, The clock, Empty, Empty", it.names())
         assert.equals("The Info Bar is switched off.", it.page.why())
         assert.equals(0, #it.IB.Shown())
         it.page.fix()
@@ -123,7 +127,7 @@ describe("the Info Bar's page", function()
         assert.truthy(it.page.why():find("fades", 1, true))
         assert.is_true(it.page.tall > 0)
         it.about("bar:b2")
-        assert.equals("Bar 2 (top)", it.page.title())
+        assert.equals("Bar 2", it.page.title())
         assert.truthy(it.page.now():find("Nothing stands on this bar", 1, true))
         it.page.fix()
         assert.equals(true, it.IB.Get("bars.b2.on"))
@@ -152,15 +156,15 @@ describe("the list of bars and items", function()
 
     it("shows each section that is on, and an item of one that is off", function()
         local it = boot(saved(PLACES, { bars = { b1 = { sections = { s2 = false, s3 = false } } } }))
-        assert.equals("Bar 1 (bottom), The a, The b, The c, Empty, Empty", it.names())
+        assert.equals("Bar 1, The a, The b, The c, Empty, Empty", it.names())
         assert.equals("Hidden", it.line("The c").note)
         assert.equals("", it.line("The a").note)
     end)
 
     it("keeps the items of a bar that is off in sight", function()
         local it = boot(saved(PLACES, { bars = { b1 = { on = false } } }))
-        assert.equals("Bar 1 (bottom), The a, The b, The c", it.names())
-        assert.equals("Off", it.line("Bar 1 (bottom)").note)
+        assert.equals("Bar 1, The a, The b, The c", it.names())
+        assert.equals("Off", it.line("Bar 1").note)
     end)
 
     it("moves an item up and down, on into the next section that is on", function()
@@ -207,10 +211,10 @@ describe("the list of bars and items", function()
         it.session:script(it.line("The b").frame, "OnClick")
         it.page.refresh()
         assert.is_true(shows(it, "In front"))
-        assert.is_false(shows(it, "Edge"))
-        it.session:script(it.line("Bar 1 (bottom)").frame, "OnClick")
+        assert.is_false(shows(it, "Place"))
+        it.session:script(it.line("Bar 1").frame, "OnClick")
         it.page.refresh()
-        assert.is_true(shows(it, "Edge"))
+        assert.is_true(shows(it, "Place"))
     end)
 end)
 
@@ -323,7 +327,7 @@ describe("adding an item", function()
         it.IB.Set("bars.b3.on", true)
         it.open("Add an item")
         it.pick("b")
-        assert.equals("The b: Bar 1 (bottom), The b: Bar 3 (left side)", it.menu())
+        assert.equals("The b: Bar 1, The b: Bar 3", it.menu())
         it.pick("b3")
         assert.equals("The b: Top, The b: Upper Center, The b: Center, The b: Lower Center, The b: Bottom", it.menu())
         it.pick("s1")
@@ -355,21 +359,21 @@ describe("the settings of a bar", function()
         assert.equals(14, #it.page.tiles("Look"))
         it.page.click("Show this bar")
         assert.is_false(it.IB.Bar("b2").on)
-        assert.is_true(shows(it, "Edge")) -- still about this bar
+        assert.is_true(shows(it, "Place")) -- still about this bar
     end)
 
     it("gives a bar that is turned a thickness that fits", function()
         local it = boot(saved({}))
-        it.open("Edge")
+        it.open("Place")
         it.pick("left")
         assert.equals(64, it.IB.Bar("b1").height)
         assert.is_true(shows(it, "Width"))
         assert.is_false(shows(it, "Height"))
         it.IB.Set("bars.b1.height", 90)
-        it.open("Edge")
+        it.open("Place")
         it.pick("right")
         assert.equals(90, it.IB.Bar("b1").height)
-        it.open("Edge")
+        it.open("Place")
         it.pick("top")
         assert.equals(24, it.IB.Bar("b1").height)
         assert.is_true(shows(it, "Height"))
@@ -394,6 +398,77 @@ describe("the settings of a bar", function()
         assert.is_false(it.IB.Bar("b1").sections.s1)
         it.page.click("Sections")
         assert.is_true(it.IB.Bar("b1").sections.s1)
+    end)
+end)
+
+describe("the name of a bar", function()
+    local function box(it)
+        return it.fake.inputs[1]
+    end
+
+    it("is saved when the box loses the focus, and stands everywhere", function()
+        local it = boot(saved({ b1 = { s1 = { "a" } } }))
+        assert.equals("Bar 1", box(it):GetText())
+        box(it):SetFocus()
+        it.session:type(box(it), "  |cffff0000Gold|r and\nbags ")
+        it.page.refresh() -- must not take the words away
+        assert.truthy(box(it):GetText():find("Gold", 1, true))
+        box(it):ClearFocus()
+        it.session:flush()
+        it.page.refresh()
+        assert.equals("Gold and bags", it.IB.Get("bars.b1.name"))
+        assert.equals("Gold and bags", box(it):GetText())
+        assert.is_true(it.line("Gold and bags") ~= nil)
+        it.open("Settings for")
+        assert.truthy(it.menu():find("Gold and bags, Bar 2, off", 1, true))
+        assert.equals("Info Bar: Gold and bags", it.fake.movers["plugin.Lustre.infobar1"].label)
+        assert.are.same({}, it.seen)
+    end)
+
+    it("stays with Escape, goes to the bar it was typed for, and is Bar 1 again when it is empty", function()
+        local it = boot(saved({}, { bars = { b1 = { on = true, name = "One" } } }))
+        box(it):SetFocus()
+        it.session:type(box(it), "Two")
+        it.session:script(box(it), "OnEscapePressed")
+        it.session:flush()
+        assert.equals("One", it.IB.BarName("b1"))
+        box(it):SetFocus()
+        it.session:type(box(it), "Three")
+        it.about("bar:b2")
+        it.session:flush()
+        assert.equals("Three", it.IB.BarName("b1"))
+        assert.equals("Bar 2", it.IB.BarName("b2"))
+        it.about("bar:b1")
+        box(it):SetFocus()
+        it.session:type(box(it), " ")
+        box(it):ClearFocus()
+        it.session:flush()
+        assert.equals("Bar 1", it.IB.BarName("b1"))
+        assert.are.same({}, it.seen)
+    end)
+end)
+
+describe("the place and direction of a bar", function()
+    it("are two menus of their own", function()
+        local it = boot(saved({}))
+        it.open("Place")
+        assert.equals("Top, Bottom, Left, Right, Free", it.menu())
+        it.pick("left")
+        assert.is_true(it.IB.Bar("b1").upright)
+        it.open("Direction")
+        assert.equals("Horizontal, Vertical", it.menu())
+        it.pick("flat")
+        assert.is_false(it.IB.Bar("b1").upright)
+        assert.equals("left", it.IB.Bar("b1").place)
+        assert.equals(24, it.IB.Bar("b1").height)
+        it.open("Length")
+        assert.equals("The whole screen, As long as its items, Fixed", it.menu())
+        it.pick("fixed")
+        assert.equals("fixed", it.IB.Bar("b1").width)
+        it.open("Place")
+        it.pick("free")
+        assert.equals("free", it.IB.Bar("b1").place)
+        assert.are.same({}, it.seen)
     end)
 end)
 
@@ -497,7 +572,57 @@ describe("the rest of the page", function()
                 words[#words + 1] = text:GetText()
             end
         end
-        assert.truthy(table.concat(words, "|"):find("First|Not on|Second|Used|Third|On, not needed", 1, true))
+        assert.truthy(
+            table
+                .concat(words, "|")
+                :find("First|Not on|Second|Used, the first in this list that is on|Third|On, not used", 1, true)
+        )
+    end)
+
+    it("lets the player pick who gives the prices, and says why one is used", function()
+        local on, follow = { mine = true }, nil
+        local it = boot(saved({}), nil, function(IB)
+            for id, name in pairs({ mine = "Mine", theirs = "Theirs" }) do
+                IB.AddHelper("prices", {
+                    id = id,
+                    name = name,
+                    note = id == "mine" and "Its own scans" or nil,
+                    ready = function()
+                        return on[id] == true
+                    end,
+                })
+            end
+            IB.FollowHelper("prices", "The other page", function()
+                return follow
+            end)
+        end)
+        local function words()
+            it.page.refresh()
+            local out = {}
+            for _, text in ipairs(it.page.row("AddOns that add more").host.testTexts) do
+                out[#out + 1] = text:IsShown() and text:GetText() or nil
+            end
+            return table.concat(out, "|")
+        end
+        assert.is_false(shows(it, "Prices from")) -- one alone is no choice
+        assert.truthy(words():find("Mine|Used. Its own scans", 1, true))
+        on.theirs = true
+        assert.is_true(shows(it, "Prices from"))
+        follow = "theirs"
+        assert.truthy(words():find("Theirs|Used, The other page says so", 1, true))
+        assert.truthy(words():find("Mine|On, not used. Its own scans", 1, true))
+        it.open("Prices from")
+        it.pick("mine")
+        assert.equals("mine", it.IB.Get("helpers.prices"))
+        assert.truthy(words():find("Mine|Used, your choice. Its own scans", 1, true))
+        on.mine = nil -- gone, but the choice stays
+        assert.truthy(words():find("Mine|Your choice, but not on", 1, true))
+        assert.truthy(words():find("Theirs|Used, The other page says so", 1, true))
+        it.open("Prices from")
+        assert.truthy(it.menu():find("Mine, not on", 1, true))
+        it.pick("auto")
+        assert.is_false(shows(it, "Prices from"))
+        assert.are.same({}, it.seen)
     end)
 
     it("goes back to the start with Reset page", function()
@@ -548,12 +673,15 @@ describe("the page's rows and Reset page", function()
 
     it("leave every bar as it was at the start", function()
         local it = boot(saved({}, {
-            bars = { b1 = { on = true, edge = "left", height = 90 }, b3 = { edge = "top", height = 30, length = 700 } },
+            bars = {
+                b1 = { on = true, place = "left", height = 90 },
+                b3 = { place = "top", height = 30, length = 700 },
+            },
         }))
         resetPage(it)
         for _, bar in ipairs(it.IB.BARS) do
             local first = it.ns.Default("infoBar.bars." .. bar)
-            for _, key in ipairs({ "edge", "height", "length", "width", "look" }) do
+            for _, key in ipairs({ "place", "height", "length", "width", "look" }) do
                 assert.equals(first[key], it.IB.Bar(bar)[key], bar .. " " .. key)
             end
         end
@@ -561,9 +689,9 @@ describe("the page's rows and Reset page", function()
     end)
 
     it("have a default that fits the way the bar stands now", function()
-        local it = boot(saved({}, { bars = { b1 = { on = true, edge = "left", height = 90 } } }))
+        local it = boot(saved({}, { bars = { b1 = { on = true, place = "left", height = 90 } } }))
         assert.equals(64, it.page.row("Width").item.default)
-        it.IB.Set("bars.b1.edge", "top")
+        it.IB.Set("bars.b1.place", "top")
         assert.equals(24, it.page.row("Height").item.default)
     end)
 end)
@@ -572,13 +700,13 @@ describe("a menu of a bar", function()
     it("changes nothing when the choice in use is picked again", function()
         local it = boot(saved({ b1 = { s1 = { "a" } } }))
         local mover = it.fake.movers["plugin.Lustre.infobar1"]
-        it.fake.moveFrame("plugin.Lustre.infobar1", "CENTER", it.env.UIParent, "CENTER", 0, 0)
+        it.fake.moveFrame("plugin.Lustre.infobar1", "CENTER", it.env.UIParent, "CENTER", 100, 12 - 540) -- along it
         it.session:flush()
-        it.open("Edge")
+        it.open("Place")
         it.pick("bottom")
         assert.is_true(mover.at ~= nil)
         assert.equals(0, mover.resets)
-        it.open("Edge")
+        it.open("Place")
         it.pick("top")
         assert.equals(nil, mover.at)
     end)
@@ -602,7 +730,7 @@ describe("a bar with too little room", function()
         local it = crowded(300)
         assert.equals("", it.line("The a").note)
         assert.equals("No room on the bar", it.line("The b").note)
-        assert.equals("", it.line("Bar 1 (bottom)").note) -- no name was wanted
+        assert.equals("", it.line("Bar 1").note) -- no name was wanted
         local before = it.fake.refreshes
         it.IB.Set("bars.b1.length", 800)
         it.session:flush()
@@ -619,11 +747,11 @@ describe("a bar with too little room", function()
         local names = { a = { show = "label" }, b = { show = "label" }, c = { show = "label" } }
         local it = crowded(330, names)
         assert.equals("", it.line("The b").note)
-        assert.equals("Too short for names, so icons show", it.line("Bar 1 (bottom)").note)
+        assert.equals("Too short for names, so icons show", it.line("Bar 1").note)
         it.IB.Set("bars.b1.length", 800)
         it.session:flush()
         it.page.refresh()
-        assert.equals("", it.line("Bar 1 (bottom)").note)
+        assert.equals("", it.line("Bar 1").note)
         assert.are.same({}, it.seen)
     end)
 end)

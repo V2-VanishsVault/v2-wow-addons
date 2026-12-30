@@ -5,7 +5,7 @@
 --   local world = Portraits.install(session, dui)   -- after Daylight.install, before the addon loads
 --   local frame = world.frame("unit", "player", { width = 72 })   -- a DaylightUI unit frame with a portrait
 --   world.paint(frame)          -- DaylightUI painted it again
---   world.advance(seconds)      -- time passes; finished groups run OnFinished
+--   world.advance(seconds)      -- time passes; finished groups run OnFinished, timers end
 --   world.playing()             -- looping groups, other groups
 --   world.painters, world.listeners = what was asked for, each with .dead once it was given back
 --   world.motion = false        -- DaylightUI's motion switch
@@ -73,6 +73,16 @@ function Portraits.install(session, dui)
             return anim
         end
         return g
+    end
+    -- Timers that know their time, for the circles' sparks.
+    world.clocks = {}
+    env.C_Timer.NewTimer = function(seconds, fn)
+        local clock = { at = world.now + seconds, fn = fn }
+        function clock:Cancel()
+            self.fn = nil
+        end
+        world.clocks[#world.clocks + 1] = clock
+        return clock
     end
     -- Three masks a texture is the most the game takes.
     local function texture(t)
@@ -191,6 +201,14 @@ function Portraits.install(session, dui)
         local stop = world.now + seconds
         while true do
             local first
+            for i = #world.clocks, 1, -1 do
+                local clock = world.clocks[i]
+                if not clock.fn then
+                    table.remove(world.clocks, i)
+                elseif not first or clock.at < first._ends then
+                    first = { _ends = clock.at, clock = clock }
+                end
+            end
             for _, g in ipairs(world.groups) do
                 if g._playing and g._ends and (not first or g._ends < first._ends) then
                     first = g
@@ -200,7 +218,13 @@ function Portraits.install(session, dui)
                 break
             end
             world.now, first._ends = first._ends, nil
-            first:Finish()
+            if first.clock then
+                local fn = first.clock.fn
+                first.clock.fn = nil
+                fn()
+            else
+                first:Finish()
+            end
         end
         world.now = stop
     end

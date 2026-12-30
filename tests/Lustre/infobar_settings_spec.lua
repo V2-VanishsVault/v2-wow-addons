@@ -72,7 +72,7 @@ describe("the Info Bar's places", function()
         local choices = it.IB.Choices()
         assert.equals(1, #choices)
         assert.equals("b1", choices[1].id)
-        assert.equals("Bar 1 (bottom)", choices[1].name)
+        assert.equals("Bar 1", choices[1].name)
         assert.equals(5, #choices[1].sections)
         assert.equals("Left Center", choices[1].sections[2].name)
         assert.are.same({ false, "section" }, { it.IB.Add("a") })
@@ -101,14 +101,74 @@ describe("the Info Bar's places", function()
         local it = Info.boot({
             infoBar = Info.saved(
                 nil,
-                { bars = { b1 = { on = true, edge = "middle", width = 7, height = -4, length = "x" } } }
+                { bars = { b1 = { on = true, place = "middle", width = 7, height = -4, length = "x" } } }
             ),
         })
         local bar = it.IB.Bar("b1")
-        assert.equals("bottom", bar.edge)
+        assert.equals("bottom", bar.place)
         assert.equals("full", bar.width)
         assert.equals(800, bar.length)
         assert.is_true(bar.height >= 10)
+    end)
+
+    it("moves the old edge to a place, once", function()
+        local it = Info.boot({
+            infoBar = Info.saved(nil, {
+                bars = { b1 = { on = true, edge = "left", height = 70 }, b2 = { edge = "bottom" }, b3 = { edge = "x" } },
+            }),
+        })
+        local bar = it.IB.Bar("b1")
+        assert.are.same({ "left", true, 70 }, { bar.place, bar.upright, bar.height })
+        assert.equals("bottom", it.IB.Bar("b2").place)
+        assert.equals("left", it.IB.Bar("b3").place)
+        for _, id in ipairs(it.IB.BARS) do
+            assert.equals(nil, it.IB.Get("bars." .. id .. ".edge"))
+        end
+        it.IB.Set("bars.b1.edge", "top") -- an old profile that comes in later
+        assert.equals("top", it.IB.Bar("b1").place)
+        it.IB.SetPlace("b1", "right")
+        assert.equals("right", it.IB.Bar("b1").place)
+        assert.equals(0, #it.seen)
+    end)
+
+    it("turns a bar with its place, until the player turns it", function()
+        local it = Info.boot({ infoBar = Info.saved() })
+        local IB = it.IB
+        local function is(place, upright, height)
+            local bar = IB.Bar("b1")
+            assert.are.same({ place, upright, height }, { bar.place, bar.upright, bar.height })
+        end
+        IB.SetPlace("b1", "left")
+        is("left", true, 64)
+        IB.SetUpright("b1", false)
+        is("left", false, 24)
+        IB.SetPlace("b1", "right") -- it was turned by hand, so it stays flat
+        is("right", false, 24)
+        IB.SetPlace("b1", "free")
+        is("free", false, 24)
+        assert.equals("auto", IB.Get("bars.b1.way"))
+        IB.SetUpright("b1", true)
+        IB.SetPlace("b1", "bottom")
+        is("bottom", true, 64)
+        IB.SetPlace("b1", "nowhere")
+        is("bottom", true, 64)
+    end)
+
+    it("makes a safe name of what the player types", function()
+        local it = Info.boot({ infoBar = Info.saved() })
+        local clean = it.IB.CleanName
+        assert.equals("", clean(nil))
+        assert.equals("", clean(" \n "))
+        assert.equals("Red", clean("|cffff0000Red|r"))
+        assert.equals("Red", clean("||cffff0000Red||r")) -- as an EditBox gives what was typed
+        assert.equals("ab", clean("a|TInterface\\Icons\\x:16|tb"))
+        assert.equals("[x]", clean("|Hitem:1|h[x]|h"))
+        assert.equals("ab", clean("a|b"))
+        assert.equals(string.rep("\195\169", 24), clean(string.rep("\195\169", 30)))
+        assert.equals("Bar 1", it.IB.SetName("b1", "Bar 1"))
+        assert.equals("", it.IB.Get("bars.b1.name"))
+        it.IB.Set("bars.b1.name", "|cffff0000Bad") -- from an imported profile
+        assert.equals("Bad", it.IB.BarName("b1"))
     end)
 
     it("puts everything back on Reset page, which turns the bar off", function()

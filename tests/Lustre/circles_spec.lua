@@ -202,11 +202,10 @@ describe("Circles: masks and motion", function()
     it("runs only while shown, and stops everything when hidden", function()
         local ns, world = start()
         local frame = world.frame("unit", "player")
-        local loops, sparks = world.playing()
-        assert.equals(5, loops) -- three turns, the wedge, the breath
-        assert.equals(4, sparks)
+        assert.equals(5, (world.playing())) -- three turns, the wedge, the breath
+        assert.equals(4, #ns.Circles.booked)
         frame:Hide()
-        loops, sparks = world.playing()
+        local loops, sparks = world.playing()
         assert.equals(0, loops + sparks)
         assert.equals(4, #ns.Circles.pool)
         assert.equals(0, #ns.Circles.booked)
@@ -214,8 +213,8 @@ describe("Circles: masks and motion", function()
         loops, sparks = world.playing()
         assert.equals(0, loops + sparks)
         frame:Show()
-        loops, sparks = world.playing()
-        assert.equals(9, loops + sparks)
+        assert.equals(5, (world.playing()))
+        assert.equals(4, #ns.Circles.booked)
         assert.equals(0, #ns.Circles.pool)
     end)
 
@@ -234,12 +233,11 @@ describe("Circles: masks and motion", function()
         assert.equals(5, (world.playing()))
     end)
 
-    it("uses no OnUpdate and no timer", function()
+    it("uses no OnUpdate", function()
         local file = assert(io.open("addons/Lustre/Circles.lua"))
         local text = file:read("*a")
         file:close()
         assert.is_nil(string.find(text, '"OnUpdate"', 1, true))
-        assert.is_nil(string.find(text, "C_Timer", 1, true))
     end)
 end)
 
@@ -250,13 +248,15 @@ describe("Circles: sparks", function()
         world.frame("unit", "target")
         assert.equals(16, #ns.Circles.booked)
         local made = #world.groups
-        local starts = {}
-        for _ = 1, 6000 do
+        local starts, lit = {}, 0
+        for _ = 1, 3000 do
             world.advance(0.1)
             for _, spark in ipairs(ns.Circles.booked) do
                 starts[string.format("%.3f", spark.at)] = spark.at
+                lit = lit + (spark.frame:IsShown() and 1 or 0)
             end
         end
+        assert.is_true(lit / 3000 > 1, "more than one spark shines at most moments: " .. lit / 3000)
         assert.equals(made, #world.groups)
         local list = {}
         for _, when in pairs(starts) do
@@ -276,11 +276,70 @@ describe("Circles: sparks", function()
         assert.equals(8, #ns.Circles.pool)
     end)
 
+    -- Goes on until a spark has just been lit: the spark.
+    local function lit(ns, world)
+        for _ = 1, 400 do
+            world.advance(0.05)
+            for _, spark in ipairs(ns.Circles.booked) do
+                if spark.frame:IsShown() then
+                    return spark
+                end
+            end
+        end
+        error("no spark in 20 seconds")
+    end
+
+    it("lights a spark in full by itself, so that it is seen even where no animation runs", function()
+        local ns, world = start({ sparks = "few" })
+        local r = ns.Circles.rings[world.frame("unit", "player")]
+        local spark = lit(ns, world)
+        assert.is_true(world.now - 1000 < 1.6, "the first one comes soon")
+        assert.equals(1, spark.frame:GetAlpha())
+        assert.is_true(spark.group._playing)
+        assert.is_true(spark.group._toFinal ~= false)
+        assert.equals(r.root, spark.frame:GetParent())
+        assert.equals(r.level + 1, spark.frame:GetFrameLevel()) -- over every layer of the circle
+        assert.is_true(spark.frame:GetWidth() >= 14)
+        for _, part in ipairs(spark.parts) do
+            assert.equals(PATH .. "astral-spark.png", part.texture:GetTexture())
+            assert.equals("ADD", part.texture:GetBlendMode())
+        end
+        world.advance(1.25)
+        assert.is_false(spark.frame:IsShown())
+        assert.is_nil(ns.circlesError)
+    end)
+
+    it("reports a spark picture that does not load", function()
+        local ns, world, _, session = start()
+        local told = {}
+        ns.Report = function(message)
+            told[#told + 1] = message
+        end
+        local create = session.env.CreateFrame
+        session.env.CreateFrame = function(...)
+            local frame = create(...)
+            local make = frame.CreateTexture
+            frame.CreateTexture = function(self, ...)
+                local texture = make(self, ...)
+                local load = texture.SetTexture
+                texture.SetTexture = function(this, file)
+                    load(this, file)
+                    return not string.find(file, "spark", 1, true)
+                end
+                return texture
+            end
+            return frame
+        end
+        world.frame("unit", "player")
+        assert.truthy(string.find(told[1], "astral-spark", 1, true))
+    end)
+
     it("puts a spark on its glyph and gives it the color at its height", function()
         local ns, world = start({ Mage = mage(FIVE) })
         local r = ns.Circles.rings[world.frame("unit", "player")]
-        for _, spark in ipairs(ns.Circles.booked) do
-            local point = spark.parts[1].texture._points[1]
+        for _ = 1, 5 do
+            local spark = lit(ns, world)
+            local point = spark.frame._points[1]
             local x, y = point[4] / r.R, point[5] / r.R
             local place = ns.Circles.STYLES[1].places[spark.place]
             assert.is_true(math.abs(math.sqrt(x * x + y * y) - place[3]) < 1e-6)
@@ -289,7 +348,210 @@ describe("Circles: sparks", function()
             for k = 1, 3 do
                 assert.is_true(near(color[k], got[k]))
             end
+            world.advance(1.3)
         end
+    end)
+
+    it("does not begin again when the portrait's width comes back a hair other", function()
+        local ns, world = start()
+        local frame = world.frame("unit", "player")
+        local r = ns.Circles.rings[frame]
+        local plays = r.set.turns.star._plays
+        local spark = ns.Circles.booked[1]
+        local at = spark.at
+        frame.portrait:SetSize(72.0001, 72)
+        world.paint(frame)
+        assert.equals(plays, r.set.turns.star._plays)
+        assert.equals(at, spark.at)
+    end)
+
+    it("leaves the player's sparks their room beside a full raid", function()
+        local ns, world = start({ sparks = "more", raid = true })
+        local mine = ns.Circles.rings[world.frame("unit", "player")]
+        for i = 1, 40 do
+            world.frame("raid", "raid" .. i)
+        end
+        for _, spark in ipairs(mine.sparks) do
+            assert.is_true(spark.at - world.now < 12)
+        end
+    end)
+end)
+
+describe("Circles: direction and width", function()
+    it("turns everything the other way together, and the sparks with it", function()
+        for _, design, r, world, _, _, dui in everyDesign({ sparks = "more" }) do
+            local before = {}
+            local function each(fn)
+                for _, group in ipairs(world.groups) do
+                    for _, anim in ipairs(group._animations) do
+                        if anim._kind == "Rotation" then
+                            fn(anim)
+                        end
+                    end
+                end
+            end
+            each(function(anim)
+                before[anim] = anim._degrees
+            end)
+            assert.truthy(next(before))
+            set(dui, "reverse", true)
+            each(function(anim)
+                assert.equals(-before[anim], anim._degrees, design.id)
+            end)
+            assert.equals(-1, r.way)
+            local turning = 0
+            for _, group in pairs(r.set.turns) do
+                turning = turning + (group._playing and 1 or 0)
+            end
+            assert.is_true(turning > 0)
+            set(dui, "reverse", false)
+            each(function(anim)
+                assert.equals(before[anim], anim._degrees)
+            end)
+        end
+    end)
+
+    it("moves a spark the way its glyph goes", function()
+        for _, reverse in ipairs({ false, true }) do
+            local ns, world = start({ reverse = reverse, speed = 3 })
+            local r = ns.Circles.rings[world.frame("unit", "player")]
+            for _ = 1, 200 do
+                world.advance(0.05)
+                for _, spark in ipairs(ns.Circles.booked) do
+                    if spark.frame:IsShown() then
+                        local place = r.set.design.places[spark.place]
+                        local point, off = spark.frame._points[1], spark.move._offset
+                        local cross = point[5] * off[1] - point[4] * off[2] -- above 0 = clockwise
+                        local clockwise = (r.set.design.turn[place[1]] > 0) == not reverse
+                        assert.equals(clockwise, cross > 0)
+                    end
+                end
+            end
+        end
+    end)
+
+    it("keeps the hole and brings the outer edge closer when narrow, for every design", function()
+        for _, design, r, _, _, ns, dui in everyDesign() do
+            local slices, root = #shownSlices(r.set.layers[1]), r.root:GetWidth()
+            set(dui, "width", "narrow")
+            local now = r.set.design
+            assert.equals(design, now.full)
+            assert.is_true(r.root:GetWidth() < 0.8 * root, design.id)
+            assert.is_true(r.root:GetWidth() > 2.2 * r.R)
+            assert.equals(#design.layers, #now.layers)
+            assert.equals(slices, #shownSlices(r.set.layers[1]))
+            assert.equals(design.turn, now.turn)
+            for i, place in ipairs(now.places) do
+                assert.equals(design.places[i][2], place[2])
+                assert.is_true(place[3] <= design.places[i][3] and place[3] >= 1.1)
+            end
+            for _, part in ipairs(r.set.layers) do
+                assert.truthy(string.find(part.mask:GetTexture(), PATH .. design.id .. "-narrow-", 1, true))
+            end
+            assert.equals(PATH .. design.id .. "-" .. design.wedge[1] .. ".png", r.set.wedge:GetTexture())
+            assert.is_false(r.set.simple)
+            assert.is_nil(ns.circlesError)
+            set(dui, "width", "full")
+            assert.equals(design, r.set.design)
+            assert.equals(root, r.root:GetWidth())
+        end
+    end)
+
+    it("changes cuts at the same portrait size, narrow or not", function()
+        for _, width in ipairs({ 120, 48, 35, 25 }) do
+            local ns, world, dui = start()
+            local r = ns.Circles.rings[world.frame("unit", "player", { width = width })]
+            local cut = r.cut
+            set(dui, "width", "narrow")
+            assert.equals(cut, r.cut)
+        end
+    end)
+end)
+
+describe("Circles: by specialization", function()
+    -- Talents as the client's own talent window reads them. points = what is spent in each tree.
+    local function talents(session, points)
+        local env = session.env
+        env.C_SpecializationInfo = {
+            GetActiveSpecGroup = function()
+                return 1
+            end,
+            GetCombatConfigIDForSpecGroup = function(group)
+                return points and group == 1 and 77 or nil
+            end,
+        }
+        env.C_Traits = {
+            GetConfigInfo = function(config)
+                return config == 77 and { treeIDs = { 9 } } or nil
+            end,
+            GetGroupDisplayInfoByTreeID = function(tree)
+                return tree == 9 and { { groupID = 31 }, { groupID = 32 }, { groupID = 33 } } or {}
+            end,
+            GetGroupCurrencyInfo = function(_, ids)
+                local out = {}
+                for i = #ids, 1, -1 do -- in no order the caller may count on
+                    out[#out + 1] = { traitNodeGroupID = ids[i], currencyInfos = { { spent = points[i] } } }
+                end
+                return out
+            end,
+        }
+    end
+    local function addFrost(ns)
+        local frost = {}
+        for key, value in pairs(ns.Circles.STYLES[2]) do
+            frost[key] = value
+        end
+        frost.spec, frost.label = 3, "Frost"
+        table.insert(ns.Circles.STYLES, 1, frost) -- first, and still never the class's own
+        return frost
+    end
+
+    it("reads the tree with the most points", function()
+        local ns, _, _, session = start()
+        assert.is_nil(ns.Circles.OwnSpec()) -- a client without the calls
+        local points = { 3, 11, 5 }
+        talents(session, points)
+        assert.equals(2, ns.Circles.OwnSpec())
+        points[3] = 11
+        assert.is_nil(ns.Circles.OwnSpec())
+        points[1], points[2], points[3] = 0, 0, 0
+        assert.is_nil(ns.Circles.OwnSpec())
+        points[3] = 1
+        assert.equals(3, ns.Circles.OwnSpec())
+        talents(session, nil)
+        assert.is_nil(ns.Circles.OwnSpec())
+    end)
+
+    it("ships no design for a specialization yet, so nothing listens for talents", function()
+        local ns, _, dui, session = start()
+        for _, class in ipairs(ns.Circles.CLASSES) do
+            assert.is_false(ns.Circles.HasSpecs(class.id))
+        end
+        talents(session, { 0, 0, 5 })
+        set(dui, "bySpec", true)
+        assert.equals("astral", ns.Circles.OwnStyle("MAGE").id)
+    end)
+
+    it("shows the circle of the player's own, the class's when there is none, and off stays off", function()
+        local ns, world, dui, session = start({ target = true })
+        local frost = addFrost(ns)
+        local points = { 0, 0, 5 }
+        talents(session, points)
+        local mine, other = world.frame("unit", "player"), world.frame("unit", "target")
+        local r = ns.Circles.rings[mine]
+        assert.equals("astral", r.set.design.id)
+        set(dui, "bySpec", true)
+        assert.equals(frost, r.set.design)
+        assert.equals("astral", ns.Circles.rings[other].set.design.id) -- what others have is not known
+        points[1] = 9
+        session:fire("PLAYER_TALENT_UPDATE")
+        assert.equals("astral", r.set.design.id)
+        points[3] = 12
+        session:fire("TRAIT_CONFIG_UPDATED", 77)
+        assert.equals(frost, r.set.design)
+        set(dui, "Mage.design", "none")
+        assert.is_false(r.root:IsShown())
+        assert.is_nil(ns.circlesError)
     end)
 end)
 
@@ -721,13 +983,13 @@ describe("Circles: classes", function()
     end)
 
     it("lets embers rise", function()
-        local r, _, ns = warlock()
+        local r, _, ns, world = warlock()
         local spark = ns.Circles.booked[1]
-        local place = spark.parts[1].texture._points[1]
-        local up = spark.parts[1].move._offset[2]
+        world.advance(spark.at - world.now + 0.01)
+        assert.is_true(spark.frame:IsShown())
         -- What the turn alone adds is far less than the 0.3 radii it lifts.
+        local up = spark.move._offset[2]
         assert.is_true(up > 0.1 * r.R, tostring(up))
-        assert.truthy(place)
     end)
 end)
 
@@ -918,9 +1180,10 @@ describe("Circles: every design", function()
     end)
 
     it("lifts the sparks of the designs that say so, and only those", function()
-        for _, design, r in everyDesign({ speed = 0.01 }) do -- so slow that the turn adds next to nothing
+        for _, design, r, world in everyDesign({ speed = 0.01 }) do -- so slow that the turn adds next to nothing
+            world.advance(6) -- every one has flared
             for _, spark in ipairs(r.sparks) do
-                local up = spark.parts[1].move._offset[2] / r.R - (design.spark.rise or 0)
+                local up = spark.move._offset[2] / r.R - (design.spark.rise or 0)
                 assert.is_true(math.abs(up) < 0.1, design.id .. " " .. up)
             end
         end

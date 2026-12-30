@@ -498,4 +498,33 @@ describe("prices", function()
         assert.equals("DaylightUI", IB.Helper("prices").name)
         assert.equals(nil, IB.Ask("prices", 5)) -- answers are never mixed
     end)
+
+    it("come from the AddOn DaylightUI's Professions page names, unless the player picks another", function()
+        local it = boot()
+        local IB, env = it.IB, it.env
+        it.fake.addScope("Professions", { profitPrices = "auctionator" })
+        it.ns.DUI.AuctionPrices = {
+            Item = function()
+                return 7
+            end,
+        }
+        assert.equals("DaylightUI", IB.Helper("prices").name) -- Auctionator is not on
+        env.Auctionator = {
+            API = {
+                v1 = {
+                    GetAuctionPriceByItemID = function()
+                        return 9
+                    end,
+                },
+            },
+        }
+        assert.equals(9, IB.Ask("prices", 5))
+        IB.Set("helpers.prices", "daylight")
+        assert.equals(7, IB.Ask("prices", 5))
+        IB.Set("helpers.prices", "glowey") -- picked, but not on: as if nothing was picked
+        assert.equals(9, IB.Ask("prices", 5))
+        it.ns.DUI:Set("Professions", "profitPrices", "daylight")
+        assert.equals(7, IB.Ask("prices", 5))
+        assert.equals(0, #it.seen)
+    end)
 end)

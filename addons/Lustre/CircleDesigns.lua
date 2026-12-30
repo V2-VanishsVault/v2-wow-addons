@@ -5,6 +5,8 @@
 -- id, label, class (the game's word: "MAGE"), gradient = { key, name, stops, line }: the design's own colors, the
 -- first on top, two to five of them. line = the color of the lines at each stop; without it they are worked out.
 -- A class's first design is the one its players get when they have not picked: its place in the list matters.
+-- spec: for a design made for one specialization, the number of its talent tree in the game's window (a mage's 1 is
+--   Arcane, 2 Fire, 3 Frost). "By specialization" picks it. No design has one yet. It is never the class's own.
 -- size = the canvas's width in portrait radii. turn = seconds a turn by name, minus for counter-clockwise.
 -- layers, bottom first, at most eight:
 --   { art, turn or nil, color, alpha, small = alpha when small, over = drawn over instead of added, veil }
@@ -15,7 +17,7 @@
 --     A veil that takes as long as one of the turns keeps step with it (blades that cast a shadow need that).
 -- The first layer breathes: breathe = { alpha up and down, seconds }.
 -- shimmer: { layer, color, alpha }, a bright copy seen through the wedge. wedge: { art, width, seconds a turn }.
--- spark: { art, least and most half-width, rise = how far it lifts, in radii }.
+-- spark: { art, least and most half-width (Circles.lua makes them larger), rise = how far it lifts, in radii }.
 -- places, where sparks light up: { turn, degrees clockwise from the top, distance in radii }.
 local _, ns = ...
 
@@ -600,3 +602,38 @@ ns.CircleDesigns = {
         },
     },
 }
+
+-- The narrow version of a design: the same drawings with their radii pressed together (scripts/circles/narrow.ts, which
+-- has the same two numbers). In portrait radii: nothing inside HOLE moves, and what lies outside it keeps SQUEEZE of
+-- its distance from it. So the hole stays as wide, and the outer edge comes closer.
+local HOLE, SQUEEZE = 1.1, 0.56
+local function pressed(r)
+    return r <= HOLE and r or HOLE + (r - HOLE) * SQUEEZE
+end
+
+--- The narrow version of a design: a design of its own, with the same colors, turns and strengths. Its art is in
+--- pictures of its own, <id>-narrow-<art>.png, one for all but small portraits and one for those. The soft wedge, the
+--- veil and the spark are the full version's, narrow.full.
+function ns.NarrowCircle(design)
+    local narrow = {}
+    for key, value in pairs(design) do
+        narrow[key] = value
+    end
+    narrow.id, narrow.size = design.id .. "-narrow", 2 * pressed(design.size / 2)
+    narrow.full = design
+    narrow.layers, narrow.places = {}, {}
+    for i, layer in ipairs(design.layers) do
+        local own = {}
+        for key, value in pairs(layer) do
+            own[key] = value
+        end
+        local large, small = layer[1][1], layer[1][3]
+        small = string.find(small, "%-small$") and small or large
+        own[1] = { large, large, small, small }
+        narrow.layers[i] = own
+    end
+    for i, place in ipairs(design.places) do
+        narrow.places[i] = { place[1], place[2], pressed(place[3]) }
+    end
+    return narrow
+end

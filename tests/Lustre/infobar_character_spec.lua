@@ -5,10 +5,10 @@ local Info = dofile("tests/Lustre/infobar.lua")(Harness)
 local FILES = { "Recipes", "Ledger", "Items/Professions", "Items/Skills", "Items/Stats", "Items/Speed" }
 
 -- The files under test, loaded after the Info Bar and before login. game.saved = what LustreLedgerDB has from before;
--- game.clock = the seconds of time() at GetTime() 0; edge = the edge of the first bar.
-local function boot(places, game, items, edge)
+-- game.clock = the seconds of time() at GetTime() 0; place = where the first bar is.
+local function boot(places, game, items, place)
     return Info.boot({
-        infoBar = Info.saved(places, { items = items, bars = edge and { b1 = { on = true, edge = edge } } }),
+        infoBar = Info.saved(places, { items = items, bars = place and { b1 = { on = true, place = place } } }),
         art = true,
         before = function(_, it)
             local env = it.env

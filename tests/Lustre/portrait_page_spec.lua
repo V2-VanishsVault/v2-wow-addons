@@ -213,6 +213,17 @@ describe("the Portraits page", function()
         page.click("Sparks", "More")
         assert.equals("more", ns.Get("circles.sparks"))
         assert.truthy(page.row("Turning speed"))
+        assert.equals("Full", page.checked("Width"))
+        page.click("Width", "Narrow")
+        assert.equals("narrow", ns.Get("circles.width"))
+        page.click("Undo the last change")
+        assert.equals("full", ns.Get("circles.width"))
+        page.click("Reverse direction")
+        assert.equals(true, ns.Get("circles.reverse"))
+        assert.equals(nil, page.row("By specialization")) -- no design has one yet
+        ns.Circles.STYLES[1].spec = 3
+        assert.truthy(page.row("By specialization"))
+        ns.Circles.STYLES[1].spec = nil
         page.click("Your target")
         page.click("Circle on your own portrait", "None")
         assert.equals(false, ns.Circles.IsOn())
@@ -491,6 +502,33 @@ describe("the Portraits page", function()
         assert.equals(ns.Circles.Gradient(nil, design).stops, shown().gradient.stops)
         page.click("Circle on your own portrait", "None")
         assert.equals(nil, shown())
+    end)
+
+    it("shows width, direction and sparks in the example", function()
+        local page, ns = boot()
+        page.pick("circle")
+        local function shown()
+            page.refresh()
+            for picture, r in pairs(ns.Circles.rings) do
+                if r.sample and picture:GetParent():GetParent() == page.stage then
+                    return r
+                end
+            end
+        end
+        page.click("Circle on your own portrait", ns.Circles.STYLES[1].label)
+        local r = shown()
+        local radius, wide = r.R, r.root:GetWidth()
+        assert.equals(4, #r.sparks)
+        assert.equals(1, r.way)
+        page.click("Sparks", "More")
+        assert.equals(8, #shown().sparks)
+        page.click("Sparks", "None")
+        assert.equals(0, #shown().sparks)
+        page.click("Reverse direction")
+        assert.equals(-1, shown().way)
+        page.click("Width", "Narrow")
+        assert.equals(radius, shown().R) -- the same hole
+        assert.is_true(shown().root:GetWidth() < 0.8 * wide)
     end)
 
     it("has two sliders, for settings that exist and with their defaults", function()

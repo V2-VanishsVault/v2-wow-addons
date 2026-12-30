@@ -21,9 +21,15 @@ local PANEL, HELD = "InfoPanel", "databar.enabled" -- DaylightUI's Data bar and 
 local PAGE = "Lustre.infobar"
 local EMPTY = 30 -- what an empty section takes on a bar that fits its contents, while an item is dragged
 
-local bars = {} -- id -> { id, frame, body, view, spec, along, mover, away }; away = the player moved it off its edge
+-- id -> { id, frame, body, view, spec, mover, away, run, most, scale }. away = it stands off its edge for now. run =
+-- how long it was laid out, most = how long it could be, scale = its scale then.
+local bars = {}
 local moved = {} -- bars whose items need their places again: id -> true
-local newSpot = {} -- shown bars whose edge changed: their saved spot belongs to the old one
+local newSpot = {} -- shown bars with another place: the spot saved for them goes. "all" = their own size too, "kept" =
+-- a free one whose place is written down already
+local ours = false -- true while we place bars: what DaylightUI then says of them is not the player's doing
+local afterFight = false -- something could not be placed in a fight
+local restack = false -- a bar that others lie on reaches further into the screen than before
 local loggedIn, running, queued, roomy = false, false, false, false
 local hooks = {} -- what we listen to at DaylightUI while the bar is on
 local driver -- the frame that hears the game's events
@@ -42,8 +48,13 @@ local function scaleOf(frame)
     return frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
 end
 
--- How far a bar starts from its edge: bars on one edge lie on top of each other, in their order. One that the player
--- moved away is not among them.
+-- How far a bar reaches from its edge into the screen: its thickness, or its length when it was turned against it.
+local function reach(bar)
+    return (bar.spec.along and bar.spec.height or bar.run or bar.spec.length) * scaleOf(bar.frame)
+end
+
+-- How far a bar starts from its edge: bars on one edge lie on top of each other, in their order. A free one, or one
+-- that stands off its edge, is not among them.
 local function offsetOf(id, edge)
     local sum = 0
     for _, other in ipairs(IB.BARS) do
@@ -51,8 +62,8 @@ local function offsetOf(id, edge)
             break
         end
         local bar = bars[other]
-        if bar and bar.shown and not bar.away and bar.spec.edge == edge then
-            sum = sum + bar.spec.height * scaleOf(bar.frame)
+        if bar and bar.shown and not bar.away and bar.spec.place == edge then
+            sum = sum + reach(bar)
         end
     end
     return sum
@@ -62,20 +73,23 @@ end
 local function corner(edge)
     local most = 0
     for id, bar in pairs(bars) do
-        if bar.shown and not bar.away and bar.spec.edge == edge and bar.spec.width == "full" then
-            most = math.max(most, offsetOf(id, edge) + bar.spec.height * scaleOf(bar.frame))
+        if bar.shown and not bar.away and bar.spec.place == edge and bar.spec.along and bar.spec.width == "full" then
+            most = math.max(most, offsetOf(id, edge) + reach(bar))
         end
     end
     return most
 end
 
--- The longest a bar can be. An upright one stands between those at the top and bottom.
+-- The longest a bar can be. One at the left or right stands between those at the top and bottom.
 local function screenLength(bar)
-    local length = UIParent:GetWidth()
-    if bar.spec.upright then
-        length = UIParent:GetHeight() - corner("top") - corner("bottom")
+    local spec = bar.spec
+    local length = spec.upright and UIParent:GetHeight() or UIParent:GetWidth()
+    if spec.along and spec.upright then
+        length = length - corner("top") - corner("bottom")
+    elseif spec.place ~= "free" and not spec.along then
+        length = length - offsetOf(bar.id, spec.place) -- it starts on the bars before it
     end
-    return length / scaleOf(bar.frame)
+    return math.max(length / scaleOf(bar.frame), IB.LEAST_LENGTH)
 end
 
 local POINTS = { bottom = "BOTTOM", top = "TOP", left = "LEFT", right = "RIGHT" }
@@ -83,13 +97,23 @@ local AWAY = { bottom = { 0, 1 }, top = { 0, -1 }, left = { 1, 0 }, right = { -1
 
 -- Where a bar stands until the player moves it, in the screen's units, as DaylightUI wants it.
 local function spot(bar)
-    local edge = bar.spec.edge
+    local edge = bar.spec.place
+    if edge == "free" then
+        return { "CENTER", UIParent, "CENTER", bar.spec.freeX, bar.spec.freeY }
+    end
     local offset, way = offsetOf(bar.id, edge), AWAY[edge]
     local x, y = way[1] * offset, way[2] * offset
-    if bar.spec.upright then
+    if way[1] ~= 0 then
         y = (corner("bottom") - corner("top")) / 2
     end
     return { POINTS[edge], UIParent, POINTS[edge], x, y }
+end
+
+-- Where the middle of a bar is, from the middle of the screen, while it stands where its edge puts it.
+local function middle(bar)
+    local s, way, k = spot(bar), AWAY[bar.spec.place], scaleOf(bar.frame)
+    local x = s[4] - way[1] * (UIParent:GetWidth() - bar.frame:GetWidth() * k) / 2
+    return x, s[5] - way[2] * (UIParent:GetHeight() - bar.frame:GetHeight() * k) / 2
 end
 
 -- How far in from the screen's sides DaylightUI starts, when the player picked a narrower play area there.
@@ -101,7 +125,7 @@ end
 
 -- Whether a bar stands elsewhere than its edge and the bars before it put it. Along the edge it may be anywhere.
 local function isOff(bar)
-    local frame, edge = bar.frame, bar.spec.edge
+    local frame, edge = bar.frame, bar.spec.place
     local left, bottom, k = frame:GetLeft(), frame:GetBottom(), scaleOf(frame)
     if type(left) ~= "number" or type(bottom) ~= "number" then
         return false
@@ -110,15 +134,15 @@ local function isOff(bar)
         or edge == "bottom" and bottom * k
         or edge == "right" and UIParent:GetWidth() - (left + frame:GetWidth()) * k
         or UIParent:GetHeight() - (bottom + frame:GetHeight()) * k
-    local expected = offsetOf(bar.id, edge) + (bar.spec.upright and inset() or 0)
+    local expected = offsetOf(bar.id, edge) + (AWAY[edge][1] ~= 0 and inset() or 0)
     return math.abs(from - expected) > 2
 end
 
--- Whether the player moved a bar off its place. DaylightUI hangs a moved frame on the screen's center, and leaves one
--- that was never moved on its own edge. It may still lift that one, over its bars for a controller.
+-- Whether a bar stands off its edge. DaylightUI hangs a moved frame on the screen's center, and leaves one that was
+-- never moved on its own edge. It may still lift that one, over its bars for a controller. A free bar has no edge.
 local function isAway(bar)
     local _, _, to = bar.frame:GetPoint(1)
-    return to ~= nil and to ~= POINTS[bar.spec.edge] and isOff(bar)
+    return bar.spec.place ~= "free" and to ~= nil and to ~= POINTS[bar.spec.place] and isOff(bar)
 end
 
 local function placeSelf(bar)
@@ -263,6 +287,37 @@ end
 -- Making and laying out a bar
 -- ---------------------------------------------------------------------------------------------
 
+-- What DaylightUI calls a bar, in unlock mode and in its lists. "Info" stays before a name nobody gave: its action bars
+-- have numbers too. "@@" would cut it off there.
+local function labelOf(id)
+    local name = IB.BarName(id)
+    if name == "Bar " .. string.sub(id, 2) then
+        return "Info " .. name
+    end
+    return "Info Bar: " .. (string.gsub(name, "@@+", "@"))
+end
+
+-- DaylightUI has no public call to rename a mover (ADR-0149), so this runs under a guard of its own: without it the new
+-- name is there after a /reload. Its lists read the label each time; a handle that was made has it in a text.
+local rename = ns.Guard("infoBarNameError", function() end)(function(bar)
+    local label, movers = labelOf(bar.id), ns.DUI and ns.DUI.Movers
+    if label == bar.label or type(movers) ~= "table" or type(movers.Get) ~= "function" then
+        return
+    end
+    local full, old = "plugin.Lustre." .. key(bar.id), bar.label
+    local entry = movers.Get(full)
+    if type(entry) ~= "table" or entry.label ~= old then
+        return
+    end
+    entry.label, bar.label = label, label
+    local handle = type(movers.Handle) == "function" and movers.Handle(full)
+    for _, region in ipairs(handle and { handle:GetRegions() } or {}) do
+        if region:IsObjectType("FontString") and region:GetText() == old then
+            region:SetText(label)
+        end
+    end
+end)
+
 local function make(id, spec)
     local frame = CreateFrame("Frame", nil, UIParent)
     frame:SetFrameStrata("LOW") -- under every window
@@ -274,7 +329,8 @@ local function make(id, spec)
     bar.view = IB.NewView(body, mouse)
     bars[id] = bar
     placeSelf(bar) -- in a fight DaylightUI only places it afterwards
-    bar.mover = me.RegisterMover(frame, key(id), "Info Bar " .. string.sub(id, 2), function()
+    bar.label = labelOf(id)
+    bar.mover = me.RegisterMover(frame, key(id), bar.label, function()
         return spot(bar)
     end, { page = PAGE }) == true
     if not bar.mover then
@@ -327,13 +383,20 @@ local function lay(bar)
     if spec.width == "full" then
         length = most -- to the last fraction, or a line of the world shows at the edge
     end
+    if not spec.along and bar.run ~= length then
+        restack = true
+    end
+    bar.run = length
     local width, height = spec.upright and spec.height or length, spec.upright and length or spec.height
     local dressed = spec.look .. (spec.upright and " upright" or " flat")
     if bar.width ~= width or bar.tall ~= height then
         bar.width, bar.tall, bar.dressed = width, height, nil
         bar.frame:SetSize(width, height)
         if bar.mover then
+            local before = ours
+            ours = true
             me.SaveMover(key(bar.id)) -- the corner the player pinned stays
+            ours = before
         end
     end
     if bar.dressed ~= dressed then
@@ -350,6 +413,12 @@ local function show(id, spec)
     local bar = bars[id] or make(id, spec)
     bar.fresh = not bar.shown
     bar.spec, bar.shown = spec, true
+    if spec.place == "free" then
+        bar.away = nil
+    end
+    if bar.mover then
+        rename(bar)
+    end
     if bar.fresh then
         bar.frame:SetAlpha(1)
         bar.frame:Show()
@@ -361,39 +430,107 @@ local function spotKey(id)
     return "bars." .. id .. ".newSpot"
 end
 
--- The bar has a new edge, or all is reset: the spot DaylightUI saved for it goes.
-local function forgetSpot(id)
+-- Takes away the spot DaylightUI saved for a bar, but not the size the player gave it with the mouse wheel. It has no
+-- call that says that size; what the scale loses is it. Never in a fight: the scale waits for its end then, so the size
+-- would be lost.
+local function toDefaultSpot(bar)
+    local was = scaleOf(bar.frame)
+    me.ResetMover(key(bar.id))
+    local own = was / scaleOf(bar.frame)
+    if math.abs(own - 1) > 0.01 then
+        me.SetMoverScale(key(bar.id), own)
+    end
+end
+
+-- The same for a bar that is not shown. In a fight, the next time it shows.
+local function dropSpot(bar, all)
+    if all then
+        me.ResetMover(key(bar.id))
+    elseif InCombatLockdown() then
+        IB.Set(spotKey(bar.id), true)
+    else
+        toDefaultSpot(bar)
+    end
+end
+
+-- The bar has a new place, or all is reset: the spot DaylightUI saved for it goes.
+local function forgetSpot(id, all)
     local bar = bars[id]
     if not (bar and bar.mover) then
         IB.Set(spotKey(id), true)
     elseif bar.shown then
-        newSpot[id] = true -- with the next Apply, when the bar knows its new edge
+        newSpot[id] = (all or newSpot[id] == "all") and "all" or "spot" -- with the next Apply, which knows more
     else
-        me.ResetMover(key(id))
+        dropSpot(bar, all)
     end
+end
+
+-- A bar that becomes free stays where it is, until the player drags it.
+local function keepHere(bar)
+    local x, y = bar.frame:GetCenter()
+    if type(x) == "number" and type(y) == "number" then
+        local k = scaleOf(bar.frame)
+        x, y = x * k - UIParent:GetWidth() / 2, y * k - UIParent:GetHeight() / 2
+        bar.spec.freeX, bar.spec.freeY = x, y
+        IB.Set("bars." .. bar.id .. ".freeX", x)
+        IB.Set("bars." .. bar.id .. ".freeY", y)
+    end
+end
+
+-- The player dragged a bar off its edge: it is free from now on, and stands where it was dropped. Its Reset in unlock
+-- mode puts it back where it was before.
+local function pull(bar)
+    local x, y = middle(bar)
+    IB.Set("bars." .. bar.id .. ".freeX", x)
+    IB.Set("bars." .. bar.id .. ".freeY", y)
+    bar.away = true -- the others move up at once
+    IB.SetPlace(bar.id, "free", true)
 end
 
 -- Only once all bars are known: where one stands goes by the others.
 local function stand(id)
     local bar = bars[id]
-    local spec = bar.spec
+    local spec, waits = bar.spec, false
     if bar.mover then
-        local again = newSpot[id] or IB.Get(spotKey(id)) == true
-        if again then
-            me.ResetMover(key(id))
-            if not newSpot[id] then
+        local how = newSpot[id] or IB.Get(spotKey(id)) == true and "spot" or nil
+        if how == "spot" and spec.place == "free" then
+            keepHere(bar)
+            how = "kept"
+        end
+        waits = how ~= nil and how ~= "all" and InCombatLockdown()
+        if waits then
+            newSpot[id], afterFight = how, true
+        elseif how then
+            if how == "all" then
+                me.ResetMover(key(id))
+            else
+                toDefaultSpot(bar)
+            end
+            if IB.Get(spotKey(id)) == true then
                 IB.Set(spotKey(id), false)
             end
         end
         local s = spot(bar)
-        if bar.fresh or again or bar.x ~= s[4] or bar.y ~= s[5] or bar.height ~= spec.height then
+        if bar.fresh or how or bar.x ~= s[4] or bar.y ~= s[5] or bar.height ~= spec.height then
             me.SuspendMover(key(id), false) -- places it
         end
         bar.x, bar.y, bar.height = s[4], s[5], spec.height
     else
         placeSelf(bar)
     end
-    newSpot[id], bar.fresh = nil, nil
+    bar.fresh = nil
+    if not waits then
+        newSpot[id] = nil
+    end
+end
+
+local function standAll()
+    restack = false
+    for _, id in ipairs(IB.BARS) do
+        if bars[id] and bars[id].shown then
+            stand(id)
+        end
+    end
 end
 
 local function hide(bar)
@@ -404,12 +541,39 @@ local function hide(bar)
         if bar.mover then
             me.SuspendMover(key(bar.id), true) -- no handle for a bar that is not there
             if newSpot[bar.id] then
+                dropSpot(bar, newSpot[bar.id] == "all")
                 newSpot[bar.id] = nil
-                me.ResetMover(key(bar.id))
             end
         end
         tellPage(bar)
     end
+end
+
+-- After all is laid out: a bar with an edge stands on it. One that does not was dragged away before there were free
+-- bars, and becomes one; or something changed under it since it was slid along the edge, and it goes back. Answers true
+-- when the other bars have to be laid out again for it.
+local function settle(bar)
+    local before = bar.away or false
+    local settled = IB.Get("bars." .. bar.id .. ".settled") == true
+    bar.scale = scaleOf(bar.frame)
+    if not bar.mover then
+        return false
+    elseif InCombatLockdown() then
+        afterFight = true -- DaylightUI places nothing in a fight
+        return false
+    elseif bar.spec.place ~= "free" then
+        bar.away = isAway(bar)
+        if bar.away and not settled then
+            pull(bar)
+        elseif bar.away and not API.IsUnlocked() then
+            toDefaultSpot(bar)
+            bar.away = isAway(bar)
+        end
+    end
+    if not settled then
+        IB.Set("bars." .. bar.id .. ".settled", true)
+    end
+    return (bar.away or false) ~= before
 end
 
 --- The bars on the screen now, in order. A new table.
@@ -448,12 +612,18 @@ end
 local room, told, wrap = 0, nil, nil
 local roomWaits = false
 
--- The room our bars take at the bottom of the screen. One that the player moved away takes none, as DaylightUI's own.
+-- The room our bars take at the bottom of the screen. A free one takes none, as DaylightUI's own. Neither does one that
+-- stands upright there, nor what lies on it: the action bars would go up by its whole length.
 local function ourRoom()
     local most = 0
-    for _, bar in pairs(bars) do
-        if bar.shown and not bar.away and bar.spec.edge == "bottom" and not isOff(bar) then
-            most = math.max(most, offsetOf(bar.id, "bottom") + bar.spec.height * scaleOf(bar.frame))
+    for _, id in ipairs(IB.BARS) do
+        local bar = bars[id]
+        if bar and bar.shown and not bar.away and bar.spec.place == "bottom" then
+            if not bar.spec.along then
+                break
+            elseif not isOff(bar) then
+                most = math.max(most, offsetOf(id, "bottom") + reach(bar))
+            end
         end
     end
     return most
@@ -517,6 +687,10 @@ local function listen()
                 if roomWaits then
                     syncRoom()
                 end
+                if afterFight and running then
+                    afterFight = false
+                    IB.Apply()
+                end
                 if not running then
                     self:UnregisterAllEvents() -- it only waited for this
                 end
@@ -551,11 +725,16 @@ local function start()
     end)
     -- The player moved or scaled a bar in unlock mode.
     hooks[2] = me.On("FramePlaced", function(name)
+        if ours then
+            return -- apply() looks at every bar itself when it is done
+        end
         for id, bar in pairs(bars) do
             if name == "plugin.Lustre." .. key(id) and bar.shown then
-                local along, away = screenLength(bar), isAway(bar)
-                if bar.along and bar.along ~= along or (bar.away or false) ~= away then
-                    bar.along, bar.away = along, away -- the others stand and end elsewhere now
+                local most, away, scale = screenLength(bar), isAway(bar), scaleOf(bar.frame)
+                if away and bar.scale == scale and API.IsUnlocked() then
+                    pull(bar)
+                elseif bar.most and (bar.most ~= most or bar.scale ~= scale) or (bar.away or false) ~= away then
+                    bar.most, bar.scale, bar.away = most, scale, away -- the others stand and end elsewhere now
                     IB.Apply()
                 else
                     syncRoom()
@@ -563,10 +742,13 @@ local function start()
             end
         end
     end)
+    hooks[3] = me.On("UnlockChanged", function()
+        IB.Apply() -- what waited for the end of unlock mode
+    end)
 end
 
 local function stop()
-    running = false
+    running, ours, afterFight = false, false, false
     IB.Drag.Cancel()
     IB.SetLive({})
     IB.Tip.Hide()
@@ -623,22 +805,35 @@ local function apply()
             hide(bars[id])
         end
     end
-    for _, id in ipairs(IB.BARS) do
-        if draw[id] then
-            stand(id)
-        end
-    end
+    ours = true
+    standAll()
     IB.SetLive(want)
     for _, id in ipairs(IB.BARS) do
         if draw[id] then
             local bar = bars[id]
             bar.view.Set(bar.spec, draw[id])
             lay(bar)
-            bar.along = screenLength(bar)
+            bar.most = screenLength(bar)
         end
     end
+    if restack then
+        standAll()
+    end
+    local again = false
+    for _, id in ipairs(IB.BARS) do
+        if draw[id] and settle(bars[id]) then
+            again = true
+        end
+    end
+    for _, bar in pairs(bars) do
+        again = again or bar.shown and bar.most ~= screenLength(bar)
+    end
+    ours = false
     wipe(moved)
     syncRoom()
+    if again then
+        IB.Apply()
+    end
 end
 
 local run = IB.Guard(function()
@@ -671,6 +866,9 @@ function IB.Settle()
             lay(bars[id])
         end
     end
+    if restack then
+        IB.Apply() -- bars on top of one that was turned move with its end
+    end
 end
 
 --- For Drag.lua: empty sections get some room on bars that fit their contents.
@@ -682,8 +880,13 @@ function IB.SetRoomy(on)
                 lay(bar)
             end
         end
+        if restack then
+            IB.Apply()
+        end
     end
 end
+
+local QUIET = { newSpot = true, settled = true, freeX = true, freeY = true } -- our own notes: nothing to draw
 
 me.On("SettingChanged", function(scope, path, value, source)
     if scope == PANEL and path == HELD then
@@ -702,14 +905,16 @@ me.On("SettingChanged", function(scope, path, value, source)
         IB.Refresh(item)
         return
     end
-    local edge = string.match(path, "^infoBar%.bars%.(b%d)%.edge$")
-    if edge then
-        forgetSpot(edge)
-    elseif string.match(path, "^infoBar%.bars%.b%d%.newSpot$") then
+    local bar, name = string.match(path, "^infoBar%.bars%.(b%d)%.(%a+)$")
+    if name == "place" then
+        if not IB.stays then
+            forgetSpot(bar)
+        end
+    elseif bar and QUIET[name] then
         return
     elseif path == "infoBar" then
         for _, id in ipairs(IB.BARS) do
-            forgetSpot(id)
+            forgetSpot(id, true)
         end
     elseif path == "infoBar.on" and value == true and IB.Get("dataBarKept") == true then
         IB.Set("dataBarKept", false) -- turned on again: ours stands in for DaylightUI's again

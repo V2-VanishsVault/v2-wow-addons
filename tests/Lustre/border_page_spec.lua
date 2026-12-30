@@ -64,7 +64,7 @@ describe("the Borders page", function()
         assert.equals(
             "Settings for, Undo the last change, "
                 .. ALL
-                .. ", Style, Finish, Shine, Color, V2 colors, Invert gradient, "
+                .. ", Style, Finish, Shine, Border width, Color, V2 colors, Invert gradient, "
                 .. "V2 Synthwave, V2 Cyberpunk, V2 Pop, V2 Rare Earth, "
                 .. "Red, orange and pink are easy to confuse with the threat warning.", -- the accent is orange
             list(page.shown())
@@ -636,12 +636,53 @@ describe("the Borders page", function()
         assert.equals("Now: Double line, Teal 50", page.now())
     end)
 
+    it("has a width for the place it is about, of its own also while that follows", function()
+        local page, ns = boot({ general = { shellStyle = "Lustre:bezel" } })
+        assert.equals("borderWidth", page.row("Border width").item.key)
+        ns.Set("borderPlace", "small")
+        page.refresh()
+        local row = page.row("Border width").item
+        assert.equals("borderFor.small.width", row.key)
+        assert.equals(1, row.default)
+        assert.equals("Same as all borders", page.checked("Style"))
+        ns.Set("borderFor.small.width", 1.5)
+        ns.Set("borderWidth", 0.5)
+        assert.equals(75, ns.Borders.WidthOf("small"))
+        page.click("Style", "Daylight Default")
+        assert.falsy(page.row("Border width")) -- DaylightUI's own thickness there
+    end)
+
+    it("offers action buttons where there are any, which begin with DaylightUI's thin border", function()
+        local page, ns = boot({
+            general = { shellStyle = "Lustre:bezel" },
+            before = function(dui)
+                local Skin = {}
+                for _, name in ipairs({ "Apply", "LookFor", "Shape", "PaintShape", "ShapeOf", "GetParts" }) do
+                    Skin[name] = function() end
+                end
+                dui.fake.addScope("ActionBars", {})
+                dui.fake.modules.ActionBars.ns = { Skin = Skin }
+            end,
+        })
+        assert.equals(9, #ns.Borders.Places())
+        ns.Set("borderPlace", "action")
+        page.refresh()
+        assert.equals("Now: DaylightUI's thin border", page.now())
+        assert.equals("DaylightUI's thin border", page.checked("Style"))
+        assert.falsy(page.row("Border width"))
+        page.click("Style", "Brushed metal")
+        assert.equals("metal", own(ns, "action", "style"))
+        assert.truthy(page.row("Border width"))
+        assert.falsy(page.row("Shine"))
+        assert.equals(nil, ns.bordersError)
+    end)
+
     it("has no place for the minimap or other addons where the client cannot tell them", function()
         local _, ns, _, session = boot()
-        assert.equals(7, #ns.Borders.Places())
+        assert.equals(8, #ns.Borders.Places()) -- with Day and Night; no action bars here
         session.env.Minimap = nil
         rawset(session.env.UIParent, "GetSourceLocation", false)
-        assert.equals(5, #ns.Borders.Places())
+        assert.equals(6, #ns.Borders.Places())
     end)
 
     it("puts every place back with Reset page, and stays with the one it is about", function()
@@ -649,8 +690,9 @@ describe("the Borders page", function()
         page.click("Style", "Jeweled")
         page.click("V2 colors for the gems", "Teal")
         page.click("Finish", "Brushed")
-        for _, place in ipairs({ "window", "frame", "plate", "small", "addon", "minimap" }) do
+        for _, place in ipairs({ "window", "frame", "plate", "small", "addon", "minimap", "dayarc" }) do
             ns.Set("borderPlace", place)
+            ns.Set("borderFor." .. place .. ".width", 1.5)
             page.refresh()
             page.click("Style", "Neon tube")
             page.click("V2 colors", "Azure")
@@ -658,12 +700,12 @@ describe("the Borders page", function()
         dui.fake.modules.Lustre.options.pages[4].resetAll()
         page.refresh()
         assert.equals("daylight", dui.fake.general.shellStyle)
-        assert.equals("minimap", ns.Get("borderPlace"))
+        assert.equals("dayarc", ns.Get("borderPlace"))
         for _, key in ipairs({ "borderColor", "borderGems", "borderFinish", "borderMetal", "borderGlow" }) do
             assert.equals(ns.Default(key), ns.Get(key))
         end
-        for _, place in ipairs({ "window", "frame", "plate", "small", "addon", "minimap" }) do
-            for _, name in ipairs({ "style", "color", "gems", "metal", "finish", "glow" }) do
+        for _, place in ipairs({ "window", "frame", "plate", "small", "addon", "minimap", "dayarc" }) do
+            for _, name in ipairs({ "style", "color", "gems", "metal", "finish", "glow", "width" }) do
                 assert.equals(ns.Default("borderFor." .. place .. "." .. name), own(ns, place, name))
             end
         end

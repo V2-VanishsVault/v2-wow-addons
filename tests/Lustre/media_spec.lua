@@ -91,6 +91,11 @@ local function composed(ns)
         if design.veil then
             add(design.veil[1])
         end
+        for _, layer in ipairs(ns.NarrowCircle(design).layers) do
+            for _, art in ipairs(layer[1]) do
+                add("narrow-" .. art)
+            end
+        end
     end
     return names
 end
@@ -98,7 +103,7 @@ end
 describe("the texture manifest", function()
     it("lists files that exist", function()
         local ns = boot()
-        assert.equals(782, count(ns.TextureManifest))
+        assert.equals(895, count(ns.TextureManifest))
         for name, texture in pairs(ns.TextureManifest) do
             local file = io.open("addons/Lustre/Textures/" .. name .. "." .. texture.ext, "rb")
             assert.truthy(file, name)
@@ -116,9 +121,8 @@ describe("the texture manifest", function()
         code = table.concat(code, "\n")
         local ns = boot()
         local names = composed(ns)
-        names["dayarc/sun"] = true
-        for _, shape in ipairs(ns.DayScene.SHAPES) do
-            names["dayarc/" .. shape.id .. "-mask"], names["dayarc/" .. shape.id .. "-rim"] = true, true
+        for _, name in ipairs({ "sun", "disc", "hole", "ring-mask" }) do
+            names["dayarc/" .. name] = true
         end
         for name, texture in pairs(ns.TextureManifest) do
             -- The Info Bar's are looked at in infobar_art_spec.lua.

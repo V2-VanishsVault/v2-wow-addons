@@ -17,7 +17,7 @@ local PAD = Kit.PAD
 local LINE, HEAD, SIDE = 24, 30, 112 -- a line of the list, a bar's name, the column with the sections
 local BUTTON = 22
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-local THICK, THICK_UPRIGHT = 24, 64 -- what a bar gets when it is turned, as a new one has
+local THICK, THICK_UPRIGHT = IB.THICK, IB.THICK_UPRIGHT
 
 -- What the settings are about: { bar = "b1" } or { item = "bags" }; nothing picked yet = the first bar that is on.
 local focus = {}
@@ -682,35 +682,43 @@ local function add(row)
     rows[#rows + 1] = row
 end
 
--- A menu for one of the bar's settings. fn(bar, id) saves the choice; left out, as it is.
-local function barMenu(label, words, key, choices, fn, hidden)
+-- A menu for one of the bar's settings. choices = a list, or a function(bar) that gives it. o.now(bar) = the id it has,
+-- else the saved one. o.save(bar, id) saves the choice; left out, as it is.
+local function barMenu(label, words, key, choices, o)
+    o = o or {}
+    local function list()
+        return type(choices) == "function" and choices(theBar()) or choices
+    end
+    local function now(bar)
+        if o.now then
+            return o.now(bar)
+        end
+        return IB.Get("bars." .. bar .. "." .. key)
+    end
     add(Kit.MenuRow({
         label = label,
         search = WORDS .. " " .. words,
-        hidden = function()
-            return notBar() or hidden ~= nil and hidden()
-        end,
-        choices = function()
-            return choices
-        end,
+        hidden = notBar,
+        choices = list,
         current = function()
-            local now = IB.Get("bars." .. theBar() .. "." .. key)
-            for _, choice in ipairs(choices) do
-                if choice.id == now then
+            local id, all = now(theBar()), list()
+            for _, choice in ipairs(all) do
+                if choice.id == id then
                     return choice
                 end
             end
-            return choices[1]
+            return all[1]
         end,
         choose = function(id)
             local bar = theBar()
-            if id == IB.Get("bars." .. bar .. "." .. key) then
-                return -- a bar the player moved would go back to its edge
+            if id == now(bar) then
+                return -- a bar the player moved along its edge would go back to the middle
+            elseif o.save then
+                o.save(bar, id)
+                API.RefreshOptions()
+            else
+                set("bars." .. bar .. "." .. key, id)
             end
-            if fn then
-                fn(bar, id)
-            end
-            set("bars." .. bar .. "." .. key, id)
         end,
         nothing = "",
     }))
@@ -789,22 +797,98 @@ add(Kit.SwitchRow({
     end,
 }))
 
-barMenu("Edge", "edge side screen vertical horizontal top bottom left right", "edge", {
-    { id = "bottom", label = "Bottom" },
-    { id = "top", label = "Top" },
-    { id = "left", label = "Left side, upright" },
-    { id = "right", label = "Right side, upright" },
-}, function(bar, edge)
-    local turned = edge == "left" or edge == "right"
-    if turned ~= upright(bar) then -- a bar as thick as before would be far too wide, or too thin
-        IB.Set("bars." .. bar .. ".height", turned and THICK_UPRIGHT or THICK)
+-- The player's name for a bar. It is saved with Enter or a click elsewhere; Escape leaves the old one. Saved in the
+-- next frame: the box can lose the focus while DaylightUI draws the page, and saving draws it again.
+add(Kit.Row("Name", WORDS .. " name rename call title", function(view, host)
+    Kit.Line(host)
+    Kit.Label(host, "Name")
+    local box = API.Input(host, { maxLetters = IB.NAME_LETTERS })
+    box:SetWidth(230)
+    box:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
+    box:HookScript("OnEditFocusGained", function()
+        view.bar, view.cancel = theBar(), nil
+    end)
+    box:SetScript("OnEscapePressed", function()
+        view.cancel = true
+        box:ClearFocus()
+    end)
+    box:HookScript("OnEditFocusLost", function()
+        local bar, text = view.bar, not view.cancel and box:GetText() or nil
+        view.bar, view.cancel = nil, nil
+        C_Timer.After(0, function()
+            if bar and text then
+                ns.Try(IB.SetName, bar, text)
+            end
+            API.RefreshOptions()
+        end)
+    end)
+    function view.Draw()
+        local bar = theBar()
+        if view.bar and view.bar ~= bar then
+            box:ClearFocus() -- the page went on to another bar
+        end
+        if not view.bar then
+            box:SetText(IB.BarName(bar))
+        end
+        return 40
     end
-end)
+end, notBar))
 
-barMenu("Length", "length width fixed full fit contents whole screen", "width", {
+barMenu("Place", "place edge side screen top bottom left right free move unlock snap", "place", {
+    { id = "top", label = "Top" },
+    { id = "bottom", label = "Bottom" },
+    { id = "left", label = "Left" },
+    { id = "right", label = "Right" },
+    { id = "free", label = "Free" },
+}, {
+    now = function(bar)
+        return IB.Bar(bar).place
+    end,
+    save = IB.SetPlace,
+})
+
+local function placeText(label, places)
+    add({
+        type = "text",
+        label = label,
+        hidden = function()
+            return notBar() or not places[IB.Bar(theBar()).place]
+        end,
+    })
+end
+placeText("Type /dui unlock to drag this bar anywhere. It stays where you drop it.", { free = true })
+placeText(
+    "DaylightUI makes room for a bar at the bottom only. Here, this bar lies over what is there.",
+    { top = true, left = true, right = true }
+)
+
+barMenu("Direction", "direction vertical horizontal upright flat turn orientation", "way", {
+    { id = "flat", label = "Horizontal" },
+    { id = "upright", label = "Vertical" },
+}, {
+    now = function(bar)
+        return upright(bar) and "upright" or "flat"
+    end,
+    save = function(bar, id)
+        IB.SetUpright(bar, id == "upright")
+    end,
+})
+
+local LENGTHS = {
     { id = "full", label = "The whole edge" },
     { id = "fit", label = "As long as its items" },
     { id = "fixed", label = "Fixed" },
+}
+local FREE_LENGTHS = { { id = "full", label = "The whole screen" }, LENGTHS[2], LENGTHS[3] }
+barMenu("Length", "length width fixed full fit contents whole screen", "width", function(bar)
+    return IB.Bar(bar).along and LENGTHS or FREE_LENGTHS
+end, {
+    now = function(bar)
+        return IB.Bar(bar).width
+    end,
+    save = function(bar, id)
+        IB.Set("bars." .. bar .. "." .. IB.Bar(bar).widthKey, id)
+    end,
 })
 
 for _, bar in ipairs(IB.BARS) do
@@ -819,7 +903,7 @@ for _, bar in ipairs(IB.BARS) do
         step = 10,
         unit = "px",
     }, function()
-        return IB.Get("bars." .. bar .. ".width") ~= "fixed"
+        return IB.Bar(bar).width ~= "fixed"
     end)
 end
 
@@ -838,7 +922,7 @@ local WIDTH = {
     type = "slider",
     key = "height",
     label = "Width",
-    desc = "How wide the bar is, from its edge into the screen.",
+    desc = "How wide the bar is. Longer texts take more lines on a narrow one.",
     default = THICK_UPRIGHT,
     min = IB.LEAST_UPRIGHT,
     max = 120,
@@ -849,10 +933,10 @@ local function flat(bar)
     return not upright(bar)
 end
 -- Both rows save the same number. "Reset page" puts back every row in order, hidden ones too, so the row that fits the
--- edge a bar has at first comes last: its default is the one that stays.
+-- place a bar has at first comes last: its default is the one that stays.
 for _, bar in ipairs(IB.BARS) do
-    local edge = ns.Default("infoBar.bars." .. bar .. ".edge")
-    if edge == "left" or edge == "right" then
+    local place = ns.Default("infoBar.bars." .. bar .. ".place")
+    if place == "left" or place == "right" then
         barRow(bar, HEIGHT, upright)
         barRow(bar, WIDTH, flat)
     else
@@ -1082,6 +1166,62 @@ end
 -- AddOns that add more (ADR-0140)
 -- ---------------------------------------------------------------------------------------------
 
+-- Who is asked, for each kind of data. There only while there is a choice, or one was made.
+local function helperMenu(kind)
+    local function row()
+        for _, one in ipairs(IB.Helpers()) do
+            if one.kind == kind.kind then
+                return one
+            end
+        end
+    end
+    local function options()
+        local out, now = { { id = "auto", label = "Automatic" } }, row()
+        for _, helper in ipairs(now.helpers) do
+            if helper.on or helper.id == now.picked then
+                out[#out + 1] = { id = helper.id, label = helper.name .. (helper.on and "" or ", not on") }
+            end
+        end
+        return out, now.picked
+    end
+    return Kit.MenuRow({
+        label = kind.from,
+        search = WORDS .. " helper addon source prices auctionator auction house",
+        hidden = function()
+            local now = row()
+            return now.on < 2 and now.picked == "auto"
+        end,
+        choices = function()
+            return (options())
+        end,
+        current = function()
+            local all, picked = options()
+            for _, option in ipairs(all) do
+                if option.id == picked then
+                    return option
+                end
+            end
+        end,
+        choose = function(id)
+            set("helpers." .. kind.kind, id)
+        end,
+        nothing = "",
+    })
+end
+
+local USED = { picked = "Used, your choice", first = "Used, the first in this list that is on" }
+
+-- Whether a helper is asked, and why.
+local function helperWords(kind, helper)
+    local words = helper.on and "On, not used"
+        or helper.id and helper.id == kind.picked and "Your choice, but not on"
+        or "Not on"
+    if helper.used then
+        words = helper.why == "followed" and "Used, " .. kind.where .. " says so" or USED[helper.why] or "Used"
+    end
+    return words .. (helper.on and helper.note and ". " .. helper.note or "")
+end
+
 local helperRow = Kit.Row(
     "AddOns that add more",
     WORDS .. " helper addon addons more data prices recipes",
@@ -1114,8 +1254,9 @@ local helperRow = Kit.Row(
                     for _, helper in ipairs(kind.helpers) do
                         local name = not helper.on and helper.missing or helper.name
                         local high = put(name, helper.on and "VALUE" or "OFF", 14, 170)
-                        local words = helper.used and "Used" or helper.on and "On, not needed" or "Not on"
-                        top = top + math.max(high, put(words, helper.used and "GOOD" or "OFF", 190, 160)) + 4
+                        local wide = math.max(120, width - 2 * PAD - 190)
+                        local words = helperWords(kind, helper)
+                        top = top + math.max(high, put(words, helper.used and "GOOD" or "OFF", 190, wide)) + 4
                     end
                     top = top + 6
                 end
@@ -1158,20 +1299,22 @@ local function addCards()
     })
     Kit.AddCard(PAGE, { label = "Bars and items", items = { addRow, listRow } })
     Kit.AddCard(PAGE, { label = "Settings", items = rows })
-    Kit.AddCard(PAGE, {
-        label = "AddOns that add more",
-        items = {
-            helperRow,
-            {
-                type = "toggle",
-                key = "infoBar.hints",
-                label = "Name them in the tooltips",
-                desc = "A line that says which AddOn would show more there.",
-                search = WORDS .. " hint tooltip helper",
-                default = true,
-            },
-        },
-    })
+    local helpers = {}
+    for _, kind in ipairs(IB.Helpers()) do
+        if kind.helpers[2] then
+            helpers[#helpers + 1] = helperMenu(kind)
+        end
+    end
+    helpers[#helpers + 1] = helperRow
+    helpers[#helpers + 1] = {
+        type = "toggle",
+        key = "infoBar.hints",
+        label = "Name them in the tooltips",
+        desc = "A line that says which AddOn would show more there.",
+        search = WORDS .. " hint tooltip helper",
+        default = true,
+    }
+    Kit.AddCard(PAGE, { label = "AddOns that add more", items = helpers })
 end
 
 ns.me.On("Login", function()

@@ -88,16 +88,16 @@ export const OUT_DIR = resolve(import.meta.dir, "..", "addons", "Lustre", "Textu
 export const MANIFEST_FILE = "Manifest.lua";
 
 /**
- * The budget in MiB: the 6.14 the files take, and a little room. It was 1.125, then 2 with the first
+ * The budget in MiB: what the files take, and a little room. It was 1.125, then 2 with the first
  * borders, portrait rings and portrait images, then 5.7 with the circles of all nine classes, and 6.85 while
  * the 3D looks were 177 copies of the bar textures. Six pictures of light do that now (ADR-0116),
  * which made it 5.95 until the five soft bar textures came back (three of them are TGA files and take most of
  * the room): 5.98. The Info Bar's icons and its frame took it to 6.2 (ADR-0141); the shapes of
- * Day and Night fit in (ADR-0143). The realistic looks of the first and the scenes of the second have budgets of
- * their own (info-bar-art.test.ts, day-arc.test.ts). The game loads a file only
- * when it is shown.
+ * Day and Night fit in (ADR-0143), and the narrow circles took it to 7.07 (ADR-0148). The realistic looks of
+ * the Info Bar and the scenes of Day and Night have budgets of their own (info-bar-art.test.ts,
+ * day-arc.test.ts). The game loads a file only when it is shown.
  */
-const BUDGET_MIB = 6.25;
+const BUDGET_MIB = 7.07;
 /** The budget in bytes. */
 export const BUDGET = Math.floor(BUDGET_MIB * 1024 * 1024);
 

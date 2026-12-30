@@ -71,7 +71,9 @@ local function example(stage)
     end
     return function(wide)
         local now, words = shape(), Arc.Words()
-        local w, h = scene.Set(Arc.Look(), wide)
+        local look = Arc.Look()
+        look.scale = math.min(1, wide / get("widths." .. now.id))
+        local w, h = scene.Set(look, wide)
         body:SetSize(w, h)
         body:ClearAllPoints()
         body:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
@@ -200,6 +202,7 @@ local function sceneRow(title, part, list, hidden)
             end
             local tall = part == "shape" and 54 or 48
             local wide = math.min(TILE, each - 12, tall / Scene.Find(Scene.SHAPES, look.shape).high)
+            look.scale = 0.5
             local w, h = item.scene.Set(look, wide)
             item.body:SetSize(w, h)
             item.body:ClearAllPoints()
@@ -235,11 +238,22 @@ toggle(
 local function noSky()
     return get("sky") ~= true
 end
-toggle("sky", "Sky behind it", "Off: only the sun or the moon on its way.")
+toggle("sky", "Sky behind it", "Off: only the sun or the moon on its way, without a border.")
 sceneRow("Landscape", "land", Scene.LANDS, function()
     return not isArc() or noSky()
 end)
-menu("rim", "Rim", "frame border edge", Scene.RIMS)
+if type(API.OpenOptions) == "function" then
+    add({
+        type = "button",
+        label = "Its border",
+        desc = "It wears the border of your frames. The Borders page has one just for it, as Day and Night.",
+        text = "Open the Borders page",
+        func = function()
+            API.OpenOptions("Lustre.borders")
+        end,
+        hidden = noSky,
+    })
+end
 for _, one in ipairs(Scene.SHAPES) do
     slider("widths." .. one.id, "Width", one.round and 100 or 120, 700, 5, nil, function()
         return shape().id ~= one.id or Arc.Around()

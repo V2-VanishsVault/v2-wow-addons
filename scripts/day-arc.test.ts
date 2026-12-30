@@ -1,13 +1,13 @@
 /**
  * Tests for the art of Day and Night (ADR-0143): the scenes are as they were built and within their budget, a landscape
- * is clear above and whole below, the day goes on over midnight, and each mask lies inside its file.
+ * is clear above and whole below, the day goes on over midnight, and the ring and its borders fit each other.
  */
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { hash, LANDS, OUT, RING, SHIPPED, SKIES } from "../tools/day-arc-art/build.ts";
 import { decodeBlp } from "./blp.ts";
-import { ARC_PICTURES, ARC_SHAPES, RING as CUT } from "./day-arc-textures.ts";
+import { ARC_PICTURES, RING as CUT, DISC } from "./day-arc-textures.ts";
 import { decodePng } from "./png.ts";
 
 const bytes = (name: string) => new Uint8Array(readFileSync(join(OUT, name)));
@@ -85,16 +85,31 @@ describe("the shapes", () => {
     expect(CUT).toEqual(RING);
   });
 
-  test("a mask and its rim are clear at the edge of the file, or the game would smear them outward", () => {
+  test("a shape is clear at the edge of the file, or the game would smear it outward; the hole is whole", () => {
     for (const p of ARC_PICTURES) {
       const px = p.pixels();
-      let most = 0;
+      const edge = new Set<number>();
       for (let y = 0; y < p.height; y++)
         for (let x = 0; x < p.width; x++)
           if (x === 0 || y === 0 || x === p.width - 1 || y === p.height - 1)
-            most = Math.max(most, px[(y * p.width + x) * 4 + 3] ?? 0);
-      expect({ name: p.name, most }).toEqual({ name: p.name, most: 0 });
+            edge.add(px[(y * p.width + x) * 4 + 3] ?? 0);
+      expect({ name: p.name, edge: [...edge] }).toEqual({
+        name: p.name,
+        edge: [p.name === "dayarc/hole" ? 255 : 0],
+      });
     }
+  });
+
+  test("disc and hole fill each other, and Scene.lua knows their radius", () => {
+    const [disc, hole] = ["disc", "hole"].map((name) =>
+      ARC_PICTURES.find((p) => p.name === `dayarc/${name}`)?.pixels(),
+    );
+    let wrong = 0;
+    for (let i = 3; i < (disc?.length ?? 0); i += 4)
+      if (Math.abs((disc?.[i] ?? 0) + (hole?.[i] ?? 0) - 255) > 1) wrong++;
+    expect(wrong).toBe(0);
+    const lua = readFileSync(join(import.meta.dir, "../addons/Lustre/DayArc/Scene.lua"), "utf8");
+    expect(lua).toContain(`Scene.DISC = ${DISC} / 512`);
   });
 
   test("the sun stays inside the arch and the low arc, and the sheet has the numbers of Scene.lua", () => {
@@ -106,31 +121,10 @@ describe("the shapes", () => {
       const drawn = sheet.match(new RegExp(`  ${name}: .*`))?.[0] ?? "";
       for (const key of ["rx", "ry", "base", "orb", "drop"])
         expect(drawn).toContain(`${key}: ${num(key)}`);
-      const shape = ARC_SHAPES.find((s) => s.name === name);
-      if (!shape) throw new Error(name);
-      let far = Number.NEGATIVE_INFINITY;
-      for (let way = 0; way <= 180; way += 2)
-        for (let turn = 0; turn < 360; turn += 5) {
-          const [a, b] = [(way * Math.PI) / 180, (turn * Math.PI) / 180];
-          const x = 0.5 - num("rx") * Math.cos(a) + (num("orb") / 2) * Math.cos(b);
-          const y = num("base") + num("ry") * Math.sin(a) + (num("orb") / 2) * Math.sin(b);
-          far = Math.max(far, shape.d(x * shape.w, shape.h - y * shape.w));
-        }
-      // The rim's inner half is 4 texels.
-      expect({ name, far, ok: far <= -3.9 }).toEqual({ name, far, ok: true });
-    }
-  });
-
-  test("a mask is whole in its shape and clear outside", () => {
-    for (const { name, w, h, d } of ARC_SHAPES) {
-      const px = ARC_PICTURES.find((p) => p.name === `dayarc/${name}-mask`)?.pixels();
-      let wrong = 0;
-      for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-          const [far, a] = [d(x + 0.5, y + 0.5), px?.[(y * w + x) * 4 + 3]];
-          if ((far > 1 && a !== 0) || (far < -1 && a !== 255)) wrong++;
-        }
-      expect({ name, wrong }).toEqual({ name, wrong: 0 });
+      const high = name === "arch" ? 1 / 2 : 1 / 4;
+      const half = num("orb") / 2;
+      expect(num("rx") + half).toBeLessThan(0.5);
+      expect(num("base") + num("ry") + half).toBeLessThan(high);
     }
   });
 });

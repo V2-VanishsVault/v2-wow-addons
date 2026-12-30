@@ -25,15 +25,18 @@ local function price(value)
     end
 end
 
-local function add(name, find, call, missing)
+local function add(id, name, find, call, more)
+    more = more or {}
     IB.AddHelper("prices", {
+        id = id,
         name = name,
-        missing = missing,
+        missing = more.missing,
+        note = more.note,
         ready = function()
             return type(find()) == "function"
         end,
-        ask = function(id)
-            return price(call(find(), id))
+        ask = function(item)
+            return price(call(find(), item))
         end,
     })
 end
@@ -42,17 +45,24 @@ local function plain(fn, id)
     return (fn(id))
 end
 
--- The order says who is asked: DaylightUI's own, then what works with it, then others.
-add("DaylightUI", function()
+-- The order says who is asked first: DaylightUI's own, then what works with it, then others.
+add("daylight", "DaylightUI", function()
     return at(ns.DUI, "AuctionPrices", "Item") -- there only while its Auction House module is on
-end, plain, "DaylightUI's Auction House module")
+end, plain, { missing = "DaylightUI's Auction House module", note = "Only what its own scans saw" })
 
-add("Glowey's Recipes", function()
+add("glowey", "Glowey's Recipes", function()
     return at(_G, "DaylightRecipes", "API", "Price")
-end, plain)
+end, plain, { note = "Its own settings say whose prices it gives" })
 
-add("Auctionator", function()
+add("auctionator", "Auctionator", function()
     return at(_G, "Auctionator", "API", "v1", "GetAuctionPriceByItemID")
 end, function(fn, id)
     return (fn("Lustre", id)) -- it wants to know who asks
+end)
+
+-- DaylightUI has one setting for whose prices count, "Profit prices from" on its Professions page. There only while
+-- that module is on. "daylight" is also what it says when nobody touched it, and then the order above decides anyway.
+IB.FollowHelper("prices", "DaylightUI's Professions page", function()
+    local source = ns.API.GetSetting("Professions", "profitPrices")
+    return source == "auctionator" and source or nil
 end)

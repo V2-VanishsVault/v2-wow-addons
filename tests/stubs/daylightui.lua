@@ -190,6 +190,8 @@ local function addLook(API, env, fake)
     function API.Input(parent, inputOpts)
         local box = CreateFrame("EditBox", nil, parent)
         box.opts = inputOpts or {}
+        fake.inputs = fake.inputs or {}
+        fake.inputs[#fake.inputs + 1] = box
         box:SetScript("OnTextChanged", function(self, byPlayer)
             if box.opts.onChange and byPlayer then
                 box.opts.onChange(self:GetText())
@@ -465,8 +467,9 @@ local function addStyle(DUI, fake)
             frame = frame:GetParent()
         end
     end
-    function Style.IsHeavy()
-        return fake.general.heavyBorder ~= false
+    function Style.IsHeavy(shell)
+        local own = shell and shell.opts and shell.opts.borderPx
+        return fake.general.heavyBorder ~= false and (own == nil or Style.BorderPx(shell:GetParent()) >= 3)
     end
     function Style.ShellSweeps()
         return 1, nil, nil
@@ -483,8 +486,14 @@ local function addStyle(DUI, fake)
     function Style.GetShell(frame)
         return frame.shell
     end
-    function Style.BorderPx()
-        return fake.general.borderPx or 8
+    -- A shell's own width (opts.borderPx: a number, or a function of General's), else General's.
+    function Style.BorderPx(frame)
+        local general = fake.general.borderPx or 8
+        local own = frame and frame.shell and frame.shell.opts and frame.shell.opts.borderPx
+        if type(own) == "function" then
+            return own(general)
+        end
+        return own or general
     end
     -- The accent: opts.general.accentStops makes it a gradient.
     function Style.AccentPair()
@@ -797,6 +806,13 @@ function Daylight.install(session, opts)
         end,
         BottomRoom = function()
             return fake.bottomRoom
+        end,
+        -- A mover's own entry, whose label DaylightUI's lists read each time; fake.handles[key] = its handle, once made.
+        Get = function(key)
+            return fake.movers[key]
+        end,
+        Handle = function(key)
+            return fake.handles and fake.handles[key]
         end,
     }
     -- DaylightUI's Info Panel module with its Data bar: its settings, and the internal that says how much room it takes.
