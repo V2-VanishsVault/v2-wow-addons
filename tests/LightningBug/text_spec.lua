@@ -22,6 +22,18 @@ describe("signatures", function()
         assert.are_not.equal(b, d)
     end)
 
+    it("tell an AddOn's blocked actions apart by the function, not by the number in a frame's name", function()
+        local Text = text()
+        local function of(what)
+            return Text.Signature({
+                kind = "blocked",
+                message = "[ADDON_ACTION_BLOCKED] Foo tried to call the protected function '" .. what .. "'.",
+            })
+        end
+        assert.are_not.equal(of("CastSpellByName()"), of("TargetUnit()"))
+        assert.are.equal(of("Bar1:Show()"), of("Bar2:Show()"))
+    end)
+
     it("include the top stack frames but not Lightning Bug's own", function()
         local Text = text()
         local stack = table.concat({
@@ -119,8 +131,13 @@ describe("plain words and copies", function()
         assert.matches("<me> broke it", short)
         assert.matches("Lua error from Foo%. Seen 2 times", short)
         local full = Text.Report(problem, true, { game = "WoW x" })
-        assert.matches("^```text\n", full)
-        assert.matches("Stack:\nInterface/AddOns/Foo/A.lua:1: in main chunk\n```$", full)
+        assert.is_nil(string.find(full, "```", 1, true)) -- the window shows it as it is
+        assert.matches("Stack:\nInterface/AddOns/Foo/A.lua:1: in main chunk$", full)
+        problem.locals = "x = 1"
+        assert.is_nil(string.find(Text.Report(problem, false), "Locals:", 1, true))
+        assert.matches("Locals:\nx = 1$", Text.Report(problem, true))
+        assert.is_nil(string.find(Text.Report(problem, true, { locals = false }), "Locals:", 1, true))
+        assert.matches("Lua error from Foo 1%.2%. Seen", Text.Report(problem, true, { version = "1.2" }))
     end)
 
     it("double every | so text shows and copies as written", function()

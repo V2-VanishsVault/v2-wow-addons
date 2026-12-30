@@ -2,7 +2,7 @@
 -- later) the window wears DaylightUI's look through its public API; without it, with an older one, or
 -- when any of its calls fails while the window is built, it is the plain window and still works.
 -- After the window is built a failing call changes nothing the player needs. DaylightUI is the small
--- fake in daylight_fake.lua. Copy selects all of the selected problem's report and focuses the box;
+-- fake in daylight_fake.lua. Copy selects all of the selected problem's copy and focuses the box;
 -- the hint never mentions Escape. Escape closes the window, from the report box and from the
 -- window's own keyboard, and the keyboard is off in combat and under AddOn restrictions. Nothing in
 -- Lightning Bug calls CopyToClipboard.
@@ -32,7 +32,8 @@ end
 local function checkWorks(session, ns)
     assert.is_true(ns.Window.IsShown())
     local edit = ns.Window.ReportBox()
-    assert.is_true(string.find(edit:GetText(), "attempt to index a nil value", 1, true) ~= nil)
+    local shown = string.gsub(string.gsub(edit:GetText(), "|cff%x%x%x%x%x%x", ""), "|r", "") -- without its colors
+    assert.is_true(string.find(shown, "attempt to index a nil value", 1, true) ~= nil)
     ns.Window.Copy()
     assert.is_true(edit:HasFocus())
     session:script(ns.Window.CloseButton(), "OnClick", "LeftButton")
@@ -234,7 +235,7 @@ describe("the window in DaylightUI's look", function()
         assert.is_true(top() >= needed())
         dui.scale = 4
         dui.fire("StyleChanged")
-        assert.are.equal(486 - 72 - 48 - 100, top())
+        assert.are.equal(486 - 72 - 72 - 100, top())
         dui.scale = 1
         dui.fire("StyleChanged")
         assert.are.equal(124, top())
@@ -407,6 +408,13 @@ describe("the plain window", function()
                 "it has no text",
             },
             {
+                "Chip",
+                function()
+                    return {}
+                end,
+                "it has no SetOn or FitWidth",
+            },
+            {
                 "Skin",
                 function()
                     error(Harness.secret("x"), 0)
@@ -516,7 +524,7 @@ describe("Copy", function()
         end
     end)
 
-    it("puts the report back first when the box holds the Report link", function()
+    it("takes the box back from the Report link", function()
         local session = Harness.new()
         session:boot({ ADDON })
         session.env.geterrorhandler()("Interface/AddOns/Lustre/Core/Plugin.lua:3: boom")
@@ -525,12 +533,11 @@ describe("Copy", function()
         ns.Window.Show()
         session:flush()
         local edit = ns.Window.ReportBox()
-        local report = edit:GetText()
         assert.is_true(ns.Window.ReportButton():IsShown())
         ns.Window.Report()
         assert.matches("^https://", edit:GetText())
         ns.Window.Copy()
-        assert.are.equal(report, edit:GetText())
+        assert.matches("^## Lustre: `boom`\n", edit:GetText())
         assert.is_true(edit:HasFocus())
         assert.are.same({}, edit._highlight)
     end)

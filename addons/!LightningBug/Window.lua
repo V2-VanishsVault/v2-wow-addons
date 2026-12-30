@@ -18,10 +18,13 @@
 --
 -- Left: the problems, newest first (this session, or all). Right: the selected problem in plain
 -- words (what it means, which AddOn, where, how often), then the full report in a read-only
--- EditBox. "Copy" puts the selected problem's report back in that box (if the Report link was
--- showing), selects all of it, focuses the box and asks for Command+C on a Mac client
--- (IsMacClient) and Ctrl+C elsewhere. AddOn code never calls CopyToClipboard: whether Forever lets
--- tainted code use it is open (research 27).
+-- EditBox. "Copy" puts a copy of the selected problem in that box, in the format picked last (GitHub,
+-- Discord or plain text: Formats.lua, ADR-0146), selects all of it, focuses the box and asks for
+-- Command+C on a Mac client (IsMacClient) and Ctrl+C elsewhere. The row above the buttons picks a
+-- format, which copies in it at once; "With locals" there puts the local variables in, for this
+-- problem only. The report comes back when the copy keys were pressed or the box loses the focus.
+-- AddOn code never calls CopyToClipboard: whether Forever lets tainted code use it is open
+-- (research 27).
 --
 -- "Report" (ADR-0055), left of Copy, shows only when the selected problem is blamed on one of our
 -- AddOns (Report.CanReport). It puts a prefilled GitHub bug-form link (Report.lua) in the
@@ -58,7 +61,10 @@ local TEXT_GAP = 8 -- between the details' two texts, and below them
 local REPORT_TOP = 124 -- the report box starts here, or lower when the texts above it need more
 local REPORT_MIN = 100 -- the box never gets shorter than this
 local PAD = 12
-local REPORT_BOTTOM = PAD + 36 -- the buttons sit below the report box
+local CHIP_HEIGHT, CHIP_PAD, CHIP_GAP = 20, 10, 6 -- the row that picks a copy's format
+local CHIPS_BOTTOM = PAD + 24 + 8 -- above the buttons
+local REPORT_BOTTOM = CHIPS_BOTTOM + CHIP_HEIGHT + 8 -- the report box ends above that row
+local COPIED_SECONDS = 0.3 -- after the copy keys, until the report comes back: the game copies first
 local PLAIN_TOP = -PAD - 44 -- below the title and the status line
 local NOTICE_HEIGHT = 72 -- the notice and the gap below it
 local FIX_LABEL = "Turn off BugGrabber and reload"
@@ -108,8 +114,12 @@ local shown = {} -- the problems the list shows
 local selected
 local reportText = ""
 local showingLink = false -- the box holds the Report link, not the report
+local copyText -- what the box holds to be copied, while it does
+local withLocals = false -- the player wants the locals in the copies of `selected`
+local chipRow, formatChips, localsChip -- picks the copy's format
+local codeColors = ns.Highlight.DARK -- the colors in the report; paint() fits them to the style
 local listTop, baseHeight = PLAIN_TOP, HEIGHT
--- DaylightUI's look; nil when plain: { API, texts, accents, stale, extra, colors, window } and the
+-- DaylightUI's look; nil when plain: { API, texts, accents, chips, stale, extra, colors, window } and the
 -- parts the specs read (bug, title, version, listBar, reportBar, reportBack, noticeBack).
 local look
 local tooOld -- why a loaded DaylightUI was not used at all, in words
@@ -266,6 +276,21 @@ local function setReportFont()
     end
 end
 
+-- Puts `reportText` in the box: in colors to read, plain while the box has the focus. A copy is
+-- made only then, so no color code can get into it. The Report link and a copy are always plain.
+local function showReport()
+    if copyText then
+        edit:SetText(copyText)
+        return
+    end
+    local text = reportText
+    if text ~= "" and not showingLink and not edit:HasFocus() then
+        local ok, colored = Capture.Try("the report's colors", ns.Highlight.Report, text, codeColors)
+        text = ok and colored or text
+    end
+    edit:SetText(text)
+end
+
 -- Paints everything we color ourselves in the player's style now. DaylightUI repaints its own
 -- shell, fonts, buttons and scroll pills. Reads every color before it changes anything.
 local function paint()
@@ -286,9 +311,18 @@ local function paint()
     look.reportBack:SetVertexColor(card[1], card[2], card[3], 1)
     local text = readableOn(colors.TEXT, card)
     edit:SetTextColor(text[1], text[2], text[3], 1)
+    local set = contrast(WHITE, card) >= contrast(BLACK, card) and ns.Highlight.DARK or ns.Highlight.LIGHT
+    codeColors = {}
+    for kind, color in pairs(set) do
+        codeColors[kind] = readableOn(color, card)
+    end
     setReportFont()
+    showReport()
     for _, entry in ipairs(look.accents) do
         call("PaintAccent", entry.region, entry.alpha)
+    end
+    for _, chip in ipairs(look.chips) do
+        chip.FitWidth() -- the font or the text scale may have changed
     end
 end
 
@@ -482,6 +516,48 @@ local function makeOwnCloseButton(parent)
         Window.Hide()
     end)
     return button
+end
+
+-- A small choice that fills when picked: DaylightUI's chip, or a plain one. Returns it with Set(on).
+local function makeChip(parent, label, onClick)
+    local chip
+    if look then
+        chip = need("Chip", parent, label)
+        if type(chip.SetOn) ~= "function" or type(chip.FitWidth) ~= "function" then
+            refuse("Chip", "it has no SetOn or FitWidth")
+        end
+        chip.FitWidth()
+        look.chips[#look.chips + 1] = chip
+    else
+        chip = CreateFrame("Button", nil, parent)
+        chip.text = newText(chip, "sm", "TEXT", { 0.9, 0.88, 0.82 })
+        chip.text:SetPoint("CENTER")
+        chip.text:SetText(label)
+        chip:SetSize(chip.text:GetStringWidth() + 2 * CHIP_PAD, CHIP_HEIGHT)
+        texture(chip, "BACKGROUND", 1, 1, 1, 0.06):SetAllPoints()
+        chip.picked = texture(chip, "BORDER", GOLD[1], GOLD[2], GOLD[3], 0.3)
+        chip.picked:SetAllPoints()
+    end
+    chip:SetScript("OnClick", function()
+        onClick()
+    end)
+    local entry = { button = chip, on = nil }
+    -- Only a change reaches DaylightUI, so a refresh that changes nothing never calls it.
+    function entry.Set(on)
+        if entry.on == on then
+            return
+        end
+        entry.on = on
+        if chip.picked then
+            chip.picked:SetShown(on)
+            return
+        end
+        local ok, err = pcall(chip.SetOn, on)
+        if not ok then
+            noteFailure({ call = "API.Chip", why = Capture.Readable(err) or "it raised an error" })
+        end
+    end
+    return entry
 end
 
 local function setLabel(button, label)
@@ -688,10 +764,37 @@ end
 -- The list and the details
 -- ---------------------------------------------------------------------------------------------
 
-local function reportInfo()
-    -- Every name to replace with <me>: this character and realm, and the account's other
-    -- characters (Report.Names).
-    return { game = ns.Client.Summary() .. ", Lightning Bug " .. ns.VERSION, names = ns.Report.Names() }
+local function reportInfo(problem)
+    local version = problem.addon and ns.Report.Version(problem.addon)
+    return {
+        game = ns.Client.Summary() .. ", Lightning Bug " .. ns.VERSION,
+        version = version ~= "unknown" and version or nil,
+        -- Every name to replace with <me>: this character and realm, and the account's other
+        -- characters (Report.Names).
+        names = ns.Report.Names(),
+    }
+end
+
+-- The row that picks the copy's format, as the settings and the selected problem have it. "With
+-- locals" shows only when there are some and the format takes them.
+local function drawChips()
+    local format = ns.Formats.Key(Store.Get("format"))
+    for key, chip in pairs(formatChips) do
+        chip.Set(key == format)
+    end
+    localsChip.Set(withLocals)
+    localsChip.button:SetShown(selected ~= nil and selected.locals ~= nil and format ~= "discord")
+    chipRow:SetShown(selected ~= nil)
+end
+
+-- Ends a copy: the box shows the report again, in color once it has lost the focus.
+local function endCopy()
+    copyText = nil
+    if edit:HasFocus() then
+        edit:ClearFocus() -- OnEditFocusLost shows the report
+    else
+        showReport()
+    end
 end
 
 local function statusLine()
@@ -736,8 +839,16 @@ local function placeDetail()
 end
 
 local function selectProblem(problem)
+    if problem ~= selected then
+        withLocals = false
+        hint:SetText("") -- it was about the other problem's copy
+        if copyText then
+            endCopy()
+        end
+    end
     selected = problem
     showingLink = false
+    drawChips()
     if reportButton then
         reportButton:SetShown(ns.Report.CanReport(problem))
         placeDetail()
@@ -747,7 +858,7 @@ local function selectProblem(problem)
         info:SetText("")
         placeReport()
         reportText = ""
-        edit:SetText("")
+        showReport()
         return
     end
     meaning:SetText(Text.Display(Text.Meaning(problem.message) or "No plain-words explanation for this one yet."))
@@ -768,8 +879,11 @@ local function selectProblem(problem)
         )
     )
     placeReport()
-    reportText = Text.Display(Text.Report(problem, full, reportInfo()))
-    edit:SetText(reportText)
+    reportText = Text.Display(Text.Report(problem, full, reportInfo(problem)))
+    if copyText then
+        return -- a new error redrew the window: what the player is about to copy stays, and stays selected
+    end
+    showReport()
     edit:SetCursorPosition(0)
     scroll:SetVerticalScroll(0)
 end
@@ -968,12 +1082,29 @@ local function buildDetails()
         self:ClearFocus()
         Window.Hide()
     end)
+    edit:SetScript("OnEditFocusGained", showReport)
     edit:SetScript("OnEditFocusLost", function()
         hint:SetText("") -- a click elsewhere ends the copy; the hint would be stale
+        copyText = nil
+        showReport()
     end)
     edit:SetScript("OnTextChanged", function(self, userInput)
         if userInput then
-            self:SetText(reportText) -- read-only
+            self:SetText(copyText or reportText) -- read-only
+            if copyText then
+                self:HighlightText() -- the stray key took the selection away
+            end
+        end
+    end)
+    edit:SetScript("OnKeyDown", function(_, key)
+        if key == "C" and copyText and Window.CopyKeyDown() then
+            local copied = copyText
+            C_Timer.After(COPIED_SECONDS, function()
+                if copyText == copied then
+                    endCopy()
+                    hint:SetText(Window.PasteHint())
+                end
+            end)
         end
     end)
     scroll:SetScrollChild(edit)
@@ -993,6 +1124,32 @@ local function buildDetails()
     hint:SetJustifyH("LEFT")
 end
 
+local function buildChips()
+    chipRow = CreateFrame("Frame", nil, main)
+    chipRow:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PAD + LIST_WIDTH + PAD, CHIPS_BOTTOM)
+    chipRow:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
+    chipRow:SetHeight(CHIP_HEIGHT)
+    local label = newText(chipRow, "sm", "LABEL", { 0.75, 0.73, 0.68 })
+    label:SetPoint("LEFT")
+    label:SetText("Copy as")
+    local last = label
+    local function place(chip)
+        chip.button:SetPoint("LEFT", last, "RIGHT", CHIP_GAP, 0)
+        last = chip.button
+        return chip
+    end
+    formatChips = {}
+    for _, format in ipairs(ns.Formats.LIST) do
+        formatChips[format.key] = place(makeChip(chipRow, format.label, function()
+            Window.CopyAs(format.key)
+        end))
+    end
+    localsChip = place(makeChip(chipRow, "With locals", function()
+        withLocals = not withLocals
+        Window.Copy()
+    end))
+end
+
 local function buildButtons()
     copyButton = makeButton(main, "Copy", Window.Copy, "main")
     copyButton:SetPoint("BOTTOMRIGHT", -PAD, PAD)
@@ -1001,6 +1158,9 @@ local function buildButtons()
     reportButton:Hide()
     detailButton = makeButton(main, "Full / short", function()
         full = not full
+        if copyText then
+            endCopy()
+        end
         selectProblem(selected)
     end)
     placeDetail()
@@ -1046,11 +1206,12 @@ end
 -- Builds the whole window. With `API` it is in DaylightUI's look and raises when a call fails;
 -- create() then hides what was built and builds the plain one.
 local function build(API)
-    look = API and { API = API, texts = {}, accents = {}, extra = 0 } or nil
+    look = API and { API = API, texts = {}, accents = {}, chips = {}, extra = 0 } or nil
     buildFrame()
     buildNotice()
     buildList()
     buildDetails()
+    buildChips()
     buildButtons()
     if ns.Overview then
         buildOverview()
@@ -1156,7 +1317,10 @@ function Window.Refresh()
             keep = problem
         end
     end
-    selectProblem(keep or shown[1])
+    -- A new error must not take away the Report link the player is about to copy.
+    if not (keep and showingLink and edit:HasFocus()) then
+        selectProblem(keep or shown[1])
+    end
     drawList()
 end
 
@@ -1198,6 +1362,9 @@ end
 
 function Window.Hide()
     if frame then
+        if copyText then
+            endCopy()
+        end
         frame:Hide()
         resetConfirm()
     end
@@ -1218,21 +1385,47 @@ function Window.CopyHint()
     return isMac and "Press Command+C to copy." or "Press Ctrl+C to copy."
 end
 
---- Selects all of the selected problem's report in the box and focuses it for the client's copy
---- key. If the box holds the Report link, the report comes back first.
+--- What to do after the copy keys: the report is back in the box, so the hint says what comes next.
+function Window.PasteHint()
+    local isMac = type(IsMacClient) == "function" and IsMacClient()
+    return isMac and "Now paste it with Command+V." or "Now paste it with Ctrl+V."
+end
+
+--- Whether the key of a copy is held: Ctrl, or Command on a Mac.
+function Window.CopyKeyDown()
+    for _, held in ipairs({ IsControlKeyDown or false, IsMetaKeyDown or false }) do
+        if type(held) == "function" and held() then
+            return true
+        end
+    end
+    return false
+end
+
+--- Puts a copy of the selected problem in the box, in the format picked last, selects all of it and
+--- focuses the box for the client's copy key.
 function Window.Copy()
-    if not frame then
+    if not frame or not selected then
         return
     end
-    if showingLink and selected then
-        selectProblem(selected)
+    if showingLink then
+        selectProblem(selected) -- its texts again, over the link's
     end
-    if reportText == "" then
-        return
-    end
+    local opts = reportInfo(selected)
+    opts.full, opts.locals = full, withLocals
+    copyText = Text.Display(ns.Formats.Make(Store.Get("format"), selected, opts))
+    drawChips()
+    showReport()
+    edit:SetCursorPosition(0)
+    scroll:SetVerticalScroll(0)
     edit:SetFocus()
     edit:HighlightText()
     hint:SetText(Window.CopyHint())
+end
+
+--- Picks the format of a copy (a key of Formats.LIST), remembers it, and copies in it.
+function Window.CopyAs(format)
+    Store.Set("format", ns.Formats.Key(format))
+    Window.Copy()
 end
 
 --- Puts the selected problem's Report link (ADR-0055) in the copy box, highlighted for the copy
@@ -1241,10 +1434,11 @@ function Window.Report()
     if not frame or not selected or not ns.Report.CanReport(selected) then
         return
     end
-    local url = ns.Report.Url(selected, reportInfo().names)
+    local url = ns.Report.Url(selected, ns.Report.Names())
     if not url then
         return
     end
+    copyText = nil
     reportText = url
     showingLink = true
     edit:SetText(url)
@@ -1314,6 +1508,12 @@ end
 --- The report EditBox and the copy hint under it, for the specs. Nil until the window first opens.
 function Window.ReportBox()
     return edit, hint
+end
+
+--- The chips that pick a copy's format by key, the "With locals" one and their row, for the specs. Each
+--- has `button` and `on`. Nil until the window first opens.
+function Window.Chips()
+    return formatChips, localsChip, chipRow
 end
 
 --- The Report button, for the specs. Nil until the window first opens.

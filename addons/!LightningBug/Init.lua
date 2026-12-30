@@ -13,6 +13,7 @@ local addonName, ns = ...
 
 local Capture, Store = ns.Capture, ns.Store
 local announced = false
+local SOUND_DELAY = 2 -- seconds after entering the world, when the loading screen is gone
 
 --- Prints the line with the version, unless the player turned it off. Never raises: a failure
 --- here must not stop the login wiring that follows it (the blocked line and the button). A
@@ -45,8 +46,13 @@ function ns.Announce()
     end
 end
 
---- Called by the drain with the problems it just added for the first time.
-function ns.Notify(fresh, count)
+--- Called by the drain with the problems it just added for the first time, and how many it met for
+--- the first time this session, which counts those known from an earlier one too. The sound comes
+--- first, so that nothing after it can keep it away.
+function ns.Notify(fresh, count, firsts)
+    if firsts > 0 then
+        ns.Button.Alert()
+    end
     if Store.Get("chat") then
         for i = 1, count do
             local problem = fresh[i]
@@ -57,7 +63,7 @@ function ns.Notify(fresh, count)
             )
         end
     end
-    ns.Button.Update(count)
+    ns.Button.Update(firsts)
     ns.Window.Refresh()
 end
 
@@ -79,10 +85,16 @@ frame:SetScript("OnEvent", function(_, event, name)
         ns.LoadMessage()
         ns.Announce()
         ns.Button.Update(0)
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        C_Timer.After(SOUND_DELAY, ns.Button.SoundReady)
+    elseif event == "PLAYER_LEAVING_WORLD" then
+        ns.Button.SoundWait()
     elseif event == "SAVED_VARIABLES_TOO_LARGE" and name == addonName then
         ns.Say("the saved errors file was too large to load, so errors won't be saved this session. /lbug clear")
     end
 end)
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
+frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+frame:RegisterEvent("PLAYER_LEAVING_WORLD")
 frame:RegisterEvent("SAVED_VARIABLES_TOO_LARGE")

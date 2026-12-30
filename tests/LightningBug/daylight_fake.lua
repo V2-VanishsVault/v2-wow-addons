@@ -20,6 +20,7 @@ function Daylight.install(session, opts)
     local dui = {
         calls = {},
         buttons = {},
+        chips = {},
         texts = {},
         skins = {},
         scrolls = {},
@@ -81,6 +82,23 @@ function Daylight.install(session, opts)
     function impl.MainButton(button, on)
         button.main = on
         return true
+    end
+    -- A pill: SetOn(on) fills it, FitWidth() makes it as wide as its text.
+    function impl.Chip(parent, label)
+        local chip = env.CreateFrame("Button", nil, parent)
+        chip:SetHeight(22)
+        local text = chip:CreateFontString(nil, "OVERLAY")
+        text:SetFont(dui.font, 12, "OUTLINE")
+        text:SetText(label)
+        chip.text = text
+        function chip.SetOn(on)
+            chip.on = on and true or nil
+        end
+        function chip.FitWidth()
+            chip:SetWidth(text:GetStringWidth() + 20)
+        end
+        dui.chips[label] = chip
+        return chip
     end
     function impl.Close(parent, onClick)
         local button = env.CreateFrame("Button", nil, parent)

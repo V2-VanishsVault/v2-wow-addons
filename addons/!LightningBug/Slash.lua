@@ -100,6 +100,7 @@ function handlers.status()
             )
         )
     end
+    say(ns.Button.DescribeSound())
     local brokerProblem = ns.Broker and ns.Broker.Problem()
     if brokerProblem then
         say(brokerProblem)
@@ -253,11 +254,13 @@ function handlers.minimap(arg)
 end
 
 function handlers.sound(arg)
-    if arg == "buzz" or arg == "game" or arg == "none" then
+    if arg == "test" then
+        say(ns.Button.TestSound())
+    elseif arg == "buzz" or arg == "game" or arg == "none" then
         ns.Store.Set("sound", arg)
         say("sound: " .. arg .. ".")
     else
-        say("/lbug sound buzz | game | none")
+        say("/lbug sound buzz | game | none | test")
     end
 end
 
@@ -269,7 +272,7 @@ function handlers.help()
     )
     say("/lbug about: what Lightning Bug does.")
     say("/lbug replace: when BugGrabber blocks Lightning Bug, turn it and BugSack off for every character, and reload.")
-    say("/lbug button always|errors|never, /lbug sound buzz|game|none.")
+    say("/lbug button always|errors|never, /lbug sound buzz|game|none, /lbug sound test: hear it now.")
     say("/lbug minimap show|hide|lock|unlock|reset: the minimap button.")
     local names = {}
     for name in pairs(TOGGLES) do

@@ -788,15 +788,19 @@ function Capture.Drain()
     end
     local started = debugprofilestop()
     local count = 0
+    local firsts = 0 -- problems seen for the first time this session, the new ones included
     local record = take()
     while record do
         if admit(record) then
-            local ok, problem, isNew = pcall(store.Add, record)
+            local ok, problem, isNew, firstNow = pcall(store.Add, record)
             if not ok then
                 notKept(record, problem)
             elseif isNew then
                 count = count + 1
                 fresh[count] = problem
+            end
+            if ok and firstNow then
+                firsts = firsts + 1
             end
         end
         if debugprofilestop() - started > DRAIN_BUDGET_MS then
@@ -817,7 +821,7 @@ function Capture.Drain()
         fresh[i] = nil
     end
     if ns.Notify then
-        local ok, err = pcall(ns.Notify, fresh, count)
+        local ok, err = pcall(ns.Notify, fresh, count, firsts)
         -- The button may not show now, so chat says it as well, the first time.
         if not ok and Capture.Fault("showing new errors", err) then
             sayFault("could not show a new error. " .. Capture.lastFault)

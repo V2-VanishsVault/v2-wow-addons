@@ -1,7 +1,7 @@
 -- The glowing bug button (ADR-0014). Plain WoW frames only: it must work when the UI
 -- AddOns are broken. It shows when there are errors since login or the last Clear all (or always, by
--- setting), glows and pulses while there are unread problems, fades in and buzzes once per burst
--- of new ones, opens the window on a left click, and moves by dragging with the left button while
+-- setting), glows and pulses while there are unread problems, fades in, opens
+-- the window on a left click, and moves by dragging with the left button while
 -- unlocked. A right-click opens a context menu (ADR-0097): Lock position, Show minimap button (while
 -- the minimap button exists, ADR-0102), Open errors, Clear all and Hide button, built with
 -- Blizzard's MenuUtil.CreateContextMenu, only called. Without MenuUtil (or when it fails) a
@@ -13,8 +13,12 @@
 -- with no errors, unless the player set it to "never", with a red "!" and a tooltip that explains.
 --
 -- The art and the buzz come from the owner's !BugVault prototype (Media/). PNG loads on Forever
--- (research 08). The buzz needs the global PlaySoundFile, which Forever's API docs do not list;
--- without it the button plays the game's warning sound (an in-game check).
+-- (research 08).
+--
+-- The sound (Button.Alert, ADR-0146) is here too, but does not need the button: it plays once per
+-- burst of problems seen for the first time this session, whether the button shows or not. The buzz
+-- needs the global PlaySoundFile, which Forever's API docs do not list; without it, or when it says it
+-- will not play, the game's warning sound plays. Button.lastSound keeps what the last try did.
 local addonName, ns = ...
 
 local Button = {}
@@ -25,10 +29,11 @@ local SIZE = 36
 -- The middle of the bug's lit abdomen in icon.png, from the picture's middle, as a part of its size
 -- (scripts/firefly.ts; a unit test compares them).
 local LIT_X, LIT_Y = 0.16, -0.19
-local SOUND_GAP = 3 -- seconds: a burst of new problems plays one sound
+local SOUND_GAP = 3 -- seconds: a burst of problems plays one sound
 
 local frame, glow, pulse, fade, badge, warn
 local lastSound = -math.huge
+local soundReady, soundDue = false, false
 
 local function store()
     return ns.Store
@@ -296,24 +301,106 @@ local function create()
     frame:Hide()
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- The sound (ADR-0146). It does not depend on the button: a player who hides it hears errors too.
+-- ---------------------------------------------------------------------------------------------
+
+-- PlaySoundFile and PlaySound say whether they will play by what they return. A refusal raises
+-- nothing: false, or no value at all.
+local function plays(where, fn, ...)
+    local ok, willPlay = ns.Capture.Try(where, fn, ...)
+    return ok and willPlay ~= nil and willPlay ~= false
+end
+
+-- Plays the player's sound, or the game's own warning when the game will not play the buzz.
 local function playSound()
-    local now = GetTime()
-    if now - lastSound < SOUND_GAP then
+    local sound = store().Get("sound")
+    local result
+    if sound == "buzz" and type(PlaySoundFile) == "function" then
+        result = plays("the buzz", PlaySoundFile, MEDIA .. "buzz.ogg", "Master") and "buzz"
+    end
+    if not result and type(PlaySound) == "function" and SOUNDKIT then
+        -- "SFX", as Blizzard's own code passes: with "Master" the game's sounds can stay silent on Forever.
+        result = plays("the warning sound", PlaySound, SOUNDKIT.RAID_WARNING, "SFX")
+            and (sound == "game" and "game" or "instead")
+    end
+    Button.lastSound = { result = result or "refused", at = time() }
+end
+
+--- Problems turned up for the first time this session: one sound for a burst of them. Behind a loading
+--- screen nobody would hear it, so then it waits for Button.SoundReady.
+function Button.Alert()
+    if store().Get("sound") == "none" then
         return
     end
-    lastSound = now
-    local sound = store().Get("sound")
-    if sound == "buzz" and type(PlaySoundFile) == "function" then
-        if ns.Capture.Try("the buzz", PlaySoundFile, MEDIA .. "buzz.ogg", "Master") then
-            return
-        end
+    if not soundReady then
+        soundDue = true
+        return
     end
-    if sound ~= "none" and SOUNDKIT then
-        ns.Capture.Try("the warning sound", PlaySound, SOUNDKIT.RAID_WARNING, "Master")
+    local now = GetTime()
+    if now - lastSound >= SOUND_GAP then
+        lastSound = now
+        playSound()
     end
 end
 
---- Shows, hides and lights the button. `fresh` is the number of new problems just caught.
+--- A loading screen comes (Init.lua): the sound waits until it is gone.
+function Button.SoundWait()
+    soundReady = false
+end
+
+--- The loading screen is gone (Init.lua).
+function Button.SoundReady()
+    soundReady = true
+    if soundDue then
+        soundDue = false
+        Button.Alert()
+    end
+end
+
+local SOUND_RESULTS = {
+    buzz = "the game says the buzz played",
+    game = "the game says its warning sound played",
+    instead = "the game would not play the buzz, so its own warning sound played",
+    refused = "the game would not play any sound",
+}
+
+-- Why nothing can be heard though the game says it plays, or nil.
+local function muted()
+    if type(GetCVarBool) ~= "function" then
+        return nil
+    end
+    local ok, on = ns.Capture.Try("reading the game's sound setting", GetCVarBool, "Sound_EnableAllSound")
+    if ok and on == false then
+        return " The game's sound is turned off: see its options, under Audio."
+    end
+    return nil
+end
+
+--- One sentence for /lbug status: the setting, and what the last try did.
+function Button.DescribeSound()
+    local sound = store().Get("sound")
+    if sound == "none" then
+        return "sound: off. /lbug sound buzz turns it on."
+    end
+    local last = Button.lastSound
+    local text = "no try yet this session."
+    if last then
+        text = string.format("last try at %s: %s.", date("%H:%M:%S", last.at), SOUND_RESULTS[last.result])
+    end
+    return "sound: " .. sound .. ", " .. text .. (muted() or "")
+end
+
+--- /lbug sound test: the player's sound now, whatever played just before.
+function Button.TestSound()
+    if store().Get("sound") ~= "none" then
+        playSound()
+    end
+    return Button.DescribeSound()
+end
+
+--- Shows, hides and lights the button. `fresh` is the number of problems just caught for the first
+--- time this session.
 function Button.Update(fresh)
     if not frame then
         create()
@@ -338,7 +425,6 @@ function Button.Update(fresh)
         if not wasShown then
             fade:Play()
         end
-        playSound()
     end
     -- The LibDataBroker object's text follows the same count (ADR-0100). Broker.Update never
     -- raises, and the button works without it.

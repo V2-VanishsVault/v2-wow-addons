@@ -22,7 +22,9 @@ Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\lib.xml
 Client.lua
 Text.lua
+Highlight.lua
 Report.lua
+Formats.lua
 Store.lua
 Replace.lua
 Button.lua

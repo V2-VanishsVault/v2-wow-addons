@@ -62,9 +62,17 @@ Untick "Show minimap button" in the bug's menu, or type `/lbug minimap hide`, to
 
 ## The window
 
-Click the bug, or type `/lbug`, to open the window. Close it with the X at the top right (hover it for a "Close" tooltip), or with `/lbug` again. At the bottom right, Copy selects all of the report so you can press Command+C on a Mac or Ctrl+C elsewhere (the hint under the report says which). Press Escape to close the window; during combat, Escape closes it only while the report box has the cursor (after Copy, say), and otherwise goes to the game. Full / short switches the report between its full and short forms. At the bottom left, Session / all switches between this session's errors and every stored one, and Clear all forgets every stored error and hides the bug button until the next one (unless you set `/lbug button always`).
+Click the bug, or type `/lbug`, to open the window. Close it with the X at the top right (hover it for a "Close" tooltip), or with `/lbug` again. At the bottom right, Copy puts a finished report in the box and selects it, so you can press Command+C on a Mac or Ctrl+C elsewhere (the hint under the report says which). See "Copy a report" below. Press Escape to close the window; during combat, Escape closes it only while the report box has the cursor (after Copy, say), and otherwise goes to the game. Full / short switches the report between its full and short forms. At the bottom left, Session / all switches between this session's errors and every stored one, and Clear all forgets every stored error and hides the bug button until the next one (unless you set `/lbug button always`).
 
-**Report a bug in our AddOns.** Report, left of Copy, shows only for errors from Lustre, Guide Tandem or Lightning Bug itself. It does not show for a library that another AddOn carries in its own folder: report those to that AddOn's author. Click Report and the box holds a link instead of the report. Press Ctrl+C (Command+C on a Mac), paste the link into your browser's address bar, and GitHub opens our bug form with the AddOn, its version, your game build and the error already filled in. Check the form, add your steps and submit; you need a GitHub account. Nothing is sent from the game. The link never holds the error's local values, and character and realm names in it are replaced with `<me>`. AddOns cannot copy to your clipboard or open a browser themselves, which is why it takes the copy and paste. Selecting a problem, Full / short or Copy brings the report back. There is no Close button at the bottom.
+**Copy a report.** The row "Copy as" picks what you copy, and copies at once. Lightning Bug remembers the last one ([ADR-0146](../../docs/decisions/ADR-0146-lightning-bug-sounds-again-and-copies-finished-reports.md)).
+
+- **GitHub:** Markdown for an issue, with a table, the message, the folded stack and a place for what you were doing.
+- **Discord:** a short version that fits in one message.
+- **Plain text:** for a comment or an email. Full / short decides how much.
+
+"With locals" shows when the error's local variables were kept. It puts them in the copy for that one error. They can hold names and chat text, so look before you post. After you copy, the box shows the report again.
+
+**Report a bug in our AddOns.** Report, left of Copy, shows only for errors from Lustre, Guide Tandem or Lightning Bug itself. It does not show for a library that another AddOn carries in its own folder: report those to that AddOn's author. Click Report and the box holds a link instead of the report. Press Ctrl+C (Command+C on a Mac), paste the link into your browser's address bar, and GitHub opens our bug form with the AddOn, its version, your game build and the error already filled in. Check the form, add your steps and submit; you need a GitHub account. Nothing is sent from the game. The link holds the same report as a copy for GitHub, but never the error's local values, and character and realm names in it are replaced with `<me>`. AddOns cannot copy to your clipboard or open a browser themselves, which is why it takes the copy and paste. Selecting a problem, Full / short or Copy brings the report back. There is no Close button at the bottom.
 
 **With DaylightUI.** If you use DaylightUI (3.4, or any version whose API is 1.18 or later), the window takes its look and follows your theme, accent (gradients included) and font. Without it, or when DaylightUI is the AddOn that broke, the window is plain and works the same; `/lbug status` says so when DaylightUI is there but could not be used ([ADR-0105](../../docs/decisions/ADR-0105-lightning-bugs-window-takes-daylightuis-look.md)). Lightning Bug does not need DaylightUI and is not one of its plugins.
 
@@ -74,14 +82,15 @@ Click the bug, or type `/lbug`, to open the window. Close it with the X at the t
 | --- | --- |
 | `/lbug` or `/lightningbug` | Open or close the window |
 | `/lbug about` | Opens the window on its About page, which says what Lightning Bug does. The button "About" at the top of the window does the same |
-| `/lbug status` | Whether it is catching errors itself, through another AddOn that passes them on, is blocked (and by what), or another AddOn took over the error handler; then this session's counts, and how many errors it read from the game's own error list |
+| `/lbug status` | Whether it is catching errors itself, through another AddOn that passes them on, is blocked (and by what), or another AddOn took over the error handler; then what the last sound did, this session's counts, and how many errors it read from the game's own error list |
 | `/lbug test` | Raise one harmless test error, and say whether it reached Lightning Bug |
 | `/lbug replace` | When BugGrabber blocks Lightning Bug: turn off BugGrabber and BugSack for every character, and reload |
 | `/lbug lock`, `/lbug unlock`, `/lbug reset` | Lock, unlock or re-place the button |
 | `/lbug minimap show`, `hide`, `lock`, `unlock` or `reset` | Show, hide, lock, unlock or re-place the minimap button; `/lbug minimap` alone says its state |
 | `/lbug clear` | Forget every stored error (as Clear all) |
 | `/lbug button always`, `errors` or `never` | When the button shows: always, once an error is caught since login or the last Clear all (the default), or never |
-| `/lbug sound buzz`, `game` or `none` | The sound for new errors |
+| `/lbug sound buzz`, `game` or `none` | The sound when an error or a blocked action turns up for the first time since login or `/reload`. It plays even when the bug button is hidden |
+| `/lbug sound test` | Play that sound now, and say what the game did |
 | `/lbug locals on` or `off` | Keep each error's local variables (off by default: they can hold names and chat text) |
 | `/lbug chain on` or `off` | Pass errors on to the game's own error handler (on by default) |
 | `/lbug blocked`, `warnings` or `chat` with `on` or `off` | Record blocked actions, record Lua warnings, print a chat line for each new error |

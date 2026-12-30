@@ -257,12 +257,14 @@ local SIGNATURE_FRAMES = 3
 local SIGNATURE_WORDS = 300
 
 --- The error's words with the parts that change between repeats replaced: hex addresses,
---- "table: 0000020F8A3C1B40", quoted values and numbers.
-function Text.Normalise(words)
+--- "table: 0000020F8A3C1B40", quoted values (unless keepQuotes) and numbers.
+function Text.Normalise(words, keepQuotes)
     words = string.gsub(words, "0x%x+", "<addr>")
     words = string.gsub(words, "(%a+): %x%x%x%x%x%x%x%x+", "%1: <addr>")
-    words = string.gsub(words, "'[^']*'", "'?'")
-    words = string.gsub(words, '"[^"]*"', '"?"')
+    if not keepQuotes then
+        words = string.gsub(words, "'[^']*'", "'?'")
+        words = string.gsub(words, '"[^"]*"', '"?"')
+    end
     words = string.gsub(words, "%d+%.?%d*", "#")
     return words
 end
@@ -288,7 +290,8 @@ end
 --- One record's signature: kind, the place it was raised, its normalised words and the top
 --- frames of its stack. Records with the same signature are one problem. The words are escaped
 --- first, so an error copied from Blizzard's frame (stored escaped) and the same error caught live
---- (raw) share a signature.
+--- (raw) share a signature. A blocked action keeps the function it names, the one word that tells it
+--- from the AddOn's other blocked actions (ADR-0146).
 function Text.Signature(record)
     local message = readable(record.message)
     local place = ""
@@ -300,7 +303,8 @@ function Text.Signature(record)
         if path then
             place = path .. ":" .. num
         end
-        words = string.sub(Text.Normalise(rest or firstLine), 1, SIGNATURE_WORDS)
+        local action = record.kind == "blocked" or record.kind == "forbidden"
+        words = string.sub(Text.Normalise(rest or firstLine, action), 1, SIGNATURE_WORDS)
     elseif record.hidden then
         words = "(hidden)"
     else
@@ -353,22 +357,21 @@ function Text.Date(t)
     return date("%Y-%m-%d %H:%M:%S", t)
 end
 
-local KIND_TITLE =
+Text.KIND_TITLE =
     { error = "Lua error", blocked = "Blocked action", forbidden = "Forbidden action", warning = "Lua warning" }
 
 -- The line for a problem first seen in Blizzard's error frame, before Lightning Bug loaded.
 Text.FROM_BLIZZARD = "First caught by the game's own error list, before Lightning Bug loaded."
 
---- A problem as plain text. full: the whole stack and the locals, fenced for Discord and GitHub;
---- else the message and the key lines. info: { game = string, names = { ... } }.
+--- A problem as plain text, for the window and the plain copy (Formats.lua has the others). full:
+--- the whole stack and the locals; else the message and the key lines. info: { game = string,
+--- version = the AddOn's, names = { ... }, locals = true or false to put them in or leave them out
+--- whatever `full` says }.
 function Text.Report(problem, full, info)
     info = info or {}
     local lines = {}
     local function add(s)
         lines[#lines + 1] = s
-    end
-    if full then
-        add("```text")
     end
     if problem.message then
         add(problem.message)
@@ -377,7 +380,10 @@ function Text.Report(problem, full, info)
     else
         add("(No message.)")
     end
-    local who = problem.addon and (problem.addon .. (problem.sure and "" or " (likely)")) or "unknown"
+    local who = "unknown"
+    if problem.addon then
+        who = problem.addon .. (info.version and (" " .. info.version) or "") .. (problem.sure and "" or " (likely)")
+    end
     if problem.lib then
         who = who .. ", in its copy of " .. problem.lib
     end
@@ -385,7 +391,7 @@ function Text.Report(problem, full, info)
     add(
         string.format(
             "%s from %s. Seen %d time%s, first %s, last %s.",
-            KIND_TITLE[problem.kind] or "Problem",
+            Text.KIND_TITLE[problem.kind] or "Problem",
             who,
             count,
             count == 1 and "" or "s",
@@ -405,16 +411,19 @@ function Text.Report(problem, full, info)
             add("Stack:")
             add(problem.stack)
         end
-        if problem.locals then
-            add("")
-            add("Locals:")
-            add(problem.locals)
-        end
-        add("```")
     else
         for _, line in ipairs(Text.KeyLines(problem.stack, problem.addon, 4)) do
             add("  " .. line)
         end
+    end
+    local locals = info.locals
+    if locals == nil then
+        locals = full
+    end
+    if locals and problem.locals then
+        add("")
+        add("Locals:")
+        add(problem.locals)
     end
     return Text.Scrub(table.concat(lines, "\n"), info.names)
 end

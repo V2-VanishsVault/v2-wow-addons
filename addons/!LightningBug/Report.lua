@@ -3,9 +3,13 @@
 -- AddOn code cannot copy to the clipboard or open a browser, so the window puts this URL in its
 -- read-only copy box and the player copies and pastes it. Nothing is sent from the game.
 --
+-- The report in it is the Markdown Copy makes for GitHub (Formats.lua, ADR-0146), without what the form
+-- asks for itself: the title and the steps. It goes into the form's "what" field, because GitHub shows
+-- the "lightning-bug" field as code, where Markdown would stay raw.
+--
 -- Pure functions, WoW API only: no library, no frames. It reads only the names Store
 -- remembers. Every value goes through Capture.Readable (secret checks) first. The URL never carries
--- locals, counts, dates, or a character's or realm's name: Text.Scrub turns this character's name,
+-- locals, or a character's or realm's name: Text.Scrub turns this character's name,
 -- its realm (as shown and normalized) and every other character the account logged in with
 -- (Store.Names) into <me>.
 --
@@ -22,7 +26,6 @@ local Report = {}
 ns.Report = Report
 
 local readable = ns.Capture.Readable
-local Text = ns.Text
 
 Report.URL = "https://github.com/V2-VanishsVault/v2-wow-addons/issues/new"
 Report.TEMPLATE = "bug.yml"
@@ -151,18 +154,6 @@ local function query(params)
     return Report.URL .. "?" .. table.concat(parts, "&")
 end
 
-local function body(message, lines, stackTrimmed)
-    local out = message
-    if #lines > 0 or stackTrimmed then
-        local stack = table.concat(lines, "\n")
-        if stackTrimmed then
-            stack = stack == "" and Report.TRIMMED or (stack .. "\n" .. Report.TRIMMED)
-        end
-        out = out .. "\n\nStack:\n" .. stack
-    end
-    return out
-end
-
 --- The URL for one problem (nil when it is not one of ours). `names`, and always Report.Names(),
 --- are replaced with <me>. Longer than MAX_URL: stack lines go first, from the bottom, then the
 --- message is cut; each trim says "(trimmed)".
@@ -171,57 +162,38 @@ function Report.Url(problem, names)
     if not label then
         return nil
     end
-    local folder = readable(problem.addon)
     local all = Report.Names()
     for _, name in ipairs(names or {}) do
         all[#all + 1] = name
     end
-    names = all
+    local Formats = ns.Formats
+    local parts = Formats.Parts(problem, all)
 
-    local missing = problem.hidden and Report.HIDDEN or Report.NO_MESSAGE
-    local message = readable(problem.message)
-    if message then
-        message = Text.Scrub(Text.Escape(message), names)
-    else
-        message = missing
-    end
-
-    local lines = {}
-    local stackTrimmed = false
-    local stack = readable(problem.stack)
-    if stack then
-        stack = Text.Scrub(Text.Escape(stack), names)
-        for line in string.gmatch(stack, "[^\n]+") do
-            if #lines < Report.STACK_LINES then
-                lines[#lines + 1] = line
-            else
-                stackTrimmed = true
-            end
+    local message, messageTrimmed = parts.message, false
+    local lines, stackTrimmed = {}, false
+    for line in string.gmatch(parts.stack or "", "[^\n]+") do
+        if #lines < Report.STACK_LINES then
+            lines[#lines + 1] = line
+        else
+            stackTrimmed = true
         end
     end
 
-    local words = readable(problem.message) and Text.Scrub(Text.Escape(Text.Words(problem.message)), names) or ""
-    if words == "" then
-        words = missing
-    end
-    local title = Report.Cut(label .. ": " .. words, Report.TITLE_MAX)
-
-    local fixed = {
-        { "template", Report.TEMPLATE },
-        { "title", title },
-        { "addon", label },
-        { "addon-version", Report.Version(folder) },
-        { "client", Report.Client() },
-    }
-    local messageTrimmed = false
     local function build()
-        local text = message .. (messageTrimmed and (" " .. Report.TRIMMED) or "")
-        local params = {}
-        for i, pair in ipairs(fixed) do
-            params[i] = pair
+        parts.message = message .. (messageTrimmed and (" " .. Report.TRIMMED) or "")
+        local stack = table.concat(lines, "\n")
+        if stackTrimmed then
+            stack = stack == "" and Report.TRIMMED or (stack .. "\n" .. Report.TRIMMED)
         end
-        params[#params + 1] = { "lightning-bug", body(text, lines, stackTrimmed) }
-        return query(params)
+        parts.stack = stack ~= "" and stack or nil
+        return query({
+            { "template", Report.TEMPLATE },
+            { "title", Report.Cut(label .. ": " .. parts.words, Report.TITLE_MAX) },
+            { "addon", label },
+            { "addon-version", Report.Version(readable(problem.addon)) },
+            { "client", Report.Client() },
+            { "what", Formats.Markdown(parts, { expected = true }) },
+        })
     end
 
     local url = build()
@@ -231,17 +203,12 @@ function Report.Url(problem, names)
             stackTrimmed = true
         else
             -- Each byte cut takes at least one character off the URL; leave room for the marker.
-            local over = #url - Report.MAX_URL
-            local keep = #message - over - 32
-            if keep < 0 then
-                keep = 0
-            end
-            message = Report.Cut(message, keep)
+            message = Report.Cut(message, math.max(0, #message - (#url - Report.MAX_URL) - 32))
             messageTrimmed = true
         end
         url = build()
         if message == "" and #lines == 0 and #url > Report.MAX_URL then
-            break -- cannot happen with the fixed parameters' sizes, but never loop forever
+            break -- cannot happen with the fixed parts' sizes, but never loop forever
         end
     end
     if ns.Capture.IsSecret(url) then

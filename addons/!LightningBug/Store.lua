@@ -43,13 +43,14 @@ local MAX_NAMES, MAX_NAME_BYTES = 60, 64
 Store.DEFAULTS = {
     button = "errors", -- show the bug button: "always", "errors" (errors since the last clear this session), "never"
     locked = false, -- the button can't be dragged
-    sound = "buzz", -- "buzz", "game" or "none": once per burst of new problems
+    sound = "buzz", -- "buzz", "game" or "none": once per burst of problems first seen this session
     chat = false, -- a chat line for each new problem
     loadmessage = true, -- a chat line with the version at each login and /reload (ADR-0095)
     chain = true, -- pass errors on to the game's own handler (its Lua error window, if turned on)
     locals = false, -- keep each error's local variables (can hold names and chat text)
     blocked = true, -- record blocked and forbidden actions
     warnings = false, -- record the game's Lua warnings
+    format = "github", -- the last format Copy used: a key of Formats.LIST (ADR-0146)
 }
 
 local data
@@ -69,6 +70,10 @@ local function index()
     bySignature = {}
     local kept = {}
     for _, problem in ipairs(data.problems) do
+        -- Blocked actions saved before ADR-0146 were one problem per AddOn, whatever they called.
+        if type(problem) == "table" and (problem.kind == "blocked" or problem.kind == "forbidden") then
+            problem.signature = ns.Text.Signature(problem)
+        end
         if type(problem) == "table" and type(problem.signature) == "string" and not bySignature[problem.signature] then
             bySignature[problem.signature] = problem
             kept[#kept + 1] = problem
@@ -241,7 +246,8 @@ local function forget(problem)
     end
 end
 
---- Adds one captured record. Returns the problem and whether it is new, or nil when this
+--- Adds one captured record. Returns the problem, whether it is new, and whether this is the first
+--- time this session (a new one, or one known from an earlier session). Returns nil when this
 --- session's cap of new problems is reached (the record is then only counted).
 function Store.Add(record)
     local Text = ns.Text
@@ -252,7 +258,8 @@ function Store.Add(record)
     if problem then
         problem.count = (problem.count or 0) + count
         problem.last = record.time
-        if problem.session == data.session then
+        local firstNow = problem.session ~= data.session
+        if not firstNow then
             problem.sessionCount = (problem.sessionCount or 0) + count
         else
             problem.session, problem.sessionCount = data.session, count
@@ -265,7 +272,7 @@ function Store.Add(record)
         end
         moveToEnd(problem)
         markUnread(problem)
-        return problem, false
+        return problem, false, firstNow
     end
     if stats.newProblems >= NEW_PER_SESSION then
         stats.dropped = stats.dropped + count
@@ -298,7 +305,7 @@ function Store.Add(record)
         forget(table.remove(data.problems, 1))
     end
     markUnread(problem)
-    return problem, true
+    return problem, true, true
 end
 
 --- Problems, newest first: all of them, or only this session's ("session").

@@ -1,6 +1,6 @@
 -- Lightning Bug's Report link (ADR-0055): only for our AddOns, the URL's exact shape and
--- percent-encoding, trimming under the limit without splitting a UTF-8 character, no locals or
--- names, secrets never used, and the Mac and other hints. The window's Report button is tested
+-- percent-encoding, the Markdown in it, trimming under the limit without splitting a UTF-8
+-- character, no locals or names, secrets never used, and the Mac and other hints. The window's Report button is tested
 -- here too, in the plain window and in DaylightUI's look.
 
 local Daylight = dofile("tests/LightningBug/daylight_fake.lua")
@@ -126,13 +126,23 @@ describe("the URL", function()
                 .. "&addon=Lustre"
                 .. "&addon-version=0.3.0"
                 .. "&client=1.60.1%20%2871427%29"
-                .. "&lightning-bug="
-                .. "Interface%2FAddOns%2FLustre%2FCore.lua%3A12%3A%20bad%20%C3%A9%3A%20x"
-                .. "%0A%0AStack%3A%0A"
-                .. "Interface%2FAddOns%2FLustre%2FCore.lua%3A12%3A%20in%20function%20%27Run%27"
-                .. "%0A%5BC%5D%3A%20in%20%3F",
-            url
+                .. "&what=%2A%2AWhat%20happened%2A%2A%0A%0A",
+            string.match(url, "^.-&what=%%2A%%2AWhat%%20happened%%2A%%2A%%0A%%0A")
         )
+        -- The Markdown a copy for GitHub has (ADR-0146).
+        local text = decode(param(url, "what"))
+        for _, piece in ipairs({
+            "| AddOn | Lustre 0.3.0 |",
+            "| Seen | 7 times |",
+            "```text\nInterface/AddOns/Lustre/Core.lua:12: bad é: x\n```",
+            "<summary>Stack</summary>\n\n```lua\nInterface/AddOns/Lustre/Core.lua:12: in function 'Run'\n[C]: in ?\n```",
+            "**What I expected instead**",
+        }) do
+            assert.is_true(string.find(text, piece, 1, true) ~= nil, piece .. "\n---\n" .. text)
+        end
+        -- The form asks for these itself.
+        assert.is_nil(string.find(text, "## ", 1, true))
+        assert.is_nil(string.find(text, "What I was doing", 1, true))
         assert.is_nil(string.find(url, "%%[a-f]") or string.find(url, "%%%x[a-f]"), "lower-case hex")
     end)
 
@@ -160,7 +170,18 @@ describe("the URL", function()
         assert.are.equal("unknown", param(url, "addon-version"))
     end)
 
-    it("never carries the locals, counts or dates", function()
+    it("fills only fields the form has, and none that GitHub shows as code", function()
+        local file = assert(io.open(".github/ISSUE_TEMPLATE/bug.yml", "rb"))
+        local form = file:read("*a")
+        file:close()
+        local field = assert(string.match(form, "(id: what\n.-)\n  %- type"))
+        assert.is_nil(string.find(field, "render:", 1, true))
+        for _, id in ipairs({ "addon", "addon-version", "client" }) do
+            assert.is_true(string.find(form, "id: " .. id .. "\n", 1, true) ~= nil, id)
+        end
+    end)
+
+    it("never carries the locals", function()
         local Report = report()
         local url = Report.Url({
             addon = "Lustre",
@@ -175,8 +196,6 @@ describe("the URL", function()
         assert.is_nil(string.find(text, "hunter2", 1, true))
         assert.is_nil(string.find(text, "secretPassword", 1, true))
         assert.is_nil(string.find(text, "Locals", 1, true))
-        assert.is_nil(string.find(text, "4242", 1, true))
-        assert.is_nil(string.find(text, "1765000000", 1, true))
     end)
 
     it("replaces the character's and realm's names with <me>", function()
@@ -253,7 +272,7 @@ describe("the URL", function()
             addon = "Lustre",
             message = "Interface/AddOns/Lustre/A.lua:1: Bo has no Bonus, Bo-TestRealm",
         }, {})
-        local text = decode(param(url, "lightning-bug"))
+        local text = decode(param(url, "what"))
         assert.is_not_nil(string.find(text, "<me> has no Bonus, <me>-<me>", 1, true), text)
         assert.is_nil(string.find(text, "Bo ", 1, true))
     end)
@@ -267,7 +286,7 @@ describe("the URL", function()
             local url = Report.Url(problem, {})
             local text = decode(url)
             assert.is_nil(string.find(text, Report.HIDDEN, 1, true))
-            assert.are.equal("(No message.)", decode(param(url, "lightning-bug")))
+            assert.is_not_nil(string.find(text, "```text\n(No message.)\n```", 1, true))
             assert.are.equal("Lustre: (No message.)", decode(param(url, "title")))
         end
         local hidden = Report.Url({ addon = "Lustre", hidden = true }, {})
@@ -287,7 +306,7 @@ describe("the URL", function()
         assert.is_nil(string.find(text, "secret words", 1, true))
         assert.is_nil(string.find(text, "secret stack", 1, true))
         assert.is_not_nil(string.find(text, Report.HIDDEN, 1, true))
-        assert.is_nil(string.find(text, "Stack:", 1, true))
+        assert.is_nil(string.find(text, "Stack", 1, true))
     end)
 
     it("keeps at most STACK_LINES stack lines and says it trimmed", function()
@@ -297,10 +316,10 @@ describe("the URL", function()
             lines[i] = "Interface/AddOns/Lustre/A.lua:" .. i .. ": in f"
         end
         local url = Report.Url({ addon = "Lustre", message = "x", stack = table.concat(lines, "\n") }, {})
-        local text = decode(param(url, "lightning-bug"))
+        local text = decode(param(url, "what"))
         assert.is_not_nil(string.find(text, "A.lua:30:", 1, true))
         assert.is_nil(string.find(text, "A.lua:31:", 1, true))
-        assert.matches("\n%(trimmed%)$", text)
+        assert.matches("\n%(trimmed%)\n```\n", text)
     end)
 end)
 
@@ -313,9 +332,9 @@ describe("trimming", function()
         end
         local url = Report.Url({ addon = "Lustre", message = "short message", stack = table.concat(lines, "\n") }, {})
         assert.is_true(#url <= Report.MAX_URL, tostring(#url))
-        local text = decode(param(url, "lightning-bug"))
-        assert.matches("^short message\n\nStack:\n", text)
-        assert.matches("\n%(trimmed%)$", text)
+        local text = decode(param(url, "what"))
+        assert.matches("```text\nshort message\n```", text)
+        assert.matches("\n%(trimmed%)\n```\n", text)
         assert.is_true(wholeUtf8(text))
     end)
 
@@ -329,8 +348,8 @@ describe("trimming", function()
                 stack = string.rep("Interface/AddOns/Lustre/A.lua:1: in f\n", 30),
             }, {})
             assert.is_true(#url <= Report.MAX_URL, tostring(#url))
-            local text = decode(param(url, "lightning-bug"))
-            assert.matches(" %(trimmed%)\n\nStack:\n%(trimmed%)$", text)
+            local text = decode(param(url, "what"))
+            assert.matches(" %(trimmed%)\n```\n\n<details>\n<summary>Stack</summary>\n\n```lua\n%(trimmed%)\n```", text)
             assert.is_true(wholeUtf8(text))
             assert.is_true(wholeUtf8(decode(param(url, "title"))))
             assert.is_true(#decode(param(url, "title")) <= Report.TITLE_MAX)
@@ -422,11 +441,13 @@ describe("the window's Report button", function()
     it("gives the report back when a problem is selected again", function()
         local session, ns = open(false, "Lustre")
         local edit = ns.Window.ReportBox()
+        edit:SetFocus() -- plain, as it stays while the box has the focus
         local before = edit:GetText()
         ns.Window.Report()
         assert.are_not.equal(before, edit:GetText())
-        ns.Window.Refresh()
-        session:flush()
+        ns.Window.Refresh() -- a new error leaves the link
+        assert.are_not.equal(before, edit:GetText())
+        session:script(ns.Window.Rows()[1], "OnClick", "LeftButton")
         assert.are.equal(before, edit:GetText())
     end)
 
