@@ -4,6 +4,13 @@ A running record of where the work stands, newest first, so a paused session (hu
 
 ## 2026-12-29
 
+### Session 4: Lightning Bug's colors, and two reviews
+
+- **Lightning Bug's report has colors** for files, line numbers, names and values, and is plain while it is copied ([ADR-0144](decisions/ADR-0144-colors-in-lightning-bugs-report.md)). Not seen in the game: rows 688 and 689 in [the test run](agents/in-game-test-run.md).
+- **Two other error viewers read**, and a plan for the next window ([research 37](research/37-other-error-viewers.md), [the plan](plan/lightning-bug.md)). Not started.
+- **A new AddOn of small helpers:** the gaps that DaylightUI and its plugins leave, and a proposal ([research 38](research/38-quality-of-life-gaps.md)). Polestar's social switches stay out ([ADR-0145](decisions/ADR-0145-the-helpers-addon-repeats-nothing.md)). Not started, no name yet.
+- Next: the owner tests with [the list](next-test.md), which covers the Info Bar, Day and Night and the fonts. Then the realistic gray bar textures.
+
 ### Session 3: Day and Night
 
 - **The line of the Info Bar's Clock is now Day and Night**, a part of Lustre with its own page and switch ([ADR-0143](decisions/ADR-0143-day-and-night-is-a-part-of-its-own.md), [the plan](plan/day-arc.md)): four shapes, realistic skies and landscapes, a ring that can lie round the minimap. On the branch `feat/day-arc`, which starts from the Info Bar's.
@@ -38,11 +45,16 @@ Open checks in the game, carried over. The rows are in [the test run](agents/in-
 - **Lightning Bug:** the button's menu (297 to 305), Copy and Escape (309 to 314), the broker entry with XIV_Databar Continued (324 to 329), the minimap button (330 to 338), the About page (631), the new icon and button (632, 633).
 - **Not sure until seen:** whether the world map's own arrow comes back without a `/reload`, and how much of the minimap's own arrow shows from under ours.
 
+**2026-12-30: the owner's 13 points and the Cursor page.** Everything before counts as tested and decided ([ADR-0154](decisions/ADR-0154-tested-and-decided-up-to-2026-12-30.md)). Each area was built by one agent and read again by another. Nothing of it has been seen in the game; the steps are in [next-test.md](next-test.md).
+
+- **Lightning Bug** (ADR-0144, ADR-0146): colors in the report; heard again for problems known from earlier sessions and for each blocked function; Copy gives a finished report for GitHub, Discord or plain text.
+- **Guide Tandem** (ADR-0151): Polestar's target list in our look, a clear mark of the current step, and "Who shows the way". Shortest Path Forever stays.
+- **Lustre** (ADR-0147 to ADR-0150, ADR-0155): border width by size, borders on action buttons, Day and Night in the frames' border, sparks, direction and a narrow version of the circles, bars at any edge or free with names, "Prices from", and the Cursor page.
+- **Planned only** (ADR-0152, ADR-0153): circles for each talent tree in an optional AddOn, and tooltips with class pictures.
+- **To look at:** the Info Bar holds DaylightUI's Data bar with the same call as the cursor's ring. DaylightUI hears of that only after a fight, so both bars may show until then when the Info Bar is turned on in one.
+- **Next:** Lightning Bug's tiles, then the Info Bar items Spec, Party XP and Activity, then banners and scenes.
+
 Open for the owner:
-
-- Should Lustre's page warn about red, orange and pink in a circle's own colors too?
-
-- Rings and circles run a gradient from top to bottom, borders from left to right. Should they match?
 
 - Before a release: the GitHub App, its variable and secret, and the branch rules with "Repository checks", "Lustre CI", "GuideTandem CI" and "LightningBug CI" ([RELEASING.md](RELEASING.md)).
 

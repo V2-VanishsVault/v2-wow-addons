@@ -4,7 +4,8 @@ A part of Lustre with one switch ([ADR-0112](../decisions/ADR-0112-the-info-bar-
 
 ## Bars
 
-- Up to four. Each is horizontal (top or bottom of the screen) or vertical.
+- Up to four. Each is horizontal or vertical, and stands at the top, bottom, left or right, or free (owner, 2026-12-30, [ADR-0149](../decisions/ADR-0149-place-direction-and-name-of-a-bar-and-who-gives-prices.md)). At the left and right a bar is vertical until the player turns it. A free one is moved in DaylightUI's unlock mode, and a bar dragged off its edge becomes free.
+- Each has a name: "Bar 1" until the player types another.
 - Width: as wide as its contents, a fixed width, or the whole screen.
 - Five sections: Left, Left Center, Center, Right Center, Right. On a vertical bar: Top, Upper Center, Center, Lower Center, Bottom (ours). Each section can be turned off, for each bar.
 - A new bar takes DaylightUI's styling. Looks to pick from: rock, metal, wood, glass, and one for each class.
@@ -103,7 +104,7 @@ What the game does not tell may come from other AddOns, those that work with Day
 - **Bags and Currency items:** the author of these adds `Prices.lua` (kind `prices`) and `Characters.lua` (kind `characters`), with specs and their `.toc` lines after `Helpers.lua`.
   - `prices`, in this order: `DaylightUI.AuctionPrices.Item(id)` (its `API.md`, "Auction House prices"; the table is absent while its module is off), `DaylightRecipes.API.Price(id)`, `Auctionator.API.v1.GetAuctionPriceByItemID("Lustre", id)`. `ask(itemID)` returns copper. The Bags tooltip shows the Auction House value of what is not soulbound, less the 5 percent cut, with the source's name.
   - `characters`: `Syndicator.API.GetAllCharacters()` and `GetByCharacterFullName(name)`. Our own ledger wins for a character both know. Copy what is needed, never keep or change its tables.
-- **The page:** a card "AddOns that add more" from `IB.Helpers()`: what each kind adds, each helper, on or not, which one is used. A switch turns the hint line in the tooltips off (`infoBar.hints`, default true).
+- **The page:** a card "AddOns that add more" from `IB.Helpers()`: what each kind adds, each helper, on or not, which one is used and why. Where a kind has more than one, a menu picks who is asked: "Prices from" ([ADR-0149](../decisions/ADR-0149-place-direction-and-name-of-a-bar-and-who-gives-prices.md)). A switch turns the hint line in the tooltips off (`infoBar.hints`, default true).
 - **Tooltips:** `tip:Source(name)` for "Prices from ..." and `tip:Hint(name, adds)` for "... shows more here". Where the builder has no such calls, use `tip:Text`.
 
 ### An item
@@ -132,7 +133,7 @@ IB.Register({
 
 ### Settings
 
-`infoBar.on`, `infoBar.seeded`, `infoBar.locked`, `infoBar.bars.b1` to `b4` (`on`, `edge`, `width`, `length`, `height`, `look`, `sections.s1` to `s5`), `infoBar.places.b1.s1` (a whole list of item ids, saved in one piece, default empty), `infoBar.items.<id>`.
+`infoBar.on`, `infoBar.seeded`, `infoBar.locked`, `infoBar.bars.b1` to `b4` (`on`, `name`, `place`, `way`, `width`, `freeWidth`, `length`, `height`, `look`, `textEffect`, `fade`, `sections.s1` to `s5`; our own notes: `freeX`, `freeY`, `settled`, `newSpot`), `infoBar.places.b1.s1` (a whole list of item ids, saved in one piece, default empty), `infoBar.items.<id>`, `infoBar.helpers.<kind>` ("auto" or a helper's id). `edge` is of before 2026-12-30: `IB.Migrate` moves it to `place`.
 
 ## Later: items from other authors
 

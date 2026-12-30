@@ -24,9 +24,9 @@ Read this first; it sets expectations for everything below.
 
 Everything is checked with the headless tests only, unless the work log says otherwise. The game has the last word.
 
-- [ ] Lustre: [lustre-quick-test.md](../lustre-quick-test.md).
-- [ ] Guide Tandem: [guide-tandem-quick-test.md](../guide-tandem-quick-test.md). Each guide AddOn its store page names must have been tried.
-- [ ] Lightning Bug: the open rows of [the test run](../agents/in-game-test-run.md).
+- [x] Lustre: [lustre-quick-test.md](../lustre-quick-test.md).
+- [x] Guide Tandem: [guide-tandem-quick-test.md](../guide-tandem-quick-test.md). Each guide AddOn its store page names must have been tried.
+- [x] Lightning Bug: the open rows of [the test run](../agents/in-game-test-run.md).
 - [ ] Fix what the test finds, and go through it again.
 
 ## Then: the store pages
@@ -48,14 +48,29 @@ Our own info bar in place of DaylightUI's Data bar, as a page of Lustre with **o
 
 - [x] The owner sends the list.
 - [x] A plan for the blocks and the page, then the build.
-- [ ] The owner tests it in the game (rows 642 to 677 of [the test run](../agents/in-game-test-run.md)).
+- [x] The owner tests it in the game (rows 642 to 677 of [the test run](../agents/in-game-test-run.md)).
 - [x] Day and Night: the Clock's line as a part of its own, with the sun on an arc ([day-arc.md](day-arc.md), [ADR-0143](../decisions/ADR-0143-day-and-night-is-a-part-of-its-own.md)).
-- [ ] The owner tests Day and Night in the game (rows 678 to 687).
+- [x] The owner tests Day and Night in the game (rows 678 to 687).
+- [ ] Lightning Bug: a row of tiles across the top, and tiles for the picked problem ([lightning-bug.md](lightning-bug.md)). Owner, 2026-12-30.
+- [ ] Info Bar item **Party XP**: an XP icon and the label "Party XP". The tooltip has a row for each group member with name, level, a progress bar and the percent done or left (a setting). Sources in order: the game, XP shared by other Lustre users, Polestar's shared XP if it can be read safely. Without any: the level and "XP not shared". Sharing has a switch. Owner, 2026-12-30.
+- [ ] Info Bar item **Spec**: the class icon with the current spec's name. Forever has no fixed specs, so the talent tree with the most points stands for one. The tooltip lists the points in each tree and both talent sets where the character has two. A click opens the talents. Read from the game, no other AddOn needed. Owner, 2026-12-30.
+- [ ] Info Bar item **Activity**: what guild members and friends did (owner, 2026-12-30, after seeing the store page of Guild & Friends Activity by Foofi, All Rights Reserved: ideas only). The label shows how much is new. The tooltip lists the last entries with their age. A click opens a history window with Today and a page for each person. A right-click on a person: whisper, invite, mute. Options, off by default: lines in the chat, and a small card with a "Say grats" button. It is a click of the player that sends the message, never the AddOn alone.
+  - Read from the game: level-ups, joins and leaves (from the guild's list). To be tried in the game: the guild news and achievements.
+  - Only from members who share it with Lustre: quests, rare loot, crafted items, boss kills and cleared dungeons. Sharing is a switch, off until the player turns it on.
+  - In dungeons, raids, boss fights and PvP matches the game hides the guild's list from AddOns: the item keeps what it had and says so.
+  - Party XP and Activity use one shared message channel of Lustre, with a version and a limit on how often it sends.
+- [x] **Cursor**: animations around the cursor without a ring, trails with an opacity slider, and a ring of our own in place of DaylightUI's ([cursor.md](cursor.md), ADR-0155). Not seen in the game yet.
+- [x] The owner's 13 points of 2026-12-30, built and read twice (ADR-0146 to ADR-0151). Not seen in the game yet.
+- [ ] A circle for each talent tree: ten of 27 exist, 17 new ones in an optional AddOn, Lustre Circles ([lustre-spec-circles.md](lustre-spec-circles.md), [lustre-packs.md](lustre-packs.md)).
+- [ ] Tooltips: our look on DaylightUI's rich card, with a picture for each class ([lustre-tooltips.md](lustre-tooltips.md)). First the probes in [research 40](../research/40-media-packs-and-tooltips.md).
+- [ ] Banners and scenes ([lustre.md](lustre.md), "Later"), after Lightning Bug's tiles and the new Info Bar items.
 - [ ] Realistic gray bar textures in the same manner ([lustre.md](lustre.md)).
 
 ## Later
 
 - **Lustre: weather on the frames, festive decorations, new styles for DaylightUI's banners and scenes, combat text with icons and new animations** (owner, 2026-12-29; not started): [lustre.md](lustre.md), "Later".
+- **A new AddOn of small helpers, still without a name** (owner, 2026-12-29; not started): quality of life that neither DaylightUI nor its plugins have. The gaps and a proposal: [research 38](../research/38-quality-of-life-gaps.md).
+- **Lightning Bug: a new window, with better reports** (owner, 2026-12-29; not started): tabs for stack, locals, context and report, pages for globals and CVars, search, pin and ignore: [lightning-bug.md](lightning-bug.md).
 - **Lightning Bug: performance as graphs** (owner, 2026-12-29; not started). Only what AddOns cost, not the game's own frame rate or ping: those belong to the Info Bar.
   - For each AddOn: time per frame now, recent, peak, slow frames, and memory. A graph over time for one AddOn or a few side by side, and a list of the most expensive. Processor time comes from the game's own `C_AddOnProfiler`.
   - Memory comes from `UpdateAddOnMemoryUsage`, which is itself slow: read it only while the window is open, seldom, and not in combat.
@@ -75,12 +90,7 @@ Our own info bar in place of DaylightUI's Data bar, as a page of Lustre with **o
 
 ## Open questions for the owner
 
-| Question | For |
-| --- | --- |
-| Should the page warn about red, orange and pink in a circle's own colors too? Red also means threat in DaylightUI | Lustre |
-| Rings and circles run a gradient from top to bottom, borders from left to right. Should they match? | Lustre |
-| Import the errors saved by the old `!BugVault`, or start clean? | Lightning Bug |
-| Alpha builds on the stores, or test versions on GitHub only? | Releases |
+None. The last ones were settled on 2026-12-30 ([ADR-0154](../decisions/ADR-0154-tested-and-decided-up-to-2026-12-30.md)).
 
 ## Risks
 

@@ -1,6 +1,6 @@
 # ADR-0127: Borders for small icons, other AddOns and the minimap
 
-- **Status:** Accepted
+- **Status:** Accepted; its part on thickness is superseded by [ADR-0147](ADR-0147-borders-as-wide-as-their-box-allows-and-on-action-buttons.md)
 - **Date:** 2026-12-28
 - **Decided by:** Owner (controls of our own where DaylightUI has none); agent (the places, how each is told, the order, the size limit, and no thickness per place; reversible)
 - **Related:** [ADR-0107](ADR-0107-border-styles-portrait-rings-and-portrait-images.md), [ADR-0109](ADR-0109-borders-and-portraits-get-pages-of-their-own.md), [ADR-0117](ADR-0117-errors-always-reach-the-error-handler.md), [ADR-0118](ADR-0118-borders-by-place-gem-colors-and-finishes.md)
