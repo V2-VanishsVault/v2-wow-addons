@@ -120,10 +120,5 @@ export function looks(): void {
     lay(s, icon("clock", 32), left + 8, under + 14, 16, 16);
     words(s, "87%", left + 4, under + 50, 12);
   });
-  const sky = picture("sky");
-  lay(s, sky, 660, under + 10, 900, 18);
-  lay(s, sky, 660, under + 40, 300, 12);
-  lay(s, icon("moon", 32, true), 664, under + 11, 16, 16);
-  lay(s, icon("sun", 32, true), 1102, under + 11, 16, 16);
   s.save("info-bar-looks.png");
 }

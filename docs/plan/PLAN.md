@@ -49,11 +49,13 @@ Our own info bar in place of DaylightUI's Data bar, as a page of Lustre with **o
 - [x] The owner sends the list.
 - [x] A plan for the blocks and the page, then the build.
 - [ ] The owner tests it in the game (rows 642 to 677 of [the test run](../agents/in-game-test-run.md)).
+- [x] Day and Night: the Clock's line as a part of its own, with the sun on an arc ([day-arc.md](day-arc.md), [ADR-0143](../decisions/ADR-0143-day-and-night-is-a-part-of-its-own.md)).
+- [ ] The owner tests Day and Night in the game (rows 678 to 687).
 - [ ] Realistic gray bar textures in the same manner ([lustre.md](lustre.md)).
 
 ## Later
 
-- **Lustre: weather on the frames, festive decorations, new styles for DaylightUI's banners and scenes** (owner, 2026-12-29; not started): [lustre.md](lustre.md), "Later".
+- **Lustre: weather on the frames, festive decorations, new styles for DaylightUI's banners and scenes, combat text with icons and new animations** (owner, 2026-12-29; not started): [lustre.md](lustre.md), "Later".
 - **Lightning Bug: performance as graphs** (owner, 2026-12-29; not started). Only what AddOns cost, not the game's own frame rate or ping: those belong to the Info Bar.
   - For each AddOn: time per frame now, recent, peak, slow frames, and memory. A graph over time for one AddOn or a few side by side, and a list of the most expensive. Processor time comes from the game's own `C_AddOnProfiler`.
   - Memory comes from `UpdateAddOnMemoryUsage`, which is itself slow: read it only while the window is open, seldom, and not in combat.

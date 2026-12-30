@@ -34,6 +34,10 @@ Pick a shape, a metal and a gem. Arrows that guide you can lie tilted in 3D, or 
 
 Up to four bars for gold, bags, durability, the time and more. Drag each item where you want it.
 
+## Day and night on your screen
+
+The sun rises, sets and hands over to the moon, on an arc, a line or a ring round your minimap.
+
 ## What you need
 
 Needs DaylightUI.

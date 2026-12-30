@@ -40,6 +40,10 @@ local Overview = {
             title = "Info bars your way",
             text = "Up to four bars for gold, bags, durability, the time and more. Drag each item where you want it.",
         },
+        {
+            title = "Day and night on your screen",
+            text = "The sun rises, sets and hands over to the moon, on an arc, a line or a ring round your minimap.",
+        },
     },
 }
 ns.Overview = Overview

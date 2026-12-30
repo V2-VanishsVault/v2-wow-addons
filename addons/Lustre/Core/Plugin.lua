@@ -160,6 +160,28 @@ local function infoBarDefaults()
     return out
 end
 
+-- Day and Night (docs/plan/day-arc.md, ADR-0143).
+local function dayArcDefaults()
+    return {
+        on = false,
+        shape = "arch", -- the ids of shapes, landscapes and rims are DayArc/Scene.lua's
+        sky = true,
+        land = "forest",
+        rim = "gold",
+        widths = { arch = 260, low = 400, ring = 200, line = 320 },
+        around = false, -- the ring lies round the minimap
+        zone = "realm", -- the world of the game follows the realm's time
+        rise = 6,
+        set = 18,
+        text = true,
+        textSize = 14,
+        hours = "game",
+        tip = true,
+        fade = { mode = "never", alpha = 0, mouseover = true, delay = 4.5 }, -- DaylightUI's own words
+        newSpot = false, -- "Reset page" while it was off: its place goes with the next start
+    }
+end
+
 -- Every setting of ours, as it is until the player changes it.
 local DEFAULTS = {
     swatches = true,
@@ -228,6 +250,7 @@ local DEFAULTS = {
     arrowPlace = "all", -- what the page is about
     arrows = arrowDefaults(),
     infoBar = infoBarDefaults(),
+    dayArc = dayArcDefaults(),
 }
 
 -- The Overview page stands before our others. It is only words and a picture: without it all else works.
@@ -238,10 +261,10 @@ local function withOverview(pages)
     return pages
 end
 
--- The Overview page (Overview.lua), then six with settings. Color starts with what is ours alone and where our
+-- The Overview page (Overview.lua), then seven with settings. Color starts with what is ours alone and where our
 -- other looks appear, because most sit in DaylightUI's own menus; GradientPage.lua adds the gradient cards below
--- that. Textures, Borders, Portraits, Arrows and Info Bar get their cards from TexturePage.lua, BorderPage.lua,
--- PortraitPage.lua, ArrowPage.lua and InfoBar/Page.lua. Their rows ask when shown, long after load.
+-- that. The others get their cards from TexturePage.lua, BorderPage.lua, PortraitPage.lua, ArrowPage.lua,
+-- InfoBar/Page.lua and DayArc/Page.lua. Their rows ask when shown, long after load.
 DUI:RegisterModule(MODULE, {
     plugin = MODULE,
     label = "Lustre",
@@ -379,6 +402,25 @@ DUI:RegisterModule(MODULE, {
                     end, function()
                         return ns.infoBarError ~= nil or ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
                     end, "no bar shows"),
+                },
+            },
+            {
+                id = "daynight",
+                label = "Day and Night",
+                resetAll = function()
+                    if ns.ResetDayArc then
+                        ns.ResetDayArc()
+                    end
+                end,
+                desc = "The time of day as a small scene: the sun rises, crosses the sky and sets, then the moon. "
+                    .. "It is off until you turn it on.",
+                sample = sampleOf("daynight"),
+                groups = {
+                    noneYet("Day and Night does not work with this version of DaylightUI.", function()
+                        return ns.ResetDayArc ~= nil and ns.dayArcError == nil
+                    end, function()
+                        return ns.dayArcError ~= nil or ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end, "it does not show"),
                 },
             },
         }),

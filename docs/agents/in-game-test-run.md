@@ -639,7 +639,7 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | 664 | Stats and XP: compare with the character window, then kill something and hand in a quest | The same numbers. The XP of this session is right | ADR-0137 | |
 | 665 | Performance, Friends, Guild, Party Loot, Speed and Mail: point at each and click each | Numbers match the game's own windows. The windows open. No "action blocked" | ADR-0137 | |
 | 666 | Location: walk between two zones and past a border of a subzone; click it | Name, levels and PvP color change. The world map opens | ADR-0137 | |
-| 667 | Clock: try 12 and 24 hours, realm time, the sun or moon, and the line of the day | The time is right. The spark stands in the middle at noon. The background runs from night to day to night | ADR-0137 | |
+| 667 | Clock: try 12 and 24 hours, realm time, and the sun or moon | The time is right. The sun shows by day, the moon by night | ADR-0137 | |
 | 668 | Hearthstone: point at it, click it, then click it again with "Cast on key down" off in the game's options | The inn's name. It casts once each time | ADR-0137 | |
 | 669 | Lightning Bug: type `/run error("info bar test")` | The item counts one more and turns red. Pointing at it lists the error, a click opens the window | ADR-0137 | |
 
@@ -655,6 +655,21 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | 675 | Bid on something at the Auction House and get outbid; take the gold from the mail; point at Currency | The returned bid stands under the Auction House, not under Mail | ADR-0137 | |
 | 676 | Settings for Currency: pick a character you no longer have, then "Take it out of the list" | It asks for a second click, then the character is gone from the list | ADR-0137 | |
 | 677 | An upright bar with Currency and Location | Gold, silver and copper stand below each other. Long names wrap between words and are not cut | ADR-0137 | |
+
+#### Day and Night
+
+| # | Do | You should see | Checks | Result |
+| --- | --- | --- | --- | --- |
+| 678 | After a full restart: Lustre, Day and Night. Look at the example, then click Turn it on | In the example a day passes in half a minute: the sun rises behind the hills, sets, and the moon follows. Then the scene stands at the top of the screen, with the time. **Write down** any green or black area (a file the game does not load) | ADR-0143 | |
+| 679 | Click each shape and each landscape, then each Rim | Each one shows at once, cut cleanly to its shape. Nothing sticks out over the rim but the sun or moon on the ring and the line | ADR-0143 | |
+| 680 | Compare the scene with the world and the game's clock. Set Sunrise and Sunset so that they fit | The time is the realm's. **Write down** when it gets light and dark in the game | ADR-0143 | |
+| 681 | Wait for the next minute, then look again after a quarter of an hour | The time changes with the minute, and the sun or moon has moved | ADR-0143 | |
+| 682 | Point at the scene. Then hold the right mouse button on it and turn the camera | The tooltip has your time, the realm's and the resets. The camera turns | ADR-0143 | |
+| 683 | `/dui unlock`: move it and scale it. Then change Width, and `/reload` | It has a handle named Day and Night. It stays where you put it | ADR-0143 | |
+| 684 | Ring, Round the minimap on. Then scale or move the minimap in unlock mode | The ring lies round the map, touches it, and follows it. The map's own buttons still work. **Take a picture** | ADR-0143 | |
+| 685 | Turn Round the minimap off again | The ring is back where it stood, with its handle | ADR-0143 | |
+| 686 | Fade: Fades in combat. Fight an easy hostile mob | It fades and comes back. No Lua error and no "action blocked" | ADR-0143 | |
+| 687 | Reset page, then switch it on and off | All settings and the place are as at the start. Off leaves nothing on the screen | ADR-0143 | |
 
 ## Session 19: Finish
 

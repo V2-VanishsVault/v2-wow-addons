@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Lustre (DaylightUI Plugin)
-## Notes: Textures, fonts, animations, V2 Color Palette swatches, V2 gradients, borders, portrait art, arrows and info bars for DaylightUI.
+## Notes: Textures, fonts, animations, V2 Color Palette swatches, V2 gradients, borders, portrait art, arrows, info bars and a day and night clock for DaylightUI.
 ## Author: DreamScape Visionery, LLC
 ## Category: DaylightUI Plugins
 ## Group: Lustre
@@ -55,6 +55,9 @@ NavArrows.lua
 ArrowPage.lua
 ExampleColors.lua
 TexturePage.lua
+# Day and Night (docs/plan/day-arc.md). The Info Bar's Clock takes the time from Time.lua too.
+DayArc\Time.lua
+DayArc\Scene.lua
 # The Info Bar (docs/plan/info-bar.md): what it stands on, one file for each item, then its page.
 InfoBar\Helpers.lua
 InfoBar\Prices.lua
@@ -86,6 +89,9 @@ InfoBar\Items\Mail.lua
 InfoBar\Items\Clock.lua
 InfoBar\Items\LightningBug.lua
 InfoBar\Page.lua
+# On the screen: it uses the Info Bar's tooltip.
+DayArc\Arc.lua
+DayArc\Page.lua
 Animations\BarMotions.lua
 Animations\WindowMotions.lua
 Animations\Glows.lua

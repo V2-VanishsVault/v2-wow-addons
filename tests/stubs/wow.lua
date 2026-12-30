@@ -649,6 +649,12 @@ Methods.Frame = {
     IsMouseEnabled = function(self)
         return self._mouse == true
     end,
+    SetMouseMotionEnabled = function(self, on)
+        self._mouseMotion = on
+    end,
+    SetMouseClickEnabled = function(self, on)
+        self._mouseClicks = on
+    end,
     -- ScriptRegion:IsMouseOver: true when a spec set frame._mouseOver (the stubs have no pointer).
     IsMouseOver = function(self)
         return self._mouseOver == true

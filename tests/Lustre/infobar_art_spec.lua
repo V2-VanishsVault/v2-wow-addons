@@ -121,7 +121,7 @@ end)
 describe("the Info Bar's pictures", function()
     it("are all asked for by name", function()
         local IB, _, _, ns = boot({ noAtlases = true, noItems = true })
-        local asked = { [IB.SKY] = true, [ns.Texture("infobar/trim")] = true }
+        local asked = { [ns.Texture("infobar/trim")] = true }
         for _, name in ipairs(IB.IconNames()) do
             for _, style in ipairs({ "solid", "color" }) do
                 asked[IB.Icon(name, style, 16).file] = true
@@ -135,7 +135,7 @@ describe("the Info Bar's pictures", function()
                 assert.truthy(asked[ns.Texture(name)], name)
             end
         end
-        assert.equals(168, seen)
+        assert.equals(167, seen)
     end)
 end)
 
@@ -190,7 +190,6 @@ describe("IB.Look", function()
         local IB, env, dui, ns = boot()
         assert.equals(14, #IB.LOOKS)
         assert.equals("daylight", IB.LOOKS[1].id)
-        assert.truthy(ships(ns, IB.SKY))
         for i = 2, #IB.LOOKS do
             local frame, made = bar(env, 800, 25)
             IB.Look(frame, IB.LOOKS[i].id, {})

@@ -36,7 +36,7 @@ A part of Lustre with one switch ([ADR-0112](../decisions/ADR-0112-the-info-bar-
 | Hearthstone | The inn, and when it is ready |
 | Mail | New mail |
 | Lightning Bug | The number of errors; offered when Lightning Bug is on |
-| Clock | 12 or 24 hours, local or realm; sun or moon; or a line from midnight over noon to midnight with a spark at the time, over a sky that goes from night to day to night |
+| Clock | 12 or 24 hours, local or realm; sun or moon. The line through the day became [Day and Night](day-arc.md), a part of its own |
 
 ## Tooltips
 

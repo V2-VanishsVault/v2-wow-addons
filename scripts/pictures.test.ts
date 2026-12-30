@@ -59,7 +59,7 @@ describe("the list", () => {
   test("is in file-name order, no name twice", () => {
     const names = PICTURES.map((p) => p.name);
     expect(names).toEqual([...new Set(names)].sort());
-    expect(names.length).toBe(76 + 3 + 11 + 72 + 129 + 14 + 4 + 4 + 6 + 166 + 2);
+    expect(names.length).toBe(76 + 3 + 11 + 72 + 129 + 14 + 4 + 4 + 6 + 166 + 1 + 9);
   });
 
   test("the names the Lua builds exist", () => {

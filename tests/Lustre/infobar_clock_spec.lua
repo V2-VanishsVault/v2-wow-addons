@@ -104,32 +104,9 @@ describe("the Clock item", function()
         )
     end)
 
-    it("puts the spark where the time is between two midnights", function()
-        local state, it = boot({ style = "line", length = 202 })
-        assert.equals("line | 1:05 PM", it.show("clock"))
-        local host = it.env.CreateFrame("Frame", nil, it.env.UIParent)
-        local textures = {}
-        local create = host.CreateTexture
-        function host.CreateTexture(...)
-            textures[#textures + 1] = create(...)
-            return textures[#textures]
-        end
-        local function sparkAt(hour, room)
-            state.local_ = { hour, 0, 0 }
-            local wide, tall = it.cells("clock")[1].custom(host, 24, room)
-            assert.truthy(tall > 0 and tall <= 24)
-            return textures[#textures]._points[1][4], wide
-        end
-        assert.equals(1, (sparkAt(0)))
-        assert.equals(101, (sparkAt(12)))
-        assert.equals(151, (sparkAt(18)))
-        local made = #textures
-        local x, wide = sparkAt(12, 62)
-        assert.equals(31, x)
-        assert.equals(62, wide)
-        assert.equals(made, #textures) -- drawn once, then moved
-        it.IB.ItemSet("clock", "lineText", false)
-        assert.equals("line", it.show("clock"))
+    it("shows the time as text for who had the line, which is Day and Night now", function()
+        local _, it = boot({ style = "line", length = 202, lineText = false })
+        assert.equals("1:05 PM", it.show("clock"))
         assert.equals(0, #it.seen)
     end)
 

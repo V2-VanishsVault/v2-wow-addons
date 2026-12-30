@@ -209,8 +209,8 @@ read_globals = {
     "UnitXP",
     "UnitXPMax",
     "UpdateAddOnMemoryUsage",
-    -- No EventRegistry: no AddOn reads it, and Lightning Bug must never listen to BugGrabber's
-    -- events (ADR-0022). Add it back, for the AddOn that needs it, with a reason.
+    -- No EventRegistry here: Lightning Bug must never listen to BugGrabber's events (ADR-0022).
+    -- A file that needs it gets it alone, with a reason, below this list.
     -- Lightning Bug's Escape checks (Window.lua): the player's cast and channel (documented), and two
     -- undocumented FrameXML functions, always type-checked: SpellIsTargeting (a spell waiting for a
     -- target) and StaticPopup_ForEachShownDialog (popups). Menu is Blizzard_Menu's table: only
@@ -245,6 +245,9 @@ read_globals = {
 files["addons/*/Overview.lua"] = { max_line_length = false }
 -- The parts scripts/overview.ts puts into each page, inside a table called Overview.
 files["tools/overview/**"] = { globals = { "Overview" } }
+
+-- The ring round the minimap follows the map's size in Edit Mode, which only this callback tells (ADR-0143).
+files["addons/Lustre/DayArc/Arc.lua"] = { read_globals = { "EventRegistry" } }
 
 -- Tests run in plain LuaJIT and drive the stubs, so they may use the debug and file libraries and
 -- define the spec helpers.

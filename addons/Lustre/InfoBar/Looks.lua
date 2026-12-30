@@ -29,9 +29,6 @@ IB.LOOKS = {
     { id = "warlock", name = "Warlock" },
     { id = "hunter", name = "Hunter" },
 }
---- The sky behind the clock's line, 512 x 32: midnight at both ends, noon in the middle.
-IB.SKY = ns.Texture("infobar/sky")
-
 local LONG, HIGH = 2048, 64 -- the size of one file, in pixels
 local DENSE = 2 -- pixels for each unit, on a bar no thicker than HIGH / DENSE
 local LOOP = LONG * 2

@@ -84,5 +84,6 @@ Accepted ADRs are never edited except for typos and links. To change a decision,
 | [0140](ADR-0140-helper-addons-fill-what-the-game-does-not-tell.md) | Other AddOns fill what the game does not tell, those made for DaylightUI first, and the player is told | Accepted | Owner (the rule), agent (the first list) |
 | [0141](ADR-0141-realistic-looks-for-the-info-bar.md) | The Info Bar's looks are realistic, AI-made pictures in strips of 4096 pixels, shipped as BLP; amends 0139 | Accepted | Owner (realistic, no separators, little repetition), agent (how) |
 | [0142](ADR-0142-the-announcer-is-lustres-banners.md) | No Announcer AddOn: it becomes the banner styles of Lustre | Accepted | Owner |
+| [0143](ADR-0143-day-and-night-is-a-part-of-its-own.md) | Day and Night is a part of Lustre of its own, in four shapes, with the sun on an arc; the Clock loses its line | Accepted | Owner (its own part, the arc), agent (shapes, art, settings) |
 
 "Agent" ADRs were made by an agent within the owner's brief, are reversible, and are open to the owner's veto: say so and a superseding ADR records the change.

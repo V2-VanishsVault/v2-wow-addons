@@ -45,6 +45,8 @@ Lustre is a plugin for DaylightUI. It adds textures, animations, V2 Color Palett
 | `MapArrows.lua` | The player's own arrow on the minimap and the world map |
 | `NavArrows.lua` | The arrows that show the way: DaylightUI's, Polestar's, RestedXP's |
 | `ArrowPage.lua` | The Arrows page |
+| `InfoBar/` | The Info Bar: [info-bar.md](info-bar.md) |
+| `DayArc/` | Day and Night: [day-arc.md](day-arc.md) |
 | `Animations/BarMotions.lua`, `Animations/WindowMotions.lua`, `Animations/Glows.lua` | The animations |
 | `Swatches.lua` | The panel beside the color picker |
 
@@ -230,9 +232,9 @@ The owner wants the realistic approach of the Info Bar's looks for the bar textu
 - **What does not work:** full color, like green smoke on a health bar. The tint would discolor it, and a picture in its own colors would hide what the bar's color says.
 - **To decide with the owner after seeing them:** which of today's drawn textures the realistic ones replace, and which stay beside them. Names follow the rule: no "Daylight", "Vault" or "Bar".
 
-## Later: weather, festive decorations, banners and scenes (owner, 2026-12-29)
+## Later: weather, festive decorations, banners and scenes, combat text (owner, 2026-12-29)
 
-Three ideas, none started, no order decided. Each gets its own plan and ADR.
+Four ideas, none started, no order decided. Each gets its own plan and ADR.
 
 ### Weather on the frames
 
@@ -269,6 +271,16 @@ Both are features of DaylightUI (owner, 2026-12-29). The owner wants new styles 
 - **New styles: possible, with a risk.** DaylightUI promises no calls for these two (no kind in `me.Paint`). We would use `me.Hook` and `me.Wrap` on the module's own tables, which its guide allows but which can break with any update. So: check that each piece is there, fall back to DaylightUI's look, and test after each of its updates. Ask its author for a promised call.
 - **How:** DaylightUI keeps deciding when a banner or scene plays, in what order, and where it sits. We change the art and the motion: our own frame on the same place, with DaylightUI's pieces hidden while ours play. Each banner and scene has its own style choice, and its preview.
 - **Decided:** the Announcer is this part of Lustre, not an AddOn of its own ([ADR-0142](../decisions/ADR-0142-the-announcer-is-lustres-banners.md)).
+
+### Combat text with icons and new animations
+
+Asked for by the owner on 2026-12-29: an icon at each number for what caused it, and new animations, above all for critical hits. DaylightUI offers little here. The example is Mik's Scrolling Battle Text, read only as a source of ideas. Facts: [research 36](../research/36-combat-text.md).
+
+- **Possible:** our own animations for critical hits, heals and the rest. Icons at DaylightUI's lines for what happens to the player: weapon or school of magic.
+- **Possible, but a guess:** the spell's icon at the damage the player deals. The game names the cast and the hit's school, not the spell of a hit. When it is not clear, we show the school's icon, never a wrong spell.
+- **Not possible:** the name or icon of the enemy's spell in a fight, adding up several hits (the amounts are hidden), and icons on the game's own numbers over the mobs.
+- **How:** two parts. First, paint DaylightUI's lines (promised calls). Second, lines of our own for the damage the player deals, near the target or in a stream, with DaylightUI's fonts and mover.
+- **First step:** a probe in the game that counts how often the guess is right. The design follows from that.
 
 ### What weather and festive decorations share
 

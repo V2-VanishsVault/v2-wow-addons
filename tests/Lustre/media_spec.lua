@@ -98,7 +98,7 @@ end
 describe("the texture manifest", function()
     it("lists files that exist", function()
         local ns = boot()
-        assert.equals(774, count(ns.TextureManifest))
+        assert.equals(782, count(ns.TextureManifest))
         for name, texture in pairs(ns.TextureManifest) do
             local file = io.open("addons/Lustre/Textures/" .. name .. "." .. texture.ext, "rb")
             assert.truthy(file, name)
@@ -116,9 +116,14 @@ describe("the texture manifest", function()
         code = table.concat(code, "\n")
         local ns = boot()
         local names = composed(ns)
+        names["dayarc/sun"] = true
+        for _, shape in ipairs(ns.DayScene.SHAPES) do
+            names["dayarc/" .. shape.id .. "-mask"], names["dayarc/" .. shape.id .. "-rim"] = true, true
+        end
         for name, texture in pairs(ns.TextureManifest) do
             -- The Info Bar's are looked at in infobar_art_spec.lua.
-            if texture.kind ~= "bar" and not names[name] and not string.find(name, "^infobar/") then
+            local other = names[name] or string.find(name, "^infobar/")
+            if texture.kind ~= "bar" and not other then
                 assert.truthy(string.find(code, '"' .. name .. '"', 1, true), name)
             end
         end

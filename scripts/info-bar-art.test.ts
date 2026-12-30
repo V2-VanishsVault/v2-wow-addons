@@ -9,9 +9,7 @@ import { join } from "node:path";
 import { hash, LOOKS, OUT, SHIPPED } from "../tools/info-bar-art/build.ts";
 import { decodeBlp } from "./blp.ts";
 import { ICON_PICTURES } from "./info-bar-icons.ts";
-import { LOOK_PICTURES } from "./info-bar-looks.ts";
 import { GLYPHS } from "./info-bar-shapes.ts";
-import type { Picture } from "./texture-kit.ts";
 
 const SLOW = 120_000;
 
@@ -162,13 +160,5 @@ describe("the looks", () => {
         },
       );
     }
-  });
-
-  test("the sky is dark at both ends and bright at noon", () => {
-    const sky = LOOK_PICTURES.find((p) => p.name === "infobar/sky") as Picture;
-    const px = sky.pixels();
-    const at = (x: number) => px[(8 * sky.width + x) * 4 + 2] ?? 0;
-    expect(Math.max(at(1), at(510))).toBeLessThan(90);
-    expect(at(256)).toBeGreaterThan(200);
   });
 });

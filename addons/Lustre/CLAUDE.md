@@ -29,9 +29,9 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | File | Holds | Written by |
 | --- | --- | --- |
 | `Core/Version.lua` | `ns.VERSION` | hand, release-please |
-| `Core/Plugin.lua` | The API check, the plugin, its Overview page and six options pages (Color with its cards at the top), the shared fields, `ns.Guard`, `ns.Internal` | hand |
+| `Core/Plugin.lua` | The API check, the plugin, its Overview page and seven options pages (Color with its cards at the top), the shared fields, `ns.Guard`, `ns.Internal` | hand |
 | `Data/` | `Palette.lua`, `Gradients.lua`, `ArrowColors.lua`, the V2 licenses, `NOTICE.md`. The whole folder is generated | `bun run lustre:build` |
-| `Textures/` | The textures and `Manifest.lua`, from `scripts/textures.ts`: the drawings in that file (TGA: 15 bars and 19 animation textures, small tiles as 256 x 32 repeats), and the pictures of the files it imports (PNG): 22 more bar textures (14 of 256 x 32 in `scripts/bar-textures.ts`; of 512 x 64 four in `scripts/sharp-textures.ts` and one each in `wisps.ts`, `futhark-runes.ts`, `arcane-circle.ts` and `moonscript-strip.ts`), the light of the 3D looks (`scripts/bar-lights.ts`), border shading (`scripts/border-textures.ts`), portrait rings (`ring-textures.ts`) portrait images (`ornament-textures.ts`), glass, metal and studs. `circles/` (drawn by `scripts/circles/`) and the realistic images (`-real`, fitted by `tools/lustre-art/`) and `arrows/` (made by `tools/lustre-arrows/`) are pinned by hash (`scripts/pinned-textures.ts`); `infobar/look-*.blp` are the Info Bar's realistic looks, made by `tools/info-bar-art/build.ts` and not in the manifest; `metal/` has its own license | `bun run textures:build` |
+| `Textures/` | The textures and `Manifest.lua`, from `scripts/textures.ts`: the drawings in that file (TGA: 15 bars and 19 animation textures, small tiles as 256 x 32 repeats), and the pictures of the files it imports (PNG): 22 more bar textures (14 of 256 x 32 in `scripts/bar-textures.ts`; of 512 x 64 four in `scripts/sharp-textures.ts` and one each in `wisps.ts`, `futhark-runes.ts`, `arcane-circle.ts` and `moonscript-strip.ts`), the light of the 3D looks (`scripts/bar-lights.ts`), border shading (`scripts/border-textures.ts`), portrait rings (`ring-textures.ts`) portrait images (`ornament-textures.ts`), glass, metal and studs. `circles/` (drawn by `scripts/circles/`) and the realistic images (`-real`, fitted by `tools/lustre-art/`) and `arrows/` (made by `tools/lustre-arrows/`) are pinned by hash (`scripts/pinned-textures.ts`); `infobar/look-*.blp` are the Info Bar's realistic looks, made by `tools/info-bar-art/build.ts` and not in the manifest, like `scenes/` from `tools/day-arc-art/build.ts`; `metal/` has its own license | `bun run textures:build` |
 | `Media.lua` | Registers the bar textures with LibSharedMedia: all are flat; `ns.Media` | hand |
 | `Fonts/` | 20 font families, each with its license and `NOTICE.md`, and `Catalog.lua` | `bun run fonts:fetch`, `bun run fonts:build`, from `tools/fonts/` |
 | `Fonts.lua` | Registers the fonts with LibSharedMedia; DaylightUI's font menus list them | hand |
@@ -62,6 +62,7 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | `NavArrows.lua` | The arrows of DaylightUI, Polestar, RestedXP, Zygor, Guidelime and Azeroth Pilot Reloaded: ours on theirs. Its top explains `register` | hand |
 | `ArrowPage.lua` | The Arrows page, made from that list | hand |
 | `InfoBar/` | The Info Bar and its page, one file for each item in `Items/`. "The Info Bar" below | hand |
+| `DayArc/` | Day and Night and its page. `Time.lua` also serves the Info Bar's Clock. "Day and Night" below | hand |
 | `Animations/` | Bar animations, window animations, button glows | hand |
 | `Swatches.lua` | The panel beside the color picker | hand |
 | `Media/icon.png` | The AddOn-list icon: a photorealistic gem (ADR-0130) | `bun scripts/icons.ts build` |
@@ -104,7 +105,7 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 - **Palette ids are saved in the player's DaylightUI settings.** One that disappears leaves the player with DaylightUI's own colors, without a message. From the first release on, keep every shipped id. An applied gradient is saved as plain colors, so changing one later leaves the old colors in place.
 - **Glow styles** (`Animations/Glows.lua`): `draw` runs every frame, so it makes no tables, functions or strings. An `Edge` can't turn a corner, and DaylightUI cuts it off where a rounded corner's curve begins, so nothing important may lie only in a corner's strips. At most 24 pieces, or 32 if nothing moves. Colors come from `lo` and `hi`. `animations_spec.lua` checks jumps, flashes, piece counts and that each style shows both colors.
 - **Swatches** (`Swatches.lua`): the panel offers only the steps in `SHOWN_STEPS`, by name (the owner's wish: nobody picks the very light and very dark ones). Keep all 19 steps in `Data/Palette.lua`: a color on a step that is not offered is still named and selects its family.
-- Texture budget: `BUDGET_MIB` in `scripts/textures.ts`, 5.98 MiB for the files as shipped (ADR-0116). 5.96 MiB is used, so a new bar texture needs it raised. A TGA that is not a bar ships only when an animation draws with it (`EFFECTS` there).
+- Texture budget: `BUDGET_MIB` in `scripts/textures.ts`, 6.25 MiB for the files as shipped (ADR-0143). 6.23 MiB is used, so a new bar texture needs it raised. A TGA that is not a bar ships only when an animation draws with it (`EFFECTS` there).
 - **A new bar texture** is one drawing in `DRAWINGS` in `scripts/sharp-textures.ts` (512 x 64, crisp on a large unit frame) or `scripts/bar-textures.ts` (256 x 32), or a file of its own that `PICTURES` lists: gray and opaque, because DaylightUI stretches it over the bar and never tiles. Leave room above for the light: an average gray of 0.74 or less. Name it in `LIGHTS` when it is only light and shade (then the page says that a 3D look gives it two lights), and in `ONE_WAY` (or leave `tile` out) when its two ends do not meet. The owner keeps soft and crisp ones side by side, and refuses what is too bright and busy or looks like something else: look at it at 760 x 76 and 120 x 12. `Smoke` is the file `bar-smoke`, because `smoke` is a cloud of the animations; `Media.lua` leaves the `bar-` out. Then `bun run textures:build`, and the hashes and counts in `bar-textures.test.ts`, `sharp-textures.test.ts`, `pictures.test.ts`, `texture_page_spec.lua`, `media_spec.lua` and the README. `Media.lua` and the page follow the manifest.
 - **A new 3D look** is one light in `LIGHT_DRAWINGS` in `scripts/bar-lights.ts` and one in `FINISH_LIGHTS` in `scripts/bar-textures.ts` that it is measured against, plus its entry in `FINISHES` in `Finishes.lua`. Then `bun run textures:build`, and the counts in `pictures.test.ts` and `media_spec.lua`. The page follows.
 - **The light on a bar** is a texture of the bar itself, tied to its fill by DaylightUI's own calls. Never ask a bar for its value, and call nothing on a frame DaylightUI does not know. Ask `IsForbidden` first: a nameplate can be closed to AddOns later. A new kind of bar is one entry in `KINDS` and in `KIND_OF` or `KIND_BY_START`, and its default in `Core/Plugin.lua`.
@@ -124,6 +125,16 @@ Brief, file list, shape of an item: [docs/plan/info-bar.md](../../docs/plan/info
 - **An item's `options` are DaylightUI's rows with short keys:** `worst` is saved as `infoBar.items.<id>.worst`, the default comes from the item's `defaults`, and `hidden(get)` and `disabled(get)` get the item's own `get`. The page asks once, at login. A switch for a part of the tooltip is called "Tooltip: ...".
 - **The page:** one bar or one item in focus, kept until a reload, never saved. A new setting of a bar goes in `infoBarDefaults` in `Core/Plugin.lua`, `IB.Bar` and `Page.lua`. "Reset page" is `IB.Reset` and puts back all of `infoBar`.
 - **Dragging in the list** moves a ghost on `UIParent`. DaylightUI has no public call to scroll its page, so the list does not scroll by itself; the mouse wheel does, and the up and down buttons reach every place.
+
+## Day and Night
+
+Plan and settings: [docs/plan/day-arc.md](../../docs/plan/day-arc.md). Decision: [ADR-0143](../../docs/decisions/ADR-0143-day-and-night-is-a-part-of-its-own.md).
+
+- **Off means off:** no frame is made before it is first on; no event and no timer while it is off.
+- `Scene.At` runs every frame in the example: make no table, function or string in it.
+- The numbers in `Scene.SHAPES` and `HOURS` are also in `scripts/day-arc-sheet.ts`: change both, draw the sheet, and look at it.
+- It takes the mouse's motion, never its clicks. Round the minimap DaylightUI's mover rests.
+- A new landscape is an original in `tools/day-arc-art/`, its name in `LANDS` there and in `Scene.LANDS`. Keep the ids once shipped.
 
 ## Checks
 

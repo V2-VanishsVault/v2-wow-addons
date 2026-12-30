@@ -16,6 +16,8 @@ Status: early development (0.x).
 | Images round portraits: Drake, Phoenix, Serpent, Thorned rose and Crystal crown, each drawn, realistic or in metal, for elites, rares and yourself; or DaylightUI's dragon in V2 colors | Lustre's Portraits page |
 | Twelve animated circles behind portraits. Any class can use any of them | Lustre's Portraits page |
 | Your own arrow on the minimap and the world map, and the arrows that show the way, of DaylightUI, Polestar, RestedXP, Zygor Guides, Guidelime and Azeroth Pilot Reloaded: three sets of seven shapes, with a metal and a gem in the color you pick | Lustre's Arrows page |
+| Up to four info bars with gold, bags, durability, the time and more, each item where you drag it | Lustre's Info Bar page |
+| The time of day as a small scene: the sun or moon on an arch, a low arc, a line, or a ring that can lie round the minimap | Lustre's Day and Night page |
 | Gradient palettes for bars: V2 Colors, V2 Color Gradients, V2 Synthwave, V2 Pop and V2 Rare Earth | Lustre's Color page, and Look, Gradients, Gradient palette |
 | 20 font families, most in regular and bold, named "Lustre Outfit", "Lustre Outfit Bold" and so on: clean, condensed, for code, futuristic and fantasy | DaylightUI's font menus |
 | Window animations | Look, Appearance, in the Motion section |
@@ -25,7 +27,7 @@ Status: early development (0.x).
 
 ## The Color page
 
-**Overview** comes first: it says what Lustre does. **Color** is the first of the five pages with settings. On all five, the live example stays at the top while you scroll. On this one, below it, are the switch for the V2 swatches and a few lines that say where our other looks are. Below that are the gradients:
+**Overview** comes first: it says what Lustre does. **Color** is the first of the seven pages with settings. On all seven, the live example stays at the top while you scroll. On this one, below it, are the switch for the V2 swatches and a few lines that say where our other looks are. Below that are the gradients:
 
 1. **Settings for**: pick what you want to color. The list has the accent color, the window borders (they take the accent's colors, so this changes the accent too), the border glow (it takes the gradient's first and last color), all bars at once, and each kind of bar and single frame. It leaves out what is switched off in DaylightUI's modules. Lustre remembers your last choice.
 2. **The live example** shows that place as it looks now, also after you change it in DaylightUI's own options. When you may not see the gradient in game, a line under it says why, for example "These frames keep their own color: Target." Where a setting can solve that, there is a button, such as "Use it on these frames too". Some colors DaylightUI does not tell a plugin, such as "By power type": then you see only an outline, and the words say so.

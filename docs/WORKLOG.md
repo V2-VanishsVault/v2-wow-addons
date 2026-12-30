@@ -4,6 +4,14 @@ A running record of where the work stands, newest first, so a paused session (hu
 
 ## 2026-12-29
 
+### Session 3: Day and Night
+
+- **The line of the Info Bar's Clock is now Day and Night**, a part of Lustre with its own page and switch ([ADR-0143](decisions/ADR-0143-day-and-night-is-a-part-of-its-own.md), [the plan](plan/day-arc.md)): four shapes, realistic skies and landscapes, a ring that can lie round the minimap. On the branch `feat/day-arc`, which starts from the Info Bar's.
+- **Not seen in the game.** The rows are 678 to 687 in [the test run](agents/in-game-test-run.md).
+- **Reviewed from three sides:** ten findings, all confirmed and fixed. The worst: a new size in a fight could overwrite the saved place.
+- **New idea, planned only:** combat text with icons and new animations ([the plan](plan/lustre.md), [research 36](research/36-combat-text.md)).
+- Next: the owner tests with [the list](next-test.md), which covers the Info Bar, Day and Night and the fonts. Then the realistic gray bar textures.
+
 ### Session 2: the Info Bar
 
 - **The Info Bar is built inside Lustre**, in `addons/Lustre/InfoBar/`: up to 4 bars, 5 sections each, 16 kinds of items with tooltips, dragging on the bar and on its page. Brief and file list: [the plan](plan/info-bar.md). Facts behind it: [research 35](research/35-info-bar-data.md).
