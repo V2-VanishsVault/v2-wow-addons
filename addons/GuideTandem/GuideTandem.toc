@@ -29,6 +29,7 @@ Dock.lua
 Guides\Polestar.lua
 Guides\PolestarControls.lua
 Guides\PolestarLook.lua
+Guides\PolestarMark.lua
 Guides\RestedXP.lua
 Guides\Guidelime.lua
 Guides\Zygor.lua

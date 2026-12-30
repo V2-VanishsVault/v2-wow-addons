@@ -131,6 +131,20 @@ local function card(guide)
             return not blocked() and Guides.PartStatus(guide, part) or nil
         end)
     end
+    for _, extra in ipairs(guide.extras or {}) do -- rows of the adapter's own
+        local row = extra.row
+        local own = row.hidden
+        row.hidden = function(get)
+            return blocked() or own ~= nil and own(get)
+        end
+        if row.key then
+            defaults[row.key] = extra.default
+        end
+        items[#items + 1] = row
+        items[#items + 1] = textRow(function()
+            return not blocked() and extra.words and extra.words() or nil
+        end)
+    end
     items[#items + 1] = textRow(function()
         if guide.tested or blocked() then
             return nil
@@ -280,6 +294,13 @@ ns.DUI:RegisterModule(ADDON, {
             Dock.Follow()
         else
             Guides.FollowParts()
+            for _, guide in ipairs(Guides.All()) do
+                for _, extra in ipairs(guide.extras or {}) do
+                    if extra.follow and Guides.IsOurs(guide) then
+                        ns.Try(extra.follow)
+                    end
+                end
+            end
         end
     end,
 })

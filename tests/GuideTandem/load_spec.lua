@@ -72,7 +72,7 @@ describe("registering", function()
                 end
             end
         end
-        assert.are.same({ "look_polestar", "dock", "bring" }, keys)
+        assert.are.same({ "look_polestar", "mark_polestar", "dock", "bring" }, keys)
         assert.equals("nothing", module.defaults.bring)
         assert.equals(Boot.TITLE, module.label)
         assert.is_false(game.asksForGuide()) -- one guide: nothing to pick

@@ -475,11 +475,11 @@ describe("Polestar's controls", function()
         for i = 1, 20 do
             buttons[i] = game.polestar.fake.control("button")
         end
-        assert.equals(1, reads)
+        assert.equals(0, reads) -- the mark of the current step has read them
         game.dui.fake.fire("StyleChanged")
         game.session:flush()
         assert.are.same({ 1, 0, 0, 1 }, color(buttons[20].psSkin.bg))
-        assert.equals(3, reads) -- the skin's colors, and the controls'
+        assert.equals(2, reads) -- the skin's colors, and the controls'
     end)
 
     it("a color that is no color leaves Polestar's own drawing", function()

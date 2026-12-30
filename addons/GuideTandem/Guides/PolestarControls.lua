@@ -15,6 +15,7 @@ Polestar.Controls = Controls
 local API, plain, over = ns.API, ns.Paint.Plain, ns.Paint.Over
 
 local BROKEN = "polestar.controls" -- this part's name in ns.broken
+local TARGETS = "polestar.targets" -- the same for the target list
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
@@ -29,7 +30,9 @@ local function read()
             surfaces[name] = plain(card[name])
         end
         local ground = over({ 0, 0, 0 }, card.window)
+        surfaces.ground = ground
         surfaces.menu = ground and over(ground, card.card) -- a menu lies over text: never see-through
+        surfaces.row = ground and over(ground, card.control) -- a row of the target list lies over the world
     end
     return surfaces
 end
@@ -59,6 +62,8 @@ local function paintAccent(texture)
     end
 end
 
+Controls.Accent, Controls.Surfaces = accent, read -- for PolestarMark.lua
+
 --- DaylightUI's colors have changed: read them again at the next paint.
 function Controls.Forget()
     surfaces = nil
@@ -67,6 +72,18 @@ end
 --------------------------------------------------------------------------------------------------------------------
 -- Pieces
 --------------------------------------------------------------------------------------------------------------------
+
+local function hide(piece)
+    if type(piece) == "table" then
+        if type(piece.Hide) == "function" then
+            piece:Hide()
+        else
+            for _, inner in pairs(piece) do
+                hide(inner)
+            end
+        end
+    end
+end
 
 local function pixel(frame)
     local theme = Polestar.Theme()
@@ -220,20 +237,63 @@ local function inset(frame, base, kit)
 end
 
 --------------------------------------------------------------------------------------------------------------------
--- What Polestar gets
+-- The target list: the rows under the guide window with the names to look for, and the small mark that folds them.
+-- The rows are secure buttons. Polestar's Skin API hands each one over after it has painted it: when it is made, at
+-- each change of the theme, under the mouse, in a fight too. We only color textures of theirs and add some of ours, so
+-- nothing of the button's size, place, clicks or attributes is touched. Polestar's border stays, since it turns green
+-- while a mob is close, and has DaylightUI's color already (the token windowBorder).
 --------------------------------------------------------------------------------------------------------------------
 
-local function hide(piece)
-    if type(piece) == "table" then
-        if type(piece.Hide) == "function" then
-            piece:Hide()
-        else
-            for _, inner in pairs(piece) do
-                hide(inner)
-            end
+local ROWS = { targetRow = true, targetMark = true }
+
+local function setting(path)
+    local polestar = Polestar.Find()
+    return polestar and polestar.Get(path)
+end
+
+-- A black line round Polestar's border, as DaylightUI has round its own.
+local function rim(frame, kit)
+    local store = kit.store(frame)
+    store.rim = store.rim or {}
+    local size = pixel(frame)
+    local lines = ns.IsNumber(frame.psBorderSize) and frame.psBorderSize or 1
+    local out = size * lines -- Polestar's border grows outward from its first line
+    for i, side in ipairs(SIDES) do
+        local texture = store.rim[i]
+        if not texture then
+            texture = strip(frame, "BORDER")
+            texture:SetVertexColor(0, 0, 0, 1)
+            store.rim[i] = texture
         end
+        local top, left = string.find(side[1], "TOP") ~= nil, string.find(side[1], "LEFT") ~= nil
+        local endTop, endLeft = string.find(side[2], "TOP") ~= nil, string.find(side[2], "LEFT") ~= nil
+        texture:ClearAllPoints()
+        texture:SetPoint(side[1], frame, side[1], left and -out or out, top and out or -out)
+        texture:SetPoint(side[2], frame, side[2], endLeft and -out or out, endTop and out or -out)
+        texture[side[3]](texture, size)
+        texture:Show()
     end
 end
+
+local function row(frame, parts, kit)
+    hide(kit.store(frame))
+    local color = read()
+    -- What the player set for these buttons in Polestar stays.
+    if color.row and setting("buttons.backing") == "panel" and type(setting("buttons.backingColor")) ~= "table" then
+        parts.ground:SetVertexColor(unpack(color.row))
+        light(frame, kit, color.cardLit)
+    end
+    if setting("buttons.border") then
+        rim(frame, kit)
+    end
+    if type(setting("buttons.hoverColor")) ~= "table" then
+        glow(frame, kit)
+    end
+end
+
+--------------------------------------------------------------------------------------------------------------------
+-- What Polestar gets
+--------------------------------------------------------------------------------------------------------------------
 
 -- Polestar's own drawing stands in from the first error on. It goes once to the error handler (ADR-0117).
 local function painter(draw)
@@ -254,6 +314,26 @@ end
 
 --- Called at the first error, so the frames painted before it are painted again. PolestarLook.lua sets it.
 function Controls.OnBroken() end
+
+--- Polestar's hook for the buttons it puts on the screen. The others keep Polestar's own look, in our colors. An error
+--- must not reach Polestar: it would turn the whole skin off. Its own drawing is under ours, so that stays.
+function Controls.ActionButton(frame, kind, parts)
+    if not ROWS[kind] or ns.broken[TARGETS] then
+        return
+    end
+    local theme = Polestar.Theme()
+    local kit = theme and theme.SkinKit
+    if not ns.Has(kit, "store") or type(parts) ~= "table" or not ns.Has(parts.ground, "SetVertexColor") then
+        return
+    end
+    local ok, err = ns.Try(row, frame, parts, kit)
+    if not ok then
+        ns.broken[TARGETS] = tostring(err)
+        ns.Try(hide, kit.store(frame))
+        ns.RefreshPage()
+        Controls.OnBroken()
+    end
+end
 
 --- The painters by Polestar's names for the kinds. Its other kinds keep its own drawing, in our colors.
 Controls.PAINT = {

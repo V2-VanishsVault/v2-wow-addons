@@ -609,3 +609,71 @@ describe("another AddOn that dresses Shortest Path Forever", function()
         clean(game)
     end)
 end)
+
+describe("who shows the way", function()
+    -- The row, found by its words: it is no setting of ours, so it has no key.
+    local function row(game)
+        for _, group in ipairs(game.dui.fake.modules[Boot.ADDON].options.pages[2].groups) do
+            for _, item in ipairs(group.items) do
+                if item.label == "Who shows the way" and not item.hidden(game.ns.Get) then
+                    return item
+                end
+            end
+        end
+    end
+    local function both(handoff, more)
+        local opts = { polestar = { handoff = handoff } }
+        for key, value in pairs(more or {}) do
+            opts[key] = value
+        end
+        return start(opts)
+    end
+
+    it("is Polestar's own setting, written by the player's click alone", function()
+        local game = both({})
+        local stored = game.polestar.fake.stored
+        assert.equals("polestar", row(game).get())
+        assert.is_nil(stored["nav.spfHandoff"])
+        row(game).set("spf")
+        assert.is_true(stored["nav.spfHandoff"])
+        assert.equals("spf", row(game).get())
+        row(game).set("polestar")
+        assert.is_nil(stored["nav.spfHandoff"])
+        assert.is_false(row(game).set("nobody"))
+        clean(game)
+    end)
+
+    it("shows what the player set in Polestar", function()
+        local game = both({}, { settings = { ["nav.spfHandoff"] = true } })
+        assert.equals("spf", row(game).get())
+    end)
+
+    it("waits for the end of a fight, and the last click counts", function()
+        local game = both({})
+        game.session:setCombat(true)
+        row(game).set("polestar")
+        row(game).set("spf")
+        assert.is_nil(game.polestar.fake.stored["nav.spfHandoff"])
+        assert.equals("spf", row(game).get())
+        assert.is_not_nil(game.page("You are in a fight"))
+        game.session:setCombat(false)
+        assert.is_true(game.polestar.fake.stored["nav.spfHandoff"])
+        assert.is_nil(game.page("You are in a fight"))
+        clean(game)
+    end)
+
+    it("says why Polestar is quiet while the other one runs a journey of its own", function()
+        local handoff = {}
+        local game = both(handoff)
+        assert.is_nil(game.page("Type /path clear"))
+        handoff.yielding = true
+        assert.is_not_nil(game.page("Type /path clear"))
+    end)
+
+    it("is there only with both of them, and with Polestar as the guide", function()
+        assert.is_nil(row(both({ away = true })))
+        assert.is_nil(row(both(nil))) -- a Polestar without the hand-off
+        assert.is_nil(row(start()))
+        assert.is_nil(row(Boot.start(Harness, { polestar = { handoff = {} } })))
+    end)
+end)

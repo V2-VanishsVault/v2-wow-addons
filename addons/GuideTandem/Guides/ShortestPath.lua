@@ -1,6 +1,6 @@
 -- Shortest Path Forever, a companion: its journey stands beside the guide's window or by the quest list, and has
--- DaylightUI's look. Written from its source at version 1.61.3 and never tried in the game. It promises none of these
--- names, so each one is checked.
+-- DaylightUI's look. Written from its source at version 1.61.3, checked again at 1.62.0, and never tried in the game.
+-- It promises none of these names, so each one is checked.
 --
 -- What to know before a change:
 --   The journey is one section of a column, and other Forever AddOns may have sections in the same one. The column
@@ -635,3 +635,81 @@ function look.Status()
     end
     return sharedWords()
 end
+
+--------------------------------------------------------------------------------------------------------------------
+-- Who shows the way: Polestar or Shortest Path Forever (ADR-0151)
+--------------------------------------------------------------------------------------------------------------------
+
+-- Polestar can do the whole thing itself: with its own setting on, it sends each step to Shortest Path Forever and its
+-- arrow, trail, route lines and journey panel go. Off, it guides alone. So our row is that setting, in plain words. The
+-- player's click writes it and nothing else does, and we save nothing.
+local HANDOFF = "nav.spfHandoff"
+local wanted -- the player's pick, while it waits for the end of a fight
+
+-- Polestar and its hand-off, while Polestar is the guide and can do it. Internals of Polestar.
+local function handoff()
+    local polestar, current = _G.Polestar, ns.Guides.Current()
+    if not current or current.id ~= "polestar" or not has(polestar, "Get", "Set") then
+        return nil
+    end
+    local nav = type(polestar.Nav) == "table" and polestar.Nav.handoff
+    if not has(nav, "Available") or type(polestar.Get(HANDOFF)) ~= "boolean" or not nav.Available() then
+        return nil
+    end
+    return polestar, nav
+end
+
+local function leader()
+    local polestar = handoff()
+    if wanted ~= nil then
+        return wanted
+    end
+    return polestar and polestar.Get(HANDOFF) and "spf" or "polestar"
+end
+
+local function leaderWords()
+    local polestar, nav = handoff()
+    if not polestar then
+        return nil
+    elseif wanted ~= nil then
+        return "You are in a fight. This changes when it ends."
+    elseif has(nav, "Yielding") and nav.Yielding() then
+        return "Shortest Path Forever runs a journey of its own, so Polestar shows no arrow until that ends. "
+            .. "Type /path clear to end it. If it comes back, turn off the guides that Shortest Path Forever follows, "
+            .. "in its own options."
+    end
+    return nil
+end
+
+guide.extras = {
+    {
+        words = leaderWords,
+        row = {
+            type = "dropdown",
+            label = "Who shows the way",
+            desc = "One of them guides and the other stays quiet, so there is one arrow and one route. "
+                .. "This is Polestar's own setting, Hand guiding to Shortest Path Forever. "
+                .. "In a fight Shortest Path Forever takes no new step; it gets it when the fight ends.",
+            values = { polestar = "Polestar", spf = "Shortest Path Forever" },
+            order = { "polestar", "spf" },
+            get = leader,
+            set = function(who)
+                if who ~= "polestar" and who ~= "spf" then
+                    return false
+                end
+                wanted = who
+                ns.AfterFight("spf.leader", function()
+                    wanted = nil
+                    local polestar = handoff()
+                    if polestar then
+                        polestar.Set(HANDOFF, who == "spf")
+                    end
+                    ns.RefreshPage()
+                end)
+            end,
+            hidden = function()
+                return handoff() == nil
+            end,
+        },
+    },
+}

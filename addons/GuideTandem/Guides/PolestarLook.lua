@@ -1,6 +1,7 @@
 -- Polestar in DaylightUI's look: a skin made with Polestar's Skin API (Polestar.Theme, API 2). The colors and
 -- the font are read each time Polestar asks. The window itself is DaylightUI's own shell on a frame of ours, so
 -- a border style from any plugin comes along.
+-- The target list is Polestar's own too (QoL/Buttons.lua there): it comes to us through the hook actionButton.
 -- Polestar calls our functions under its own pcall and tells no error handler, so ours never raise into it.
 local ADDON, ns = ...
 
@@ -12,14 +13,16 @@ end
 local Look = {}
 local SWITCH = "look_polestar" -- the setting of our switch (Guides.Parts)
 Polestar.guide.look = Look
-Look.desc = "Polestar's windows use your DaylightUI colors, font, border and background. "
+Look.desc = "Polestar's windows use your DaylightUI colors, font, border and background, "
+    .. "and its target list the colors and font. "
     .. "Your own accent and text colors from Polestar stay. "
     .. "Off gives you back the skin you had."
 
 local API, DUI, me, Paint, Controls = ns.API, ns.DUI, ns.me, ns.Paint, Polestar.Controls
 
 local ID = string.lower(ADDON) -- our skin's name in Polestar
-local WINDOWS, CONTROLS = "polestar.windows", "polestar.controls" -- the two parts of the look that can break
+-- The parts of the look that can break.
+local WINDOWS, CONTROLS, TARGETS = "polestar.windows", "polestar.controls", "polestar.targets"
 
 local SETTING = "ui.skin" -- Polestar's own setting for its skin
 local BEFORE = "skinBefore" -- ours: the skin the player had before, in the Polestar profile that has ours now
@@ -139,6 +142,10 @@ local function inUse()
     local theme = Polestar.Theme()
     return on and theme ~= nil and theme.SkinId() == ID
 end
+Look.InUse = inUse -- for PolestarMark.lua
+
+--- Called after the look went on or off, or its colors changed. PolestarMark.lua sets it.
+function Look.Changed() end
 
 -- Polestar has our skin but does not show it: it found a fault in it, and said so in chat alone.
 local function checkFault()
@@ -158,6 +165,7 @@ local refresh = ns.NextFrame(function()
         Controls.Forget()
         ns.Try(Polestar.Theme().Refresh)
         checkFault()
+        Look.Changed()
     end
 end)
 
@@ -230,6 +238,7 @@ local function take()
             base = "polestar",
             resolve = resolve,
             paint = painters,
+            hooks = { actionButton = Controls.ActionButton },
             shadow = false, -- DaylightUI's shell has its own
         })
         if not (ok and done) then
@@ -359,6 +368,7 @@ function Look.Set(want)
         stop()
         ns.Try(giveBack)
     end
+    Look.Changed()
 end
 
 --- A line for the page while something is wrong, else nil.
@@ -369,6 +379,8 @@ function Look.Status()
         return ns.ErrorWords("the look of the windows")
     elseif ns.broken[CONTROLS] then
         return ns.ErrorWords("the look of the buttons")
+    elseif ns.broken[TARGETS] then
+        return ns.ErrorWords("the look of the target list")
     end
     return problem
 end

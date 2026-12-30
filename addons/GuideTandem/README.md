@@ -24,11 +24,11 @@ Nobody has tried any of them in the game with this AddOn yet. The options page s
 
 **It works with one guide at a time.** If one of these guide AddOns is on, that is the one, and you are not asked. If more are on, a small window asks once which one you use. The others are left alone. "Not now" or Escape leaves them all alone until your next login. Your pick is remembered for each character, and you can change it in the options. If the guide you picked is not on and only one other is, that one stands in, and your pick is kept.
 
-**Shortest Path Forever** is no guide, so it does not count here. It has two switches of its own that work with any guide and without one. They are written for version 1.61 and not tested in the game yet either.
+**Shortest Path Forever** is no guide, so it does not count here. It has two switches of its own that work with any guide and without one, and one more with Polestar. They are written for version 1.61, checked against 1.62 and not tested in the game yet either.
 
 ## What it does
 
-**The look.** Polestar's windows use your DaylightUI colors, accent, font, border, shadow and background. The buttons, tick boxes, text boxes, tabs, scroll bars and menus follow too. They change when you change those in DaylightUI. If you picked your own accent or text colors in Polestar, those stay. The border and the background come from DaylightUI. If another plugin adds a border style to DaylightUI, Polestar's windows get it too.
+**The look.** Polestar's windows use your DaylightUI colors, accent, font, border, shadow and background. The buttons, tick boxes, text boxes, tabs, scroll bars and menus follow too. So does the list of targets under the window; what you set for those buttons in Polestar stays. They change when you change those in DaylightUI. If you picked your own accent or text colors in Polestar, those stay. The border and the background come from DaylightUI. If another plugin adds a border style to DaylightUI, Polestar's windows get it too.
 
 The other guide AddOns differ:
 
@@ -49,6 +49,7 @@ In DaylightUI's options, under the name of this AddOn, on the page **Guide**. Th
 | --- | --- | --- |
 | Your guide | Which guide AddOn this one works with. Only there when more than one is on. In a fight your new pick waits for the end | The one that is on |
 | Match DaylightUI's look | The look of your guide. Not there for RestedXP. Off gives you back the look you had | On |
+| Mark of the current step | Polestar only: how the step that its arrow points at stands out. An outline, a filled row, a wide bar, or Polestar's own line. Works with DaylightUI's look | Outline |
 | Dock the quest tracker as a tab | The two tabs. Off puts the quest tracker back in its own place | On |
 | Open Quests by itself | When the Quests tab comes up without a click: never, for a new quest, or for a new quest and progress. In a fight it waits for the end. A dot on the tab shows that something is new | Never |
 
@@ -58,6 +59,7 @@ Shortest Path Forever has a card of its own there while it is on:
 | --- | --- | --- |
 | Match DaylightUI's look | The look of its journey. Off gives back its own | On |
 | Stand beside the guide | Its place by the guide's window or the quest tracker. Off puts it back in its own place | On |
+| Who shows the way | Only with Polestar: which of the two has the arrow and the route. The other one stays quiet. It is Polestar's own setting | What Polestar has, Polestar at first |
 
 The page also says so when something is in the way.
 
@@ -65,6 +67,7 @@ The page also says so when something is in the way.
 
 - **In a fight**, the tabs are locked: they are dimmed, and a click does nothing. What you change on the options page is saved and acts when the fight ends, and the page says so. No tab opens in a fight; one that would have opens after it. If you asked for the guide in the fight, late news from it does not open Quests over it; you see the dot.
 - **Your guide and your quests go on in a fight.** When a kill counts or you loot an item for a quest, the new number shows at once on the open tab. The other tab gets a dot.
+- **Polestar and Shortest Path Forever together:** pick one under "Who shows the way". If Polestar's arrow goes away by itself, Shortest Path Forever runs a journey of its own. Type `/path clear` to end it. If it comes back, turn off the guides that Shortest Path Forever follows, in its options. In a fight Shortest Path Forever takes no new step.
 - **Quest item buttons** stay beside the window on both tabs, so you can always use them. If your guide has buttons of its own on that side, they stand one column further out.
 - **When the guide's window is hidden**, such as in a dungeon, or Polestar is in super compact, the quest list goes back to its own place in DaylightUI. It returns with the window.
 - **While the list is a tab**, its width, height and background follow the window. Your own settings for them come back with the switch.
