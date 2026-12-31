@@ -50,6 +50,7 @@ In DaylightUI's options, under the name of this AddOn, on the page **Guide**. Th
 | Your guide | Which guide AddOn this one works with. Only there when more than one is on. In a fight your new pick waits for the end | The one that is on |
 | Match DaylightUI's look | The look of your guide. Not there for RestedXP. Off gives you back the look you had | On |
 | Mark of the current step | Polestar only: how the step that its arrow points at stands out. An outline, a filled row, a wide bar, or Polestar's own line. Works with DaylightUI's look | Outline |
+| Moving sparks | Polestar only: two lights run round the current step, as on DaylightUI's main buttons. They go with every mark, need DaylightUI's look, and rest while its Motion effects is off | Off |
 | Dock the quest tracker as a tab | The two tabs. Off puts the quest tracker back in its own place | On |
 | Open Quests by itself | When the Quests tab comes up without a click: never, for a new quest, or for a new quest and progress. In a fight it waits for the end. A dot on the tab shows that something is new | Never |
 

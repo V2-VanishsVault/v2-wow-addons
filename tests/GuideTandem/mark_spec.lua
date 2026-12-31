@@ -302,7 +302,132 @@ describe("the mark of the current step", function()
     it("is not on the page without Polestar", function()
         local game = Boot.start(Harness, { polestar = false })
         assert.is_false(game.shows("mark_polestar"))
+        assert.is_false(game.shows("sparks_polestar"))
         assert.equals(0, #game.session.world.hooks)
         assert.are.same({}, game.session:errors())
+    end)
+end)
+
+-- The frames whose lights run now, each with the options DaylightUI got.
+local function glows(game)
+    local out = {}
+    for frame, opts in pairs(game.dui.fake.glows) do
+        out[#out + 1] = { frame = frame, opts = opts }
+    end
+    return out
+end
+
+describe("the moving sparks", function()
+    local ON = { sparks_polestar = true }
+
+    it("are off until the player turns them on, and cost nothing", function()
+        local game = start()
+        assert.equals(false, game.ns.Get("sparks_polestar"))
+        assert.equals(0, #glows(game))
+        game.set("sparks_polestar", true)
+        assert.equals(1, #glows(game))
+        game.set("sparks_polestar", false)
+        assert.equals(0, #glows(game))
+        assert.are.same({}, game.session:errors())
+    end)
+
+    it("are DaylightUI's two circling lights, along the outline, on a frame of ours that follows the row", function()
+        local game = start({ saved = ON })
+        local glow, row = glows(game)[1], game.polestar.UI.GuideFrame.rows[1]
+        assert.equals("circle", glow.opts.style)
+        assert.equals(2, glow.opts.thick)
+        assert.is_true(glow.frame ~= row and glow.frame:GetParent() == row)
+        assert.equals(2, glow.frame:GetNumPoints())
+        local top = { marksOn(game, 1)[1]:GetPoint(1) }
+        local corner = { glow.frame:GetPoint(1) }
+        assert.equals("TOPLEFT", corner[1])
+        assert.equals(top[#top - 1], corner[#corner - 1])
+    end)
+
+    it("run on while Polestar marks the same step again", function()
+        local game = start({ saved = ON })
+        local calls, glowAround = 0, game.dui.API.GlowAround
+        game.dui.API.GlowAround = function(...)
+            calls = calls + 1
+            return glowAround(...)
+        end
+        game.polestar.fake.aim(1)
+        game.polestar.fake.aim(1)
+        assert.equals(0, calls)
+        game.polestar.fake.aim(2)
+        assert.equals(2, calls) -- off on one row, on at the other
+    end)
+
+    it("go with every mark, Polestar's own line too", function()
+        local game = start({ saved = ON })
+        for kind, count in pairs({ bar = 1, fill = 1, outline = 4, polestar = 0 }) do
+            game.set("mark_polestar", kind)
+            local found, theirs = marksOn(game, 1)
+            assert.equals(count, #found, kind)
+            assert.equals(kind == "polestar" and 1 or 0, theirs:GetAlpha(), kind)
+            assert.equals(1, #glows(game), kind)
+        end
+        -- And from the start, with Polestar's line.
+        local other = start({ saved = { sparks_polestar = true, mark_polestar = "polestar" } })
+        other.polestar.fake.aim(2)
+        assert.equals(1, #glows(other))
+        assert.equals(other.polestar.UI.GuideFrame.rows[2], glows(other)[1].frame:GetParent())
+        assert.equals(1, select(2, marksOn(other, 2)):GetAlpha())
+        assert.are.same({}, other.session:errors())
+    end)
+
+    it("go on with the arrow, in a fight too", function()
+        local game = start({ saved = ON })
+        game.session:setCombat(true)
+        game.polestar.fake.aim(3)
+        assert.equals(1, #glows(game))
+        assert.equals(game.polestar.UI.GuideFrame.rows[3], glows(game)[1].frame:GetParent())
+        assert.are.same({}, game.session:errors())
+    end)
+
+    it("have the mark's color, brighter, and the outline steps back but can still be seen", function()
+        local ground = { 0.05, 0.05, 0.05, 1 }
+        for _, accent in ipairs({ { 1, 0.8, 0.3 }, { 0.1, 0.5, 1 }, { 0.05, 0.1, 0.4 } }) do
+            local cards = { window = ground, control = CONTROL, cardEdge = CONTROL, cardLit = LIT }
+            local plain = color(marksOn(start({ accent = accent, cards = cards }), 1)[1])
+            local game = start({ accent = accent, cards = cards, saved = ON })
+            local line, spark = color(marksOn(game, 1)[1]), glows(game)[1].opts
+            assert.is_true(line[4] <= plain[4] and contrast(over(ground, line), ground) >= 3)
+            assert.is_true(light({ spark.r, spark.g, spark.b }) > light(plain))
+            assert.is_true(contrast({ spark.r, spark.g, spark.b }, over(ground, line)) > 1.5)
+        end
+    end)
+
+    it("stop and start with Motion effects, and the page says why they rest", function()
+        local game = start({ saved = ON })
+        for _, on in ipairs({ false, true }) do
+            game.dui.fake.motion = on
+            game.dui.fake.fire("SettingChanged", "general", "motion", on)
+            game.session:flush()
+            assert.equals(on and 1 or 0, #glows(game))
+            assert.equals(on, game.page("The sparks rest") == nil)
+            assert.equals(on, color(marksOn(game, 1)[1])[4] < 1) -- without sparks the outline has its full strength
+        end
+    end)
+
+    it("go with the look, with Polestar's target bar, and after an error", function()
+        local game = start({ saved = ON })
+        game.set("look_polestar", false)
+        assert.equals(0, #glows(game))
+        assert.is_true(game.row("sparks_polestar").disabled(game.ns.Get))
+        game.set("look_polestar", true)
+        assert.equals(1, #glows(game))
+        game.polestar.Set("guideWindow.targetBar", false)
+        game.session:flush()
+        assert.equals(0, #glows(game))
+        game.polestar.Set("guideWindow.targetBar", true)
+        game.session:flush()
+        assert.equals(1, #glows(game))
+        game.polestar.UI.GuideFrame.rows[2].CreateTexture = function()
+            error("no texture", 0)
+        end
+        game.polestar.fake.aim(2)
+        assert.equals(1, #game.session:errors())
+        assert.equals(0, #glows(game))
     end)
 end)

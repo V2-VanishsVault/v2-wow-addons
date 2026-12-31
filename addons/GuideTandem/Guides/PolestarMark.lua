@@ -2,7 +2,12 @@
 -- DaylightUI's border covers it. While our look is on we make that line see-through and draw a mark of ours further in,
 -- as the player picked. Polestar's line is never hidden: Polestar asks it whether a row is marked.
 -- Polestar shows and hides every mark through one function, so one hook follows them all. It is internal to Polestar
--- (UI/GuideFrame.lua there), so each name is checked. Only textures: nothing here has to wait for the end of a fight.
+-- (UI/GuideFrame.lua there), so each name is checked. Only textures, and a bare frame for the sparks: nothing here has
+-- to wait for the end of a fight.
+--
+-- Moving sparks run round the marked step, with any mark, Polestar's own line too. They are DaylightUI's two circling
+-- lights (API.GlowAround), as on its main buttons. DaylightUI moves them, by distance, so as fast along a long side as
+-- along a short one; follows the row's size; and rests them while the row is hidden or Motion effects is off.
 local _, ns = ...
 
 local Polestar = ns.Polestar
@@ -13,7 +18,7 @@ end
 local guide, API, plain, over = Polestar.guide, ns.API, ns.Paint.Plain, ns.Paint.Over
 local Look, Controls = guide.look, Polestar.Controls
 
-local KEY, BROKEN = "mark_polestar", "polestar.mark"
+local KEY, SPARKS, BROKEN = "mark_polestar", "sparks_polestar", "polestar.mark"
 local THEIRS = "polestar" -- the choice that leaves Polestar's own line
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
@@ -21,12 +26,14 @@ local BAR, EDGE = 4, 2 -- how wide the bar and the lines of the outline are
 local NEAR, FAR = 3, 9 -- how far in a mark may stand: Polestar's text begins 14 in
 -- The least contrast (WCAG 2.1) of a mark, of a filled row's text, and of its small gray line such as the drop chance.
 local SEEN, READ, READ_SMALL = 3, 4.5, 3
+local HOT = 0.35 -- how much white is in a spark: it has to show on a line of the mark's own color
+local CALM = 0.5 -- the least opacity of the outline while sparks run on it
 
 local hooked -- the window table that has our hook
 local listening = false
-local marks = setmetatable({}, { __mode = "k" }) -- a row -> { mark = Polestar's line, hidden, and our textures }
+local marks = setmetatable({}, { __mode = "k" }) -- a row -> { mark = Polestar's line, pieces = our textures, ... }
 local missing = false -- this Polestar has no mark that we know
-local tints -- the two colors, worked out once for each change of the look: { mark, fill }
+local tints -- the two colors, worked out once for each change of the look: { mark, fill, spark, outline under sparks }
 
 --------------------------------------------------------------------------------------------------------------------
 -- Colors
@@ -79,7 +86,13 @@ local function colors()
     while fill > 0.12 and hard(fill) do
         fill = fill - 0.03
     end
-    return mark, faded(mark, fill)
+    -- Light is added to what is there, so a spark on a bright outline would drown. The outline steps back, as far as it
+    -- can still be seen.
+    local calm = CALM
+    while calm < 1 and contrast(over(ground, faded(mark, calm)), ground) < SEEN do
+        calm = math.min(1, calm + 0.05)
+    end
+    return mark, faded(mark, fill), over(mark, { 1, 1, 1, HOT }), faded(mark, calm)
 end
 
 --------------------------------------------------------------------------------------------------------------------
@@ -90,8 +103,17 @@ local function kind()
     return ns.Get(KEY)
 end
 
+local function sparkles()
+    return ns.Get(SPARKS) == true
+end
+
 local function active()
-    return kind() ~= THEIRS and not ns.broken[BROKEN] and Look.InUse()
+    return (kind() ~= THEIRS or sparkles()) and not ns.broken[BROKEN] and Look.InUse()
+end
+
+-- Our mark stands in for Polestar's line.
+local function ours()
+    return kind() ~= THEIRS and active()
 end
 
 local function windowOf()
@@ -151,15 +173,74 @@ local function clear(state)
     end
 end
 
+local function darken(state)
+    if state.lit then
+        state.lit = nil
+        API.GlowAround(state.sparks, false) -- fades them out
+    end
+end
+
+-- The sparks run where the outline is. They have a frame of their own: DaylightUI hangs its lights and their clock on
+-- the frame it gets, and that must not be a row of Polestar's.
+local function lightUp(row, state)
+    local x = inset(row)
+    local frame = state.sparks
+    if not frame then
+        frame = CreateFrame("Frame", nil, row)
+        state.sparks = frame
+    end
+    if state.inset ~= x then
+        state.inset = x
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", x, 0)
+        frame:SetPoint("BOTTOMRIGHT", -x, 0)
+    end
+    local c = tints[3]
+    local look = table.concat(c, " ")
+    if state.lit == look then
+        return -- Polestar marks its rows again and again; the lights go on as they are
+    end
+    state.lit = look
+    API.GlowAround(frame, true, { style = "circle", r = c[1], g = c[2], b = c[3], thick = EDGE })
+end
+
+local followSoon -- Follow in the next frame
+local hearing = false
+
+-- DaylightUI stops or starts lights that are there only when it is asked again.
+local function hearMotion()
+    if not hearing then
+        hearing = true
+        ns.me.On("SettingChanged", function(scope, path)
+            if scope == "general" and path == "motion" then
+                followSoon()
+            end
+        end)
+    end
+end
+
 -- Follows one row's mark. Polestar's own bar may be switched off in its options: then no step is marked by us either.
 local function draw(row)
     local state = marks[row]
     clear(state)
     local polestar = Polestar.Find()
     if not state.mark:IsShown() or polestar.Get("guideWindow.targetBar") == false then
+        darken(state)
         return
     end
     tints = tints or { colors() }
+    if sparkles() then
+        hearMotion()
+    end
+    if sparkles() and API.MotionOn() then
+        lightUp(row, state)
+    else
+        darken(state)
+    end
+    if kind() == THEIRS then
+        return
+    end
+    local line = state.lit and kind() == "outline" and tints[4] or tints[1]
     DRAW[kind()](function(name, layer)
         local texture = state.pieces[name]
         if not texture then
@@ -168,22 +249,29 @@ local function draw(row)
             state.pieces[name] = texture
         end
         texture:ClearAllPoints()
-        texture:SetVertexColor(unpack(name == "fill" and tints[2] or tints[1]))
+        texture:SetVertexColor(unpack(name == "fill" and tints[2] or line))
         texture:Show()
         return texture
     end, inset(row))
 end
 
-local function giveBack()
+local function showTheirs(state)
     local window = windowOf()
+    if state.unseen then
+        state.unseen = false
+        if window then
+            window.PaintMark(state.mark) -- its opacity, from Polestar's own settings
+        end
+    end
+end
+
+local function giveBack()
     for _, state in pairs(marks) do
         clear(state)
-        if state.unseen then
-            state.unseen = false
-            if window then
-                window.PaintMark(state.mark) -- its opacity, from Polestar's own settings
-            end
-        end
+        showTheirs(state)
+    end
+    for _, state in pairs(marks) do -- last: after an error, this may be the call that fails
+        darken(state)
     end
 end
 
@@ -213,7 +301,7 @@ local follow = guard(function(row)
             mark,
             "SetAlpha",
             guard(function()
-                if not inside and active() then
+                if not inside and ours() then
                     inside = true
                     hideTheirs(state)
                     inside = false
@@ -221,15 +309,17 @@ local follow = guard(function(row)
             end)
         )
     end
-    hideTheirs(state)
+    if ours() then
+        hideTheirs(state)
+    else
+        showTheirs(state)
+    end
     draw(row)
 end)
 
 --------------------------------------------------------------------------------------------------------------------
 -- The setting
 --------------------------------------------------------------------------------------------------------------------
-
-local followSoon -- Follow in the next frame
 
 local function hear(polestar)
     if listening then
@@ -288,6 +378,10 @@ local function words()
     return nil
 end
 
+local function noLook(get)
+    return not get("look_polestar")
+end
+
 guide.extras = {
     {
         default = "outline",
@@ -307,9 +401,21 @@ guide.extras = {
                 outline = "Outline",
             },
             order = { "outline", "fill", "bar", THEIRS },
-            disabled = function(get)
-                return not get("look_polestar")
-            end,
+            disabled = noLook,
+        },
+    },
+    {
+        default = false, -- Follow comes with the row above
+        words = function()
+            return sparkles() and active() and not API.MotionOn() and "The sparks rest: Motion effects is off." or nil
+        end,
+        row = {
+            type = "toggle",
+            key = SPARKS,
+            label = "Moving sparks",
+            desc = "Two sparks run round the current step, as on DaylightUI's main buttons. "
+                .. "They go with every mark above, and rest while DaylightUI's Motion effects is off.",
+            disabled = noLook,
         },
     },
 }

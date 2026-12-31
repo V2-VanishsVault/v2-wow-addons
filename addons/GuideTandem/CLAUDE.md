@@ -13,6 +13,7 @@ A plugin for DaylightUI that serves several guide AddOns: "Guide Tandem (Dayligh
 | [0123](../../docs/decisions/ADR-0123-guide-tandem-one-guide-and-shortest-path-forever-apart.md) | The name, one guide at a time, the question which one, Shortest Path Forever apart |
 | [0124](../../docs/decisions/ADR-0124-a-question-which-plugin-to-use.md) | The question which plugin to use when another one does the same work, turning the others off, the reload |
 | [0151](../../docs/decisions/ADR-0151-polestars-target-list-its-mark-and-who-shows-the-way.md) | Polestar's target list and the mark of the current step in our look, `guide.extras`, and Polestar's own switch for who shows the way |
+| [0173](../../docs/decisions/ADR-0173-moving-sparks-round-the-current-step.md) | Moving sparks round the current step |
 | [0117](../../docs/decisions/ADR-0117-errors-always-reach-the-error-handler.md) | Every error reaches the error handler |
 | [0016](../../docs/decisions/ADR-0016-combat-taint-and-secret-value-rules.md) | Taint and secret rules |
 
@@ -205,7 +206,7 @@ Give the fake a `goal(words)` (a kill or loot counts for the step, drawn as the 
 - **After a fight that opened a tab, news opens nothing for a second** (`settled` in `Dock.lua`): DaylightUI draws the last credit late.
 - **`API.GetSetting` gives nil for a module that is off.** Ask `API.IsModuleEnabled` first, as `Core/Rivals.lua` does.
 - **Off costs nothing.** With the switch off from the start there are no hooks and no frames. Hooks on a guide's window cannot be taken off, so they do nothing while the list is not on it.
-- **Settings:** `look_<id>` for each guide and companion, `place_<id>`, `dock`, `bring`, and `skinBefore`, Polestar's remembered skin. The first release makes them fixed.
+- **Settings:** `look_<id>` for each guide and companion, `place_<id>`, `mark_polestar`, `sparks_polestar` (off at first), `dock`, `bring`, and `skinBefore`, Polestar's remembered skin. The first release makes them fixed.
 - **Copy nothing** from DaylightUI, a guide AddOn or a plugin of theirs. Never open a copy of a paid one.
 
 ## Polestar's target list and mark (ADR-0151)
@@ -213,6 +214,7 @@ Give the fake a `goal(words)` (a kill or loot counts for the step, drawn as the 
 - The rows of the target list are secure buttons. They reach us through the skin's hook `actionButton`, in a fight too: only textures and colors there, never size, place, scripts or attributes. An error in it must not reach Polestar, which would turn the whole skin off.
 - Never hide `Mark` on a line of Polestar's: Polestar asks it whether the line is marked. Make it see-through instead, and give it back with `GuideFrame.PaintMark`.
 - A row shows two DaylightUI colors: `VALUE` for the step and `LABEL` for the small line under it. Whatever lies under them must be checked against both.
+- The moving sparks (ADR-0173) are DaylightUI's: `API.GlowAround` on a bare frame of ours over the row, never on the row. DaylightUI does not stop or start running lights by itself when Motion effects changes, so we listen to `SettingChanged` for `general`, `motion` and ask again. With sparks on, the marked row is followed also when the mark is Polestar's own line.
 - `nav.spfHandoff` is Polestar's setting. Only the player's click on "Who shows the way" writes it.
 
 ## The name
