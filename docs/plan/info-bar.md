@@ -38,6 +38,9 @@ A part of Lustre with one switch ([ADR-0112](../decisions/ADR-0112-the-info-bar-
 | Mail | New mail |
 | Lightning Bug | The number of errors; offered when Lightning Bug is on |
 | Clock | 12 or 24 hours, local or realm; sun or moon. The line through the day became [Day and Night](day-arc.md), a part of its own |
+| Spec | The class icon and the talent tree with the most points ([ADR-0157](../decisions/ADR-0157-the-spec-item-and-one-bar-at-a-time.md)) |
+| Party XP | An XP icon and "Party XP" ([ADR-0158](../decisions/ADR-0158-what-players-share-party-xp-and-activity.md)) |
+| Activity | A bell and how many entries are new (ADR-0158) |
 
 ## Tooltips
 
@@ -63,6 +66,9 @@ All share one form: name and main value at the top, then sections with a heading
 | Speed | Now, running, mounted, swimming. The game does not tell the walking speed |
 | Lightning Bug | What Lightning Bug tells displays: errors, unread, whether it is blocked; click opens its window, right-click its menu |
 | Clock | Local and realm time, daily and weekly reset |
+| Spec | The points in each tree, what is left to spend, the second set |
+| Party XP | A row for each member: name, level, percent done or left, a bar, and where the number comes from |
+| Activity | The last entries with their age; a click opens the window with the history |
 
 ### What the game can tell (looked up, build 1.60.1.71427)
 
@@ -94,6 +100,9 @@ Files in `addons/Lustre/InfoBar/`, loaded in this order. Every file starts with 
 | `Recipes.lua` | The only file that names Glowey's Recipes |
 | `Ledger.lua` | Gold by source and day, in the saved variable `LustreLedgerDB` |
 | `Items/*.lua` | One file for each item or pair of items |
+| `Share.lua` | The one channel for messages between players with Lustre. Nothing else sends |
+| `PolestarXP.lua` | Listens to the XP Polestar shares. The only file that knows its message |
+| `Activity/*.lua` | The history (`Record`), what the game tells (`Sources`), what players share (`Sharing`), the window and the card |
 | `Page.lua` | The page in the options, with the list to drag |
 
 ### Helper AddOns (owner, 2026-12-29)

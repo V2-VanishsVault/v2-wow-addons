@@ -1,6 +1,6 @@
 # ADR-0152: One optional pack, for the circles of the talent trees
 
-- **Status:** Accepted, not built
+- **Status:** Accepted; amended by [ADR-0161](ADR-0161-the-pack-as-built-and-circles-that-follow-the-talents.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (a circle for each talent tree, art as separate downloads if it is large, a page that explains and links); agent (what is large enough, what moves, how a pack works; reversible, open to the owner's veto)
 - **Related:** [research note 40](../research/40-media-packs-and-tooltips.md), [the plan](../plan/lustre-packs.md), [the 27 circles](../plan/lustre-spec-circles.md), [ADR-0135](ADR-0135-lustre-ships-open-licensed-fonts.md), [ADR-0141](ADR-0141-realistic-looks-for-the-info-bar.md)

@@ -2,6 +2,20 @@
 
 A running record of where the work stands, newest first, so a paused session (human or agent) can pick up without losing anything. Decisions are not recorded here: they live in [`decisions/`](decisions/README.md). Findings live in [`research/`](research/README.md).
 
+## 2026-12-30
+
+### Session 5: tiles, three Info Bar items, Banners and Scenes
+
+- **Built:** Lightning Bug's tiles ([ADR-0156](decisions/ADR-0156-lightning-bugs-tiles.md)), the Info Bar items Spec ([ADR-0157](decisions/ADR-0157-the-spec-item-and-one-bar-at-a-time.md)), Party XP and Activity ([ADR-0158](decisions/ADR-0158-what-players-share-party-xp-and-activity.md)), and Banners and Scenes ([ADR-0159](decisions/ADR-0159-banners-and-scenes.md)).
+- **Fixed:** the Info Bar and DaylightUI's Data bar no longer show together when one is turned on in a fight.
+- **Reviewed from three sides:** 26 faults found and fixed. The worst were messages that could still go out after sharing was turned off.
+- **Not seen in the game:** rows 742 to 773 in [the test run](agents/in-game-test-run.md). Least certain: how the moving layers of the scenes look, whether Forever has guild news, and whether it tells the XP of group members.
+- **Cast Bar page** ([ADR-0160](decisions/ADR-0160-the-cast-bar-page.md), [research 41](research/41-cast-bars-and-quartz.md)): top or bottom between the frames, and what DaylightUI lacks beside Quartz. Nine faults found in the review and fixed. Rows 774 to 785, the last one for a new chat line of Party XP.
+- **Built after that:** the pack Lustre Circles with 17 circles and "Follow my talents" ([ADR-0161](decisions/ADR-0161-the-pack-as-built-and-circles-that-follow-the-talents.md)), 14 realistic bar textures ([ADR-0162](decisions/ADR-0162-realistic-gray-bar-textures.md)), weather and festive decorations ([ADR-0163](decisions/ADR-0163-weather-and-festive-decorations-on-one-layer.md)). Two reviews fixed 19 faults. Rows 786 to 804.
+- **Least certain:** the scale of the weather's intensity, the calendar's holidays on Forever, the marker talents, and the frame rate with many decorated frames.
+- **Open for the owner:** the look of the 17 circles, the bar textures, the weather and the decorations. Party XP shares with the group from the start, while the item is on a bar, and says so once. Which larger Quartz feature comes next, if any ([cast-bar.md](plan/cast-bar.md), "Later").
+- Next: the owner tests. Then tooltips with class pictures (probes first), combat text, unit frame shapes and presets.
+
 ## 2026-12-29
 
 ### Session 4: Lightning Bug's colors, and two reviews
@@ -51,8 +65,6 @@ Open checks in the game, carried over. The rows are in [the test run](agents/in-
 - **Guide Tandem** (ADR-0151): Polestar's target list in our look, a clear mark of the current step, and "Who shows the way". Shortest Path Forever stays.
 - **Lustre** (ADR-0147 to ADR-0150, ADR-0155): border width by size, borders on action buttons, Day and Night in the frames' border, sparks, direction and a narrow version of the circles, bars at any edge or free with names, "Prices from", and the Cursor page.
 - **Planned only** (ADR-0152, ADR-0153): circles for each talent tree in an optional AddOn, and tooltips with class pictures.
-- **To look at:** the Info Bar holds DaylightUI's Data bar with the same call as the cursor's ring. DaylightUI hears of that only after a fight, so both bars may show until then when the Info Bar is turned on in one.
-- **Next:** Lightning Bug's tiles, then the Info Bar items Spec, Party XP and Activity, then banners and scenes.
 
 Open for the owner:
 

@@ -1,6 +1,6 @@
 # What to test next
 
-Only what is new since your 13 points: 52 steps, about 60 minutes. Each part stands alone, so stop whenever you like. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+Only what is new since your 13 points: 115 steps, about 150 minutes. Each part stands alone, so stop whenever you like. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
 
 ## Before you start
 
@@ -24,7 +24,7 @@ Only what is new since your 13 points: 52 steps, about 60 minutes. Each part sta
 
 4. If something breaks, type `/lbug`, press Copy and paste the report in our chat. If something only looks wrong, take a screenshot.
 
-**If you have only ten minutes:** 690, 691, 695, 699, 701, 705, 709, 713, 715, 721, 729 and 732.
+**If you have only ten minutes:** 690, 691, 695, 699, 701, 705, 709, 713, 715, 721, 729, 732, 742, 744, 749, 753, 757, 764, 770, 774 and 779.
 
 ## 1. Lightning Bug: the buzz, the colors and Copy
 
@@ -105,6 +105,129 @@ A new page. Everything on it is off until you turn it on.
 | 740 | Change the UI scale and look at the pointer again. With Trail on, hide the interface with Alt+Z, move the mouse to the other side of the screen, and press Alt+Z again. | Everything is still centered on the pointer. With the interface hidden, our pieces are hidden too. When it comes back, no line shoots across the screen. | |
 | 741 | On our page set Distance from the cursor to 120, then Size of the ring to 160. | The example shows all of it, drawn smaller, and says so. On the screen it has the full size. | |
 
+## 6. Lightning Bug: tiles
+
+The status line is gone. Seven tiles stand across the top instead.
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 742 | With DaylightUI on, type /lbug test, then /lbug. | One row of seven tiles under the title, no text cut off or overlapping, and five tiles above the report. | |
+| 743 | Point at every tile of the top row. Drag the window by the Problems tile. | Each has a tooltip. Only Errors, Blocked and Warnings light up. The window moves. | |
+| 744 | Click Errors, then click it again. | The tile fills with your accent and the list shows only errors. The second click brings all back. | |
+| 745 | Click Blocked, leave the window open and type /lbug test. Go to About and back. Then close and open the window. | Under the list it says how many are hidden and "(1 new)", also after About. After opening again the test error is at the top. | |
+| 746 | Click Warnings. Then type /lbug warnings on, and /lbug warnings off to go back. | "No warnings this session" and how to record them. The hint goes at once when you turn it on. | |
+| 747 | Set DaylightUI's Text scale to 1.6 with the window open, then back to 1. | The tiles grow or take a second row and nothing is cut off. At 1 all is as before. | |
+| 748 | Turn DaylightUI off, /reload, and look at the window once more. Turn it on again. | The plain window has the same tiles. | |
+
+## 7. Lustre: Spec, and one bar at a time
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 749 | Info Bar page: add Spec to a bar. Compare its tooltip with the talent window. | The round class icon and the name of the tree with the most points. The numbers are the same. | |
+| 750 | Left-click Spec. Then attack an easy mob and click it in the fight. | The talents open. In the fight only a line in the chat, no error. | |
+| 751 | With two sets of talents: right-click, pick the other one and stand still. On the page, give both sets a name. | The bar follows after the cast. The names are in the tooltip and the menu, also after a /reload. | |
+| 752 | Have DaylightUI's Data bar on and the Info Bar off. Attack an easy mob and turn the Info Bar on in the fight. The next fight, turn it off. | Always one bar. A line under the switch says which one waits for the end of the fight. | |
+
+## 8. Lustre: Party XP
+
+Best with a second player. The first row works alone.
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 753 | Add Party XP to a bar and point at it while you are alone. | An XP icon with "Party XP", dimmed. Your own row with a percent and a bar. | |
+| 754 | Group with somebody without Lustre. | Their name in class color, their level and "XP not shared". If you see a percent, tell me: then the game gives it. | |
+| 755 | Group with somebody who has Lustre with Party XP on a bar, or who shares with Polestar. | Their percent within about 10 seconds, marked "from Lustre" or "from Polestar". | |
+| 756 | Turn off "Share your XP with your group" and gain XP. | The other player's number for you stays as it was. | |
+
+## 9. Lustre: Activity
+
+Needs a guild or friends. Sharing, the chat line and the card are off until you turn them on.
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 757 | Add Activity to a bar, wait a minute, and click it. | A bell, no flood of entries, no error. The window opens with Today and Earlier. Escape closes it out of a fight. | |
+| 758 | Play on until a guild member gains a level, joins or leaves. | The number on the bar goes up within a few minutes. The tooltip tells who and how long ago. | |
+| 759 | Look whether guild news and guild achievements ever show up. | Just tell me yes or no. I do not know whether Forever has them. | |
+| 760 | Enter a dungeon and point at Activity. Look again after you leave. | It says that the guild list is hidden. Nobody shows as having left. | |
+| 761 | Right-click a person in the window. Mute them, then unmute them in the item's settings. | Whisper, invite and mute. A muted person is gone from the list and comes back. | |
+| 762 | Turn on the card. When a guild member or friend gains a level, press Say grats. | The card waits until a fight is over. One message goes out, only on your click. | |
+| 763 | Turn on sharing and read the text beside it. If a guild mate has Lustre with it too, loot or craft something rare. | The text names all that is sent. The guild mate sees the entry, with the item's name and color. | |
+
+## 10. Lustre: Banners and Scenes
+
+A new page after Cursor. All of it is off until you pick something.
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 764 | Open the page and pick each style for Level up, New zone and Reputation. | The example comes in, stays and goes, easy to read on snow, grass and in a cave. | |
+| 765 | Press the button that shows it on the screen, for each banner and a few styles. | Only our banner, with none of DaylightUI's letters behind it. | |
+| 766 | Walk into another zone, then into a small area of it. | The full banner, then a smaller one. | |
+| 767 | Gain a level, or some reputation, with a style picked. | The right level and gains, or the right standing with its bar. Never two banners at once. | |
+| 768 | Press Alt+Z during a banner and again two seconds later. Once more, but wait until it must be over. | The banner is still there and goes in time. The second time nothing is left behind. | |
+| 769 | Set the speed to 0.5 with Constellation for New zone, and walk between small areas. | You can still read the small banner. | |
+| 770 | Scenes: preview the forge at Behind everything, Above the bars, and Above all but windows, with your bags open. | It moves in front of the bars, then in front of the frames, but never in front of the bags. Buttons still take clicks. | |
+| 771 | Turn on each moving layer and preview its scene. | Nobody has seen these yet. Tell me for each: keep, change or drop. | |
+| 772 | Preview a raised scene and attack an easy mob. | The scene goes at once. No error and no "action blocked" message. | |
+| 773 | Set a banner back to DaylightUI's own and preview it. Turn off Motion effects and preview one of ours. | DaylightUI's banner is whole again. With Motion effects off, ours stands still. | |
+
+## 11. Lustre: Cast Bar
+
+A new page. All of it is off until you pick something. The last row belongs to Party XP.
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 774 | Set DaylightUI's cast bar to "Between your frame and the target's". On Lustre's Cast Bar page pick Bottom, target an easy mob and cast. Then pick Top. | The lower edges line up, with the same gap at both ends. Top puts the bar exactly where it was. | |
+| 775 | With Bottom, try straight, slanted and flipped frame ends, the Ribbon style, and the target frame switched off. | The bar never touches a frame. In Ribbon it lines up with the power line. | |
+| 776 | In /dui unlock move the target frame lower than yours and lock. Then move it very close to yours and lock. | The bar follows your frame. With too little room it goes back to the top place. | |
+| 777 | Attack an easy mob and switch between Top and Bottom in the fight. | The bar moves only after the fight. No "action blocked" message. | |
+| 778 | With Bottom, fight an easy mob with your weapon and cast now and then. | Tell me if the swing timers below the bar are in the way. | |
+| 779 | Turn on the spell rank and the target. Cast at a mob, at yourself, an area spell and a channel. | "Frostbolt (Rank 3) > Name". No name where there is no target. Never the rank twice. | |
+| 780 | Queue a second spell on another target during a cast. | The first cast keeps its own target. | |
+| 781 | Turn on "Who interrupted you". Let a mob interrupt you, if you meet one that can. Then stop a cast by moving. | Only the first names someone. | |
+| 782 | Turn on the icon and the latency number, and cast a spell with a long name. | Nothing overlaps. Tell me how the fill looks behind the icon. | |
+| 783 | Make several bandages or other items at once. | DaylightUI's count, such as 3/50, is unchanged. | |
+| 784 | Press the buttons for DaylightUI's latency zone, channel ticks and instant casts. Then turn all of ours off and /reload. | Each opens the right place. Afterwards the cast bar is as DaylightUI has it. | |
+| 785 | Put Party XP on a bar and join a group for the first time. Then /reload. | One line in the chat says that your XP is shared and where to turn it off. It never comes again. | |
+
+## 12. Lustre: Circles
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 786 | Open Portraits, Animated circle, before you link Lustre Circles. Press Show link on the card "More circles". | The card says the pack is not out yet. The link stands in a box, marked to copy. | |
+| 787 | Run dev:link, restart the game and open the same page. | The card is gone. 17 more circles, each with the name of its talent tree. | |
+| 788 | Try the circles of your mage: Pyre and Glacier. Then look through the others, large and small, narrow, on snow and grass. | Tell me for each: keep, change or drop. No square edges, no missing pictures. | |
+| 789 | Pick a circle of the pack and /reload. | It is there right after login. | |
+| 790 | Turn on "Follow my talents". | Your portrait shows the circle of the tree with the most points, and the note names the right tree. Off: your pick is back. | |
+| 791 | Switch Lustre Circles off in the AddOn list and /reload. Then press Switch on. | Your class's first circle stands in and the page says why. Then yours is back. | |
+| 792 | /reload during a fight with an easy mob, with a circle of the pack picked. Open the circles in a fight too. | The stand-in shows until the fight ends. No stutter, no error. | |
+
+## 13. Lustre: Bar textures
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 793 | In DaylightUI pick Lustre Walnut as bar texture, then Silk, Slate, Leather and Wolf Fur. | Each looks like its material in the bar's own color. Names and numbers stay easy to read. | |
+| 794 | Look at small bars, such as party frames and nameplates. Pick "Lustre Walnut (Tube)". | No flicker. The grain stays and the bar looks round. | |
+
+## 14. Lustre: Weather
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 795 | On Lustre's Weather page press Preview snow, then rain, then sand. | Each settles in about 5 seconds, stays 20, and goes away. Names stay readable, also under the name tab. | |
+| 796 | Turn the weather on with Always snow. Walk into an inn and out again. | It grows for about 75 seconds, melts indoors in about 6 and comes back. | |
+| 797 | Set it to the weather outside. In rain, snow or a sandstorm type /dui weather, once in light and once in heavy weather, and once indoors. | Send me the lines. They replace my guess for the strength. | |
+| 798 | Fight an easy mob with it on. Try Hidden and As always too. | Fainter and nothing falls, until the fight ends. No "action blocked" message. | |
+| 799 | Try empty action slots, round buttons, a round minimap, and square and round portraits. | Nothing floats where nothing is. The snow follows each shape. | |
+
+## 15. Lustre: Festive
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 800 | On Lustre's Festive page preview each of the eight holidays. | Your frames wear it for 20 seconds. Tell me which to change. | |
+| 801 | Pick "During each holiday" and read the line on the page. | Until 2 January it is Winter Veil. It says if that comes from the game's calendar or from Lustre's dates. | |
+| 802 | Type /dui festive outdoors, and again a few seconds later. | A list with number, title and dates. Send me the lines. | |
+| 803 | Turn on Always snow with Winter Veil, change targets and fight an easy mob. In a group, compare the frame rate with both off. | Snow lies behind the garland, nothing flickers, no error. Tell me the two frame rates. | |
+| 804 | Turn Motion effects off in DaylightUI. Then turn weather and decorations off. | First all stands still. Then nothing is left on any frame. | |
+
 ## Not in this version
 
-Lightning Bug's tiles, the Info Bar items Spec, Party XP and Activity, circles for each specialization, tooltips, and banners and scenes. They come next.
+Tooltips, combat text, unit frame shapes and presets. They come next.

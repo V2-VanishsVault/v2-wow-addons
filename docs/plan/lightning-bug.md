@@ -1,11 +1,11 @@
 # Lightning Bug: the next window
 
-What the owner asked for on 2026-12-29: the useful features of two other error viewers, a well-formatted bug report with its stack, and the kinds kept apart: bugs, locals, globals, blocked actions, CVars. Facts: [research 37](../research/37-other-error-viewers.md). Not started. The design gets an ADR before it is built, because it changes ADR-0096 and ADR-0105.
+What the owner asked for on 2026-12-29: the useful features of two other error viewers, a well-formatted bug report with its stack, and the kinds kept apart: bugs, locals, globals, blocked actions, CVars. Facts: [research 37](../research/37-other-error-viewers.md). The tiles are built ([ADR-0156](../decisions/ADR-0156-lightning-bugs-tiles.md)), and so are the three report shapes (ADR-0146). The rest is not started and gets an ADR of its own.
 
 ## The layout (proposal)
 
 - **Top:** search, "This session / All", settings.
-- **A row of tiles across the top** (owner, 2026-12-30: this is what they liked in 0xgle Bugs, because a row of text is hard to take in). Each tile has a small label and a large value: Session, Problems, Times seen, Errors, Blocked, Warnings, Catching (on, or paused by the game). A click on Errors, Blocked or Warnings shows only that kind. The status line under the title goes away. **This is built first.**
+- **A row of tiles across the top** (owner, 2026-12-30: this is what they liked in 0xgle Bugs, because a row of text is hard to take in). Each tile has a small label and a large value: Session, Problems, Times seen, Errors, Blocked, Warnings, Catching (on, or paused by the game). A click on Errors, Blocked or Warnings shows only that kind. The status line under the title goes away. **Built.**
 - **The facts of the picked problem are tiles too:** AddOn, Where, Seen, First, Last, in place of the three lines of text.
 - **Left:** the problems, by AddOn, with counts. Pinned ones first.
 - **Right:** the problem. Its title, AddOn and version, count, first and last time, the meaning in plain words, then the tabs below. At the bottom Copy, Report, Pin, Ignore.

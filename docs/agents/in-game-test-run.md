@@ -727,6 +727,99 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | 740 | Change the UI scale and look at the pointer again. With Trail on, hide the interface with Alt+Z, move the mouse to the other side of the screen, and press Alt+Z again. | Everything is still centered on the pointer. With the interface hidden, our pieces are hidden too. When it comes back, no line shoots across the screen. | ADR-0155 | |
 | 741 | On our page set Distance from the cursor to 120, then Size of the ring to 160. | The example shows all of it, drawn smaller, and says so. On the screen it has the full size. | ADR-0155 | |
 
+#### Round of 2026-12-30: tiles, Spec, Party XP, Activity, Banners and Scenes
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 742 | With DaylightUI on, type /lbug test, then /lbug. | One row of seven tiles under the title, no text cut off or overlapping, and five tiles above the report. | ADR-0156 | |
+| 743 | Point at every tile of the top row. Drag the window by the Problems tile. | Each has a tooltip. Only Errors, Blocked and Warnings light up. The window moves. | ADR-0156 | |
+| 744 | Click Errors, then click it again. | The tile fills with your accent and the list shows only errors. The second click brings all back. | ADR-0156 | |
+| 745 | Click Blocked, leave the window open and type /lbug test. Go to About and back. Then close and open the window. | Under the list it says how many are hidden and "(1 new)", also after About. After opening again the test error is at the top. | ADR-0156 | |
+| 746 | Click Warnings. Then type /lbug warnings on, and /lbug warnings off to go back. | "No warnings this session" and how to record them. The hint goes at once when you turn it on. | ADR-0156 | |
+| 747 | Set DaylightUI's Text scale to 1.6 with the window open, then back to 1. | The tiles grow or take a second row and nothing is cut off. At 1 all is as before. | ADR-0156 | |
+| 748 | Turn DaylightUI off, /reload, and look at the window once more. Turn it on again. | The plain window has the same tiles. | ADR-0156 | |
+| 749 | Info Bar page: add Spec to a bar. Compare its tooltip with the talent window. | The round class icon and the name of the tree with the most points. The numbers are the same. | ADR-0157 | |
+| 750 | Left-click Spec. Then attack an easy mob and click it in the fight. | The talents open. In the fight only a line in the chat, no error. | ADR-0157 | |
+| 751 | With two sets of talents: right-click, pick the other one and stand still. On the page, give both sets a name. | The bar follows after the cast. The names are in the tooltip and the menu, also after a /reload. | ADR-0157 | |
+| 752 | Have DaylightUI's Data bar on and the Info Bar off. Attack an easy mob and turn the Info Bar on in the fight. The next fight, turn it off. | Always one bar. A line under the switch says which one waits for the end of the fight. | ADR-0157 | |
+| 753 | Add Party XP to a bar and point at it while you are alone. | An XP icon with "Party XP", dimmed. Your own row with a percent and a bar. | ADR-0158 | |
+| 754 | Group with somebody without Lustre. | Their name in class color, their level and "XP not shared". If you see a percent, tell me: then the game gives it. | ADR-0158 | |
+| 755 | Group with somebody who has Lustre with Party XP on a bar, or who shares with Polestar. | Their percent within about 10 seconds, marked "from Lustre" or "from Polestar". | ADR-0158 | |
+| 756 | Turn off "Share your XP with your group" and gain XP. | The other player's number for you stays as it was. | ADR-0158 | |
+| 757 | Add Activity to a bar, wait a minute, and click it. | A bell, no flood of entries, no error. The window opens with Today and Earlier. Escape closes it out of a fight. | ADR-0158 | |
+| 758 | Play on until a guild member gains a level, joins or leaves. | The number on the bar goes up within a few minutes. The tooltip tells who and how long ago. | ADR-0158 | |
+| 759 | Look whether guild news and guild achievements ever show up. | Just tell me yes or no. I do not know whether Forever has them. | ADR-0158 | |
+| 760 | Enter a dungeon and point at Activity. Look again after you leave. | It says that the guild list is hidden. Nobody shows as having left. | ADR-0158 | |
+| 761 | Right-click a person in the window. Mute them, then unmute them in the item's settings. | Whisper, invite and mute. A muted person is gone from the list and comes back. | ADR-0158 | |
+| 762 | Turn on the card. When a guild member or friend gains a level, press Say grats. | The card waits until a fight is over. One message goes out, only on your click. | ADR-0158 | |
+| 763 | Turn on sharing and read the text beside it. If a guild mate has Lustre with it too, loot or craft something rare. | The text names all that is sent. The guild mate sees the entry, with the item's name and color. | ADR-0158 | |
+| 764 | Open the page and pick each style for Level up, New zone and Reputation. | The example comes in, stays and goes, easy to read on snow, grass and in a cave. | ADR-0159 | |
+| 765 | Press the button that shows it on the screen, for each banner and a few styles. | Only our banner, with none of DaylightUI's letters behind it. | ADR-0159 | |
+| 766 | Walk into another zone, then into a small area of it. | The full banner, then a smaller one. | ADR-0159 | |
+| 767 | Gain a level, or some reputation, with a style picked. | The right level and gains, or the right standing with its bar. Never two banners at once. | ADR-0159 | |
+| 768 | Press Alt+Z during a banner and again two seconds later. Once more, but wait until it must be over. | The banner is still there and goes in time. The second time nothing is left behind. | ADR-0159 | |
+| 769 | Set the speed to 0.5 with Constellation for New zone, and walk between small areas. | You can still read the small banner. | ADR-0159 | |
+| 770 | Scenes: preview the forge at Behind everything, Above the bars, and Above all but windows, with your bags open. | It moves in front of the bars, then in front of the frames, but never in front of the bags. Buttons still take clicks. | ADR-0159 | |
+| 771 | Turn on each moving layer and preview its scene. | Nobody has seen these yet. Tell me for each: keep, change or drop. | ADR-0159 | |
+| 772 | Preview a raised scene and attack an easy mob. | The scene goes at once. No error and no "action blocked" message. | ADR-0159 | |
+| 773 | Set a banner back to DaylightUI's own and preview it. Turn off Motion effects and preview one of ours. | DaylightUI's banner is whole again. With Motion effects off, ours stands still. | ADR-0159 | |
+
+#### Cast Bar
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 774 | Set DaylightUI's cast bar to "Between your frame and the target's". On Lustre's Cast Bar page pick Bottom, target an easy mob and cast. Then pick Top. | The lower edges line up, with the same gap at both ends. Top puts the bar exactly where it was. | ADR-0160 | |
+| 775 | With Bottom, try straight, slanted and flipped frame ends, the Ribbon style, and the target frame switched off. | The bar never touches a frame. In Ribbon it lines up with the power line. | ADR-0160 | |
+| 776 | In /dui unlock move the target frame lower than yours and lock. Then move it very close to yours and lock. | The bar follows your frame. With too little room it goes back to the top place. | ADR-0160 | |
+| 777 | Attack an easy mob and switch between Top and Bottom in the fight. | The bar moves only after the fight. No "action blocked" message. | ADR-0160 | |
+| 778 | With Bottom, fight an easy mob with your weapon and cast now and then. | Tell me if the swing timers below the bar are in the way. | ADR-0160 | |
+| 779 | Turn on the spell rank and the target. Cast at a mob, at yourself, an area spell and a channel. | "Frostbolt (Rank 3) > Name". No name where there is no target. Never the rank twice. | ADR-0160 | |
+| 780 | Queue a second spell on another target during a cast. | The first cast keeps its own target. | ADR-0160 | |
+| 781 | Turn on "Who interrupted you". Let a mob interrupt you, if you meet one that can. Then stop a cast by moving. | Only the first names someone. | ADR-0160 | |
+| 782 | Turn on the icon and the latency number, and cast a spell with a long name. | Nothing overlaps. Tell me how the fill looks behind the icon. | ADR-0160 | |
+| 783 | Make several bandages or other items at once. | DaylightUI's count, such as 3/50, is unchanged. | ADR-0160 | |
+| 784 | Press the buttons for DaylightUI's latency zone, channel ticks and instant casts. Then turn all of ours off and /reload. | Each opens the right place. Afterwards the cast bar is as DaylightUI has it. | ADR-0160 | |
+| 785 | Put Party XP on a bar and join a group for the first time. Then /reload. | One line in the chat says that your XP is shared and where to turn it off. It never comes again. | ADR-0158 | |
+
+#### Lustre Circles
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 786 | Open Portraits, Animated circle, before you link Lustre Circles. Press Show link on the card "More circles". | The card says the pack is not out yet. The link stands in a box, marked to copy. | ADR-0161 | |
+| 787 | Run dev:link, restart the game and open the same page. | The card is gone. 17 more circles, each with the name of its talent tree. | ADR-0161 | |
+| 788 | Try the circles of your mage: Pyre and Glacier. Then look through the others, large and small, narrow, on snow and grass. | Tell me for each: keep, change or drop. No square edges, no missing pictures. | ADR-0161 | |
+| 789 | Pick a circle of the pack and /reload. | It is there right after login. | ADR-0161 | |
+| 790 | Turn on "Follow my talents". | Your portrait shows the circle of the tree with the most points, and the note names the right tree. Off: your pick is back. | ADR-0161 | |
+| 791 | Switch Lustre Circles off in the AddOn list and /reload. Then press Switch on. | Your class's first circle stands in and the page says why. Then yours is back. | ADR-0161 | |
+| 792 | /reload during a fight with an easy mob, with a circle of the pack picked. Open the circles in a fight too. | The stand-in shows until the fight ends. No stutter, no error. | ADR-0161 | |
+
+#### Realistic bar textures
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 793 | In DaylightUI pick Lustre Walnut as bar texture, then Silk, Slate, Leather and Wolf Fur. | Each looks like its material in the bar's own color. Names and numbers stay easy to read. | ADR-0162 | |
+| 794 | Look at small bars, such as party frames and nameplates. Pick "Lustre Walnut (Tube)". | No flicker. The grain stays and the bar looks round. | ADR-0162 | |
+
+#### Weather
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 795 | On Lustre's Weather page press Preview snow, then rain, then sand. | Each settles in about 5 seconds, stays 20, and goes away. Names stay readable, also under the name tab. | ADR-0163 | |
+| 796 | Turn the weather on with Always snow. Walk into an inn and out again. | It grows for about 75 seconds, melts indoors in about 6 and comes back. | ADR-0163 | |
+| 797 | Set it to the weather outside. In rain, snow or a sandstorm type /dui weather, once in light and once in heavy weather, and once indoors. | Send me the lines. They replace my guess for the strength. | ADR-0163 | |
+| 798 | Fight an easy mob with it on. Try Hidden and As always too. | Fainter and nothing falls, until the fight ends. No "action blocked" message. | ADR-0163 | |
+| 799 | Try empty action slots, round buttons, a round minimap, and square and round portraits. | Nothing floats where nothing is. The snow follows each shape. | ADR-0163 | |
+
+#### Festive
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 800 | On Lustre's Festive page preview each of the eight holidays. | Your frames wear it for 20 seconds. Tell me which to change. | ADR-0163 | |
+| 801 | Pick "During each holiday" and read the line on the page. | Until 2 January it is Winter Veil. It says if that comes from the game's calendar or from Lustre's dates. | ADR-0163 | |
+| 802 | Type /dui festive outdoors, and again a few seconds later. | A list with number, title and dates. Send me the lines. | ADR-0163 | |
+| 803 | Turn on Always snow with Winter Veil, change targets and fight an easy mob. In a group, compare the frame rate with both off. | Snow lies behind the garland, nothing flickers, no error. Tell me the two frame rates. | ADR-0163 | |
+| 804 | Turn Motion effects off in DaylightUI. Then turn weather and decorations off. | First all stands still. Then nothing is left on any frame. | ADR-0163 | |
+
 ## Session 19: Finish
 
 Do this last, after Session 27. Goal: write the SavedVariables and confirm nothing was lost.

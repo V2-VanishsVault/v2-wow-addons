@@ -1,6 +1,6 @@
 # A circle for each talent tree
 
-27 circles: nine classes with three trees each. Ten exist, seventeen are new. Not drawn. The new ones go into a pack ([ADR-0152](../decisions/ADR-0152-one-optional-pack-for-the-circles-of-the-talent-trees.md), [plan](lustre-packs.md)).
+27 circles: nine classes with three trees each. All are drawn since 2026-12-30; the owner has not approved the seventeen new ones. The new ones go into a pack ([ADR-0152](../decisions/ADR-0152-one-optional-pack-for-the-circles-of-the-talent-trees.md), [plan](lustre-packs.md)).
 
 ## Rules for the art
 
@@ -36,8 +36,8 @@ The names of the trees are the classic ones. In the game the text comes from the
 | Rogue | Assassination | **Venom and Shadow**, exists | Its own, venom |
 | Rogue | Combat | **Riposte**, new. Two curved swords that cross and part, arcs of steel left in the air, a coin edge as the rim | Amber, wheat, scarlet |
 | Rogue | Subtlety | **Nightfall**, new. A hood of smoke that opens at the bottom, a crescent of small blades, footprints that fade round the rim | Slate, royal, violet |
-| Druid | Balance | **Moonwheel**, new. The phases of the moon round the rim, a sun disk behind them, stars joined by thin lines | Royal, sky, wheat |
-| Druid | Feral | **Fang and Claw**, new. Four long claw marks as the ring, a cat's eye at the top, a row of teeth inside | Pumpkin, chestnut, olive |
+| Druid | Balance | **Moonwheel**, new. The phases of the moon round the rim, a sun disk behind them, stars joined by thin lines | Royal, sky, slate |
+| Druid | Feral | **Fang and Claw**, new. Three strikes of four claw marks across the ring, a cat's eye at the top, a row of teeth inside | Pumpkin, chestnut, olive |
 | Druid | Restoration | **Wildgrove**, exists | Its own, lime to green to gold |
 | Hunter | Beast Mastery | **Wild Hunt**, exists | Its own, lime to blue |
 | Hunter | Marksmanship | **Deadeye**, new. Thin rings of a target with marks for the distance, one long arrow that crosses the rim, a lens that narrows | Sky, azure, neutral |

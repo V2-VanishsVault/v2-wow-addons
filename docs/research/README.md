@@ -32,6 +32,7 @@ Decisions drawn from these notes are in [`../decisions/`](../decisions/); the pl
 | [38](38-quality-of-life-gaps.md) | Quality of life: what DaylightUI and its plugins do not have | Naowh Forever and Leatrix Plus against DaylightUI and its plugins. Most is covered. 17 gaps, 8 of them proposed for a first version; most need a test in the game |
 | [39](39-polestar-and-shortest-path.md) | Polestar and Shortest Path Forever together | Why they feel clumsy side by side, with file and line. Polestar has one setting that makes one guide and the other keep quiet; our page shows it. Also who draws the target rows and the mark of the current step |
 | [40](40-media-packs-and-tooltips.md) | Media packs, the talent tree, and tooltips | What each part of Lustre weighs, AddOns that load on demand, how to learn a player's talent tree, how DaylightUI's tooltip card can be painted, why Aurora's cannot, and what is secret in a fight |
+| [41](41-cast-bars-and-quartz.md) | Cast bars: Quartz, DaylightUI and what Forever tells | DaylightUI has most of it. Missing: rank, target and interrupter on your own bar, a pet cast bar, the icon between the frames. A place at the bottom is possible through one guarded internal |
 
 Notes 01 to 14 were fact-checked by a second agent after writing; each note's "Verification" section lists what changed. Notes 20 and 21 were fact-checked on 2026-12-18. Note 16 has not been fact-checked. Note 26 was spot-checked against the pin as it was written.
 

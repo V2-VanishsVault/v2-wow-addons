@@ -1,6 +1,6 @@
 # Lustre's packs
 
-Art that a player adds to Lustre as an AddOn of its own. Decision: [ADR-0152](../decisions/ADR-0152-one-optional-pack-for-the-circles-of-the-talent-trees.md). Facts: [note 40](../research/40-media-packs-and-tooltips.md). Not built.
+Art that a player adds to Lustre as an AddOn of its own. Decision: [ADR-0152](../decisions/ADR-0152-one-optional-pack-for-the-circles-of-the-talent-trees.md). Facts: [note 40](../research/40-media-packs-and-tooltips.md). Built on 2026-12-30, with the changes in [ADR-0161](../decisions/ADR-0161-the-pack-as-built-and-circles-that-follow-the-talents.md). Not out yet.
 
 ## What goes where
 
