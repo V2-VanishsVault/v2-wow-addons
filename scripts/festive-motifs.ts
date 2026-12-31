@@ -133,33 +133,32 @@ export const cord = (p: Paper, path: readonly Point[], half: number, c: Rgb, c2 
     shine: 0.25,
   });
 
-/** A little lamp of a string of lights, hanging from its socket. */
-export function bulb(p: Paper, x: number, y: number, r: number, c: Rgb, turn = 0): void {
-  const [dx, dy] = [Math.sin(turn), Math.cos(turn)];
+/**
+ * A lamp that is off: dark colored glass with the light of the day on it. The game lays the light over it, so that it
+ * can really go out (festive-textures.ts, "lamps").
+ */
+const glass = (c: Rgb) => (u: number, v: number) =>
+  blend(times(c, 0.34), times(c, 0.6), smoothstep(0.1, 1, Math.hypot(u, v)));
+const GLASS: Stuff = { shine: 0.85, gloss: 26, own: 0.3, shadow: 0.55 };
+
+/** One that hangs from a wire, in its socket. Its glass is 2 radii below x, y. */
+export function bulb(p: Paper, x: number, y: number, r: number, c: Rgb): void {
   p.line(
     [
       [x, y],
-      [x + dx * r * 0.9, y + dy * r * 0.9],
+      [x, y + r * 0.9],
     ],
     r * 0.5,
     hex("1f5a36"),
     { shine: 0.3 },
   );
-  const [bx, by] = [x + dx * r * 2, y + dy * r * 2];
-  p.ball(
-    bx,
-    by,
-    r * 0.86,
-    r * 1.35,
-    (u, v) =>
-      blend(
-        blend(c, WHITE, 0.75 * gauss(Math.hypot(u, v + 0.1), 0.42)),
-        times(c, 0.62),
-        smoothstep(0.62, 1, Math.hypot(u, v)),
-      ),
-    { shine: 0.9, gloss: 30, own: 0.72, shadow: 0.5 },
-    -turn,
-  );
+  p.ball(x, y + r * 2, r * 0.86, r * 1.35, glass(c), GLASS);
+}
+
+/** A round one in a dark ring, for a garland that may be bent: it looks the same whichever way it is turned. */
+export function globe(p: Paper, x: number, y: number, r: number, c: Rgb): void {
+  p.ball(x, y, r * 1.22, r * 1.22, hex("14301e"), { shine: 0.1 });
+  p.ball(x, y, r, r, glass(c), GLASS);
 }
 
 /** A bow of satin: two loops, two tails and a knot. */
@@ -499,10 +498,10 @@ export function lantern(p: Paper, x: number, y: number, r: number, tassel = true
       return blend(
         times(hex("e01c22"), 0.62 + 0.42 * rib),
         hex("ffc257"),
-        0.72 * lamp * (0.55 + 0.45 * rib),
+        0.34 * lamp * (0.55 + 0.45 * rib),
       );
     },
-    { shine: 0.35, gloss: 14, own: 0.42 },
+    { shine: 0.35, gloss: 14, own: 0.3 },
   );
   for (const v of [-0.88, 0.88])
     p.line(

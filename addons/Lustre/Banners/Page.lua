@@ -435,6 +435,7 @@ add({
     end),
 })
 local scenes = away("scenes", scenesOff)
+menu("scenes.look", "Look", "photoreal realistic photo art scene daylight own", Scenes.LOOKS, scenes)
 menu("scenes.height", "Height", "raise above behind bars windows layer", Scenes.HEIGHTS, scenes)
 add({
     type = "text",
@@ -444,7 +445,7 @@ add({
         return scenesOff() or Scenes.Get("height") == "back"
     end),
 })
-slider("scenes.strength", "Strength", 0.2, 1, 0.05, "From faint to as DaylightUI draws it.", scenes, "%")
+slider("scenes.strength", "Strength", 0.2, 1, 0.05, "From faint to full.", scenes, "%")
 for _, extra in ipairs(Scenes.EXTRAS) do
     add({
         type = "toggle",

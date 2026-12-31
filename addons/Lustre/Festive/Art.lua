@@ -7,7 +7,8 @@
 --   ns.FestiveArt.Move(spot, lights, moves)  lights: they twinkle and flames flicker. moves: pieces sway, petals fall
 --
 -- Every holiday is made alike: a garland along the upper edge (bent round a portrait), swags below the lower edge, a
--- cluster in a corner, pieces that hang from the swags, and soft lights over what glows. The files are drawn by
+-- cluster in a corner, pieces that hang from the swags, and soft lights over what glows. The lamps of a string are
+-- painted dark: what shines is a picture of ours over each, so that a lamp can really go out. The files are drawn by
 -- scripts/festive-textures.ts, which also writes Layout.lua: where things are in them. Pieces have their own colors.
 -- All that moves are the game's animations; nothing here runs each frame.
 local _, ns = ...
@@ -37,8 +38,12 @@ end
 
 local min, max, floor, ceil, pi = math.min, math.max, math.floor, math.ceil, math.pi
 local TILE = 256 -- a strip repeats after so many pixels
-local MOST, FEW = 20, 3 -- lights on one edge: a long bar twinkles here and there, forty raid frames only a little
-local STILL = 0.62 -- how strong a light is that does not twinkle
+local MOST, FEW = 20, 3 -- lights on one edge that move: a long bar twinkles here and there, forty raid frames a little
+local LIT = 50 -- lamps on one edge that are just lit, besides those
+local STILL = 0.62 -- how strong a soft light is that does not twinkle
+local LAMP_CELL = 64 -- a cell of lamps.png, with the light round the glass
+local LEAST = 10 -- units: a lamp and its light are never smaller, or nobody sees them go on and off
+local OUT = 0.04 -- what is left of a lamp that is out
 
 -- The cells of <id>-bits: its corner in the file of 256 x 128 and its side.
 local CELL = {
@@ -91,22 +96,84 @@ local function animated(texture, new, looping, ...)
     return unpack(texture.anims)
 end
 
--- A soft light, added to what is below it. wide: how far it reaches. still: its strength without twinkling.
-local function halo(spot, on, x, y, wide, light, i, flame)
-    local texture, new = take(spot, "lights", "OVERLAY", 1, "glow")
-    if new then
-        texture:SetBlendMode("ADD")
-    end
-    texture:SetVertexColor(light[4], light[5], light[6])
-    spot:Place(texture, on, x, y, wide, wide)
-    local fade = animated(texture, new, "BOUNCE", "Alpha")
-    -- A lamp swells slowly, each at its own pace; a flame flickers, but never goes dark.
-    fade:SetFromAlpha(flame and 0.55 or 0.16)
-    fade:SetToAlpha(flame and 0.85 or 0.95)
-    fade:SetDuration((flame and 0.22 or 0.7) + (flame and 0.2 or 1.3) * spot:Chance(i + 11))
-    fade:SetSmoothing("IN_OUT")
-    texture.still = STILL
+-- Notes a light. first: its alpha when its animation begins; still: without one.
+local function shine(spot, texture, first, still)
+    texture.first, texture.still = first, still
     spot.lights[#spot.lights + 1] = texture
+end
+
+local function fade(anim, from, to, wait, time)
+    anim:SetFromAlpha(from)
+    anim:SetToAlpha(to)
+    anim:SetStartDelay(wait)
+    anim:SetDuration(time)
+    anim:SetSmoothing("IN_OUT")
+end
+
+-- A soft light that swells: behind the piece it lies on what is there, so that it shows on snow too, and in front it is
+-- added to the piece. wide: how far it reaches.
+local function halo(spot, on, x, y, wide, light, i, flame)
+    local time = (flame and 0.22 or 0.7) + (flame and 0.2 or 1.1) * spot:Chance(i + 11)
+    for k = 1, 2 do
+        local front = k == 2
+        local texture, new =
+            take(spot, front and "lights" or "auras", front and "OVERLAY" or "ARTWORK", front and 1 or -1, "glow")
+        if new and front then
+            texture:SetBlendMode("ADD")
+        end
+        texture:SetVertexColor(light[4], light[5], light[6])
+        local size = front and wide or wide * 1.45
+        spot:Place(texture, on, x, y, size, size)
+        -- A lamp swells slowly, each at its own pace; a flame flickers, but never goes dark.
+        local low, high = flame and 0.5 or 0.05, flame and 0.9 or 1
+        fade(animated(texture, new, "BOUNCE", "Alpha"), low, high, 0, time)
+        shine(spot, texture, low, STILL)
+    end
+end
+
+-- A lamp of a string. Two of three go out and come on again, each at its own time; the others stay lit, breathe, and a
+-- star flashes on them. bulb: as in Layout.lua; by: units for a pixel; moves: else it is only lit.
+local function lamp(spot, on, x, y, bulb, by, i, moves)
+    local size = max(LEAST, bulb[3] * by * LAMP_CELL / L.lamp)
+    local texture, new = take(spot, moves and "lamps" or "lit", "OVERLAY", 2, "lamps")
+    local col, row = bulb[4], bulb[5]
+    texture:SetTexCoord((col + 0.01) / 4, (col + 0.99) / 4, (row + 0.01) / 2, (row + 0.99) / 2)
+    spot:Place(texture, on, x, y, size, size)
+    if not moves then
+        return
+    end
+    local one, two = animated(texture, new, "REPEAT", "Alpha", "Alpha")
+    local wait, rest = 0.3 + 1.9 * spot:Chance(i + 11), 0.3 + 0.8 * spot:Chance(i + 12)
+    if spot:Chance(i + 13) < 0.67 then
+        local go, come = 0.25 + 0.45 * spot:Chance(i + 14), 0.12 + 0.2 * spot:Chance(i + 15)
+        if spot:Chance(i + 16) < 0.5 then -- begins lit
+            fade(one, 1, OUT, wait, go)
+            fade(two, OUT, 1, wait + go + rest, come)
+            shine(spot, texture, 1, 1)
+        else -- begins dark, and stays lit for as long as the other
+            fade(one, OUT, 1, rest, come)
+            fade(two, 1, OUT, rest + come + wait, go)
+            shine(spot, texture, OUT, 1)
+        end
+        return
+    end
+    local time = 0.7 + 0.8 * spot:Chance(i + 17)
+    fade(one, 1, 0.55, 0, time)
+    fade(two, 0.55, 1, time, time)
+    shine(spot, texture, 1, 1)
+    local star
+    star, new = take(spot, "glints", "OVERLAY", 3, "glint")
+    spot:Place(star, on, x, y, size * 1.5, size * 1.5)
+    local come, go, grow = animated(star, new, "REPEAT", "Alpha", "Alpha", "Scale")
+    local at = 0.6 + 3.4 * spot:Chance(i + 18)
+    fade(come, 0, 1, at, 0.14)
+    fade(go, 1, 0, at + 0.14, 0.42)
+    grow:SetScaleFrom(0.35, 0.35)
+    grow:SetScaleTo(1, 1)
+    grow:SetOrigin("CENTER", 0, 0)
+    grow:SetStartDelay(at)
+    grow:SetDuration(0.2)
+    shine(spot, star, 0, 0)
 end
 
 -- Two pictures of a flame that take turns. foot: where it burns.
@@ -116,13 +183,10 @@ local function flame(spot, on, x, foot, tall, i)
         local texture, new = take(spot, "flames " .. k, "ARTWORK", 5 + k - 1, "flame")
         texture:SetTexCoord((k - 1) / 2 + 0.5 / 128, k / 2 - 0.5 / 128, 0.5 / 64, 63.5 / 64)
         spot:Place(texture, on, x, foot + (58 / 64 - 0.5) * size, size, size)
-        local fade = animated(texture, new, "BOUNCE", "Alpha")
-        fade:SetFromAlpha(k == 1 and 1 or 0)
-        fade:SetToAlpha(k == 1 and 0.15 or 1)
-        fade:SetDuration(0.16 + 0.12 * spot:Chance(i + 21))
-        fade:SetSmoothing("IN_OUT")
-        texture.still = k == 1 and 1 or 0
-        spot.lights[#spot.lights + 1] = texture
+        local first = k == 1 and 1 or 0
+        local time = 0.16 + 0.12 * spot:Chance(i + 21)
+        fade(animated(texture, new, "BOUNCE", "Alpha"), first, k == 1 and 0.15 or 1, 0, time)
+        shine(spot, texture, first, first)
     end
 end
 
@@ -145,18 +209,26 @@ end
 
 -- The lights of a strip from u pixels on, n pixels long. put(x, y) turns a place in it into one on the frame.
 local function row(spot, look, part, u, n, by, put)
-    local list = L.lights[look.id][part]
+    local bulbs = L.bulbs[look.id]
+    bulbs = bulbs and bulbs[part]
+    local list = bulbs or L.lights[look.id][part]
     if not list then
         return
     end
-    local share = (spot.snug and FEW or MOST) / (#list * n / TILE)
+    local all = #list * n / TILE
+    local share, lit = (spot.snug and FEW or MOST) / all, LIT / all
     for tile = floor(u / TILE), floor((u + n) / TILE) do
         for k, light in ipairs(list) do
             local x = tile * TILE + light[1] - u
             local i = (tile % 8) * 31 + k * 3
-            if x > 1 and x < n - 1 and spot:Chance(i) < share then
+            local moves = spot:Chance(i) < share
+            if x > 1 and x < n - 1 and (moves or bulbs and spot:Chance(i + 19) < lit) then
                 local on, px, py = put(x, light[2])
-                halo(spot, on, px, py, light[3] * by, light, i)
+                if bulbs then
+                    lamp(spot, on, px, py, light, by, i, moves)
+                else
+                    halo(spot, on, px, py, light[3] * by, light, i)
+                end
             end
         end
     end
@@ -202,6 +274,56 @@ local function wreath(spot, look, by, from)
     row(spot, look, "top", 0, long, by, function(x, y)
         local turn, far = from + x / long * 2 * pi, r + (L.topEdge - y) * by
         return "CENTER", far * math.sin(turn), far * math.cos(turn)
+    end)
+end
+
+-- And along an arch, from its left foot over the top to its right one.
+local function arc(spot, look, by)
+    local a, b = spot.w / 2, spot.h
+    -- Points of the curve, so close that the way between them is its length.
+    local STEPS, ease = 96, 0.03 * pi -- the ends stay off the round corners at the foot
+    local way, long = { 0 }, 0
+    local function place(turn)
+        return -a * math.cos(turn), b * math.sin(turn)
+    end
+    local lx, ly = place(ease)
+    for i = 1, STEPS do
+        local x, y = place(ease + (pi - 2 * ease) * i / STEPS)
+        long = long + math.sqrt((x - lx) ^ 2 + (y - ly) ^ 2)
+        way[i + 1], lx, ly = long, x, y
+    end
+    -- The point so far along, and the way out of the curve there.
+    local function at(far)
+        local i = 1
+        while i < STEPS and way[i + 1] < far do
+            i = i + 1
+        end
+        local turn = ease + (pi - 2 * ease) * (i - 1 + clamp((far - way[i]) / (way[i + 1] - way[i]), 0, 1)) / STEPS
+        local x, y = place(turn)
+        local nx, ny = -b * math.cos(turn), a * math.sin(turn)
+        local size = math.sqrt(nx * nx + ny * ny)
+        return x, y, nx / size, ny / size
+    end
+    local out, inner = L.topEdge * by, -(64 - L.topEdge) * by
+    local n = clamp(ceil(long / 9), 12, 48)
+    for i = 1, n do
+        local texture = take(spot, "wreath", "ARTWORK", 1, look.id .. "-strip", "REPEAT")
+        local from, to = (i - 1) / n * long, i / n * long
+        texture:SetTexCoord(from / by / TILE, to / by / TILE, 0.5 / 128, 63.5 / 128)
+        local x, y = at((from + to) / 2)
+        local wide, deep = long / n, out - inner
+        spot:Place(texture, "BOTTOM", x, y, wide, deep)
+        local x1, y1, nx1, ny1 = at(from)
+        local x2, y2, nx2, ny2 = at(to)
+        texture:SetVertexOffset(1, x1 + nx1 * out - x + wide / 2, y1 + ny1 * out - y - deep / 2)
+        texture:SetVertexOffset(2, x1 + nx1 * inner - x + wide / 2, y1 + ny1 * inner - y + deep / 2)
+        texture:SetVertexOffset(3, x2 + nx2 * out - x - wide / 2, y2 + ny2 * out - y - deep / 2)
+        texture:SetVertexOffset(4, x2 + nx2 * inner - x - wide / 2, y2 + ny2 * inner - y + deep / 2)
+    end
+    row(spot, look, "top", 0, long / by, by, function(x, y)
+        local px, py, nx, ny = at(x * by)
+        local far = (L.topEdge - y) * by
+        return "BOTTOM", px + nx * far, py + ny * far
     end)
 end
 
@@ -284,6 +406,9 @@ local function corner(spot, look, cell, on, x, y, by, mirror, i, at)
 end
 
 local function corners(spot, look, amount)
+    if spot.angled == "both" then
+        return
+    end
     local runs = spot:Runs("top")
     local first, last = runs[1], runs[#runs]
     -- A corner is free when nothing stands so close to it, a name tab for one, that the piece would lie on that.
@@ -360,9 +485,18 @@ function Art.Dress(spot, id, amount)
         wreath(spot, look, clamp(0.1 + spot.r * 0.0042, 0.18, 0.36), turn)
         local x, y = spot:Rim(turn)
         corner(spot, look, "cluster", "CENTER", x, y, clamp(spot.r * 0.0075, 0.17, 0.42), false, 230, MIDDLE)
+    elseif spot.arch then
+        arc(spot, look, clamp(0.14 + spot.h * 0.0022, 0.18, 0.32))
+        if amount >= 0.4 then
+            swags(spot, look, amount)
+        end
+        -- One large piece on the left shoulder; what stands, stands near the top.
+        local x = spot.w * (look.sits and 0.36 or 0.17)
+        local by = clamp(spot.h * 0.0045, 0.19, 0.36)
+        corner(spot, look, "cluster", "TOPLEFT", x, spot:Over(x), by, false, 230, MIDDLE)
     else
         garland(spot, look, spot.snug and 0.2 or clamp(0.14 + spot.h * 0.003, 0.2, 0.32))
-        if not spot.snug and amount >= 0.4 then
+        if not (spot.snug or spot.room) and amount >= 0.4 then
             swags(spot, look, amount)
         end
         corners(spot, look, amount)
@@ -379,6 +513,7 @@ function Art.Move(spot, lights, moves)
         for i = 1, #spot.lights do
             local texture = spot.lights[i]
             if lights then
+                texture:SetAlpha(texture.first)
                 texture.group:Play()
             else
                 texture.group:Stop()

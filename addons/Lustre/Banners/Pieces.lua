@@ -5,6 +5,10 @@
 --
 -- Three groups of animations: `into` (it comes), `away` (it goes) and `out` (it fades at once, whatever else runs).
 -- What turns or glimmers for as long as it shows has a group of its own that repeats.
+--
+-- In the game the strength (alpha) of a texture and its colors are one: SetAlpha, or an Alpha animation, on a texture
+-- with a gradient takes the gradient away, and the piece is gray. So a piece with a gradient (Kit.Silk) lies on a frame
+-- of its own, and only that frame is made stronger or fainter. Kit.Across refuses any other piece.
 local _, ns = ...
 if not ns.me then
     return
@@ -15,20 +19,42 @@ local Kit = {}
 ns.BannerKit = Kit
 
 local QUICK = 0.18 -- seconds to fade when it has to go at once
+local WORDS = 6 -- how many levels the words lie above the pieces: the frames of pieces with a gradient go between
 
 function Kit.File(name)
     return ns.Texture("banners/" .. name, "png")
 end
 
 --- A piece. rest = how strong it is once it is there. It is not pulled onto the pixel grid, because it moves.
-function Kit.Piece(o, file, layer, level, rest, blend)
-    local texture = o.body:CreateTexture(nil, layer, nil, level)
+function Kit.Piece(o, file, layer, level, rest, blend, on)
+    local texture = (on or o.body):CreateTexture(nil, layer, nil, level)
     texture:SetTexture(Kit.File(file))
     texture:SetBlendMode(blend or "BLEND")
     texture:SetSnapToPixelGrid(false)
     texture:SetTexelSnappingBias(0)
     o.rest[texture] = rest or 1
     return texture
+end
+
+--- A piece that gets a gradient, on a frame of its own. over: how many frames above the banner's own pieces it lies.
+function Kit.Silk(o, file, layer, level, rest, blend, over)
+    local texture = Kit.Piece(o, file, layer, level, rest, blend, Kit.Sheet(o, over or 1))
+    o.veil[texture] = texture:GetParent()
+    return texture
+end
+
+--- An empty frame as large as the banner, so many levels above its own pieces.
+function Kit.Sheet(o, over)
+    local sheet = CreateFrame("Frame", nil, o.body)
+    sheet:EnableMouse(false)
+    sheet:SetAllPoints(o.body)
+    sheet:SetFrameLevel(o.body:GetFrameLevel() + over)
+    return sheet
+end
+
+--- What makes a piece stronger and fainter: the piece, or the frame it has for itself.
+function Kit.Veil(o, piece)
+    return o.veil[piece] or piece
 end
 
 --- At a place from the banner's middle, in its size.
@@ -38,9 +64,9 @@ function Kit.Lay(o, texture, w, h, x, y)
     return texture
 end
 
---- A mask from one of our files. Outside the file it lets nothing through.
-function Kit.Mask(o, file, w, h, x, y)
-    local mask = o.body:CreateMaskTexture()
+--- A mask from one of our files. Outside the file it lets nothing through. on: the frame of the piece it is for.
+function Kit.Mask(o, file, w, h, x, y, on)
+    local mask = (on or o.body):CreateMaskTexture()
     mask:SetTexture(Kit.File(file), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     mask:SetSize(w, h)
     mask:SetPoint("CENTER", o.body, "CENTER", x or 0, y or 0)
@@ -67,21 +93,21 @@ local function add(set, kind, target, delay, time, smoothing, order)
     return anim
 end
 
-local function alpha(set, target, from, to, delay, time, smoothing)
-    local anim = add(set, "Alpha", target, delay, time, smoothing or "IN_OUT")
+local function alpha(o, set, piece, from, to, delay, time, smoothing)
+    local anim = add(set, "Alpha", Kit.Veil(o, piece), delay, time, smoothing or "IN_OUT")
     anim:SetFromAlpha(from)
     anim:SetToAlpha(to)
 end
 
 --- A piece appears.
 function Kit.Appear(o, piece, delay, time)
-    alpha(o.into, piece, 0, o.rest[piece], delay, time)
+    alpha(o, o.into, piece, 0, o.rest[piece], delay, time)
 end
 
 --- A light flares up and is gone again. Its rest is 0.
 function Kit.Flash(o, piece, delay, up, down, strength)
-    alpha(o.into, piece, 0, strength, delay, up, "OUT")
-    alpha(o.into, piece, strength, 0, delay + up, down, "IN")
+    alpha(o, o.into, piece, 0, strength, delay, up, "OUT")
+    alpha(o, o.into, piece, strength, 0, delay + up, down, "IN")
 end
 
 --- A piece comes from x, y away to its place.
@@ -114,7 +140,7 @@ function Kit.Swell(o, piece, to, delay, time)
     anim:SetOrigin("CENTER", 0, 0)
 end
 function Kit.Vanish(o, piece, delay, time)
-    alpha(o.away, piece, o.rest[piece], 0, delay, time)
+    alpha(o, o.away, piece, o.rest[piece], 0, delay, time)
 end
 
 --- Turns round once in so many seconds, for as long as it shows. Below 0: the other way.
@@ -130,7 +156,7 @@ function Kit.Glimmer(o, piece, low, seconds)
     local set = newGroup(o)
     set.group:SetLooping("BOUNCE")
     set.late = true
-    local anim = add(set, "Alpha", piece, 0, seconds, "IN_OUT", 1)
+    local anim = add(set, "Alpha", Kit.Veil(o, piece), 0, seconds, "IN_OUT", 1)
     anim:SetFromAlpha(o.rest[piece])
     anim:SetToAlpha(low)
     o.loops[#o.loops + 1] = set
@@ -154,7 +180,7 @@ end
 
 local function setAll(o, by)
     for piece, rest in pairs(o.rest) do
-        piece:SetAlpha(rest * by)
+        Kit.Veil(o, piece):SetAlpha(rest * by)
     end
 end
 
@@ -233,7 +259,9 @@ function Kit.New(parent, w, h)
     local words = CreateFrame("Frame", nil, body)
     words:EnableMouse(false)
     words:SetAllPoints(body)
-    local o = { frame = frame, body = body, words = words, w = w, h = h, rest = { [words] = 1 }, loops = {}, speed = 1 }
+    words:SetFrameLevel(body:GetFrameLevel() + WORDS)
+    local o = { frame = frame, body = body, words = words, w = w, h = h, loops = {}, speed = 1 }
+    o.rest, o.veil = { [words] = 1 }, {}
     o.into, o.away = newGroup(o, true), newGroup(o, true)
     o.out = body:CreateAnimationGroup()
     o.out:SetToFinalAlpha(true)
@@ -307,12 +335,15 @@ function Kit.At(stops, spot)
     return { Tints.At(stops, spot) }
 end
 
+--- One color. A color without a strength makes a texture solid in the game, so it keeps the one it has: a light that
+--- waits for its moment would flare up when the player picks another color.
 function Kit.Tint(texture, color)
-    texture:SetVertexColor(color[1], color[2], color[3])
+    texture:SetVertexColor(color[1], color[2], color[3], texture:GetAlpha())
 end
 
---- From left to right.
-function Kit.Across(texture, left, right)
+--- From left to right, on a piece made with Kit.Silk.
+function Kit.Across(o, texture, left, right)
+    assert(o.veil[texture], "a piece with a gradient needs a frame of its own")
     texture:SetGradient(
         "HORIZONTAL",
         CreateColor(left[1], left[2], left[3], 1),

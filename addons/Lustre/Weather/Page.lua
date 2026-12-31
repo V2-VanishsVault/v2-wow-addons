@@ -283,7 +283,7 @@ toggle(
 toggle("weather.indoors", "Melts and dries indoors", "Off keeps it on your frames under a roof too.")
 menu("weather.combat", "In combat", "fight less faint hide", Weather.COMBAT)
 for _, group in ipairs(ns.FrameArt.KINDS) do
-    toggle("weather.kinds." .. group.id, group.label)
+    toggle("weather.kinds." .. group.id, group.label, group.desc)
 end
 add({
     type = "text",

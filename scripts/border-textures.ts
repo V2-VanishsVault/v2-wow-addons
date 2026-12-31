@@ -90,9 +90,9 @@ const double: Record<Side, readonly [number, number]> = {
   b: [0.1, 0.4],
   s: [0.25, 0.25],
 };
-type Drawn = { full: Profile; thin: Profile };
+export type Drawn = { full: Profile; thin: Profile };
 /** thin: a band of 2 or 3 pixels. Two soft tones at most, the same on edges, corners, angled ends and rings. */
-const PROFILES: Record<BorderStyle, Drawn> = {
+export const PROFILES: Record<BorderStyle, Drawn> = {
   bezel: {
     full: (d, s) => bezel[s](d),
     thin: (d, s) => mix(s === "t" ? 0.5 : s === "b" ? 0.05 : 0.25, s === "b" ? 0.1 : -0.12, d),
@@ -184,7 +184,7 @@ function renderGem(): Uint8Array {
 }
 
 /** Straight RGBA, 4 by 4 samples a texel: light and dark are averaged by weight, never mixed to gray haze. */
-function renderRelief(width: number, height: number, relief: Relief): Uint8Array {
+export function renderRelief(width: number, height: number, relief: Relief): Uint8Array {
   const out = new Uint8Array(width * height * 4);
   const N = 4;
   for (let py = 0; py < height; py++)
@@ -217,7 +217,7 @@ const relief = (name: string, width: number, height: number, shape: Relief): Pic
 });
 
 const soft = (d: number) => mix(0.3, 1, gauss(d - 0.5, 0.26));
-const SHINE: Drawn = { full: (d) => soft(d), thin: () => 0.85 };
+export const SHINE: Drawn = { full: (d) => soft(d), thin: () => 0.85 };
 /** From the middle of the slanted line to where its light ends, along x: REACH in addons/Lustre/Shine.lua. */
 export const SHINE_REACH = 0.16;
 const BAND = 128;

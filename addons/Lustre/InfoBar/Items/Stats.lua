@@ -1,18 +1,27 @@
--- The Info Bar's Stats item (docs/plan/info-bar.md): the character stats the player picks, and an XP bar. In a fight
--- the game may hide stats from AddOns: such a value is shown alone, or the last one we could read stands still, dimmed.
--- "This session" goes on after a reload, as in the gold ledger, which keeps the character's record.
+-- The character's stats and XP, for the tooltip of the Info Bar's Spec item (docs/plan/info-bar.md). Until 2026-12-30
+-- they were an item of their own, "stats": Settings.lua turns it into "spec", and its old settings are not read.
+--
+--   Character.Start(), Character.Stop()   when the item goes on a shown bar and leaves it
+--   Character.EVENTS, Character.Event(event, ...)   what to listen to; nothing of it shows on the bar itself
+--   Character.Tip(tip, more)              its part of the tooltip. more = what each stat does and where it comes from,
+--                                         in place of the XP: both would be too long for the screen
+--
+-- In a fight the game may hide stats from AddOns: such a value is shown alone, or the last one we could read stands
+-- still, dimmed. "This session" goes on after a reload, as in the gold ledger, which keeps the character's record.
 local addonName, ns = ...
 if not ns.me then
     return
 end
 
 local IB = ns.InfoBar
+local Character = {}
+IB.Character = Character
 
 local NORMAL, RESTED = { 0.62, 0.42, 0.86 }, { 0.34, 0.6, 0.96 } -- the XP bar
 local LEAST_TIME = 60 -- seconds of play before we speak of XP an hour
 local SLOTS = 18
 local AWAY = 300 -- a longer gap than a reload takes starts a new session, as in Ledger.lua
-local PIECES = 3 -- how many worn pieces are named for a stat
+local PIECES = 2 -- how many worn pieces are named for a stat
 
 local function isPlain(value)
     return not issecretvalue(value) and type(value) == "number"
@@ -122,24 +131,29 @@ local DOES = {
     crit = "The chance that a weapon hits for much more.",
     dodge = "The chance to avoid a blow from the front.",
 }
--- Which stat a class starts with on the bar, beside Stamina.
-local OF_CLASS = { WARRIOR = "strength", PALADIN = "strength", ROGUE = "agility", HUNTER = "agility" }
 
 local last = {} -- key -> the last value we could read
 -- What this session brought. first = key -> the first value of a stat; last = the last look. xp and max are
 -- those of the last look, while the item is on a bar. From start on it is in the character's saved record.
 local session = { earned = 0, played = 0, first = {} }
 
--- short = for an upright bar, which has little width.
-local function words(stat, value, short)
-    if short and stat.percent then
-        return string.format("%.0f%%", value)
-    elseif short and value >= 10000 then
-        return string.format("%.1fk", value / 1000)
-    elseif stat.percent then
-        return string.format("%.1f%%", value)
+local function words(stat, value)
+    return stat.percent and string.format("%.1f%%", value) or big(value)
+end
+
+local function remember(stat, value)
+    last[stat.key] = value
+    session.first[stat.key] = session.first[stat.key] or value
+end
+
+-- Reads them all while nobody looks: for the fight that hides them, and for what the session changed.
+local function note()
+    for _, stat in ipairs(STATS) do
+        local value = stat.read()
+        if isPlain(value) then
+            remember(stat, value)
+        end
     end
-    return big(value)
 end
 
 -- { value, base, bonus } when it can be read; { secret } or { old = value } when the game hides it; nil without one.
@@ -155,29 +169,11 @@ local function valueOf(stat)
     elseif type(value) ~= "number" then
         return nil
     end
-    last[stat.key] = value
-    session.first[stat.key] = session.first[stat.key] or value
+    remember(stat, value)
     if not (isPlain(base) and isPlain(bonus)) then
         base, bonus = nil, nil
     end
     return { value = value, base = base, bonus = bonus }
-end
-
-local function mainStat()
-    local _, class = UnitClass("player")
-    return OF_CLASS[class] or "intellect"
-end
-
-local function usual(key)
-    return key == "stamina" or key == mainStat()
-end
-
-local function picked(get, key)
-    local choice = get(key)
-    if choice == nil then
-        return usual(key)
-    end
-    return choice == true
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -277,7 +273,7 @@ local function newSession()
     since = GetTime()
 end
 
-local function begin()
+function Character.Start()
     local mine, id = IB.Ledger.Mine()
     local old = mine.progress or savedSession(id)
     if old and time() - old.last <= AWAY then
@@ -287,6 +283,7 @@ local function begin()
         newSession()
     end
     track()
+    note()
 end
 
 -- Writes down the time played so far. The game saves the record at a reload.
@@ -297,29 +294,6 @@ end
 
 local function xpOff()
     return type(IsXPUserDisabled) == "function" and IsXPUserDisabled() == true
-end
-
-local function xpCell(get)
-    if topLevel() then
-        return nil
-    end
-    local now = readXP()
-    if not now then
-        return nil
-    elseif now.secret then
-        return { icon = "xp", label = "XP", bar = { value = now.xp, max = now.max, color = NORMAL } }
-    end
-    return {
-        icon = "xp",
-        label = "XP",
-        text = get("xpText") ~= false and math.floor(now.xp / now.max * 100) .. "%" or nil,
-        dim = xpOff(),
-        bar = {
-            value = now.xp,
-            max = now.max,
-            color = xpOff() and "OFF" or now.rested > 0 and RESTED or NORMAL,
-        },
-    }
 end
 
 -- How many finished quests wait to be handed in, and their XP. The game knows no XP for some: those count without it.
@@ -378,61 +352,28 @@ local function xpPart(tip)
             tip:Row({ left = "Next level in about", right = duration((now.max - now.xp) / hour * 3600) })
         end
     end
-    tip:Text("Blue bar: you are rested, and what you kill gives more XP. Purple: you are not.", "OFF")
 end
 
 -- ---------------------------------------------------------------------------------------------
--- The item
+-- The tooltip
 -- ---------------------------------------------------------------------------------------------
 
-local function cells(get)
-    local out, short = {}, IB.Upright("stats")
-    for _, stat in ipairs(STATS) do
-        local got = picked(get, stat.key) and valueOf(stat)
-        if got then
-            local cell = { icon = stat.icon, label = stat.name }
-            if got.value then
-                cell.text = words(stat, got.value, short)
-            elseif got.old then
-                cell.text, cell.dim = words(stat, got.old, short), true
-            else
-                cell.secret = got.secret
-            end
-            out[#out + 1] = cell
-        end
-    end
-    if get("xp") ~= false then
-        out[#out + 1] = xpCell(get)
-    end
-    if not out[1] then
-        local level = UnitLevel("player")
-        out[1] = { icon = "xp", label = "Level", secret = level }
-        if isPlain(level) then
-            out[1].text, out[1].secret = tostring(level), nil
-        end
-    end
-    return out
-end
-
--- The worn pieces that give a stat, the most first.
-local function gearRows(stat)
-    local rows = {}
+-- The worn pieces that give a stat, the most first: "Sturdy Cloak +7, Ring +5 and 2 more", or nil.
+local function gearWords(stat)
     if not stat.gear or type(GetInventoryItemLink) ~= "function" then
-        return rows
+        return nil
     end
+    local rows = {}
     for slot = 1, SLOTS do
         local link = GetInventoryItemLink("player", slot)
         local gives = not issecretvalue(link) and link and C_Item.GetItemStats(link)
         local amount = not issecretvalue(gives) and type(gives) == "table" and gives[stat.gear]
         if isPlain(amount) and amount ~= 0 then
-            rows[#rows + 1] = {
-                icon = C_Item.GetItemIconByID(link),
-                left = C_Item.GetItemNameByID(link) or link,
-                right = string.format("%+d", amount),
-                amount = amount,
-                slot = slot,
-            }
+            rows[#rows + 1] = { name = C_Item.GetItemNameByID(link) or link, amount = amount, slot = slot }
         end
+    end
+    if not rows[1] then
+        return nil
     end
     table.sort(rows, function(a, b)
         if a.amount ~= b.amount then
@@ -440,159 +381,120 @@ local function gearRows(stat)
         end
         return a.slot < b.slot
     end)
-    return rows
+    local out = {}
+    for i = 1, math.min(PIECES, #rows) do
+        out[i] = string.format("%s %+d", rows[i].name, rows[i].amount)
+    end
+    local rest = #rows - #out
+    return table.concat(out, ", ") .. (rest > 0 and string.format(" and %d more", rest) or "")
 end
 
-local function statPart(tip, get, stat)
+-- One stat: its value, and in brackets what gear and effects add. Answers what was read, or nil without one.
+local function statRow(tip, stat)
     local got = valueOf(stat)
     if not got then
-        return
+        return nil
     end
-    tip:Head(stat.name)
     local row = { icon = stat.icon, left = stat.name }
     if got.value then
         row.right = words(stat, got.value)
+        if got.bonus and got.bonus ~= 0 then
+            row.right = string.format("%s (%+d)", row.right, got.bonus)
+        end
     elseif got.old then
         row.right, row.dim = words(stat, got.old), true
     else
         row.right = got.secret
     end
     tip:Row(row)
-    if got.old then
-        tip:Text("From before the fight: the game hides it now.", "OFF")
-    end
-    tip:Text(DOES[stat.key])
+    return got
+end
+
+-- What a stat does and where it comes from.
+local function explain(tip, stat, got)
+    tip:Text(DOES[stat.key], "OFF")
     if got.bonus and got.bonus ~= 0 then
-        tip:Row({
-            left = "Base " .. big(got.base) .. ", from gear and effects",
-            right = string.format("%+d", got.bonus),
-            rightColor = got.bonus > 0 and "GOOD" or "BAD",
-        })
+        tip:Text(string.format("%s of your own, %+d from gear and effects.", big(got.base), got.bonus))
+    end
+    local gear = gearWords(stat)
+    if gear then
+        tip:Text(gear)
     end
     local change = got.value and got.value - session.first[stat.key] or 0
     if math.abs(change) >= (stat.percent and 0.1 or 1) then
-        tip:Row({
-            left = "Change this session",
-            right = string.format(stat.percent and "%+.1f%%" or "%+d", change),
-            rightColor = change > 0 and "GOOD" or "BAD",
-        })
-    end
-    if get("gear") ~= false then
-        tip:List(gearRows(stat), PIECES)
+        local form = stat.percent and "%+.1f%% this session" or "%+d this session"
+        tip:Text(string.format(form, change), change > 0 and "GOOD" or "BAD")
     end
 end
 
-local function tooltip(tip, get)
-    local level = UnitLevel("player")
-    if isPlain(level) then
-        level = "Level " .. level
+function Character.Tip(tip, more)
+    if not Character.Available() then
+        return
     end
-    tip:Title("Character", level)
-    if get("xp") ~= false then
+    tip:Rule()
+    tip:Head("Character Stats")
+    tip:Row({ icon = "xp", left = "Level", right = UnitLevel("player") })
+    local old = false
+    for _, stat in ipairs(STATS) do
+        local got = statRow(tip, stat)
+        old = old or got ~= nil and got.old ~= nil
+        if got and more then
+            explain(tip, stat, got)
+        end
+    end
+    if old then
+        tip:Text("Dim: from before the fight. The game hides it now.", "OFF")
+    end
+    if not more then
+        tip:Text("Hold Shift: what each stat does, and your gear for it.", "OFF")
         xpPart(tip)
     end
-    for _, stat in ipairs(STATS) do
-        if picked(get, stat.key) then
-            statPart(tip, get, stat)
-        end
-    end
-    tip:Head(nil)
-    if not InCombatLockdown() then
-        tip:Click("Click: open your character")
-    end
 end
 
-local function options()
-    local rows = {
-        {
-            type = "toggle",
-            key = "xp",
-            label = "XP bar",
-            desc = "How far you are to the next level. It goes away at the highest level.",
-            default = true,
-        },
-        {
-            type = "toggle",
-            key = "xpText",
-            label = "XP in percent",
-            desc = "The number beside the XP bar.",
-            default = true,
-            disabled = function(read)
-                return read("xp") == false
-            end,
-        },
-    }
-    for _, stat in ipairs(STATS) do
-        rows[#rows + 1] = {
-            type = "toggle",
-            key = stat.key,
-            label = stat.name,
-            desc = DOES[stat.key],
-            default = usual(stat.key),
-        }
-    end
-    rows[#rows + 1] = {
-        type = "toggle",
-        key = "gear",
-        label = "Gear in the tooltip",
-        desc = "Names the worn pieces that give each stat.",
-        default = true,
-    }
-    return rows
+-- ---------------------------------------------------------------------------------------------
+-- For the item
+-- ---------------------------------------------------------------------------------------------
+
+Character.EVENTS = {
+    "PLAYER_XP_UPDATE",
+    "PLAYER_LEVEL_UP",
+    "UPDATE_EXHAUSTION",
+    "PLAYER_UPDATE_RESTING",
+    "ENABLE_XP_GAIN",
+    "DISABLE_XP_GAIN",
+    "PLAYER_LOGOUT",
+    "PLAYER_EQUIPMENT_CHANGED",
+    "COMBAT_RATING_UPDATE",
+    "ADDON_RESTRICTION_STATE_CHANGED",
+    { "UNIT_STATS", "player" },
+    { "UNIT_RESISTANCES", "player" },
+    { "UNIT_ATTACK_POWER", "player" },
+    { "UNIT_MAXHEALTH", "player" },
+}
+
+function Character.Available()
+    return type(UnitStat) == "function" and type(UnitXP) == "function"
 end
 
-IB.Register({
-    id = "stats",
-    name = "Stats and XP",
-    icon = "xp",
-    events = {
-        "PLAYER_XP_UPDATE",
-        "PLAYER_LEVEL_UP",
-        "UPDATE_EXHAUSTION",
-        "PLAYER_UPDATE_RESTING",
-        "ENABLE_XP_GAIN",
-        "DISABLE_XP_GAIN",
-        "PLAYER_ENTERING_WORLD",
-        "PLAYER_LOGOUT",
-        "PLAYER_EQUIPMENT_CHANGED",
-        "COMBAT_RATING_UPDATE",
-        "PLAYER_TALENT_UPDATE",
-        "ADDON_RESTRICTION_STATE_CHANGED",
-        { "UNIT_STATS", "player" },
-        { "UNIT_RESISTANCES", "player" },
-        { "UNIT_ATTACK_POWER", "player" },
-        { "UNIT_MAXHEALTH", "player" },
-    },
-    event = function(event, isLogin)
-        if event == "PLAYER_LOGOUT" then
-            IB.Ledger.Mine() -- the gold, which other characters see
-            pause()
-            return false
-        elseif event == "PLAYER_ENTERING_WORLD" then
-            if isLogin == true then
-                newSession()
-            end
-            track()
-        elseif event == "PLAYER_XP_UPDATE" then
-            track()
-        end
-    end,
-    start = begin,
-    -- What comes in while the item is on no bar is not counted, nor is that time.
-    stop = function()
+--- PLAYER_ENTERING_WORLD comes here too; the item listens to it anyway.
+function Character.Event(event, isLogin)
+    if event == "PLAYER_LOGOUT" then
+        IB.Ledger.Mine() -- the gold, which other characters see
         pause()
-        session.xp, session.max, session.maxLate = nil, nil, nil
-    end,
-    defaults = { xp = true, xpText = true, gear = true },
-    options = options,
-    available = function()
-        return type(UnitStat) == "function" and type(UnitXP) == "function"
-    end,
-    cells = cells,
-    tip = tooltip,
-    click = function(button)
-        if button == "LeftButton" and not InCombatLockdown() and type(ToggleCharacter) == "function" then
-            ToggleCharacter("PaperDollFrame")
+        return
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        if isLogin == true then
+            newSession()
         end
-    end,
-})
+        track()
+    elseif event == "PLAYER_XP_UPDATE" then
+        track()
+    end
+    note()
+end
+
+-- What comes in while the item is on no bar is not counted, nor is that time.
+function Character.Stop()
+    pause()
+    session.xp, session.max, session.maxLate = nil, nil, nil
+end

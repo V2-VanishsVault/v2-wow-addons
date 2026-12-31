@@ -127,7 +127,9 @@ end
 -- The live example
 -- ---------------------------------------------------------------------------------------------
 
--- As DaylightUI has them at first: the frames' height and slope, and the bar's height.
+-- CastBar/Example.lua shows the real things. Where DaylightUI is off, or not as we know it, both frames and the bar are
+-- drawn here in plain shapes instead, with the numbers DaylightUI has at first: the frames' height and slope, and the
+-- bar's height.
 local TALL, SLOPE, BAR = 43, 0.21, 27
 local EXAMPLE, LEAST_FRAME, MOST_FRAME = 480, 60, 130
 local EDGE, SPACE = 8, 12 -- above the frames, and between them and the second bar
@@ -260,14 +262,50 @@ local function example(stage)
     end
 end
 
+local PLACES = {
+    below = "The bar hangs under your frame.",
+    above = "The bar is above your frame.",
+    free = "The bar stands on its own.",
+}
+
+local function wordsFor(at)
+    local words = PLACES[at]
+        or get("align") == "bottom" and "The bar ends where the frames end."
+        or "The bar starts where the frames start."
+    return words .. (get("kicker") == true and " Every second cast is interrupted." or "")
+end
+
+local real -- the example with DaylightUI's own frames, or nil
+
+local function make(stage)
+    local ok, made = ns.Try(ns.CastExample.New, stage)
+    real = ok and made or nil
+    if real then
+        ns.CastExample.Follow(stage)
+    end
+    local plain = not real and example(stage)
+    return function(wide, room)
+        if real then
+            local drawn, tall, at = ns.Try(real.Draw, wide, room)
+            if drawn then
+                return tall, wordsFor(at)
+            end
+            real.Hide() -- the error is told once, and the page keeps an example
+            real = nil
+        end
+        plain = plain or example(stage)
+        return plain(math.min(wide, EXAMPLE))
+    end
+end
+
 ns.Samples.castbar = Kit.Sample({
     title = function()
         return "Your cast bar"
     end,
     wide = function(width)
-        return math.min(width, EXAMPLE)
+        return real and width or math.min(width, EXAMPLE)
     end,
-    make = example,
+    make = make,
     reason = reason,
 })
 

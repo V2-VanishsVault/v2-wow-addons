@@ -116,6 +116,7 @@ export const ADDONS: readonly AddOn[] = [
       "tools/lustre-art/",
       "tools/lustre-arrows/",
       "tools/day-arc-art/",
+      "tools/scene-art/",
       "tools/info-bar-art/",
       "tools/bar-texture-art/",
       "scripts/blp.ts",

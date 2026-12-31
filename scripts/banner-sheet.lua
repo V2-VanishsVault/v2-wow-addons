@@ -19,7 +19,11 @@ for _, name in ipairs({
     Object[name] = nothing
 end
 local function new(parent, kind)
-    return setmetatable({ parent = parent, kind = kind, shown = true, alpha = 1, scale = 1, w = 0, h = 0 }, Object)
+    local high = parent and parent.high and parent.high + 1 or 0
+    return setmetatable(
+        { parent = parent, kind = kind, shown = true, alpha = 1, scale = 1, w = 0, h = 0, high = high },
+        Object
+    )
 end
 function Object:SetAllPoints(to)
     self.point, self.all = { "CENTER", to, "CENTER", 0, 0 }, true
@@ -51,6 +55,18 @@ end
 Object.IsVisible = Object.IsShown
 function Object:SetAlpha(a)
     self.alpha = a
+end
+function Object:GetAlpha()
+    return self.alpha
+end
+function Object:GetParent()
+    return self.parent
+end
+function Object:SetFrameLevel(level)
+    self.high = level
+end
+function Object:GetFrameLevel()
+    return self.high
 end
 function Object:SetScale(s)
     self.scale = s
@@ -309,7 +325,7 @@ local function dump(name, o)
     for i, it in ipairs(all) do
         local a = strength(it)
         if a > 0.004 then
-            list[#list + 1] = { it = it, a = a, i = i, depth = it.parent == o.body and 0 or 1 }
+            list[#list + 1] = { it = it, a = a, i = i, depth = it.parent.high }
         end
     end
     table.sort(list, function(a, b)

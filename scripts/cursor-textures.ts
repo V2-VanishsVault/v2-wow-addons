@@ -30,8 +30,6 @@ export const BUDGET = 300 * 1024;
 
 /** The numbers Cursor/Around.lua and Cursor/Ring.lua share with the drawings: cursor-textures.test.ts compares them. */
 export const SHAPES = {
-  /** The tilted path of the crossing orbits: half its length and width as parts of the file, and its lean. */
-  orbit: { long: 0.44, short: 0.16, lean: 0.62 },
   /** Where the line of a ring lies, from the middle, as a part of the file. */
   ringRadius: 0.42,
   /** Where the crest of a wave lies. */
@@ -105,7 +103,8 @@ const RUNES = [
     .map((s) => s.split(" ").map((p) => p.split(",").map(Number) as [number, number])),
 );
 
-function runeAt(x: number, y: number): Tone {
+/** How far a point is from the middle of the nearest stroke of its rune, in texels. */
+function runeFrom(x: number, y: number): number {
   const strokes = RUNES[Math.floor(y / S) * 4 + Math.floor(x / S)] ?? [];
   const wide = Math.max(...strokes.flat().map(([u]) => u));
   const [px, py] = [(mod(x, S) - C) / 38 + wide / 2, (mod(y, S) - C) / 38 + 0.5];
@@ -115,7 +114,7 @@ function runeAt(x: number, y: number): Tone {
       const [a, b] = [s[i - 1], s[i]];
       if (a && b) d = Math.min(d, sdSegment(px, py, a[0], a[1], b[0], b[1]));
     }
-  return edged(d * 38 - 3.1, 1, 6.5, 0.9);
+  return d * 38;
 }
 
 /** Three curved arms that run out and get thin. way = 1 for those that trail when it turns to the left. */
@@ -166,7 +165,42 @@ export const DRAWINGS: readonly Drawing[] = [
     const r = Math.hypot(dx, dy);
     const nz = Math.sqrt(Math.max(0, 1 - r * r));
     const light = Math.max(0, -0.45 * dx - 0.55 * dy + 0.7 * nz);
-    return edged((r - 1) * 21, 0.42 + 0.62 * light, 8, 0.85);
+    return edged((r - 1) * 21, 0.24 + 0.84 * light, 8, 0.85);
+  }),
+  // The light on a bead, for ADD, 2.1 times as large as it: a small highlight at the top left, light that comes round the
+  // far edge, and a glow outside.
+  draw("gleam", S, S, (x, y) => {
+    const [dx, dy] = [x - C, y - C];
+    const r = Math.hypot(dx, dy);
+    const spot = 0.95 * gauss(Math.hypot(dx + 3.4, dy + 4), 1.9);
+    const rim = 0.4 * gauss(r - 8.6, 1.3) * smoothstep(0, 9, dx + dy);
+    const halo = 0.5 * gauss(Math.max(0, r - 8), 6) * smoothstep(4, 11, r);
+    return [1, (spot + rim + halo) * inside(r, C)];
+  }),
+  // A cut star that tumbles: each of its four points is a ridge with a light and a dark side.
+  draw("facet", S, S, (x, y) => {
+    const [px, py] = [(x - C) / 30, (y - C) / 30];
+    const [dx, dy] = [Math.abs(px), Math.abs(py)];
+    const [long, short] = [Math.max(dx, dy), Math.min(dx, dy)];
+    // Straight sides from each point to a waist between them.
+    const waist = 0.23;
+    const slope = Math.hypot(1 - waist, waist);
+    const d = ((short * (1 - waist) + long * waist - waist) / slope) * 30;
+    // Lit from the top left: the side of a ridge that faces it is bright.
+    const across = dx > dy ? -Math.sign(py) : -Math.sign(px);
+    const ridge = 0.5 + 0.5 * across * smoothstep(0, 0.035, short);
+    const gray = mix(0.5, 1, ridge) + 0.3 * (1 - smoothstep(0, 0.2, Math.hypot(px, py)));
+    const [t, a] = edged(d, clamp01(gray), 5, 0.9);
+    return [t, a * inside(Math.hypot(x - C, y - C), C + 1)];
+  }),
+  // Its glint, for ADD: a hot middle with four thin rays.
+  draw("glint", S, S, (x, y) => {
+    const [dx, dy] = [Math.abs(x - C), Math.abs(y - C)];
+    const r = Math.hypot(dx, dy);
+    const ray = (along: number, off: number) =>
+      gauss(off, 1.5 * (1 - along / C) + 0.5) * (1 - along / C) ** 1.6;
+    const core = 0.7 * gauss(r, 3.6) + 0.3 * gauss(r, 9);
+    return [1, (core + 0.85 * Math.max(ray(dx, dy), ray(dy, dx))) * inside(r, C)];
   }),
   // A star with four points.
   draw("star", S, S, (x, y) => {
@@ -177,7 +211,18 @@ export const DRAWINGS: readonly Drawing[] = [
     const [t, a] = edged(d, 1, 5, 0.85);
     return [t, a * inside(Math.hypot(x - C, y - C), C + 1)];
   }),
-  draw("runes", 4 * S, 2 * S, runeAt),
+  // Cut into stone and filled with light: brightest along the middle of a stroke.
+  draw("runes", 4 * S, 2 * S, (x, y) => {
+    const d = runeFrom(x, y);
+    return edged(d - 3.3, mix(1, 0.62, smoothstep(0.6, 3.3, d)), 6.5, 0.9);
+  }),
+  // The light of the same runes, for ADD: a hot line in each stroke, and a glow round it.
+  draw("runes-light", 4 * S, 2 * S, (x, y) => {
+    const d = runeFrom(x, y);
+    const [cx, cy] = [Math.abs(mod(x, S) - C), Math.abs(mod(y, S) - C)];
+    const edge = 1 - smoothstep(C - 7, C - 1, Math.max(cx, cy));
+    return [1, (0.55 * gauss(d, 1.5) + 0.4 * gauss(d, 6)) * edge];
+  }),
   // An arrowhead that points to the left, with a notch behind.
   draw("mark", S, S, (x, y) => {
     const [dx, dy] = [(x - 15) * 1.15, Math.abs(y - C) * 1.15];
@@ -209,19 +254,6 @@ export const DRAWINGS: readonly Drawing[] = [
   draw("wave", L, L, (x, y) => {
     const d = Math.abs(Math.hypot(x - M, y - M) - SHAPES.waveRadius * L);
     return over(1 - smoothstep(3, 8, d), 1, 0.7 * (1 - smoothstep(6, 17, d)));
-  }),
-  draw("orbit", L, L, (x, y) => {
-    const { long, short, lean } = SHAPES.orbit;
-    const [dx, dy] = [x - M, M - y];
-    const [u, v] = [
-      dx * Math.cos(lean) + dy * Math.sin(lean),
-      dy * Math.cos(lean) - dx * Math.sin(lean),
-    ];
-    const [a, b] = [long * L, short * L];
-    const k = Math.hypot(u / a, v / b);
-    const slope = Math.hypot(u / (a * a), v / (b * b));
-    const d = slope > 1e-9 ? Math.abs((k * (k - 1)) / slope) : b;
-    return edged(d - 1.6, 1, 6, 0.6);
   }),
   // A cloud, lit from above.
   draw("puff", 128, 128, (x, y) => {

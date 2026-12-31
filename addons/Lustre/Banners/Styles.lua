@@ -46,25 +46,27 @@ local MIN = 0.6 -- the smallest a line gets to fit, as a part of its size
 
 -- A picture in two halves, each behind a mask of its own, so both ends move out from the middle. Answers the function
 -- that lets them come. file: the picture; w, h: its size; reach: how far out from the middle the mask's end rests.
-local function halves(o, file, w, h, reach)
+-- make: Kit.Piece, or Kit.Silk for a gradient.
+local function halves(o, file, w, h, reach, make)
     local both = {}
     for i, side in ipairs({ -1, 1 }) do
-        local half = Kit.Lay(o, Kit.Piece(o, file, "ARTWORK", 0), w / 2, h, side * w / 4, 0)
+        local half = Kit.Lay(o, make(o, file, "ARTWORK", 0), w / 2, h, side * w / 4, 0)
         half:SetTexCoord((i - 1) / 2, i / 2, 0, 1)
         -- The mask begins on the other side of the middle, so its soft rim cuts nothing there.
         local wide = reach + 24
-        local mask = Kit.Mask(o, "half-mask", wide, h * 1.2, side * (reach - wide / 2), 0)
+        local mask = Kit.Mask(o, "half-mask", wide, h * 1.2, side * (reach - wide / 2), 0, half:GetParent())
         half:AddMaskTexture(mask)
         both[i] = { half = half, mask = mask, side = side }
     end
     return both
 end
 
--- A light that leans and runs over something, only where that is.
+-- A light that leans and runs over something, only where that is. It lies above the pieces with a gradient.
 local function sheen(o, file, w, h, delay, time, strength)
     local out = w / 2 + 70
-    local light = Kit.Lay(o, Kit.Piece(o, "sheen", "OVERLAY", 2, strength, "ADD"), 120, h, -out, 0)
-    light:AddMaskTexture(Kit.Mask(o, file, w, h))
+    local on = Kit.Sheet(o, 4)
+    local light = Kit.Lay(o, Kit.Piece(o, "sheen", "OVERLAY", 2, strength, "ADD", on), 120, h, -out, 0)
+    light:AddMaskTexture(Kit.Mask(o, file, w, h, 0, 0, on))
     Kit.Appear(o, light, 0, 0.01)
     Kit.Run(o, light, 2 * out, delay, time)
     return light
@@ -79,7 +81,7 @@ local function buildScroll(o, w, h)
     local thick = long / 4
     local rest = w / 2 - thick / 2 -- a roll's middle, once it lies open
     local way = rest - thick * 0.42
-    local paper = halves(o, "paper", 2 * rest, h * 0.95, rest)
+    local paper = halves(o, "paper", 2 * rest, h * 0.95, rest, Kit.Piece)
     for i, one in ipairs(paper) do
         local x = one.side * way
         local roll = Kit.Lay(o, Kit.Piece(o, "roll", "OVERLAY", 1), thick, long, one.side * rest, 0)
@@ -157,7 +159,7 @@ local function buildRunes(o, w, h)
 end
 
 local function buildRibbon(o, w, h)
-    local silk = halves(o, "ribbon", w, h, w / 2 + 12)
+    local silk = halves(o, "ribbon", w, h, w / 2 + 12, Kit.Silk)
     for _, one in ipairs(silk) do
         local x = one.side * (w / 2 - 6)
         Kit.Appear(o, one.half, 0, 0.12)
@@ -170,17 +172,17 @@ local function buildRibbon(o, w, h)
     Kit.Vanish(o, o.words, 0, 0.14)
     return function(stops)
         local left, middle, right = Kit.At(stops, 0), Kit.At(stops, 0.5), Kit.At(stops, 1)
-        Kit.Across(silk[1].half, left, middle)
-        Kit.Across(silk[2].half, middle, right)
+        Kit.Across(o, silk[1].half, left, middle)
+        Kit.Across(o, silk[2].half, middle, right)
     end
 end
 
 local function buildBrush(o, w, h)
-    local function stroke(file, wide, high, x, y, level, delay, time)
-        local ink = Kit.Lay(o, Kit.Piece(o, file, "ARTWORK", level), wide, high, x, y)
+    local function stroke(make, file, wide, high, x, y, level, delay, time)
+        local ink = Kit.Lay(o, make(o, file, "ARTWORK", level), wide, high, x, y)
         -- The solid part of the mask covers the whole stroke once it is painted.
         local long = wide / Styles.FRONT
-        local mask = Kit.Mask(o, "brush-mask", long, high * 1.1, x + (long - wide) / 2, y)
+        local mask = Kit.Mask(o, "brush-mask", long, high * 1.1, x + (long - wide) / 2, y, ink:GetParent())
         ink:AddMaskTexture(mask)
         Kit.Appear(o, ink, delay, 0.05)
         Kit.Slide(o, mask, -long, 0, delay, time, "IN_OUT")
@@ -188,20 +190,20 @@ local function buildBrush(o, w, h)
         Kit.Off(o, ink, 18, 0, 0, 0.4)
         return ink
     end
-    local ground = stroke("stroke", w * 1.1, h * 1.16, 0, 0, 0, 0, 0.6)
-    local under = stroke("stroke-thin", w * 0.66, h * 0.2, w * 0.03, -h * 0.43, 1, 0.5, 0.4)
+    local ground = stroke(Kit.Piece, "stroke", w * 1.1, h * 1.16, 0, 0, 0, 0, 0.6)
+    local under = stroke(Kit.Silk, "stroke-thin", w * 0.66, h * 0.2, w * 0.03, -h * 0.43, 1, 0.5, 0.4)
     Kit.Appear(o, o.words, 0.4, 0.3)
     Kit.Vanish(o, o.words, 0, 0.2)
     return function(stops)
         Kit.Tint(ground, Kit.Shade(Kit.At(stops, 0.5), -0.73))
-        Kit.Across(under, Kit.Shade(Kit.At(stops, 0), 0.25), Kit.Shade(Kit.At(stops, 1), 0.25))
+        Kit.Across(o, under, Kit.Shade(Kit.At(stops, 0), 0.25), Kit.Shade(Kit.At(stops, 1), 0.25))
     end
 end
 
 local function buildPlate(o, w, h)
     local plate = Kit.Lay(o, Kit.Piece(o, "plate", "ARTWORK", 0), w, h)
-    local inlay = Kit.Lay(o, Kit.Piece(o, "plate-inlay", "ARTWORK", 1), w, h)
-    local hot = Kit.Lay(o, Kit.Piece(o, "plate-inlay", "ARTWORK", 2, 0, "ADD"), w, h)
+    local inlay = Kit.Lay(o, Kit.Silk(o, "plate-inlay", "ARTWORK", 1), w, h)
+    local hot = Kit.Lay(o, Kit.Silk(o, "plate-inlay", "ARTWORK", 2, 0, "ADD", 2), w, h)
     local flash = Kit.Lay(o, Kit.Piece(o, "glow", "BACKGROUND", 0, 0, "ADD"), w * 1.2, h * 1.7)
     Kit.Appear(o, plate, 0, 0.14)
     Kit.Grow(o, plate, 1.32, 1.32, 0, 0.24, "IN")
@@ -217,8 +219,8 @@ local function buildPlate(o, w, h)
     Kit.Vanish(o, o.words, 0, 0.18)
     return function(stops)
         local left, right = Kit.At(stops, 0), Kit.At(stops, 1)
-        Kit.Across(inlay, left, right)
-        Kit.Across(hot, left, right)
+        Kit.Across(o, inlay, left, right)
+        Kit.Across(o, hot, left, right)
         Kit.Tint(flash, Kit.Shade(Kit.At(stops, 0.5), 0.3))
     end
 end
@@ -262,8 +264,7 @@ local function buildStars(o, w, h)
         for i, at in ipairs(Styles.STARS) do
             local color = Kit.At(stops, at[1] + 0.5)
             Kit.Tint(stars[i], Kit.Shade(color, 0.35))
-            local thin = Kit.Shade(color, 0.3)
-            lines[i]:SetVertexColor(thin[1], thin[2], thin[3])
+            Kit.Tint(lines[i], Kit.Shade(color, 0.3))
         end
     end
 end

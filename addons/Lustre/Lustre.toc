@@ -62,6 +62,7 @@ ExampleColors.lua
 TexturePage.lua
 # Day and Night (docs/plan/day-arc.md). The Info Bar's Clock takes the time from Time.lua too.
 DayArc\Time.lua
+DayArc\Rim.lua
 DayArc\Scene.lua
 # The Info Bar (docs/plan/info-bar.md): what it stands on, one file for each item, then its page.
 InfoBar\Helpers.lua
@@ -118,14 +119,17 @@ Cursor\Page.lua
 Banners\Pieces.lua
 Banners\Styles.lua
 Banners\Banners.lua
+Banners\SceneArt.lua
 Banners\Scenes.lua
 Banners\Page.lua
 # DaylightUI's cast bar (docs/plan/cast-bar.md).
 CastBar\Words.lua
 CastBar\CastBar.lua
+CastBar\Example.lua
 CastBar\Page.lua
 # Art on the frames (docs/plan/lustre.md): the layer that hangs it, then the weather and the holidays on it.
 FrameArt\FrameArt.lua
+FrameArt\Sources.lua
 Weather\Art.lua
 Weather\Weather.lua
 Weather\Page.lua

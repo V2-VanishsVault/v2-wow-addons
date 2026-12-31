@@ -1,7 +1,7 @@
 -- DaylightUI's scenes (docs/plan/lustre.md, "Banners and scenes", ADR-0142): the pictures along the bottom while you
 -- fish, craft or sit at a campfire. How high they lie, how strong they are, and layers of our own that move in them.
 --
---   ns.Scenes.HEIGHTS, ns.Scenes.EXTRAS, ns.Scenes.PLAYS    for the page
+--   ns.Scenes.LOOKS, ns.Scenes.HEIGHTS, ns.Scenes.EXTRAS, ns.Scenes.PLAYS    for the page
 --   ns.Scenes.Get(key)       a setting under scenes
 --   ns.Scenes.Preview(id)    plays DaylightUI's own preview of one; false when there is none
 --   ns.Scenes.Works()        whether this DaylightUI has all we need
@@ -10,13 +10,14 @@
 -- (a layer of the screen) at any time. We check that each time. The shade at death (Last light) is a frame of its own;
 -- it is never named here, because raised it would darken everything.
 --
--- With the height, the strength and all layers as they come there is no hook and no frame, and theirs are untouched.
+-- The look: "photo" puts our own photoreal art (SceneArt.lua) in the place of theirs, "daylight" leaves theirs. With
+-- DaylightUI's look, and the height, the strength and all layers as they come, there is no hook and no frame of ours.
 local _, ns = ...
 if not ns.me then
     return
 end
 
-local API, me, Kit = ns.API, ns.me, ns.BannerKit
+local API, me, Kit, Art = ns.API, ns.me, ns.BannerKit, ns.SceneArt
 local Scenes = {}
 ns.Scenes = Scenes
 
@@ -31,6 +32,10 @@ Scenes.HEIGHTS = {
     { id = "back", label = "Behind everything" },
     { id = "bars", label = "Above the bars", level = 40 },
     { id = "windows", label = "Above all but windows", level = 400 },
+}
+Scenes.LOOKS = {
+    { id = "photo", label = "Photoreal" },
+    { id = "daylight", label = "DaylightUI's own" },
 }
 Scenes.PLAYS = {
     { id = "water", label = "Fishing", key = "fishScene" },
@@ -268,6 +273,11 @@ local function stop()
     for _, layer in pairs(layers) do
         rest(layer)
     end
+    for _, name in ipairs({ FISH, FIRE }) do
+        if type(_G[name]) == "table" then
+            Art.Drop(_G[name])
+        end
+    end
     for frame in pairs(touched) do
         untouch(frame)
     end
@@ -297,13 +307,31 @@ local function place(frame)
         height = one.id == get("height") and one or height
     end
     local most = height and height.level
-    if not most and strength == 1 then
+    local veiled = Art.Veiled(frame)
+    if not most and strength == 1 and not veiled then
         return untouch(frame)
     end
     touched[frame] = true
-    frame:SetFrameStrata(most and "MEDIUM" or "BACKGROUND")
-    frame:SetFrameLevel(most and levelFor(most) or 0)
-    frame:SetAlpha(strength)
+    local strata, level = most and "MEDIUM" or "BACKGROUND", most and levelFor(most) or 0
+    if veiled then
+        -- Ours needs levels below and above theirs. With a window too low for that it lies under the bars.
+        level = most and level - Art.OVER or Art.LEVEL
+        if level < Art.LEVEL then
+            strata, level = "LOW", Art.LEVEL
+        end
+    end
+    frame:SetFrameStrata(strata)
+    frame:SetFrameLevel(level)
+    frame:SetAlpha(veiled and 0 or strength)
+end
+
+-- Our art on one of its frames, or theirs again.
+local function look(frame, scene)
+    if scene and get("look") == "photo" and frame:IsShown() then
+        Art.Begin(frame, scene, get("strength"), guard, place)
+    else
+        Art.Drop(frame)
+    end
 end
 
 local function newLayer(extra, parent, w, h)
@@ -373,6 +401,12 @@ local function dress(leaving)
             end
             layer.go:Stop()
             layer.leaving = false
+            -- With our art it hangs on that, a little higher: sparks come from the anvil, not from the ground.
+            local holder, up = Art.Holder(parent)
+            layer.frame:SetParent(holder or parent)
+            layer.frame:ClearAllPoints()
+            layer.frame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, up or 0)
+            layer.frame:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, up or 0)
             layer.frame:SetFrameLevel(parent:GetFrameLevel() + 1)
             layer.frame:SetAlpha(1)
             if not layer.on then
@@ -396,14 +430,29 @@ local function begins(name, scene)
     local frame = frameOf(name)
     if frame then
         place(frame)
+        look(frame, scene)
     end
     dress(true)
 end
 
 local function ends(name)
-    return function()
+    return function(snap)
         now[name] = nil
         dress(true)
+        local frame = frameOf(name)
+        if frame then
+            Art.End(frame, snap == true)
+        end
+    end
+end
+
+-- Something was caught, made or rested: ours answers with a splash, sparks or a flare.
+local function strikes(name)
+    return function()
+        local frame = frameOf(name)
+        if frame then
+            Art.Strike(frame)
+        end
     end
 end
 
@@ -430,7 +479,7 @@ function Scenes.Works()
 end
 
 local function inUse()
-    if get("height") ~= "back" or get("strength") ~= 1 then
+    if get("look") == "photo" or get("height") ~= "back" or get("strength") ~= 1 then
         return true
     end
     for _, extra in ipairs(Scenes.EXTRAS) do
@@ -454,6 +503,21 @@ local function follow()
     end)
     hook(scene, "Wake", ends(FISH))
     hook(fire, "Wake", ends(FIRE))
+    -- These only make ours livelier, so without them it still works.
+    if type(scene.Caught) == "function" then
+        hook(scene, "Caught", strikes(FISH))
+    end
+    if type(fire.Rested) == "function" then
+        hook(fire, "Rested", strikes(FIRE))
+    end
+    if type(scene.LineIn) == "function" then
+        hook(scene, "LineIn", function()
+            local frame = frameOf(FISH)
+            if frame then
+                Art.Work(frame, false)
+            end
+        end)
+    end
     if type(fire.BagStart) == "function" then -- the sleeping bag's count is on the campfire's frame
         hook(fire, "BagStart", function()
             local frame = frameOf(FIRE)
@@ -492,6 +556,11 @@ Scenes.Apply = guard(function()
             local frame = frameOf(name)
             if frame then
                 place(frame)
+                if Art.On(frame) and get("look") == "photo" then
+                    Art.Settle(frame, get("strength"))
+                else
+                    look(frame, now[name])
+                end
             end
         end
         dress(false)
@@ -514,7 +583,7 @@ function Scenes.Preview(id)
     return (ns.Try(fn, name))
 end
 
-for _, key in ipairs({ "height", "strength" }) do
+for _, key in ipairs({ "look", "height", "strength" }) do
     ns.OnSetting("scenes." .. key, Scenes.Apply)
 end
 for _, extra in ipairs(Scenes.EXTRAS) do

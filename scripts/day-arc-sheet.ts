@@ -1,241 +1,236 @@
 #!/usr/bin/env bun
 /**
- * A contact sheet of Day and Night, to judge its art before it ships: `bun scripts/day-arc-sheet.ts`. Writes
- * dist/sheets/day-arc.png: every shape and landscape at several hours. The numbers are those of
- * addons/Lustre/DayArc/Scene.lua; change both. The borders stand for the player's (ADR-0150): a plain beveled band of
- * 8 pixels in a few colors, without the corners DaylightUI rounds.
+ * Contact sheets of Day and Night, to judge its art and its borders before they ship: `bun scripts/day-arc-sheet.ts`.
+ *   dist/sheets/day-arc.png, -2.png  every border style on the arch, the low arc and the ring at their real size, on a
+ *                                    dark cave, on snow and on grass
+ *   dist/sheets/day-arc-tiles.png    the same as small as the tiles of the page
+ *   dist/sheets/day-arc-large.png    some of them, three times as large, to see the joints
+ * scripts/day-arc-sheet.lua runs the AddOn's own Lua and says where each texture lies; here they are only laid down, as
+ * the game blends them.
  */
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { OUT } from "../tools/day-arc-art/build.ts";
+import { join, resolve } from "node:path";
 import { decodeBlp } from "./blp.ts";
 import { ARC_PICTURES } from "./day-arc-textures.ts";
-import { Sheet, sample } from "./info-bar-sheet.ts";
+import { Sheet } from "./info-bar-sheet.ts";
 import { decodePng } from "./png.ts";
-import { clamp01, mix, type Picture, smoothstep, TAU } from "./texture-kit.ts";
+import { clamp01, mix } from "./texture-kit.ts";
 import { render, TEXTURES, type Texture } from "./textures.ts";
 
-type Rgb = readonly [number, number, number];
-const scene = (name: string): Picture => {
-  const bytes = readFileSync(join(OUT, name));
-  const { width, height, rgba } = name.endsWith(".blp") ? decodeBlp(bytes) : decodePng(bytes);
-  return { name, width, height, kind: "art", pixels: () => rgba };
+const ROOT = resolve(import.meta.dir, "..");
+const GROUNDS = [
+  [24, 23, 29],
+  [232, 238, 246],
+  [92, 112, 58],
+] as const;
+
+type Pixels = { width: number; height: number; rgba: Uint8Array };
+type Mask = { file: Pixels; white: boolean; box: number[] };
+type Quad = {
+  name: string;
+  file: Pixels;
+  add: boolean;
+  alpha: number;
+  /** Upper left, lower left, upper right, lower right, in units with y up; the places in the file; two colors. */
+  corners: number[];
+  cut: number[];
+  colors: number[];
+  masks: Mask[];
 };
-const drawn = (name: string): Picture =>
-  ARC_PICTURES.find((p) => p.name === `dayarc/${name}`) as Picture;
+export type Cell = { shape: string; id: string; w: number; h: number; quads: Quad[] };
 
-const SHAPES = {
-  arch: { high: 0.5, rx: 0.38, ry: 0.285, base: 0.12, orb: 0.12, drop: 0 },
-  low: { high: 0.25, rx: 0.37, ry: 0.105, base: 0.075, orb: 0.07, drop: 0.075 },
-} as const;
-const KEYS: readonly [number, string, Rgb][] = [
-  [0, "night", [0.2, 0.26, 0.46]],
-  [0.19, "night", [0.2, 0.26, 0.46]],
-  [0.25, "dawn", [0.82, 0.64, 0.66]],
-  [0.33, "day", [1, 1, 1]],
-  [0.67, "day", [1, 1, 1]],
-  [0.75, "dusk", [0.72, 0.46, 0.42]],
-  [0.81, "night", [0.2, 0.26, 0.46]],
-  [1, "night", [0.2, 0.26, 0.46]],
-];
-
-/** Lays a picture, 2 by 2 texels for a pixel, through a mask that lies on the box (mx, my, mw, mh). */
-function lay(
-  s: Sheet,
-  p: Picture,
-  box: readonly [number, number, number, number],
-  tint: Rgb = [1, 1, 1],
-  alpha = 1,
-  mask?: { p: Picture; box: readonly [number, number, number, number] },
-  add = false,
-): void {
-  const [x, y, w, h] = box;
-  for (let j = Math.floor(y); j < y + h; j++)
-    for (let i = Math.floor(x); i < x + w; i++) {
-      const [u, v] = [(i + 0.5 - x) / w, (j + 0.5 - y) / h];
-      if (u < 0 || v < 0 || u > 1 || v > 1) continue;
-      const c = sample(p, u * p.width, v * p.height);
-      let a = (alpha * (c[3] ?? 0)) / 255;
-      if (mask) {
-        const [mu, mv] = [
-          (i + 0.5 - mask.box[0]) / mask.box[2],
-          (j + 0.5 - mask.box[1]) / mask.box[3],
-        ];
-        if (mu < 0 || mv < 0 || mu > 1 || mv > 1) continue;
-        a *= (sample(mask.p, mu * mask.p.width, mv * mask.p.height)[3] ?? 0) / 255;
-      }
-      if (add) {
-        const at = (j * s.width + i) * 4;
-        for (let k = 0; k < 3; k++)
-          s.rgba[at + k] = Math.min(255, (s.rgba[at + k] ?? 0) + (c[k] ?? 0) * (tint[k] ?? 1) * a);
-      } else
-        s.blend(
-          i,
-          j,
-          [0, 1, 2].map((k) => (c[k] ?? 0) * (tint[k] ?? 1)),
-          a,
-        );
-    }
+const files = new Map<string, Pixels>();
+function read(name: string): Pixels {
+  const at = name.replaceAll("\\", "/");
+  if (at.endsWith("WHITE8X8")) return { width: 1, height: 1, rgba: new Uint8Array(4).fill(255) };
+  const drawn = ARC_PICTURES.find((p) => p.name === at);
+  if (drawn) return { width: drawn.width, height: drawn.height, rgba: drawn.pixels() };
+  const own = TEXTURES.find((t) => t.name === at) as Texture | undefined;
+  if (own) return { width: own.width, height: own.height, rgba: render(own) };
+  const path = join(ROOT, "addons/Lustre/Textures", /\.\w+$/.test(at) ? at : `${at}.png`);
+  const bytes = readFileSync(path);
+  return at.endsWith(".blp") ? decodeBlp(bytes) : decodePng(bytes);
+}
+function file(name: string): Pixels {
+  const found = files.get(name) ?? read(name);
+  files.set(name, found);
+  return found;
 }
 
-const GLOW: Picture = (() => {
-  const core = TEXTURES.find((t) => t.name === "glow-core") as Texture;
-  const px = render(core);
-  return { name: "glow", width: core.width, height: core.height, kind: "light", pixels: () => px };
-})();
-const BORDERS: readonly (readonly [Rgb, Rgb])[] = [
-  [
-    [0.16, 0.5, 0.95],
-    [0.16, 0.5, 0.95],
-  ],
-  [
-    [0.95, 0.25, 0.65],
-    [0.25, 0.8, 0.95],
-  ],
-  [
-    [0.3, 0.3, 0.33],
-    [0.3, 0.3, 0.33],
-  ],
-];
-const WHITE: Picture = {
-  name: "white",
-  width: 2,
-  height: 2,
-  kind: "mask",
-  pixels: () => new Uint8Array(16).fill(255),
-};
-
-/** How wide a border is: Scene.lua's and BorderWidth.lua's rule for a box that is no icon, with DaylightUI's 8. */
-const borderPx = (short: number) => Math.max(3, Math.min(8, Math.round(short * 0.2)));
-
-/** The color of a border at a pixel. across: 0 to 1 from the left; down: from the top; line: on the black
- * outline. */
-function shade(border: readonly [Rgb, Rgb], across: number, down: number, line: boolean) {
-  const light = 0.5 * (1 - down);
-  const dark = 0.5 * down;
-  return [0, 1, 2].map((k) => {
-    if (line) return 0;
-    const c = mix(border[0][k] ?? 0, border[1][k] ?? 0, across);
-    return 255 * mix(c, 1, light) * (1 - dark);
+/** What the AddOn would draw. The lines: see dump() in day-arc-sheet.lua. */
+export function cells(): Cell[] {
+  const run = spawnSync("luajit", [join("scripts", "day-arc-sheet.lua")], {
+    cwd: ROOT,
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
   });
+  if (run.status !== 0) throw new Error(run.stderr || "luajit did not run");
+  const out: Cell[] = [];
+  for (const line of run.stdout.trim().split("\n")) {
+    const [what, a = "", b = "", ...rest] = line.split("\t");
+    const n = rest.map(Number);
+    const cell = out.at(-1);
+    if (what === "cell") out.push({ shape: a, id: b, w: n[0] ?? 0, h: n[1] ?? 0, quads: [] });
+    else if (what === "mask")
+      cell?.quads.at(-1)?.masks.push({ file: file(a), white: b === "CLAMPTOWHITE", box: n });
+    else
+      cell?.quads.push({
+        name: a,
+        file: file(a),
+        add: b === "ADD",
+        alpha: n[0] ?? 1,
+        corners: n.slice(1, 9),
+        cut: n.slice(9, 17),
+        colors: n.slice(17, 25),
+        masks: [],
+      });
+  }
+  return out;
 }
 
-function frame(s: Sheet, x: number, y: number, w: number, h: number, t: number, b: number) {
-  for (let j = 0; j < h; j++)
-    for (let i = 0; i < w; i++) {
-      const deep = Math.min(i, j, w - 1 - i, h - 1 - j);
-      if (deep >= t) continue;
-      const line = deep < 1 || deep >= t - 1;
-      s.blend(x + i, y + j, shade(BORDERS[b] as (typeof BORDERS)[0], i / w, j / h, line), 1);
+/** The color at a place in a file, between its four nearest texels, as the game mixes them: straight, not by alpha. */
+function texel(p: Pixels, u: number, v: number, out: number[]): void {
+  const [x, y] = [u * p.width - 0.5, v * p.height - 0.5];
+  const [x0, y0] = [Math.floor(x), Math.floor(y)];
+  out[0] = out[1] = out[2] = out[3] = 0;
+  for (let j = 0; j < 2; j++)
+    for (let i = 0; i < 2; i++) {
+      const share = (1 - Math.abs(x - x0 - i)) * (1 - Math.abs(y - y0 - j));
+      const col = Math.max(0, Math.min(p.width - 1, x0 + i));
+      const row = Math.max(0, Math.min(p.height - 1, y0 + j));
+      const at = (row * p.width + col) * 4;
+      for (let k = 0; k < 4; k++) out[k] = (out[k] ?? 0) + share * (p.rgba[at + k] ?? 0);
     }
 }
 
-/** The ring's two round borders. */
-function rounds(s: Sheet, x: number, y: number, w: number, b: number) {
-  const t = borderPx(((1 - 0.74) / 2) * w);
-  for (const radius of [0.49 * w, 0.37 * w]) {
-    const [from, to] = [radius - t / 2, radius + t / 2];
-    for (let j = Math.floor(-to); j <= to; j++)
-      for (let i = Math.floor(-to); i <= to; i++) {
-        const d = Math.hypot(i + 0.5, j + 0.5);
-        const a = clamp01(Math.min(to - d, d - from) + 0.5);
-        if (a <= 0) continue;
-        const [across, down] = [(i + to) / (2 * to), (j + to) / (2 * to)];
-        const line = clamp01(Math.min(to - 1 - d, d - from - 1) + 0.5);
-        const [px, py] = [Math.floor(x + w / 2 + i), Math.floor(y + w / 2 + j)];
-        s.blend(px, py, [0, 0, 0], a);
-        s.blend(px, py, shade(BORDERS[b] as (typeof BORDERS)[0], across, down, false), line);
+const seen: number[] = [0, 0, 0, 0];
+function through(masks: Mask[], x: number, y: number): number {
+  let a = 1;
+  for (const m of masks) {
+    const [l = 0, b = 0, r = 0, t = 0] = m.box;
+    const [u, v] = [(x - l) / (r - l), (t - y) / (t - b)];
+    if (u < 0 || v < 0 || u > 1 || v > 1) {
+      if (!m.white) return 0;
+      continue;
+    }
+    texel(m.file, u, v, seen);
+    a *= (seen[3] ?? 0) / 255;
+  }
+  return a;
+}
+
+/** Lays one quad down as two triangles. A pixel belongs to the triangle its middle is in, as on the screen. */
+function lay(s: Sheet, q: Quad, left: number, top: number, high: number, scale: number): void {
+  const px = (i: number) => left + (q.corners[2 * i] ?? 0) * scale;
+  const py = (i: number) => top + (high - (q.corners[2 * i + 1] ?? 0)) * scale;
+  const done = new Set<number>();
+  const c: number[] = [0, 0, 0, 0];
+  for (const [i, j, k] of [
+    [0, 1, 2],
+    [2, 1, 3],
+  ] as const) {
+    const [ax, ay, bx, by, cx, cy] = [px(i), py(i), px(j), py(j), px(k), py(k)];
+    const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+    if (Math.abs(area) < 1e-9) continue;
+    const [x0, x1] = [Math.floor(Math.min(ax, bx, cx)), Math.ceil(Math.max(ax, bx, cx))];
+    const [y0, y1] = [Math.floor(Math.min(ay, by, cy)), Math.ceil(Math.max(ay, by, cy))];
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const [dx, dy] = [x + 0.5 - ax, y + 0.5 - ay];
+        const m = (dx * (cy - ay) - (cx - ax) * dy) / area;
+        const n = ((bx - ax) * dy - dx * (by - ay)) / area;
+        if (m < 0 || n < 0 || m + n > 1 || done.has(y * s.width + x)) continue;
+        done.add(y * s.width + x);
+        const of = (list: number[], wide: number, at: number) => {
+          const v = (one: number) => list[one * wide + at] ?? 0;
+          return v(i) + m * (v(j) - v(i)) + n * (v(k) - v(i));
+        };
+        const cut = through(q.masks, (x + 0.5 - left) / scale, high - (y + 0.5 - top) / scale);
+        if (cut <= 0) continue;
+        texel(q.file, of(q.cut, 2, 0), of(q.cut, 2, 1), c);
+        // Corners 1 and 2 have the first color, 3 and 4 the second.
+        const along = (i > 1 ? 1 : 0) * (1 - m - n) + (k > 1 ? 1 : 0) * n;
+        const tint = (at: number) => mix(q.colors[at] ?? 1, q.colors[at + 4] ?? 1, along);
+        const a = clamp01(((c[3] ?? 0) / 255) * cut * q.alpha * tint(3));
+        const color = [0, 1, 2].map((at) => (c[at] ?? 0) * tint(at));
+        if (!q.add) s.blend(x, y, color, a);
+        else if (x >= 0 && y >= 0 && x < s.width && y < s.height)
+          for (let at = 0; at < 3; at++) {
+            const to = (y * s.width + x) * 4 + at;
+            s.rgba[to] = Math.min(255, (s.rgba[to] ?? 0) + (color[at] ?? 0) * a);
+          }
       }
   }
 }
 
-function orb(
-  s: Sheet,
-  p: number,
-  cx: number,
-  cy: number,
-  size: number,
-  mask?: Parameters<typeof lay>[5],
-) {
-  const day = p >= 0.25 && p < 0.75;
-  const height = day ? Math.sin((p - 0.25) * TAU) : 1;
-  const warm = smoothstep(0, 0.45, height);
-  const tint: Rgb = day ? [1, mix(0.6, 0.97, warm), mix(0.3, 0.84, warm)] : [1, 1, 1];
-  const light: Rgb = day ? tint : [0.55, 0.68, 1];
-  const wide = size * (day ? 4 : 2.6);
-  lay(s, GLOW, [cx - wide / 2, cy - wide / 2, wide, wide], light, day ? 1 : 0.6, mask, true);
-  const own = day ? size * 1.5 : size;
-  lay(
-    s,
-    day ? drawn("sun") : scene("moon.png"),
-    [cx - own / 2, cy - own / 2, own, own],
-    tint,
-    1,
-    mask,
-  );
+/** The ground of a column: a color with a little life in it, so that a glow and a shadow can be judged. */
+function ground(s: Sheet, from: number, to: number, color: readonly number[]): void {
+  for (let y = 0; y < s.height; y++)
+    for (let x = from; x < to; x++) {
+      const n =
+        Math.sin(x * 0.11) * Math.sin(y * 0.09 + x * 0.03) + 0.4 * Math.sin(x * 1.7 + y * 2.3);
+      s.blend(
+        x,
+        y,
+        color.map((c) => c + 6 * n),
+        1,
+      );
+    }
 }
 
-function dome(
-  s: Sheet,
-  shape: keyof typeof SHAPES,
-  land: string,
-  p: number,
-  x: number,
-  y: number,
-  w: number,
-  border: number,
+/** Rows of cells, each row once on every ground. */
+function sheet(
+  name: string,
+  all: Cell[],
+  columns: number,
+  scale: number,
+  pad: number,
+  only?: number,
 ) {
-  const g = SHAPES[shape];
-  const h = Math.round(w * g.high);
-  const edge = borderPx(h);
-  const mask = { p: WHITE, box: [x + edge, y + edge, w - 2 * edge, h - 2 * edge] as const };
-  const foot = y + w * g.high + g.drop * w;
-  const i = Math.max(
-    1,
-    KEYS.findIndex((k) => k[0] > p),
+  const grounds = only === undefined ? GROUNDS : [GROUNDS[only] as (typeof GROUNDS)[number]];
+  const rows: Cell[][] = [];
+  for (let i = 0; i < all.length; i += columns) rows.push(all.slice(i, i + columns));
+  const wide = Array.from({ length: columns }, (_, i) =>
+    Math.max(...rows.map((row) => (row[i]?.w ?? 0) * scale + 2 * pad)),
   );
-  const [a, b] = [KEYS[i - 1], KEYS[i]] as [(typeof KEYS)[0], (typeof KEYS)[0]];
-  const t = clamp01((p - a[0]) / (b[0] - a[0]));
-  const whole = [x, foot - w / 2, w, w / 2] as const;
-  lay(s, scene(`sky-${a[1]}.blp`), whole, [1, 1, 1], 1, mask);
-  if (a[1] !== b[1]) lay(s, scene(`sky-${b[1]}.blp`), whole, [1, 1, 1], t, mask);
-  const along = ((p + 0.25) % 0.5) * 2;
-  const angle = Math.PI * along;
-  const cy = y + w * (g.high - g.base - g.ry * Math.sin(angle));
-  orb(s, p, x + w * (0.5 - g.rx * Math.cos(angle)), cy, g.orb * w, mask);
-  const tint = [0, 1, 2].map((k) => mix(a[2][k] ?? 1, b[2][k] ?? 1, t)) as unknown as Rgb;
-  lay(s, scene(`land-${land}.png`), [x, foot - w / 4, w, w / 4], tint, 1, mask);
-  frame(s, x, y, w, h, edge, border);
+  const part = wide.reduce((a, b) => a + b, 0);
+  const highs = rows.map((row) => Math.max(...row.map((c) => c.h * scale)) + 2 * pad);
+  const s = new Sheet(
+    part * grounds.length,
+    highs.reduce((a, b) => a + b, 0),
+  );
+  for (const [g, color] of grounds.entries()) {
+    ground(s, g * part, (g + 1) * part, color);
+    let top = 0;
+    for (const [i, row] of rows.entries()) {
+      let left = g * part;
+      for (const [k, cell] of row.entries()) {
+        const tall = cell.h * scale;
+        const y = Math.round(top + ((highs[i] ?? 0) - tall) / 2);
+        for (const q of cell.quads) lay(s, q, left + pad, y, cell.h, scale);
+        left += wide[k] ?? 0;
+      }
+      top += highs[i] ?? 0;
+    }
+  }
+  s.save(name);
 }
 
-const HOURS = [0, 5.4, 6.3, 7.5, 9, 12, 16.5, 17.6, 18.3, 19.2, 21];
-const s = new Sheet(1500, 1330, [70, 84, 62]);
-HOURS.forEach((hour, i) => {
-  const land = ["forest", "mountains", "desert"][i % 3] as string;
-  dome(s, "arch", land, hour / 24, 20 + (i % 4) * 370, 20 + Math.floor(i / 4) * 200, 350, i % 3);
-  dome(s, "low", land, hour / 24, 20 + (i % 4) * 370, 640 + Math.floor(i / 4) * 110, 350, i % 3);
-});
-[3, 6, 10, 14, 19].forEach((hour, i) => {
-  const [x, y, w, p] = [20 + i * 290, 1000, 240, hour / 24];
-  lay(s, scene("ring.blp"), [x, y, w, w], [1, 1, 1], 1, {
-    p: drawn("ring-mask"),
-    box: [x, y, w, w],
-  });
-  rounds(s, x, y, w, i % 3);
-  orb(
-    s,
-    p,
-    x + w * (0.5 - 0.43 * Math.sin(p * TAU)),
-    y + w * (0.5 + 0.43 * Math.cos(p * TAU)),
-    w * 0.115,
+if (import.meta.main) {
+  const all = cells();
+  const real = all.filter((c) => !c.shape.endsWith("tile"));
+  const [half, rest] = [real.slice(0, 21), real.slice(21)];
+  sheet("day-arc.png", half, 3, 1, 16);
+  sheet("day-arc-2.png", rest, 3, 1, 16);
+  sheet(
+    "day-arc-tiles.png",
+    all.filter((c) => c.shape.endsWith("tile")),
+    9,
+    1,
+    8,
   );
-  const [long, high] = [270, 23];
-  const t = borderPx(high);
-  lay(s, scene("line.blp"), [x, 1275, long, high], [1, 1, 1], 1, {
-    p: WHITE,
-    box: [x + t, 1275 + t, long - 2 * t, high - 2 * t],
-  });
-  frame(s, x, 1275, long, high, t, i % 3);
-  orb(s, p, x + 270 * (0.03 + 0.94 * p), 1275 + 23 / 2, 270 * 0.075);
-});
-s.save("day-arc.png");
+  const close = ["daylight", "bezel gradient", "jewel", "glass soft", "metal"];
+  const near = real.filter((c) => close.includes(c.id) && c.shape !== "arch");
+  sheet("day-arc-large.png", near, 2, 3, 40, 0);
+}

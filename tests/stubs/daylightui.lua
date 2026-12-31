@@ -318,6 +318,16 @@ local function addLook(API, env, fake)
     function API.MotionOn()
         return fake.motion ~= false
     end
+    -- fake.glows[frame] = the options of the lights that run round it now, or nil. As in the real one, a change of
+    -- Motion effects alone (fake.motion) reaches no light that runs already.
+    fake.glows = {}
+    function API.GlowAround(frame, on, glow)
+        if type(frame) ~= "table" or type(frame.CreateTexture) ~= "function" then
+            return false
+        end
+        fake.glows[frame] = on ~= false and API.MotionOn() and (glow or {}) or nil
+        return true
+    end
     -- A plain frame of DaylightUI's, the same one each time.
     local holders = {}
     function API.Attach(frame)
@@ -485,6 +495,19 @@ local function addStyle(DUI, fake)
     end
     function Style.GetShell(frame)
         return frame.shell
+    end
+    -- All shells there are: fake.addShell(frame, opts) gives a frame one, as Style.Shell does.
+    local shells = {}
+    function Style.Shells()
+        return pairs(shells)
+    end
+    function fake.addShell(frame, shellOpts)
+        local shell = fake.env.CreateFrame("Frame", nil, frame)
+        shell:SetAllPoints(frame)
+        shell.opts = shellOpts or {}
+        frame.shell, shells[shell] = shell, frame
+        Style.LayoutShell(shell)
+        return shell
     end
     -- A shell's own width (opts.borderPx: a number, or a function of General's), else General's.
     function Style.BorderPx(frame)
@@ -814,6 +837,13 @@ function Daylight.install(session, opts)
         Handle = function(key)
             return fake.handles and fake.handles[key]
         end,
+        Keys = function()
+            local keys = {}
+            for key in pairs(fake.movers) do
+                keys[#keys + 1] = key
+            end
+            return keys
+        end,
     }
     -- DaylightUI's Info Panel module with its Data bar: its settings, and the internal that says how much room it takes.
     -- fake.refreshPanel() = one of the many moments it works that room out again.
@@ -968,6 +998,9 @@ function Daylight.install(session, opts)
     end
     function API.IsModuleEnabled(name)
         return fake.modules[name] ~= nil and fake.modules[name].enabled == true
+    end
+    function API.GetMoverFrame(key)
+        return fake.movers[key] and fake.movers[key].frame
     end
     function API.MeterWindows()
         return copy(opts.meters or {})

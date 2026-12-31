@@ -63,10 +63,10 @@ end
 
 -- How high a heap may get: a share of the frame, so that what is written on it stays readable.
 local function heap(spot)
-    if spot.r then
-        return clamp(spot.r * 0.34, 4, 15)
+    if spot.r or spot.arch then
+        return clamp((spot.r or spot.h) * 0.34, 4, 15)
     end
-    return min(clamp(spot.h * 0.3, 4, 14), spot.snug and 7 or 14)
+    return min(clamp(spot.h * 0.3, 4, 14), spot.snug and 7 or 14, spot.room or 14)
 end
 
 local function lay(spot, name, list)
@@ -112,16 +112,31 @@ local function growCap(spot, texture, level)
     texture:SetShown(level > 0.01)
 end
 
+-- Whether that side of a box is slanted: nothing straight fits there.
+local function slanted(spot, side)
+    return spot.angled == side or spot.angled == "both"
+end
+
+-- Where a picture of a circle's upper half goes: the circle's radius, the point its middle is at, and how much lower
+-- than wide it is. An arch is half a circle, or half of a flat one.
+local function bow(spot)
+    if spot.r then
+        return spot.r, "CENTER", 1
+    end
+    return spot.w / 2, "BOTTOM", 2 * spot.h / spot.w
+end
+
 -- Four pictures of a round cap, each within the next: the next fades in over the one before.
 local function layArc(spot, name, list)
-    local wide = spot.r / ARC_R
+    local r, on, flat = bow(spot)
+    local wide = r / ARC_R
     for stage = 1, 4 do
         local texture, new = spot:Take(name, "ARTWORK", stage - 1)
         if new then
             texture:SetTexture(file(name))
         end
         cell(texture, (stage - 1) % 2, floor((stage - 1) / 2), 2, 2, 512, 256, false)
-        spot:Place(texture, "CENTER", 0, (ARC_MIDDLE - 0.5) * wide / 2, wide, wide / 2)
+        spot:Place(texture, on, 0, (ARC_MIDDLE - 0.5) * wide / 2 * flat, wide, wide / 2 * flat)
         texture.stage = stage
         list[#list + 1] = texture
     end
@@ -129,7 +144,8 @@ end
 
 local function growArc(texture, level)
     local at = level * 4 - texture.stage + 1
-    texture:SetAlpha(clamp(at, 0, 1))
+    -- Squared: a weather may rest between two pictures, and then the next one must not stand there as a pale ghost.
+    texture:SetAlpha(clamp(at, 0, 1) ^ 2)
     -- One that is wholly covered need not be drawn.
     texture:SetShown(at > 0.01 and at < 2.2)
 end
@@ -186,8 +202,15 @@ local function ring(spot, name, list, share)
     if new then
         texture:SetTexture(file(name))
     end
-    local size = spot.r / RING_R
-    spot:Place(texture, "CENTER", 0, 0, size, size)
+    local r, on, flat = bow(spot)
+    local size = r / RING_R
+    if spot.arch then
+        texture:SetTexCoord(0, 1, 0, 0.5)
+        spot:Place(texture, on, 0, size / 4 * flat, size, size / 2 * flat)
+    else
+        texture:SetTexCoord(0, 1, 0, 1)
+        spot:Place(texture, on, 0, 0, size, size)
+    end
     texture.share = share
     list[#list + 1] = texture
 end
@@ -198,7 +221,7 @@ local function depth(spot, share, low, high)
 end
 
 local function rim(spot, name, list, deep, share, bottom)
-    for _, run in ipairs(spot:Runs("top")) do
+    for _, run in ipairs(spot.arch and {} or spot:Runs("top")) do
         strip(spot, name, list, "TOP", 4 + floor(spot:Chance(1) * 4), 8, deep, share, run[1], run[2])
     end
     for _, run in ipairs(spot:Runs("bottom")) do
@@ -241,6 +264,7 @@ local function hang(spot, list)
         return
     end
     local most = spot.snug and clamp(spot.h * 0.26, 7, 11) or clamp(spot.h * 0.5, 11, 26)
+    most = min(most, spot.room or most)
     local step = most * (spot.snug and 1 or 1.2)
     local i = 0
     for _, run in ipairs(spot:Runs("bottom")) do
@@ -416,7 +440,7 @@ local function splashes(spot)
             local size = spot.snug and 9 or 11 + 5 * spot:Chance(i + 430)
             local n = spot.snug and 1 or clamp(floor(long / 46), 1, 7)
             local x = run[1] + long * (k - 0.5 + 0.8 * (spot:Chance(i + 440) - 0.5)) / n
-            spot:Place(texture, "TOPLEFT", x, size / 2 - 1, size, size)
+            spot:Place(texture, "TOPLEFT", x, size / 2 - 1 + spot:Over(x), size, size)
             local go, grow = unpack(texture.anims)
             local wait = 0.15 + 1.5 * spot:Chance(i + 450)
             when(go, wait, 0.3)
@@ -433,9 +457,10 @@ local function trickles(spot)
     end
     for i = 1, count(spot, 80, 4) do
         local texture = mover(spot, "trickles", "OVERLAY", "trickle", passing)
-        local x = (spot:Chance(i + 460) - 0.5) * across(spot) * 0.9
-        spot:Place(texture, "TOP", x, -10, 5.5, 22)
-        local way = spot.h - 20
+        local x = (spot:Chance(i + 460) - 0.5) * across(spot) * (spot.arch and 0.7 or 0.9)
+        local from = spot:Over(x + spot.w / 2)
+        spot:Place(texture, "TOP", x, from - 10, 5.5, 22)
+        local way = max(6, spot.h + from - 20)
         pass(texture, 4 * spot:Chance(i + 470), 1.6 + way / 22, 0.95, 0, -way)
     end
 end
@@ -475,19 +500,22 @@ end
 local DRESS = {}
 
 function DRESS.snow(spot)
-    if spot.r then
+    if spot.r or spot.arch then
         layArc(spot, "snow-arc", spot.arcs)
         ring(spot, "frost-ring", spot.rims, 0.85)
+        if spot.arch then
+            rim(spot, "frost", spot.rims, depth(spot, 0.2, 5, 13), 0.75)
+        end
     else
         lay(spot, "snow-cap", spot.caps)
         local deep = depth(spot, 0.3, 5, 13)
         rim(spot, "frost", spot.rims, deep, 0.75)
         local size = depth(spot, 0.45, 8, 28)
-        if spot.angled ~= "left" then
+        if not slanted(spot, "left") then
             strip(spot, "frost", spot.rims, "LEFT", 4, 8, deep, 0.7, 0, spot.h)
             corner(spot, "frost", spot.rims, size, "BOTTOMLEFT", false, true, 1, 0.85)
         end
-        if spot.angled ~= "right" then
+        if not slanted(spot, "right") then
             strip(spot, "frost", spot.rims, "RIGHT", 6, 8, deep, 0.7, 0, spot.h)
             corner(spot, "frost", spot.rims, size, "BOTTOMRIGHT", true, true, 2, 0.85)
         end
@@ -506,8 +534,11 @@ function DRESS.rain(spot)
     if spot.r then
         ring(spot, "wet-ring", spot.rims, 0.95)
     else
-        local deep = depth(spot, 0.45, 8, 20)
-        for _, run in ipairs(spot:Runs("top")) do
+        local deep = depth(spot, spot.arch and 0.25 or 0.45, 8, 20)
+        if spot.arch then
+            ring(spot, "wet-ring", spot.rims, 0.95)
+        end
+        for _, run in ipairs(spot.arch and {} or spot:Runs("top")) do
             strip(spot, "wet", spot.rims, "TOP", 0, 2, deep, 0.95, run[1], run[2])
         end
         for _, run in ipairs(spot:Runs("bottom")) do
@@ -521,18 +552,21 @@ function DRESS.rain(spot)
 end
 
 function DRESS.sand(spot)
-    if spot.r then
+    if spot.r or spot.arch then
         layArc(spot, "sand-arc", spot.arcs)
         ring(spot, "dust-ring", spot.rims, 0.9)
+        if spot.arch then
+            rim(spot, "dust", spot.rims, depth(spot, 0.2, 5, 12), 0.55, 0.85)
+        end
     else
         lay(spot, "sand-cap", spot.caps)
         local deep = depth(spot, 0.28, 5, 12)
         rim(spot, "dust", spot.rims, deep, 0.55, 0.85)
         local size = depth(spot, 0.42, 8, 24)
-        if spot.angled ~= "left" then
+        if not slanted(spot, "left") then
             corner(spot, "dust", spot.rims, size, "BOTTOMLEFT", false, true, 1, 0.95)
         end
-        if spot.angled ~= "right" then
+        if not slanted(spot, "right") then
             corner(spot, "dust", spot.rims, size, "BOTTOMRIGHT", true, true, 2, 0.95)
         end
     end

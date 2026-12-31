@@ -16,6 +16,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { decodePng, encodePng, packPng } from "../../scripts/png.ts";
+import { cutSvg, FIT, SEAT_SIZE, seat, spot } from "./seat.ts";
 
 export const SETS = ["modern", "gilded", "flat"] as const;
 export const SHAPES = [
@@ -40,9 +41,14 @@ const TEXTURES = resolve(import.meta.dir, "..", "..", "addons", "Lustre", "Textu
 export const outlineName = (set: SetName, shape: Shape): string =>
   `${set === "modern" ? "modern" : "drawn"}${shape === "arrow" ? "-arrow" : ""}-outline`;
 
-/** Every file: outlines, metals, gems (the plain arrow has none) and the clear picture. */
+/**
+ * Every file: outlines, metals, gems (the plain arrow has none), the clear picture, and what the inlay of an arrow
+ * seen from the side is made of (seat.ts).
+ */
 export function names(): string[] {
-  const out = new Set(["clear"]);
+  const out = new Set(["clear", "spot"]);
+  for (const shape of SHAPES) if (shape !== "arrow") out.add(`cut-${shape}-gem`);
+  for (const set of SETS) out.add(`seat-${set}-metal`);
   for (const set of SETS)
     for (const shape of SHAPES) {
       out.add(outlineName(set, shape));
@@ -63,16 +69,16 @@ function even(v: number): number {
   return rest === 0.5 ? down + (down % 2) : Math.round(v);
 }
 
-function render(body: string, defs = ""): Uint8Array {
+function render(body: string, defs = "", size = SIZE, view = `0 0 ${SIZE} ${SIZE}`): Uint8Array {
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${view}">` +
     `<defs>${defs}</defs>${body}</svg>`;
   const magick = Bun.spawnSync(
     ["magick", "-background", "none", "RSVG:-", "-depth", "8", "RGBA:-"],
     { stdin: new TextEncoder().encode(svg), stderr: "pipe" },
   );
   const rgba = new Uint8Array(magick.stdout);
-  if (magick.exitCode !== 0 || rgba.length !== SIZE * SIZE * 4)
+  if (magick.exitCode !== 0 || rgba.length !== size * size * 4)
     throw new Error(`magick could not draw an arrow: ${magick.stderr.toString()}`);
   return rgba;
 }
@@ -300,6 +306,96 @@ function flat(shape: Shape): Layers {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The cut stones of an arrow seen from the side
+// ---------------------------------------------------------------------------------------------
+
+/** Points on the rim of each shape, radius 1 round (0, 0), y down. The heart's and the teardrop's follow the curve. */
+function rimOf(shape: Exclude<Shape, "arrow">): [number, number][] {
+  const round = (n: number, r: number, cy: number, from = 0, to = 2 * Math.PI) =>
+    Array.from({ length: n }, (_, i): [number, number] => {
+      const a = from + ((to - from) * i) / n;
+      return [r * Math.sin(a), cy - r * Math.cos(a)];
+    });
+  const mirror = (half: [number, number][]): [number, number][] => [
+    ...half,
+    ...half
+      .slice(1, -1)
+      .reverse()
+      .map(([x, y]): [number, number] => [-x, y]),
+  ];
+  if (shape === "round") return round(12, 1, 0);
+  if (shape === "teardrop")
+    return mirror([
+      [0, -1],
+      [0.36, -0.42],
+      [0.62, 0.17],
+      [0.55, 0.68],
+      [0.32, 0.92],
+      [0, 1],
+    ]);
+  if (shape === "diamond")
+    return mirror([
+      [0, -1],
+      [0.415, -0.5],
+      [0.83, 0],
+      [0.415, 0.5],
+      [0, 1],
+    ]);
+  if (shape === "trillion")
+    return mirror([
+      [0, -1],
+      [0.47, -0.14],
+      [0.94, 0.72],
+      [0.4, 0.72],
+      [0, 0.72],
+    ]);
+  if (shape === "star")
+    return mirror([
+      [0, -1],
+      [0.29, -0.3],
+      [0.95, 0],
+      [0.29, 0.3],
+      [0, 1],
+    ]);
+  return mirror([
+    [0, -0.5],
+    [0.38, -0.81],
+    [0.78, -0.5],
+    [0.72, 0.1],
+    [0.42, 0.62],
+    [0, 1],
+  ]);
+}
+
+function cut(shape: Exclude<Shape, "arrow">): Uint8Array {
+  // The gem's own path is made for whole pixels round (GX, GY), so it is drawn large and brought back.
+  const large = 1000;
+  const path =
+    shape === "round"
+      ? "M0,-1 A1,1 0 0 1 0,1 A1,1 0 0 1 0,-1 Z"
+      : GEM_PATHS[shape](1)
+          .map((s) =>
+            typeof s === "string"
+              ? s.startsWith("A")
+                ? `A ${BULB},${BULB} 0 0 1`
+                : s
+              : `${Math.round(s[0] * large) / large},${Math.round(s[1] * large) / large}`,
+          )
+          .join(" ");
+  const middle: [number, number] = [
+    0,
+    { teardrop: 0.36, trillion: 0.15, heart: 0 }[shape as string] ?? 0,
+  ];
+  const reach = 1 / FIT;
+  return render(
+    cutSvg({ rim: rimOf(shape), middle, path }),
+    "",
+    SEAT_SIZE,
+    `${-reach} ${-reach} ${2 * reach} ${2 * reach}`,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // All of them
 // ---------------------------------------------------------------------------------------------
 
@@ -318,6 +414,9 @@ function draw(): Map<string, Uint8Array> {
     if (had && Buffer.compare(had, rgba) !== 0) throw new Error(`two different pictures: ${name}`);
     out.set(name, rgba);
   };
+  put("spot", spot());
+  for (const set of SETS) put(`seat-${set}-metal`, seat(set));
+  for (const shape of SHAPES) if (shape !== "arrow") put(`cut-${shape}-gem`, cut(shape));
   for (const set of SETS)
     for (const shape of SHAPES) {
       const layers =

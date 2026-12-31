@@ -11,13 +11,13 @@
 --
 -- The arch and the low arc show one moment: four skies that fade into each other, the sun rising on the left and
 -- setting on the right behind the landscape, then the moon on the same way. The ring and the line show the whole day
--- at once, and the sun or the moon stands at the time. scripts/day-arc-sheet.ts draws the same outside the game, with
--- the numbers below.
+-- at once, and the sun or the moon stands at the time. scripts/day-arc-sheet.ts runs this file and draws it
+-- outside the game.
 --
--- Its border is not ours to choose (ADR-0150): the arch, the low arc and the line stand in DaylightUI's own rectangular
--- border, a shell like that of any frame, so they wear what the player has for frames, or what the Borders page has for
--- Day and Night (BorderLooks.lua knows the frame by lustreDayArc). A shell is no circle, so the ring gets two thin
--- round borders in the same colors, as wide and lit from above like it. With the sky off there is no border either.
+-- Its border is not ours to choose (ADR-0150): it is what the player has for frames, or what the Borders page has for
+-- Day and Night. The line is a box, so it stands in DaylightUI's own border, a shell like that of any frame
+-- (BorderLooks.lua knows it by lustreDayArc). A shell cannot bend: along the arch, the low arc and the ring Rim.lua
+-- draws the same style. With the sky off there is no border either.
 local _, ns = ...
 if not ns.me then
     return
@@ -106,14 +106,14 @@ local function spot(shape, phase)
 end
 
 -- ---------------------------------------------------------------------------------------------
--- The borders
+-- Drawing
 -- ---------------------------------------------------------------------------------------------
 
-local THIN = 0.2 -- a border takes at most this much of the height, so the line keeps its sky
+local THIN = 0.2 -- the line's border takes at most this much of its height, so it keeps its sky
 local HEAVY = 3 -- pixels: DaylightUI draws no band under it
-local BLACK, WHITE = { 0, 0, 0 }, { 1, 1, 1 }
+local WHITE = "Interface\\Buttons\\WHITE8X8"
 
--- How wide the rectangular border is where our own rule for borders is not at work, in pixels.
+-- How wide the line's border is where our own rule for borders is not at work, in pixels.
 local function thin(general, tall, scale)
     if type(general) ~= "number" or general < HEAVY then
         return general
@@ -121,59 +121,12 @@ local function thin(general, tall, scale)
     return math.max(HEAVY, math.min(general, math.floor(math.min(general * scale, tall * THIN) + 0.5)))
 end
 
-local function newCircle(frame, sub)
-    local part = { tex = frame:CreateTexture(nil, "ARTWORK", nil, sub), hole = frame:CreateMaskTexture() }
-    part.tex:SetTexture(ns.Texture("dayarc/disc"), CLEAR, CLEAR)
-    part.hole:SetTexture(ns.Texture("dayarc/hole"), "CLAMPTOWHITE", "CLAMPTOWHITE")
-    part.hole:SetPoint("CENTER", frame, "CENTER", 0, 0)
-    part.tex:SetPoint("CENTER", frame, "CENTER", 0, 0)
-    part.tex:AddMaskTexture(part.hole)
-    return part
-end
-
--- One circle of a border, from one radius to another: a run from color a on the left to b on the right, or color a
--- fading from one alpha at the top to another at the bottom.
-local function setCircle(part, from, to, a, b, top, bottom)
-    local size, hole = to / Scene.DISC, from / Scene.DISC
-    part.tex:SetSize(size, size)
-    part.hole:SetSize(hole, hole)
-    if top ~= bottom then
-        ns.DUI.Style.Gradient(part.tex, "VERTICAL", a[1], a[2], a[3], bottom, a[1], a[2], a[3], top)
-    else
-        ns.DUI.Style.Gradient(part.tex, "HORIZONTAL", a[1], a[2], a[3], top, b[1], b[2], b[3], top)
-    end
-    part.tex:Show()
-end
-
--- The ring's two borders, at its outer and its inner edge. circles: what newCircle made, kept for the next time.
-local function setRing(frame, circles, wide)
-    local heavy, general, lines, bands, percent, glass = ns.Borders.Round("dayarc")
-    local one = ns.DUI.Pixel.Px(frame, 1)
-    local sky = (1 - Scene.HOLE) / 2 * wide
-    local t = general
-    if heavy then
-        t = ns.BorderWidth.Px(general, wide / one, sky / one, percent, HEAVY)
-    end
-    for i, radius in ipairs({ (0.5 - 0.01) * wide, Scene.HOLE / 2 * wide }) do
-        local list = circles[i] or {}
-        circles[i] = list
-        for k = #list + 1, 4 do
-            list[k] = newCircle(frame, k)
-        end
-        -- Half over the sky and half over its edge, which it covers.
-        local from, to = radius - t / 2 * one, radius + t / 2 * one
-        setCircle(list[1], from, to, lines[1], lines[#lines], glass and 0.4 or 1, glass and 0.4 or 1)
-        for k = 2, 4 do
-            list[k].tex:SetShown(heavy)
-        end
-        if heavy then
-            local inner, outer = from + one, to - one
-            local clear = glass and 0.38 or 1
-            setCircle(list[2], inner, outer, bands[1], bands[#bands], clear, clear)
-            setCircle(list[3], inner, outer, WHITE, WHITE, 0.5, 0)
-            setCircle(list[4], inner, outer, BLACK, BLACK, 0, 0.5)
-        end
-    end
+-- Lays a mask that wide and high round a middle over the frame's lower edge.
+local function putMask(mask, frame, file, wrap, wide, tall, x, y)
+    mask:SetTexture(file, wrap, wrap)
+    mask:ClearAllPoints()
+    mask:SetSize(wide, tall)
+    mask:SetPoint("CENTER", frame, "BOTTOMLEFT", x, y)
 end
 
 function Scene.New(frame)
@@ -185,22 +138,27 @@ function Scene.New(frame)
     local view = CreateFrame("Frame", nil, frame)
     view:SetAllPoints(frame)
     view:SetFrameLevel(box:GetFrameLevel() + 2)
-    local circles = {}
+    local rim = ns.DayRim.New(view)
 
+    -- What lies in the border is cut twice: to an ellipse and a straight foot, or to a disc and its hole.
+    local round, foot = view:CreateMaskTexture(), view:CreateMaskTexture()
+    local function cutIt(tex)
+        tex:AddMaskTexture(round)
+        tex:AddMaskTexture(foot)
+    end
     local skies = {}
-    local mask = view:CreateMaskTexture()
     for i, name in ipairs(SKIES) do
         local sky = view:CreateTexture(nil, "BACKGROUND", nil, i)
         sky:SetTexture(picture("sky-" .. name, "blp"), CLAMP, CLAMP)
-        sky:AddMaskTexture(mask)
+        cutIt(sky)
         skies[name] = sky
     end
     -- The ring's and the line's own sky.
     local band = view:CreateTexture(nil, "BACKGROUND")
     band:SetAllPoints(frame)
-    band:AddMaskTexture(mask)
+    cutIt(band)
     local land = view:CreateTexture(nil, "ARTWORK", nil, 0)
-    land:AddMaskTexture(mask)
+    cutIt(land)
     -- Behind the landscape in the arch, in front of the border on the ring and the line.
     local glow = view:CreateTexture(nil, "BORDER", nil, 0)
     glow:SetTexture(ns.Texture("glow-core"))
@@ -215,8 +173,10 @@ function Scene.New(frame)
         if held ~= on then
             held = on
             local change = on and glow.AddMaskTexture or glow.RemoveMaskTexture
-            change(glow, mask)
-            change(orb, mask)
+            for _, tex in ipairs({ glow, orb }) do
+                change(tex, round)
+                change(tex, foot)
+            end
         end
     end
 
@@ -225,25 +185,35 @@ function Scene.New(frame)
             return thin(general, tallNow / ns.DUI.Pixel.Px(box, 1), scale)
         end,
     }
-    -- The border for the shape, and what lies in it cut to its inner edge.
-    local function setBorder(framed, round, wide)
+    -- The line in DaylightUI's own border, and its sky cut to the inner edge.
+    local function setBox(framed)
         box:SetShown(framed)
-        local inset = 0
         if framed then
             ns.API.Skin(box, options)
-            inset = ns.DUI.Pixel.Px(box, ns.DUI.Style.BorderPx(box))
-        end
-        mask:ClearAllPoints()
-        mask:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
-        mask:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
-        if round then
-            setRing(view, circles, wide)
-        else
-            for _, list in pairs(circles) do
-                for _, part in ipairs(list) do
-                    part.tex:Hide()
-                end
+            local inset = ns.DUI.Pixel.Px(box, ns.DUI.Style.BorderPx(box))
+            for _, mask in ipairs({ round, foot }) do
+                putMask(mask, frame, WHITE, CLEAR, width - 2 * inset, tallNow - 2 * inset, width / 2, tallNow / 2)
             end
+        end
+    end
+
+    -- A bent border, and the sky cut under the middle of it. Under glass, and inside a thin line, it ends sooner.
+    local function setRim(sky)
+        if not sky or shape.from then
+            return rim.Hide()
+        end
+        local kind = shape.round and "ring" or "arch"
+        local inset, thick = rim.Draw(kind, width, tallNow, ns.Borders.Round("dayarc"), scale, Scene.HOLE)
+        local disc = ns.Texture("dayarc/disc")
+        if shape.round then
+            local outer = (0.49 * width + thick / 2 - inset) / Scene.DISC
+            local inner = (Scene.HOLE / 2 * width - thick / 2 + inset) / Scene.DISC
+            putMask(round, frame, disc, CLEAR, outer, outer, width / 2, width / 2)
+            putMask(foot, frame, ns.Texture("dayarc/hole"), "CLAMPTOWHITE", inner, inner, width / 2, width / 2)
+        else
+            local wide, tall = (width / 2 - inset) / Scene.DISC, (tallNow - inset) / Scene.DISC
+            putMask(round, frame, disc, CLEAR, wide, tall, width / 2, 0)
+            putMask(foot, frame, WHITE, CLEAR, width, tallNow, width / 2, tallNow / 2 + inset)
         end
     end
 
@@ -254,11 +224,6 @@ function Scene.New(frame)
         tallNow, scale = tall, look.scale or 1
         if cut ~= shape.id then
             cut = shape.id
-            mask:SetTexture(
-                shape.round and ns.Texture("dayarc/ring-mask") or "Interface\\Buttons\\WHITE8X8",
-                CLEAR,
-                CLEAR
-            )
             if not arc then
                 band:SetTexture(picture(cut, "blp"), CLAMP, CLAMP)
             end
@@ -268,7 +233,8 @@ function Scene.New(frame)
         local sky = look.sky == true
         -- Its frame has the size first: DaylightUI lays a border out for the size it finds.
         frame:SetSize(wide, tall)
-        setBorder(sky and not shape.round, sky and shape.round ~= nil, wide)
+        setBox(sky and shape.from ~= nil)
+        setRim(sky)
         band:SetShown(sky and not arc)
         scene.fades = arc and sky
         setCut(scene.fades) -- without a sky there is no edge to be cut at

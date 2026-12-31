@@ -2,7 +2,7 @@
 -- festive decorations share"). It finds the frames, knows their size, shape and portrait, follows changes, and takes
 -- everything off again. What is drawn, and when, is up to the feature that uses it.
 --
---   ns.FrameArt.KINDS        the kinds of frames, for a page: { id, label, on = its default }. The one place that
+--   ns.FrameArt.KINDS        the kinds of frames, for a page: { id, label, desc, on = its default }. The one place that
 --                            decides which frames get art
 --   art = ns.FrameArt.New(spec)
 --       spec.wants(id)       whether that kind gets this art now
@@ -21,6 +21,14 @@
 --                            o.portraitRound and o.portraitAngled. wants() is not asked. Returns the list of its spots
 --   art:Leave(frame)         takes the art off such a frame
 --   ns.FrameArt.Seen(spot)   whether a spot is on the screen now, for work that can wait for spec.wake
+--   ns.FrameArt.Offer(frame, id, shape)    a frame that DaylightUI does not tell of (Sources.lua finds them).
+--                            shape(frame) is asked at each look: nil = no art now, else a table: region (else the
+--                            frame), parent = what our root hangs on (else the frame), base = the frame whose level
+--                            counts (else the parent),
+--                            round, half, arch, angled, cuts, snug, room as on a spot
+--   ns.FrameArt.Again(frame) looks at an offered frame again, on the next frame of the game
+--   ns.FrameArt.Known(frame) DaylightUI's word for a frame that it told of, dressed or not, while some art runs
+--   ns.FrameArt.OnRun(fn)    fn(true) when the first art starts, fn(false) when the last one stops
 --
 -- A spot is one outline to decorate: a frame has one for its box and one for its portrait.
 --   spot.id, spot.kind       of KINDS, and DaylightUI's own word for the frame ("infobar" for ours)
@@ -28,7 +36,10 @@
 --                            you like, at any time
 --   spot.w, spot.h           the outline's size, in the root's units
 --   spot.r                   the radius of a round one, from the middle to the ring's outer edge; nil for a box
+--   spot.arch                its upper edge is a curve: half an ellipse as wide as the box, on its lower edge
 --   spot.snug                frames of this kind stand close together: keep what goes past the edge small
+--   spot.room                no more than so many units past the edge are seen
+--   spot.angled              the slanted side of a box: "left", "right", "both"
 --   spot.seed                a number of its own that stays, for spot:Chance(i)
 --   spot:Chance(i)           0 to 1, always the same for that spot and i
 --   spot:Take(pool, layer, sub)   a texture from a pool of the spot, hidden: texture, isNew. A pool is used again
@@ -36,7 +47,8 @@
 --   spot:Place(t, on, x, y, w, h)    its middle at x, y from a point of the root: "TOPLEFT", "BOTTOM", "CENTER"
 --   spot:Runs("top" or "bottom")     the free parts of that edge of a box, from the left: { { from, to }, ... } without
 --                            what a portrait covers, what a name tab stands on, and the slanted side of an angled one.
---                            None at all where a name fills the edge
+--                            None at all where a name fills the edge. An arch: where its top is not too steep
+--   spot:Over(x)             how far the upper edge is above the box's top at x from the left: 0, less on an arch
 --   spot:Rim(turn)           x, y from the CENTER of a point on a round outline. turn: from the top, clockwise, radians
 --
 -- What is safe (DaylightUI's API.md, "Attach"): API.Attach gives a plain frame of DaylightUI's on its frame, also in a
@@ -66,10 +78,36 @@ FrameArt.KINDS = {
     { id = "cast", label = "Cast bars", kinds = { "castbar" }, on = true },
     { id = "infobar", label = "Info Bar", kinds = {}, on = true },
     { id = "panel", label = "Minimap and info panel", kinds = { "infopanel" }, on = true },
+    { id = "meter", label = "Damage and threat meters", kinds = {}, on = true },
+    { id = "dayarc", label = "Day and Night", kinds = {}, on = true },
+    {
+        id = "guide",
+        label = "Guide window (Polestar)",
+        kinds = {},
+        on = true,
+        desc = "Not in Polestar's styles without a background.",
+    },
+    {
+        id = "plugin",
+        label = "Other addons in DaylightUI's style",
+        kinds = {},
+        on = true,
+        desc = "Windows and buttons with DaylightUI's border, like Mage's Table.",
+    },
     { id = "xp", label = "Experience bar", kinds = { "xpbar" }, on = true },
+    {
+        id = "quest",
+        label = "Quest tracker",
+        kinds = {},
+        on = true,
+        desc = "Only with its box turned on in DaylightUI: a bare list has no edge.",
+    },
     { id = "chat", label = "Chat", kinds = { "chat" }, on = true },
     { id = "window", label = "Windows", kinds = { "window" }, on = true },
     { id = "roll", label = "Loot rolls", kinds = { "rollcard" }, on = true },
+    { id = "buff", label = "Buffs and reminders", kinds = { "buffreminder" }, on = true, snug = true },
+    { id = "cooldown", label = "Cooldown Manager", kinds = { "cdmpiece" }, on = true, snug = true },
+    { id = "hud", label = "Timers and other DaylightUI frames", kinds = {}, on = true },
     { id = "tooltip", label = "Tooltips", kinds = { "tooltip" }, on = false },
     { id = "plate", label = "Nameplates", kinds = { "nameplate" }, on = false, snug = true },
     { id = "bag", label = "Bag slots", kinds = { "bagslot" }, on = false, snug = true },
@@ -85,6 +123,43 @@ end
 
 local function plain(value)
     return not issecretvalue(value) and value or nil
+end
+
+local running = {} -- the arts at work now
+local listeners = {}
+local offered = setmetatable({}, { __mode = "k" }) -- frame -> { id, shape }
+local known = setmetatable({}, { __mode = "k" }) -- frame -> DaylightUI's word for it
+
+function FrameArt.Offer(frame, id, shape)
+    if not BY_ID[id] or type(frame) ~= "table" or frame.IsForbidden and frame:IsForbidden() then
+        return
+    end
+    offered[frame] = { id = id, shape = shape }
+    for _, art in ipairs(running) do
+        art:Hear(frame)
+    end
+end
+
+function FrameArt.Again(frame)
+    for _, art in ipairs(running) do
+        if art.frames[frame] then
+            art:Queue(frame)
+        end
+    end
+end
+
+function FrameArt.Known(frame)
+    return known[frame]
+end
+
+function FrameArt.OnRun(fn)
+    listeners[#listeners + 1] = fn
+end
+
+local function tell(on)
+    for _, fn in ipairs(listeners) do
+        fn(on)
+    end
 end
 
 --- Whether a spot is on the screen now. True when the game keeps that secret.
@@ -155,10 +230,30 @@ local function without(runs, hole)
     return out
 end
 
+local LEAN = 0.09 -- how much of an arch's width is too steep on each side for anything to lie on
+local FEET = 0.04 -- how much of its foot its round corners take on each side
+
+function Spot:Over(x)
+    if not self.arch then
+        return 0
+    end
+    local far = 2 * x / self.w - 1
+    return self.h * (math.sqrt(math.max(0, 1 - far * far)) - 1)
+end
+
 -- holes: where the portrait covers the box, { from, to } along the top and along the bottom; tab: where the name is.
 function Spot:Runs(edge)
     local from, to = 0, self.w
-    if edge == "bottom" and self.angled then
+    if self.arch then
+        local off = (edge == "top" and LEAN or FEET) * self.w
+        return { { off, self.w - off } }
+    elseif self.cuts then
+        local cut = self.cuts[edge]
+        from, to = cut[1], self.w - cut[2]
+        if to - from < 1 then
+            return {}
+        end
+    elseif edge == "bottom" and self.angled then
         if self.angled == "left" then
             from = SLANT * self.w
         else
@@ -330,7 +425,8 @@ local FIND = {
         part(parts.meterBox, "meter", add)
         part(parts.dataBox, "data", add)
         local ring = parts.ring
-        if type(ring) == "table" and ring:GetParent() then
+        -- With Day and Night round the map, its ring is what the snow lies on.
+        if type(ring) == "table" and ring:GetParent() and not (FrameArt.RoundMap and FrameArt.RoundMap()) then
             add("ring", ring, ring:GetParent(), { round = true, half = 1 }) -- above the map, below its buttons
         end
     end,
@@ -434,7 +530,18 @@ end
 
 -- Its size and shape as one text: when that stays, so does what is on it.
 local function sign(spot)
-    local out = { math.floor(spot.w * 4 + 0.5), math.floor(spot.h * 4 + 0.5), spot.r and 1 or 0, spot.angled or "" }
+    local out = {
+        math.floor(spot.w * 4 + 0.5),
+        math.floor(spot.h * 4 + 0.5),
+        spot.r and 1 or spot.arch and 2 or 0,
+        spot.angled or "",
+        spot.snug and 1 or 0,
+        spot.room or "",
+    }
+    for _, edge in ipairs({ "top", "bottom" }) do
+        local cut = spot.cuts and spot.cuts[edge]
+        out[#out + 1] = cut and math.floor(cut[1] + 0.5) .. "/" .. math.floor(cut[2] + 0.5) or "-"
+    end
     for _, edge in ipairs({ "top", "bottom", "tab" }) do
         local hole = spot.holes and spot.holes[edge]
         out[#out + 1] = hole and math.floor(hole[1] + 0.5) or "-"
@@ -475,11 +582,13 @@ function Art:Look(frame, again)
                 return
             end
             local spot = entry.spots[key] or self:NewSpot(frame, entry, key, parent)
+            spot.id, spot.kind = entry.id, entry.kind
             local root = spot.root
             if root:GetParent() ~= parent then
                 root:SetParent(parent)
             end
-            root:SetFrameLevel(parent:GetFrameLevel() + (shape and shape.own and HOLDER or 0) + ABOVE + self.level)
+            local base = shape and shape.base or parent
+            root:SetFrameLevel(base:GetFrameLevel() + (shape and shape.own and HOLDER or 0) + ABOVE + self.level)
             local w, h = region:GetWidth(), region:GetHeight()
             if spot.region ~= region or spot.half ~= (shape and shape.half) then
                 spot.region, spot.half = region, shape and shape.half
@@ -507,6 +616,12 @@ function Art:Look(frame, again)
             spot.w, spot.h = w, h
             spot.r = shape and shape.round and math.min(w, h) / 2 or nil
             spot.angled = shape and shape.angled or nil
+            spot.arch = shape and shape.arch or nil
+            spot.cuts = shape and shape.cuts or nil
+            spot.room = shape and shape.room or nil
+            if shape and shape.snug ~= nil then
+                spot.snug = shape.snug
+            end
             found[key] = spot
             if key == "box" then
                 box = spot
@@ -529,6 +644,15 @@ function Art:Look(frame, again)
                     round = o.portraitRound,
                 }
             end
+        elseif entry.shape then
+            local fine, shape = ns.Try(entry.shape, frame)
+            if not fine then
+                entry.shape, shape = function() end, nil -- it was reported; the other frames keep their art
+            end
+            if shape then
+                shape.own = true
+                add("box", shape.region or frame, shape.parent or frame, shape)
+            end
         else
             local parts = entry.kind ~= "infobar" and API.Parts(frame) or nil
             local find = FIND[entry.kind]
@@ -540,7 +664,7 @@ function Art:Look(frame, again)
         end
     end
     if box then
-        local tab = not entry.own and frame.tab
+        local tab = not entry.own and not entry.shape and frame.tab
         tab = type(tab) == "table" and tab.GetRect and tab or nil
         box.holes = (cover or tab) and holes(box.region, cover, tab) or nil
     end
@@ -557,11 +681,32 @@ end
 
 function Art:Note(kind, frame)
     local group = kind == "infobar" and BY_ID.infobar or GROUP[kind]
-    if not group or type(frame) ~= "table" or frame.IsForbidden and frame:IsForbidden() then
+    if type(frame) ~= "table" or frame.IsForbidden and frame:IsForbidden() then
         return
     end
-    if not self.frames[frame] then
+    known[frame] = kind
+    local entry = self.frames[frame]
+    if not group then
+        if entry then
+            self:Queue(frame) -- it was offered before: its shape says now that it gets nothing
+        end
+        return
+    end
+    if not entry then
         self.frames[frame] = { kind = kind, id = group.id, snug = group.snug, spots = {} }
+    elseif entry.shape then
+        entry.kind, entry.id, entry.snug, entry.shape = kind, group.id, group.snug, nil -- DaylightUI knows it better
+    end
+    self:Queue(frame)
+end
+
+-- An offered frame.
+function Art:Hear(frame)
+    local entry, offer = self.frames[frame], offered[frame]
+    if not entry then
+        self.frames[frame] = { kind = offer.id, id = offer.id, shape = offer.shape, spots = {} }
+    elseif entry.shape then
+        entry.id, entry.shape = offer.id, offer.shape
     end
     self:Queue(frame)
 end
@@ -579,6 +724,7 @@ function Art:Start()
         return
     end
     self.running = true
+    running[#running + 1] = self
     local note = self.guard(function(kind, frame)
         self:Note(kind, frame)
     end)
@@ -606,7 +752,13 @@ function Art:Start()
         end)
     )
     self:InfoBars()
+    for frame in pairs(offered) do
+        self:Hear(frame)
+    end
     self:Sort()
+    if #running == 1 then
+        tell(true)
+    end
 end
 
 function Art:Stop()
@@ -614,6 +766,14 @@ function Art:Stop()
         return
     end
     self.running = false
+    for i = #running, 1, -1 do
+        if running[i] == self then
+            table.remove(running, i)
+        end
+    end
+    if #running == 0 then
+        tell(false)
+    end
     for _, handle in ipairs(self.handles) do
         API.Off(handle)
     end

@@ -7,7 +7,8 @@ local Pages = dofile("tests/stubs/pages.lua")
 local BOLT, HEAL, FORM = 116, 2050, 768
 
 -- saved = the player's castBar settings. opts: at, enabled, target, flash, spell, y = DaylightUI's settings; no = the
--- name of an internal that is missing; off = Unit Frames is off.
+-- name of an internal that is missing; off = Unit Frames is off; real = DaylightUI's own previews are there, for the
+-- example of the page.
 local function boot(saved, opts)
     opts = opts or {}
     local session = Harness.new({ skipFiles = { "/Animations/", "/Swatches%.lua$", "/InfoBar/", "/DayArc/" } })
@@ -157,6 +158,81 @@ local function boot(saved, opts)
         end
         CB.Refresh(h)
     end
+    if opts.real then
+        it.shown, it.samples = {}, {}
+        function CB.At(_, cfg)
+            return cfg.at
+        end
+        function CB.Create(kind, _, _, more)
+            assert(more.preview == true and more.parent ~= env.UIParent)
+            local made = env.CreateFrame("Frame", nil, more.parent)
+            made.kind, made.unit, made.preview, made.fillT = kind, kind, true, 1
+            made.bar = env.CreateFrame("StatusBar", nil, made)
+            made.icon = made:CreateTexture()
+            made.text, made.time = made:CreateFontString(), made:CreateFontString()
+            made.text:SetFont("font", 12, "")
+            made.time:SetFont("font", 12, "")
+            made.time:SetTextColor(1, 1, 1)
+            return made
+        end
+        local layout = CB.Layout
+        function CB.Layout(h, cfg)
+            if h.preview then
+                h:SetScale(1)
+                h:SetSize(cfg.width, cfg.height)
+                h.cfg = cfg
+            end
+            layout(h, cfg)
+        end
+        function CB.ShowSample(h, cast)
+            cast = db.casts.channelTicks and cast.channel or cast
+            h.test, h.sampleCast = true, cast
+            h.bar:SetValue(cast.value)
+            h.text:SetText(cast.text)
+            h:Show()
+            it.shown[#it.shown + 1] = h
+        end
+        function CB.SetTime(h, words)
+            h.time:SetText(words)
+        end
+        function CB.WriteTime(h, d)
+            h.time:SetText(string.format("%.1f", d:GetRemainingDuration()))
+        end
+        function CB.Interrupted(h)
+            h.holding = true
+            h.bar:SetValue(1)
+            h.text:SetText("Interrupted")
+        end
+        it.PageSample = {
+            New = function(id, parent)
+                local sample = { frame = env.CreateFrame("Frame", nil, parent), auras = {} }
+                local f = env.CreateFrame("Button", nil, sample.frame)
+                f.cut, f.slope, f.foot, f.ringReach, f.sampleAuras = 9, 0.21, 0, 20, sample.auras
+                f.portrait = env.CreateFrame("Frame", nil, f)
+                f.portrait:SetSize(50, 50)
+                sample.f = f
+                function sample.castDraw()
+                    sample.near = sample.near or CB.Create(id, nil, nil, { parent = f, preview = true })
+                    CB.Layout(sample.near, { at = db.playerCastbar.at, width = 187, height = 27 })
+                    sample.castShown = sample.near
+                end
+                function sample.Refresh()
+                    if it.breaks then
+                        error("another DaylightUI")
+                    end
+                    assert(sample.auras == nil)
+                    f:SetScale(1)
+                    f:SetSize(id == "player" and db.wide or 187, 43)
+                    sample.castShown = nil
+                    if sample.castDraw and db.playerCastbar.at ~= "middle" and db.playerCastbar.at ~= "free" then
+                        sample.castDraw()
+                    end
+                end
+                it.samples[id] = sample
+                return sample
+            end,
+        }
+    end
     if opts.no then
         CB[opts.no] = nil
     end
@@ -173,6 +249,7 @@ local function boot(saved, opts)
         module.db = db
         module.ns = {
             CastBar = CB,
+            PageSample = it.PageSample,
             frames = { player = it.player, target = it.other },
             playerCastbar = bar,
             Refresh = refresh,
@@ -265,6 +342,10 @@ end
 -- Whether a frame hears one of the player's cast events.
 local function hears(at, event)
     return next(at.world.events[event] or {}) ~= nil
+end
+
+local function near(want, got, room)
+    assert(math.abs(want - got) <= (room or 0.01), string.format("expected %s, got %s", want, got))
 end
 
 local TOP = { "TOPLEFT player TOPRIGHT 0.33 0.00", "TOPRIGHT target TOPLEFT -0.33 0.00" }
@@ -793,6 +874,185 @@ describe("The Cast Bar page", function()
         assert.truthy(string.find(page.files(page.stage), "FrostBolt", 1, true))
         assert.truthy(page.tall > tall)
         assert.same({}, at.seen)
+    end)
+
+    describe("with DaylightUI's own frames in the example", function()
+        local function real(saved, opts)
+            opts = opts or {}
+            opts.real = true
+            opts.tf = opts.tf or { left = 487, bottom = 200 }
+            local page, at = open(saved, opts)
+            page.refresh()
+            assert.same({}, at.seen)
+            return page, at, at.shown[#at.shown]
+        end
+        -- Where a side of a region is, in units of the stage: they all hang from the stage's upper left corner.
+        local function place(region)
+            local _, _, _, x, y = region:GetPoint(1)
+            local scale = region:GetScale()
+            return x * scale, (x + region:GetWidth()) * scale, -y * scale, (-y + region:GetHeight()) * scale
+        end
+        local function tick(at, seconds)
+            for _ = 1, math.floor(seconds / 0.05 + 0.5) do
+                at.holder():GetScript("OnUpdate")(at.holder(), 0.05)
+            end
+        end
+        local function withHolder(at)
+            function at.holder()
+                return at.samples.player.frame:GetParent()
+            end
+        end
+
+        it("shows both frames with the bar between them, at the top and at the bottom", function()
+            local page, at, bar = real()
+            local pf, tf = at.samples.player.f, at.samples.target.f
+            local _, right, top = place(pf)
+            local left = place(tf)
+            local from, to, above = place(bar)
+            near(top, above)
+            assert.truthy(from >= right - 10 and to <= left + 10 and to - from > 150)
+            near(6, from + 0.21 * 27 * bar:GetScale() - right, 0.4) -- its upper corner is a cut further in
+            assert.equals(true, bar.cfg.slantUnder and bar.cfg.slantUnderLeft)
+            near(0.21, bar.cfg.lean)
+            assert.equals("The bar starts where the frames start.", page.now())
+            page.click("Between the frames", "Bottom")
+            page.refresh()
+            local _, _, _, bottom = place(pf)
+            local _, _, _, low = place(bar)
+            near(bottom, low)
+            assert.equals("The bar ends where the frames end.", page.now())
+            assert.same({}, at.seen)
+        end)
+
+        it("fits narrow windows by the bar first, then by the size of all", function()
+            local page, at, bar = real(nil, { tf = { left = 587, bottom = 200 } })
+            assert.equals(1, bar:GetScale())
+            local wide = bar:GetWidth()
+            page.resize(700, 204)
+            assert.equals(1, bar:GetScale())
+            assert.truthy(bar:GetWidth() < wide)
+            page.resize(420, 204)
+            assert.truthy(bar:GetScale() < 1)
+            near(bar:GetScale(), at.samples.player.f:GetScale())
+            local _, right = place(at.samples.target.f)
+            assert.truthy(right <= 400)
+        end)
+
+        it("follows the settings and the frames of the game while it is open", function()
+            local _, at, bar = real()
+            at.session:flush()
+            at.db.wide = 240
+            at.db.playerCastbar.height = 33
+            local before = #at.shown
+            at.dui.fake.fire("SettingChanged", "UnitFrames", "player.width")
+            at.dui.fake.fire("SettingChanged", "UnitFrames", "playerCastbar.height")
+            local asked = at.fake.refreshes
+            at.session:flush()
+            assert.equals(asked + 1, at.fake.refreshes)
+            assert.equals(before, #at.shown) -- the page draws it, as DaylightUI does after that call
+            assert.equals(false, bar == at.bar)
+        end)
+
+        it("shows the bar where it is set: on your frame or on its own", function()
+            local page, at, bar = real(nil, { at = "below" })
+            assert.equals(at.samples.player.near, bar)
+            assert.equals("The bar hangs under your frame.", page.now())
+            at.db.playerCastbar.at = "free"
+            page.refresh()
+            local own = at.shown[#at.shown]
+            assert.equals(false, own == bar)
+            assert.equals(285, own:GetWidth())
+            local _, _, _, bottom = place(at.samples.player.f)
+            local _, _, above = place(own)
+            assert.truthy(above > bottom)
+            at.db.playerCastbar.at = "above"
+            page.refresh()
+            assert.equals(false, own:IsShown())
+            assert.equals("The bar is above your frame.", page.now())
+            assert.same({}, at.seen)
+        end)
+
+        it("leaves the target out when it is off, and never touches a frame of the game", function()
+            local _, at, bar = real(nil, { target = false })
+            assert.equals(false, at.samples.target.frame:IsShown())
+            assert.equals(285, bar:GetWidth())
+            for _, frame in ipairs({ at.player, at.other, at.bar }) do
+                assert.equals(1, frame:GetScale())
+            end
+            assert.same({ "TOPLEFT player TOPRIGHT 0.33 0.00" }, at.points())
+        end)
+
+        it("plays a cast, and starts it again", function()
+            local _, at, bar = real({ rank = "short", target = true, latency = true, icon = true })
+            withHolder(at)
+            assert.equals("Frostbolt R3 > Defias Pillager", bar.text:GetText())
+            assert.equals(true, bar.icon:IsShown())
+            assert.equals("2.5", bar.time:GetText())
+            tick(at, 1)
+            near(0.4, bar.bar:GetValue())
+            assert.equals("1.5", bar.time:GetText())
+            tick(at, 1.6)
+            near(1, bar.bar:GetValue())
+            tick(at, 0.9)
+            assert.truthy(bar.bar:GetValue() < 0.2)
+            assert.same({}, at.seen)
+        end)
+
+        it("goes on from where the cast was when the page is drawn again", function()
+            local page, at, bar = real()
+            withHolder(at)
+            tick(at, 1)
+            page.refresh()
+            near(0.4, bar.bar:GetValue())
+        end)
+
+        it("empties the bar for a channel, which has the ticks", function()
+            local page, at, bar = real()
+            withHolder(at)
+            at.db.casts.channelTicks = true
+            page.refresh()
+            assert.equals("Arcane Missiles", bar.text:GetText())
+            tick(at, 1)
+            near(0.8, bar.bar:GetValue())
+        end)
+
+        it("interrupts the cast at once when that is switched on, and then every second one", function()
+            local page, at, bar = real({ latency = true })
+            withHolder(at)
+            page.click("Who interrupted you")
+            page.refresh()
+            assert.truthy(string.find(page.now(), "Every second cast is interrupted", 1, true))
+            tick(at, 1.6)
+            assert.equals("Interrupted by Defias Magician", bar.text:GetText())
+            assert.equals("", bar.time:GetText())
+            tick(at, 2.1)
+            assert.equals("Frostbolt", bar.text:GetText())
+            assert.equals(nil, bar.holding)
+            tick(at, 2)
+            assert.equals("Frostbolt", bar.text:GetText())
+        end)
+
+        it("draws plain shapes when DaylightUI's own fail, and tells the error once", function()
+            local page, at = open(nil, { real = true })
+            at.breaks = true
+            page.refresh()
+            page.refresh()
+            assert.equals(1, #at.seen)
+            assert.truthy(string.find(at.seen[1], "another DaylightUI", 1, true))
+            assert.equals("The bar starts where the frames start.", page.now())
+            assert.truthy(page.tall > 40)
+        end)
+
+        it("stops an error in the cast, not the page", function()
+            local page, at = real()
+            withHolder(at)
+            at.CB.WriteTime = function()
+                error("no clock")
+            end
+            tick(at, 1)
+            assert.equals(1, #at.seen)
+            assert.equals("The bar starts where the frames start.", page.now())
+        end)
     end)
 
     it("grays out the place and the icon elsewhere, and sets it with a click", function()

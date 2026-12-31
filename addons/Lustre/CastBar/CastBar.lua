@@ -5,6 +5,7 @@
 --   ns.CastBar.Works()                whether this DaylightUI has what we need
 --   ns.CastBar.Gap(top, bottom, cut)  how far one end of the bar stands from its frame
 --   ns.CastBar.Apply()                puts all as the settings say, in the next frame
+--   ns.CastBar.Ends(...), Dress(...)  the same for the bar of the page's example (Example.lua)
 --
 -- Off means nothing of ours is there: no hook, no painter, no event, no frame. DaylightUI places its bar only outside
 -- combat, and our two hooks run right after it does. Putting anything back is asking it to lay the bar out once more,
@@ -145,6 +146,16 @@ local function gapTo(CB, one, side, low, tall, cut)
     return BETWEEN - least
 end
 
+--- How far a bar with its lower edge at the bottom of the frames stands from each. pf, tf = the frames, tf may be nil.
+--- scale, tall, cut = the bar's; y = how much higher it is put, higher = how much higher the target's frame ends, both
+--- in the bar's units.
+function CastBar.Ends(pf, tf, scale, tall, cut, y, higher)
+    local CB = inside()
+    local mine, theirs = measure(pf, scale), tf and measure(tf, scale)
+    return gapTo(CB, mine, "right", mine.tall + mine.foot - y, tall, cut),
+        theirs and gapTo(CB, theirs, "left", theirs.tall + theirs.foot - y + higher, tall, cut)
+end
+
 -- Puts the bar's lower edge on that of the frames. Everything is worked out first, so that an error leaves the bar
 -- where DaylightUI put it. Answers false when there is no room.
 local function toBottom(bar)
@@ -204,9 +215,9 @@ local function shift(text, piece, by)
 end
 
 -- DaylightUI's own icon, which it keeps up to date there but does not show. It stands at the end without the time.
-local function showIcon(bar, timeAtLeft)
-    local tall, edge = bar:GetHeight(), plainNumber(bar.fillT) or 0
-    local size, cut = tall - 2 * edge, (bar.fanRate or 0) * tall
+local function showIcon(bar, timeAtLeft, cut)
+    local edge = plainNumber(bar.fillT) or 0
+    local size = bar:GetHeight() - 2 * edge
     local side = timeAtLeft and "TOPRIGHT" or "TOPLEFT"
     local way = timeAtLeft and -1 or 1
     bar.icon:ClearAllPoints()
@@ -216,31 +227,48 @@ local function showIcon(bar, timeAtLeft)
     shift(bar.text, bar.bar, way * size)
 end
 
-local function placeNumber(bar, timeAtLeft)
-    if not number then
-        local holder = API.Attach(bar)
-        if not holder then
-            return
-        end
-        number = API.Text(holder, "small")
-    end
+local function newNumber(bar)
+    local holder = API.Attach(bar)
+    return holder and API.Text(holder, "small")
+end
+
+local function placeNumber(bar, timeAtLeft, text)
     local font, size, flags = bar.time:GetFont()
     if font then
-        number:SetFont(font, size * SMALL, flags)
+        text:SetFont(font, size * SMALL, flags)
     end
-    number:SetTextColor(bar.time:GetTextColor())
-    number:ClearAllPoints()
+    text:SetTextColor(bar.time:GetTextColor())
+    text:ClearAllPoints()
     if timeAtLeft then
-        number:SetPoint("LEFT", bar.time, "RIGHT", STEP, 0)
+        text:SetPoint("LEFT", bar.time, "RIGHT", STEP, 0)
     else
-        number:SetPoint("RIGHT", bar.time, "LEFT", -STEP, 0)
+        text:SetPoint("RIGHT", bar.time, "LEFT", -STEP, 0)
     end
     -- The name ends at the bar's own end when the time is off, or on the same side as the name.
     local by = timeAtLeft and ROOM or -ROOM
     if not shift(bar.text, bar.time, by) then
         shift(bar.text, bar.bar, by)
     end
-    placed = true
+end
+
+local function atLeft(bar)
+    return type(bar.timeAt) == "table" and bar.timeAt.point == "LEFT"
+end
+
+--- What this file adds to a bar, on the bar of the page's example, just after CB.Layout. cut = how far the bar's upper
+--- corner is in while it stands between the frames, else nil. text = the number made here before, or nil. Answers the
+--- number, or nil while it is off.
+function CastBar.Dress(bar, cut, text)
+    if cut and get("icon") == true and bar.icon then
+        showIcon(bar, atLeft(bar), cut)
+    end
+    if get("latency") == true then
+        text = text or newNumber(bar)
+        if text then
+            placeNumber(bar, atLeft(bar), text)
+        end
+        return text
+    end
 end
 
 -- As DaylightUI measures it for its zone: from sending the spell to its start, and never less than the game's own
@@ -315,13 +343,16 @@ local afterLayout = guard(function(bar)
     if bar ~= barNow() then
         return
     end
-    local timeAtLeft = type(bar.timeAt) == "table" and bar.timeAt.point == "LEFT"
     if get("icon") == true and bar.middle and bar.icon then
-        showIcon(bar, timeAtLeft)
+        showIcon(bar, atLeft(bar), (bar.fanRate or 0) * bar:GetHeight())
     end
     placed = false
     if get("latency") == true then
-        placeNumber(bar, timeAtLeft)
+        number = number or newNumber(bar)
+        if number then
+            placeNumber(bar, atLeft(bar), number)
+            placed = true
+        end
     end
     showNumber(bar)
 end)

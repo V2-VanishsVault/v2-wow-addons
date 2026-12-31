@@ -2,8 +2,10 @@
  * The contact sheet of the Cursor page, to judge it before it ships: `bun scripts/cursor-textures.ts sheet`.
  * Every look on snow, on grass and in a cave, into dist/sheets/cursor.png. scripts/cursor-sheet.lua runs the AddOn's
  * own Lua and says where each texture lies; here they are only laid down, as the game blends them.
- * Left to right, top to bottom, each at its default settings: the ten looks around the pointer, the eight trails and
+ * Left to right, top to bottom, each at its default settings: the ten looks around the pointer, the same as
+ * tiles of the page, the eight trails and
  * two of them at a low frame rate, the opacity slider at 10, 25, 50 and 100% for both, the ring in its five widths.
+ * What circles in space has a sheet of its own as well: see orbits().
  */
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
@@ -95,9 +97,17 @@ function texel(d: Drawing, u: number, v: number): [number, number] {
 }
 
 /** Lays one quad down as two triangles. */
-function lay(s: Sheet, q: Quad, left: number, top: number, high: number, clip: number[]) {
+function lay(
+  s: Sheet,
+  q: Quad,
+  left: number,
+  top: number,
+  high: number,
+  clip: number[],
+  scale = SCALE,
+) {
   const [l = 0, r = 1, t = 0, b = 1] = q.cut;
-  const at = q.corners.map(([x, y]) => [left + x * SCALE, top + (high - y) * SCALE] as const);
+  const at = q.corners.map(([x, y]) => [left + x * scale, top + (high - y) * scale] as const);
   const uv = [
     [0, 0],
     [0, 1],
@@ -145,9 +155,56 @@ function lay(s: Sheet, q: Quad, left: number, top: number, high: number, clip: n
   }
 }
 
+function paint(s: Sheet, ground: readonly number[], x: number, y: number, w: number, h: number) {
+  for (let py = 0; py < h; py++)
+    for (let px = 0; px < w; px++) {
+      const grain = 1 + 0.04 * Math.sin(px * 0.05 + Math.sin(py * 0.04));
+      s.blend(
+        x + px,
+        y + py,
+        ground.map((v) => Math.min(255, v * grain)),
+        1,
+      );
+    }
+}
+
+/**
+ * dist/sheets/cursor-orbits.png: what circles in space at eight moments, 0.3 seconds apart, a row for each ground. First
+ * the four looks three times as large as a small screen shows them, then all of it, with more pieces too, at that size.
+ */
+function orbits(all: readonly Cell[]): void {
+  const each = 8;
+  const shown = all.filter((c) => c.kind === "moment");
+  const runs = Array.from({ length: shown.length / each }, (_, i) =>
+    shown.slice(i * each, (i + 1) * each),
+  );
+  const parts = [
+    { scale: 3, list: runs.slice(0, 4) },
+    { scale: 1, list: runs },
+  ];
+  const side = 84;
+  const wide = each * side * 3;
+  const height = parts.reduce((n, p) => n + p.list.length * 3 * side * p.scale, 0);
+  const s = new Sheet(wide, height, [60, 60, 66]);
+  let top = 0;
+  for (const { scale, list } of parts)
+    for (const run of list)
+      for (const ground of GROUNDS) {
+        const px = side * scale;
+        for (const [i, cell] of run.entries()) {
+          paint(s, ground, i * px, top, px, px);
+          for (const q of cell.quads)
+            lay(s, q, i * px, top, cell.h, [i * px, (i + 1) * px, top, top + px], scale);
+        }
+        top += px;
+      }
+  s.save("cursor-orbits.png");
+}
+
 export function sheet(): void {
   const all = cells();
-  const kinds = ["around", "trail", "opacity", "opacity of the trail", "ring"].map((kind) =>
+  orbits(all);
+  const kinds = ["around", "tile", "trail", "opacity", "opacity of the trail", "ring"].map((kind) =>
     all.filter((c) => c.kind === kind),
   );
   const gap = 10;
@@ -165,16 +222,7 @@ export function sheet(): void {
       const y = top + Math.floor(i / 2) * (h + gap);
       for (const [g, ground] of GROUNDS.entries()) {
         const left = x + g * w;
-        for (let py = 0; py < h; py++)
-          for (let px = 0; px < w; px++) {
-            const grain = 1 + 0.04 * Math.sin(px * 0.05 + Math.sin(py * 0.04));
-            s.blend(
-              left + px,
-              y + py,
-              ground.map((v) => Math.min(255, v * grain)),
-              1,
-            );
-          }
+        paint(s, ground, left, y, w, h);
         for (const q of cell.quads) lay(s, q, left, y, cell.h, [left, left + w, y, y + h]);
       }
     }

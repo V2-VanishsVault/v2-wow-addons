@@ -249,6 +249,29 @@ local function trail(kind, id, color, opacity, frames)
     dump(kind, id, 220, 150)
 end
 
+-- What circles in space, at eight moments of its way, with the pointer where the page's example has it.
+local MOMENTS, APART = 8, 0.3
+local function moments(id, color, count)
+    local frame = root(84, 84)
+    local o = Around.New(frame)
+    local set = look("around", { look = id, count = count or DEFAULTS.around.counts[id], color = color })
+    Around.Set(o, set)
+    Around.Fade(o, 1)
+    local kept = all
+    for _ = 1, MOMENTS do
+        all = {}
+        for i, t in ipairs(kept) do
+            all[i] = t
+        end
+        Around.Step(o, APART, 42, 42)
+        local hand = frame:CreateTexture(nil, "OVERLAY", nil, 7)
+        hand:SetTexture("cursor/pointer")
+        hand:SetSize(18, 18)
+        hand:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 42 - 3, 42 + 3)
+        dump("moment", id, 84, 84)
+    end
+end
+
 local COLORS = { [0] = WARM, GOLD, ICE }
 for i, one in ipairs(Around.LOOKS) do
     around("around", one.id, COLORS[i % 3], 1)
@@ -256,6 +279,23 @@ end
 for i, one in ipairs(Trail.LOOKS) do
     trail("trail", one.id, one.id == "colors" and WARM or COLORS[i % 3], 1, 30)
 end
+-- As Page.lua's paintAround does it.
+for i, one in ipairs(Around.LOOKS) do
+    local o = Around.New(root(104, 62))
+    local set = { look = one.id, distance = 19, size = 9, count = DEFAULTS.around.counts[one.id], moves = false }
+    set.speed, set.color = 1, COLORS[i % 3]
+    Around.Set(o, set)
+    Around.Fade(o, 1)
+    Around.Step(o, 0, 52 - o.middleX, 31 - o.middleY)
+    dump("tile", one.id, 104, 62)
+end
+moments("orbs", ICE)
+moments("atom", WARM)
+moments("runes", GOLD)
+moments("stars", ICE)
+moments("orbs", WARM, 6)
+moments("runes", WARM, 8)
+moments("stars", GOLD, 8)
 -- The same at 20 frames a second.
 trail("trail", "light", GOLD, 1, 10)
 trail("trail", "ribbon", ICE, 1, 10)

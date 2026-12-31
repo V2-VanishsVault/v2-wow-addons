@@ -264,7 +264,7 @@ slider("festive.strength", "Strength", 0.2, "From faint to solid.")
 toggle("festive.twinkle", "Twinkling lights", "Lamps glow and fade, flames flicker. Off keeps them lit and still.")
 toggle("festive.moves", "Swaying and falling", "Hanging things sway, and petals and leaves fall now and then.")
 for _, group in ipairs(ns.FrameArt.KINDS) do
-    toggle("festive.kinds." .. group.id, group.label)
+    toggle("festive.kinds." .. group.id, group.label, group.desc)
 end
 add({
     type = "button",

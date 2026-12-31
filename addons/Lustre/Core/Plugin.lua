@@ -205,6 +205,7 @@ local function bannersDefaults()
 end
 local function scenesDefaults()
     return {
+        look = "photo", -- "daylight" is DaylightUI's own
         height = "back", -- "bars", "windows"
         strength = 1,
         extras = {
@@ -230,8 +231,8 @@ local function cursorDefaults()
             look = "spark",
             when = "always", -- "combat", "move", "shake", "rest"
             stay = 2, -- seconds it stays after a move, a shake or a rest
-            distance = 34,
-            size = 14,
+            distance = 22,
+            size = 9,
             speed = 1,
             reverse = false,
             counts = { spark = 1, orbs = 3, runes = 5, stars = 4, pulse = 2, embers = 14, sonar = 3, marks = 4 },
@@ -282,10 +283,18 @@ local function weatherDefaults()
             cast = true,
             infobar = true,
             panel = true,
+            meter = true,
+            dayarc = true,
+            guide = true,
+            plugin = true,
             xp = true,
+            quest = true,
             chat = true,
             window = true,
             roll = true,
+            buff = true,
+            cooldown = true,
+            hud = true,
             tooltip = false,
             plate = false,
             bag = false,
@@ -308,10 +317,18 @@ local function festiveDefaults()
             cast = true,
             infobar = true,
             panel = true,
+            meter = true,
+            dayarc = true,
+            guide = true,
+            plugin = true,
             xp = true,
+            quest = true,
             chat = true,
             window = true,
             roll = true,
+            buff = true,
+            cooldown = true,
+            hud = true,
             tooltip = false,
             plate = false,
             bag = false,
@@ -609,8 +626,8 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetBanners()
                     end
                 end,
-                desc = "New styles for DaylightUI's banners of a level, a zone and a reputation, and more of its "
-                    .. "scenes. Everything is DaylightUI's own until you pick something.",
+                desc = "New styles for DaylightUI's banners of a level, a zone and a reputation, and photoreal scenes "
+                    .. "while you fish, craft or sit at a campfire. Pick DaylightUI's own for any of them.",
                 sample = sampleOf("banners"),
                 groups = {
                     noneYet("Banners and Scenes does not work with this version of DaylightUI.", function()

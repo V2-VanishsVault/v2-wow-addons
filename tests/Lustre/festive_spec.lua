@@ -396,7 +396,7 @@ describe("Festive", function()
         end
         local lights = 0
         for _, spot in ipairs(t.spots()) do
-            lights = lights + #pieces(spot, "lights")
+            lights = lights + #pieces(spot, "lamps") -- those that move
         end
         assert.equals(40, #t.spots())
         assert.truthy(lights > 40 and lights <= 240, lights)
@@ -559,6 +559,74 @@ describe("Festive", function()
         t.fake.playerSets("general", "motion", false)
         assert.equals(false, light.group._playing)
         assert.equals(false, petal:IsShown())
+    end)
+
+    -- The lights of Winter Veil once were faint halos over bulbs that were painted lit: their animations ran, and nobody
+    -- saw them. So this asks what is seen: the lamp itself goes out.
+    it("lets the lamps of Winter Veil really go out and come on, each at its own time", function()
+        local t = timed({ mode = "winterveil", amount = 1 })
+        t.make("unit", 260, 50)
+        local spot = t.spots()[1]
+        local lamps, out, times, colors = pieces(spot, "lamps"), 0, {}, {}
+        for _, lamp in ipairs(lamps) do
+            assert.truthy(lamp:GetWidth() >= 10)
+            assert.truthy(lamp:GetBlendMode() ~= "ADD") -- which is nothing on snow
+            assert.equals(true, lamp.group._playing)
+            assert.equals("REPEAT", lamp.group._looping)
+            local low, high = 1, 0
+            for _, anim in ipairs(lamp.group._animations) do
+                low = math.min(low, anim._from, anim._to)
+                high = math.max(high, anim._from, anim._to)
+            end
+            assert.truthy(high >= 0.95 and low <= 0.55)
+            out = out + (low <= 0.1 and 1 or 0)
+            times[lamp.anims[1]._delay .. " " .. lamp.anims[2]._delay] = true
+            colors[lamp._texCoord[1]] = true
+        end
+        local function count(set)
+            local n = 0
+            for _ in pairs(set) do
+                n = n + 1
+            end
+            return n
+        end
+        assert.truthy(#lamps >= 15, #lamps)
+        assert.truthy(out >= #lamps / 2, out)
+        assert.truthy(count(times) >= #lamps / 2)
+        assert.equals(4, count(colors))
+        assert.truthy(#pieces(spot, "glints") >= 2)
+        -- Without twinkling all are lit, and no star stands on them.
+        t.ns.Set("festive.twinkle", false)
+        for _, lamp in ipairs(lamps) do
+            assert.equals(false, lamp.group._playing)
+            assert.equals(1, lamp:GetAlpha())
+        end
+        assert.equals(0, pieces(spot, "glints")[1]:GetAlpha())
+        t.ns.Set("festive.twinkle", true)
+        assert.equals(true, lamps[1].group._playing)
+    end)
+
+    it("paints the lamps of Winter Veil unlit, and has a light for each other thing that glows", function()
+        local L = timed({ mode = "never" }).ns.FestiveLayout
+        assert.truthy(#L.bulbs.winterveil.top > 5 and #L.bulbs.winterveil.low > 2)
+        assert.equals(nil, L.lights.winterveil.top)
+        assert.equals(nil, L.lights.winterveil.low)
+    end)
+
+    it("bends the garland along an arch, and hangs its swags from the straight foot", function()
+        local t = timed({ mode = "lunar", amount = 1 })
+        local frame = t.make("unit", 200, 100)
+        local art = t.ns.Festive.art
+        art:Leave(frame)
+        local spot = art:Adopt(frame, "dayarc", { arch = true })[1]
+        assert.truthy(#pieces(spot, "wreath") >= 12)
+        assert.equals(0, #pieces(spot, "garland"))
+        assert.equals(1, #pieces(spot, "swags"))
+        for _, piece in ipairs(pieces(spot, "wreath")) do
+            local _, _, on, x, y = piece:GetPoint(1)
+            assert.equals("BOTTOM", on)
+            assert.truthy(math.abs((x / 100) ^ 2 + (y / 100) ^ 2 - 1) < 0.02)
+        end
     end)
 
     it("starts its animations again when a frame comes back into sight", function()

@@ -664,6 +664,29 @@ describe("Weather", function()
         assert.equals(0, at.ticks())
     end)
 
+    it("lays snow on the curve of an arch, frost on its foot, and icicles under that", function()
+        local at = boot({ on = true, source = "snow", amount = 1 })
+        local frame = at.make("unit", 260, 65)
+        local layer = at.ns.Weather.art
+        layer:Leave(frame)
+        local spot = layer:Adopt(frame, "dayarc", { arch = true })[1]
+        at.ns.WeatherArt.Show(spot, 1)
+        assert.equals(0, #spot.caps) -- no straight heap in the air
+        assert.equals(4, #spot.arcs)
+        local _, _, on = spot.arcs[1]:GetPoint(1)
+        assert.equals("BOTTOM", on)
+        -- The picture of half a circle, pressed as flat as the arch is.
+        assert.truthy(math.abs(spot.arcs[1]:GetWidth() / spot.arcs[1]:GetHeight() - 4) < 0.01)
+        assert.truthy(#pieces(spot, "icicles") > 3)
+        for _, icicle in ipairs(pieces(spot, "icicles")) do
+            assert.equals("BOTTOMLEFT", icicle.on)
+        end
+        -- A light snow rests between two pictures: the next one is no pale ghost over the heap.
+        at.ns.WeatherArt.Show(spot, 0.3)
+        assert.equals(1, spot.arcs[1]:GetAlpha())
+        assert.truthy(spot.arcs[2]:GetAlpha() < 0.05)
+    end)
+
     it("never uses the same heap twice in a row", function()
         local at = boot({ on = true, source = "snow" })
         at.make("infopanel", 10, 10)

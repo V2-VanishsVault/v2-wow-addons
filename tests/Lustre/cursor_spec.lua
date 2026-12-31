@@ -554,6 +554,7 @@ describe("the looks around the pointer", function()
             local o = Around.New(t.env.UIParent)
             Around.Set(o, { look = look.id, distance = 30, size = 12, speed = 2, count = 4, color = "accent" })
             local quiet = { "SetPoint", "SetAlpha", "SetSize", "SetRotation", "SetVertexColor", "SetTexCoord" }
+            quiet[#quiet + 1], quiet[#quiet + 2] = "SetVertexOffset", "SetDrawLayer"
             for _, name in ipairs(quiet) do -- the stub's own keep what they are given
                 o.frame[name] = function() end
                 for _, p in ipairs(o.pieces) do
@@ -577,6 +578,164 @@ describe("the looks around the pointer", function()
             jit.on()
             assert.truthy(grew < 5)
         end
+    end)
+end)
+
+-- What circles the pointer in space: how it goes there, piece by piece.
+describe("the looks in space", function()
+    local SPACE = { orbs = 8, atom = 6, runes = 1, stars = 1 } -- how many pieces make one that goes round
+    local function made(id, set)
+        local t = boot({})
+        local Around = t.ns.CursorAround
+        local o = Around.New(t.env.UIParent)
+        local all = { look = id, distance = 100, size = 10, speed = 1, count = 4, color = "accent" }
+        for key, value in pairs(set or {}) do
+            all[key] = value
+        end
+        Around.Set(o, all)
+        return Around, o, t
+    end
+    -- Where a piece is, how high it is drawn, and in which order it lies.
+    local function seen(p)
+        local at = p.body._points[#p.body._points]
+        local offset, high = p.body._vertexOffset, p.body:GetHeight()
+        if p.slants then
+            high = offset[1][2] - offset[2][2] + 1
+        end
+        local layer, level = p.body:GetDrawLayer()
+        return at[4], at[5], high, (layer == "ARTWORK" and 100 or 0) + level, p.body:GetAlpha()
+    end
+
+    it("are these four, and no path is drawn", function()
+        local t = boot({})
+        for _, look in ipairs(t.ns.CursorAround.LOOKS) do
+            assert.equals(SPACE[look.id] ~= nil, look.space == true)
+        end
+        local _, o = made("atom")
+        assert.equals(12, o.used) -- two orbs with their tails
+        for i = 1, o.used do
+            assert.falsy(string.find(tostring(o.pieces[i].body:GetTexture()), "orbit", 1, true))
+        end
+    end)
+
+    it("are larger, brighter and on top in front, and smaller, dimmer and below behind", function()
+        for id in pairs(SPACE) do
+            local Around, o = made(id)
+            local near, far
+            for _ = 1, 600 do
+                Around.Step(o, 0.02, 500, 500)
+                local x, y, high, order, alpha = seen(o.pieces[1])
+                local now = { high = high, order = order, alpha = alpha }
+                assert.truthy(x * x + y * y < 125 * 125) -- the page's example counts on it
+                near = (not near or order > near.order) and now or near
+                far = (not far or order < far.order) and now or far
+            end
+            assert.truthy(near.order > far.order + 100)
+            assert.truthy(near.alpha > 1.7 * far.alpha)
+            if id ~= "stars" then -- those nod as well
+                assert.truthy(near.high > 1.5 * far.high)
+            end
+        end
+    end)
+
+    it("move smoothly, and none stays at one distance as on a flat ring", function()
+        for id in pairs(SPACE) do
+            local Around, o = made(id)
+            local px, py
+            local least, most = math.huge, 0
+            for _ = 1, 600 do
+                Around.Step(o, 0.02, 500, 500)
+                local x, y = seen(o.pieces[1])
+                if px then
+                    assert.truthy(math.abs(x - px) + math.abs(y - py) < 16)
+                end
+                px, py = x, y
+                local r = math.sqrt(x * x + y * y)
+                least, most = math.min(least, r), math.max(most, r)
+            end
+            assert.truthy(most > 1.4 * least)
+        end
+    end)
+
+    it("never lie on top of one another", function()
+        for id, each in pairs(SPACE) do
+            local Around, o = made(id)
+            local least = math.huge
+            for _ = 1, 1500 do
+                Around.Step(o, 0.02, 500, 500)
+                for i = 1, o.used, each do
+                    for j = i + each, o.used, each do
+                        local ax, ay = seen(o.pieces[i])
+                        local bx, by = seen(o.pieces[j])
+                        least = math.min(least, math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2))
+                    end
+                end
+            end
+            assert.truthy(least > 20) -- of 100, the distance from the pointer
+        end
+    end)
+
+    it("go round the middle of the pointer's picture, the others round its tip", function()
+        local Around, o = made("orbs")
+        Around.Step(o, 0, 300, 200)
+        local at = o.frame._points[#o.frame._points]
+        assert.equals(300 + Around.MIDDLE.x, at[4])
+        assert.equals(200 + Around.MIDDLE.y, at[5])
+        Around.Set(o, { look = "spark", distance = 30, size = 10, speed = 1, color = "accent" })
+        Around.Step(o, 0, 300, 200)
+        at = o.frame._points[#o.frame._points]
+        assert.equals(300, at[4])
+    end)
+
+    it("leave no slant and no depth behind for the next look", function()
+        for id in pairs(SPACE) do
+            local Around, o = made(id)
+            Around.Step(o, 0.02, 300, 200)
+            Around.Set(o, { look = "spark", distance = 30, size = 10, speed = 1, color = "accent" })
+            for i = 1, o.used do
+                local p = o.pieces[i]
+                for corner = 1, 4 do
+                    local offset = p.body._vertexOffset and p.body._vertexOffset[corner] or { 0, 0 }
+                    assert.truthy(offset[1] == 0 and offset[2] == 0)
+                end
+                assert.equals("ARTWORK", (p.body:GetDrawLayer()))
+                assert.equals("OVERLAY", (p.light:GetDrawLayer()))
+            end
+        end
+    end)
+
+    it("stand still, front and back both to be seen, while Motion effects is off", function()
+        for id, each in pairs(SPACE) do
+            local Around, o = made(id, { moves = false })
+            local x, y = seen(o.pieces[1])
+            Around.Step(o, 0.5, 300, 200)
+            local x2, y2 = seen(o.pieces[1])
+            assert.truthy(x == x2 and y == y2)
+            local low, high = math.huge, -math.huge
+            for i = 1, o.used, each do
+                local _, _, _, order = seen(o.pieces[i])
+                low, high = math.min(low, order), math.max(high, order)
+            end
+            assert.truthy(high - low > 90)
+        end
+    end)
+end)
+
+describe("the size of what is round the pointer", function()
+    it("comes smaller than it did, can be smaller still, and one the player picked is kept", function()
+        local t = boot({})
+        assert.truthy(t.ns.Default("cursor.around.distance") < 34 and t.ns.Default("cursor.around.size") < 14)
+        t = boot(on("around", { distance = 40, size = 20 }))
+        local set = t.ns.Cursor.Look("around")
+        assert.equals(40, set.distance)
+        assert.equals(20, set.size)
+        for _, look in ipairs(t.ns.CursorAround.LOOKS) do
+            t.ns.Set("cursor.around.look", look.id)
+            t.set("around.distance", 6)
+            t.set("around.size", 3)
+            t.frame(20)
+        end
+        assert.equals(0, #t.seen)
     end)
 end)
 

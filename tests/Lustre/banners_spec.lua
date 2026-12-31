@@ -78,6 +78,24 @@ local function qualityOfLife(it)
             env[name]:SetSize(1600, 900)
             env[name]:SetFrameStrata("BACKGROUND")
             env[name]:SetFrameLevel(0)
+            local f = env[name]
+            if name == "DaylightUICampfire" then
+                f.mark = env.CreateFrame("Frame", nil, f)
+                f.words = {}
+                for i = 1, 3 do
+                    f.words[i] = { fs = f:CreateFontString() }
+                end
+                for _, key in ipairs({ "count", "bagTime", "bagLabel" }) do
+                    f[key] = f:CreateFontString()
+                end
+            else
+                f.tide, f.bobber = f:CreateTexture(), f:CreateTexture()
+                f.tide:SetWidth(1600 * 1.1)
+                f.countBox = env.CreateFrame("Frame", nil, f)
+            end
+            if it.odd then
+                it.odd(f, name)
+            end
         end
         env[name]:Show()
     end
@@ -96,6 +114,10 @@ local function qualityOfLife(it)
             env.DaylightUIFishScene:Hide()
         end
     end
+    function Scene.LineIn()
+        Scene.state = "waiting"
+    end
+    function Scene.Caught() end
     function Scene.Preview()
         Scene.Cast()
     end
@@ -106,6 +128,10 @@ local function qualityOfLife(it)
         Campfire.state = "sitting"
         scene("DaylightUICampfire")
         it.dui.fake.fire("CampfireShown", true)
+    end
+    function Campfire.Rested() end
+    function Campfire.BagStart()
+        scene("DaylightUICampfire")
     end
     function Campfire.Wake()
         Campfire.state = "idle"
@@ -155,20 +181,20 @@ local function boot(saved, change)
             end
         end
     end
-    function it.hooks()
+    local function count(tables)
         local n = 0
         for _, handle in ipairs(dui.fake.hooks) do
-            for _, tbl in ipairs({
-                it.qol.LevelUp,
-                it.qol.ZoneTitle,
-                it.qol.RepBanner,
-                it.qol.Fishing.Scene,
-                it.qol.Campfire,
-            }) do
+            for _, tbl in ipairs(tables) do
                 n = n + (not handle.dead and handle.tbl == tbl and 1 or 0)
             end
         end
         return n
+    end
+    function it.hooks()
+        return count({ it.qol.LevelUp, it.qol.ZoneTitle, it.qol.RepBanner })
+    end
+    function it.sceneHooks()
+        return count({ it.qol.Fishing.Scene, it.qol.Campfire })
     end
     return it
 end
@@ -537,10 +563,10 @@ describe("the banners", function()
                         or piece ~= o.words and string.find(piece:GetTexture() or "", "sheen", 1, true)
                     local comes, goes = waits, waits
                     for _, one in ipairs(o.into.list) do
-                        comes = comes or one.anim._target == piece and one.anim._to == rest
+                        comes = comes or one.anim._target == it.ns.BannerKit.Veil(o, piece) and one.anim._to == rest
                     end
                     for _, one in ipairs(o.away.list) do
-                        goes = goes or one.anim._target == piece and one.anim._to == 0
+                        goes = goes or one.anim._target == it.ns.BannerKit.Veil(o, piece) and one.anim._to == 0
                     end
                     assert.truthy(comes, id .. " " .. style .. ": a piece never appears")
                     assert.truthy(goes, id .. " " .. style .. ": a piece never goes")
@@ -550,14 +576,129 @@ describe("the banners", function()
     end)
 end)
 
+-- In the game, making a texture stronger or fainter takes its gradient away: SetAlpha on it, or an Alpha animation that
+-- plays on it. The owner saw a gray ribbon and gray engravings. Here the stubs do the same to our banners.
+local function likeTheGame(o)
+    for piece in pairs(o.rest) do
+        if piece ~= o.words then
+            local set = piece.SetAlpha
+            piece.SetAlpha = function(self, alpha)
+                set(self, alpha)
+                self._gradient = nil
+            end
+        end
+    end
+    for _, group in ipairs({ o.into, o.away }) do
+        local play = group.group.Play
+        group.group.Play = function(self, ...)
+            for _, one in ipairs(group.list) do
+                if one.anim._from ~= nil or one.anim._to ~= nil then
+                    one.anim._target._gradient = nil
+                end
+            end
+            return play(self, ...)
+        end
+    end
+    return o
+end
+
+local AZURE, PAIR = "color:azure:60", "gradient:"
+-- The colors on all pieces, as words to compare; and how many pieces have a gradient.
+local function colors(o)
+    local list, many = {}, 0
+    for piece in pairs(o.rest) do
+        if piece ~= o.words then
+            local g = piece._gradient
+            if g then
+                many = many + 1
+                for i = 2, 3 do
+                    list[#list + 1] = string.format("%.3f %.3f %.3f", g[i][1], g[i][2], g[i][3])
+                end
+            end
+        end
+    end
+    table.sort(list)
+    return table.concat(list, ", "), many
+end
+
+describe("the colors of the banners", function()
+    local GRADIENTS = { ribbon = 2, brush = 1, plate = 2 }
+
+    for id, play in pairs(PLAY) do
+        for _, style in ipairs(STYLES) do
+            it("stay on " .. style .. " of the " .. id .. " each time it plays, and change with the setting", function()
+                local it = follow(boot(styled(id, style, { color = AZURE })))
+                local pair = PAIR .. it.ns.GradientData.gradients[1].key
+                local new = it.ns.BannerStyles.New
+                it.ns.BannerStyles.New = function(...)
+                    return likeTheGame(new(...))
+                end
+                local seen = {}
+                for turn, color in ipairs({ AZURE, AZURE, pair, pair, AZURE }) do
+                    it.ns.Set("banners." .. id .. ".color", color)
+                    play(it)
+                    local o = it.shown[id]
+                    local now, many = colors(o)
+                    assert.equals(GRADIENTS[style] or 0, many, "turn " .. turn)
+                    seen[turn] = now
+                    o.into.group:Finish()
+                    assert.equals(now, (colors(o)))
+                    it.ns.BannerKit.Leave(o, true)
+                    assert.equals(now, (colors(o)))
+                    it[id]:Hide()
+                    it.ns.BannerKit.Hide(o)
+                end
+                assert.equals(seen[1], seen[2])
+                assert.equals(seen[3], seen[4])
+                assert.equals(seen[1], seen[5])
+                if GRADIENTS[style] then
+                    assert.falsy(seen[1] == seen[3])
+                end
+                assert.same({}, it.seen)
+            end)
+        end
+    end
+
+    it("never make a light flare up that waits for its moment", function()
+        for _, style in ipairs(STYLES) do
+            local it = follow(boot(styled("level", style)))
+            PLAY.level(it)
+            local o = it.shown.level
+            it.ns.BannerKit.Enter(o, false)
+            it.ns.BannerStyles.Look(o, { color = AZURE, opacity = 1, speed = 1 })
+            for piece, rest in pairs(o.rest) do
+                if piece._vertex and not o.veil[piece] then
+                    assert.equals(rest, piece._vertex[4], style)
+                end
+            end
+        end
+    end)
+
+    it("have the words above every piece", function()
+        for _, style in ipairs(STYLES) do
+            local it = follow(boot(styled("rep", style)))
+            PLAY.rep(it)
+            local o = it.shown.rep
+            for piece in pairs(o.rest) do
+                if piece ~= o.words then
+                    assert.truthy(piece:GetParent():GetFrameLevel() < o.words:GetFrameLevel(), style)
+                end
+            end
+        end
+    end)
+end)
+
 describe("the scenes", function()
+    -- With DaylightUI's own art.
     local function scenes(set)
+        set = set or {}
+        set.look = set.look or "daylight"
         return { scenes = set }
     end
 
     it("are DaylightUI's own until something is set", function()
-        local it = boot()
-        assert.equals(0, it.hooks())
+        local it = boot(scenes())
+        assert.equals(0, it.sceneHooks())
         it.qol.Fishing.Scene.Cast()
         assert.equals("BACKGROUND", it.env.DaylightUIFishScene:GetFrameStrata())
     end)
@@ -576,7 +717,7 @@ describe("the scenes", function()
         it.ns.Set("scenes.strength", 1)
         assert.equals(0, frame:GetFrameLevel())
         assert.equals(1, frame:GetAlpha())
-        assert.equals(0, it.hooks())
+        assert.equals(0, it.sceneHooks())
         assert.equals(0, #it.seen)
     end)
 
@@ -620,7 +761,12 @@ describe("the scenes", function()
     local function layers(it, name)
         local out = {}
         for _, frame in ipairs(it.frames) do
-            if frame:GetParent() == it.env[name] and frame:IsShown() then
+            if
+                frame:GetParent() == it.env[name]
+                and frame:IsShown()
+                and frame ~= it.env[name].countBox
+                and frame ~= it.env[name].mark
+            then
                 out[#out + 1] = frame
             end
         end
@@ -677,7 +823,7 @@ describe("the scenes", function()
         assert.equals(1, #it.seen)
         assert.equals("BACKGROUND", frame:GetFrameStrata())
         assert.equals(1, frame:GetAlpha())
-        assert.equals(0, it.hooks())
+        assert.equals(0, it.sceneHooks())
     end)
 
     it("keep away from a DaylightUI without them", function()
@@ -690,9 +836,350 @@ describe("the scenes", function()
     end)
 end)
 
+describe("the photoreal scenes", function()
+    local FISH, FIRE = "DaylightUIFishScene", "DaylightUICampfire"
+    local function photo(set, change)
+        return boot(set and { scenes = set }, change)
+    end
+    -- The frame that carries ours, when it shows.
+    local function root(it, name)
+        for _, frame in ipairs(it.frames) do
+            if frame:GetParent() == it.env[name] and frame:IsShown() and frame:GetScript("OnUpdate") then
+                return frame
+            end
+        end
+    end
+    local function run(it, name, seconds)
+        for _ = 1, seconds * 20 do
+            local frame = root(it, name)
+            if frame then
+                frame:GetScript("OnUpdate")(frame, 0.05)
+            end
+        end
+    end
+    local START = {
+        water = function(it)
+            it.qol.Fishing.Scene.Cast()
+            return FISH
+        end,
+        campfire = function(it)
+            it.qol.Campfire.Preview()
+            return FIRE
+        end,
+    }
+    for _, id in ipairs({ "forge", "brew", "workshop", "sewing" }) do
+        START[id] = function(it)
+            it.qol.Fishing.Scene.Craft(id, 1, 0, 1)
+            return FISH
+        end
+    end
+
+    for id, start in pairs(START) do
+        it("play " .. id .. " over DaylightUI's, and give it back", function()
+            local it = photo()
+            local name = start(it)
+            local frame, ours = it.env[name], root(it, name)
+            assert.truthy(ours)
+            assert.truthy(frame:IsShown()) -- never hidden, only not to be seen
+            assert.equals(0, frame:GetAlpha())
+            assert.equals(0, ours:GetAlpha())
+            run(it, name, 3)
+            assert.equals(1, ours:GetAlpha())
+            local caught = it.qol.Fishing.Scene.Caught
+            if name == FIRE then
+                caught = it.qol.Campfire.Rested
+            end
+            caught()
+            run(it, name, 3)
+            if name == FIRE then
+                it.qol.Campfire.Wake()
+            else
+                it.qol.Fishing.Scene.LineIn()
+                run(it, name, 1)
+                it.qol.Fishing.Scene.Wake()
+            end
+            run(it, name, 0.5)
+            assert.truthy(ours:GetAlpha() > 0 and ours:GetAlpha() < 1)
+            assert.equals(0, frame:GetAlpha())
+            run(it, name, 1)
+            assert.falsy(ours:IsShown())
+            assert.equals(1, frame:GetAlpha())
+            assert.equals("BACKGROUND", frame:GetFrameStrata())
+            assert.equals(0, frame:GetFrameLevel())
+            assert.equals(0, #it.seen)
+        end)
+    end
+
+    it("keep DaylightUI's bobber, counts and words to be seen", function()
+        local it = photo()
+        local scene = it.qol.Fishing.Scene
+        scene.Cast()
+        local f = it.env[FISH]
+        assert.truthy(f.bobber._ignoreParentAlpha)
+        assert.truthy(f.countBox._ignoreParentAlpha)
+        scene.Craft("forge", 1, 0, 1) -- there the bobber is DaylightUI's flat anvil
+        assert.falsy(f.bobber._ignoreParentAlpha)
+        assert.truthy(f.countBox._ignoreParentAlpha)
+        scene.Wake(true)
+        assert.falsy(f.countBox._ignoreParentAlpha)
+        it.qol.Campfire.Preview()
+        local fire = it.env[FIRE]
+        for _, one in ipairs({ fire.mark, fire.count, fire.bagTime, fire.bagLabel, fire.words[2].fs }) do
+            assert.truthy(one._ignoreParentAlpha)
+        end
+        it.qol.Campfire.Wake()
+        run(it, FIRE, 2)
+        assert.falsy(fire.words[2].fs._ignoreParentAlpha)
+        assert.falsy(fire.mark._ignoreParentAlpha)
+    end)
+
+    it("have the bobber between the lake and its front wave", function()
+        local it = photo()
+        it.qol.Fishing.Scene.Cast()
+        local level, below, above = it.env[FISH]:GetFrameLevel(), 0, 0
+        for _, frame in ipairs(it.frames) do
+            local up = frame:GetParent()
+            while up and up ~= it.env.UIParent do
+                if up == root(it, FISH) then
+                    assert.truthy(frame:GetFrameLevel() ~= level)
+                    below = below + (frame:GetFrameLevel() < level and 1 or 0)
+                    above = above + (frame:GetFrameLevel() > level and 1 or 0)
+                end
+                up = up:GetParent()
+            end
+        end
+        assert.truthy(below > 3 and above > 2)
+    end)
+
+    it("move the water about 30 times a second, however fast the game draws", function()
+        local it = photo()
+        local pieces, moves, most, create = 0, 0, 0, it.env.CreateFrame
+        it.env.CreateFrame = function(...)
+            local frame = create(...)
+            local texture = frame.CreateTexture
+            frame.CreateTexture = function(...)
+                local piece = texture(...)
+                piece.SetTexCoord = function()
+                    pieces = pieces + (piece.counted and 0 or 1)
+                    piece.counted, moves = true, moves + 1
+                end
+                return piece
+            end
+            return frame
+        end
+        START.water(it)
+        run(it, FISH, 1)
+        moves = 0
+        local ours = root(it, FISH)
+        for _ = 1, 120 do
+            local before = moves
+            ours:GetScript("OnUpdate")(ours, 1 / 120)
+            most = math.max(most, moves - before)
+        end
+        assert.truthy(pieces > 50)
+        assert.truthy(moves >= pieces * 28 and moves <= pieces * 32)
+        assert.truthy(most < pieces) -- the layers take turns
+    end)
+
+    it("leave DaylightUI's alone when a part of it is missing or another kind", function()
+        for _, key in ipairs({ "tide", "bobber", "countBox", "words", "mark", "count" }) do
+            for _, value in ipairs({ false, 7 }) do
+                local it = photo(nil, function(_, it)
+                    it.odd = function(frame)
+                        if frame[key] then
+                            frame[key] = value or nil
+                        end
+                    end
+                end)
+                local fire = key == "words" or key == "mark" or key == "count"
+                local name = START[fire and "campfire" or "forge"](it)
+                assert.is_nil(root(it, name))
+                assert.equals(1, it.env[name]:GetAlpha())
+                assert.equals(0, #it.seen)
+            end
+        end
+    end)
+
+    it("read a width that is secret as full", function()
+        local it = photo(nil, function(_, it)
+            it.odd = function(frame)
+                if frame.tide then
+                    frame.tide.GetWidth = function()
+                        return Harness.secret(800)
+                    end
+                end
+            end
+        end)
+        START.forge(it)
+        run(it, FISH, 1)
+        assert.truthy(root(it, FISH))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("put DaylightUI's back after an error, told once", function()
+        local it = photo({ strength = 0.5 })
+        START.brew(it)
+        run(it, FISH, 1)
+        local frame, ours = it.env[FISH], root(it, FISH)
+        frame.tide.GetWidth = function()
+            error("boom")
+        end
+        ours:GetScript("OnUpdate")(ours, 0.05)
+        assert.falsy(ours:IsShown())
+        assert.equals(1, frame:GetAlpha())
+        assert.equals("BACKGROUND", frame:GetFrameStrata())
+        assert.falsy(frame.countBox._ignoreParentAlpha)
+        assert.equals(1, #it.seen)
+        assert.equals(0, it.sceneHooks())
+    end)
+
+    it("go at once when a fight begins", function()
+        local it = photo()
+        START.water(it)
+        run(it, FISH, 2)
+        it.qol.Fishing.Scene.Wake(true)
+        assert.is_nil(root(it, FISH))
+        assert.equals(1, it.env[FISH]:GetAlpha())
+    end)
+
+    it("go with DaylightUI's frame, also when that ends in the middle of our fading", function()
+        local it = photo()
+        START.water(it)
+        run(it, FISH, 2)
+        it.qol.Fishing.Scene.Wake()
+        run(it, FISH, 0.3)
+        it.env[FISH]:Hide()
+        assert.equals(1, it.env[FISH]:GetAlpha())
+        assert.falsy(it.env[FISH].bobber._ignoreParentAlpha)
+    end)
+
+    it("come back after the interface was hidden", function()
+        local it = photo()
+        START.sewing(it)
+        run(it, FISH, 2)
+        local frame, ours, levels = it.env[FISH], root(it, FISH), {}
+        for _, one in ipairs(it.frames) do
+            if one:GetParent() == ours or one:GetParent() and one:GetParent():GetParent() == ours then
+                levels[one] = one:GetFrameLevel()
+            end
+        end
+        assert.truthy(next(levels))
+        it.env.UIParent:Hide()
+        assert.equals(1, frame:GetAlpha())
+        for one in pairs(levels) do
+            one:SetFrameLevel(0) -- the game moves them down with DaylightUI's frame
+        end
+        it.env.UIParent:Show()
+        assert.equals(0, frame:GetAlpha())
+        assert.truthy(root(it, FISH))
+        for one, level in pairs(levels) do
+            assert.equals(level, one:GetFrameLevel())
+        end
+    end)
+
+    it("stand still, and are there at once, with motion effects off", function()
+        local it = photo()
+        it.ns.API.MotionOn = function()
+            return false
+        end
+        START.forge(it)
+        local ours = root(it, FISH)
+        assert.equals(1, ours:GetAlpha())
+        run(it, FISH, 1)
+        it.qol.Fishing.Scene.Caught()
+        it.qol.Fishing.Scene.Wake()
+        assert.is_nil(root(it, FISH))
+        assert.equals(1, it.env[FISH]:GetAlpha())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("change with the look, the strength and the height while they show", function()
+        local it = photo({ extras = { sparks = true } })
+        START.forge(it)
+        run(it, FISH, 2)
+        local frame, ours = it.env[FISH], root(it, FISH)
+        it.ns.Set("scenes.strength", 0.4)
+        run(it, FISH, 0.1)
+        assert.equals(0.4, ours:GetAlpha())
+        assert.equals(0, frame:GetAlpha())
+        it.ns.Set("scenes.height", "bars")
+        assert.equals("MEDIUM", frame:GetFrameStrata())
+        it.ns.Set("scenes.look", "daylight")
+        assert.falsy(ours:IsShown())
+        assert.equals(0.4, frame:GetAlpha())
+        it.ns.Set("scenes.look", "photo")
+        assert.equals(0, frame:GetAlpha())
+        assert.truthy(root(it, FISH))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("stay below a window that is open", function()
+        for _, level in ipairs({ 2, 60 }) do
+            local it = photo({ height = "windows" })
+            local window = it.env.CreateFrame("Frame", nil, it.env.UIParent)
+            window:SetFrameStrata("MEDIUM")
+            window:SetToplevel(true)
+            window:SetFrameLevel(level)
+            it.env.UIParent.GetChildren = function()
+                return window
+            end
+            START.water(it)
+            local frame, top = it.env[FISH], 0
+            for _, one in ipairs(it.frames) do
+                top = one ~= window and math.max(top, one:GetFrameLevel()) or top
+            end
+            assert.truthy(frame:GetFrameStrata() == "LOW" or top < level)
+        end
+    end)
+
+    it("do not come for the sleeping bag's count alone", function()
+        local it = photo()
+        it.qol.Campfire.BagStart()
+        assert.is_nil(root(it, FIRE))
+        assert.equals(1, it.env[FIRE]:GetAlpha())
+    end)
+
+    it("change nothing that is protected in a fight", function()
+        local it = photo()
+        it.world.combat = true
+        START.campfire(it)
+        run(it, FIRE, 2)
+        assert.truthy(root(it, FIRE))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("make no frame and no color anew while they run", function()
+        for id, start in pairs(START) do
+            local it = photo()
+            local ours = root(it, start(it))
+            local step = ours:GetScript("OnUpdate")
+            for _ = 1, 200 do
+                step(ours, 0.05)
+            end
+            local create, made = it.env.CreateColor, 0
+            it.env.CreateColor = function(...)
+                made = made + 1
+                return create(...)
+            end
+            local frames = #it.frames
+            step(ours, 0.05)
+            assert.equals(0, made, id)
+            assert.equals(frames, #it.frames, id)
+        end
+    end)
+end)
+
 describe("the Banners and Scenes page", function()
-    local function open(saved, change)
+    -- made: the banners the page makes, whose textures lose a gradient as in the game.
+    local function open(saved, change, made)
         local it = boot(saved, change)
+        if made then
+            local new = it.ns.BannerStyles.New
+            it.ns.BannerStyles.New = function(...)
+                made[#made + 1] = likeTheGame(new(...))
+                return made[#made]
+            end
+        end
         return it, Pages.open(it.session, it.dui, "Lustre.banners")
     end
     local function has(list, label)
@@ -733,11 +1220,49 @@ describe("the Banners and Scenes page", function()
         end
     end)
 
+    it("keeps the color of the example and of the tiles when it changes and plays again", function()
+        for id in pairs(PART) do
+            for _, style in ipairs({ "ribbon", "plate", "brush" }) do
+                local saved = styled(id, style, { color = AZURE })
+                saved.banners.place = id
+                local made = {}
+                local it, page = open(saved, nil, made)
+                local pair = PAIR .. it.ns.GradientData.gradients[1].key
+                local seen = {}
+                for turn, color in ipairs({ AZURE, pair, pair, AZURE }) do
+                    it.ns.Set("banners." .. id .. ".color", color)
+                    for again = 1, 3 do
+                        page.close()
+                        page.reopen()
+                        local now, many = {}, 0
+                        for i, o in ipairs(made) do
+                            it.ns.BannerKit.Enter(o, true)
+                            local words, count = colors(o)
+                            now[i], many = words, many + count
+                        end
+                        now = table.concat(now, " | ")
+                        assert.truthy(many >= 6, style .. " turn " .. turn .. " again " .. again)
+                        assert.equals(seen[color] or now, now)
+                        seen[color] = now
+                    end
+                end
+                assert.falsy(seen[AZURE] == seen[pair])
+                assert.equals(0, #it.seen)
+            end
+        end
+    end)
+
     it("has the scenes, without an example", function()
         local it, page = open({ banners = { place = "scenes" } })
         assert.equals(0, page.tall)
         local shown = page.shown()
-        for _, label in ipairs({ "Strength", "Mist over the water", "Embers from the campfire", "Forge on the screen" }) do
+        for _, label in ipairs({
+            "Look",
+            "Strength",
+            "Mist over the water",
+            "Embers from the campfire",
+            "Forge on the screen",
+        }) do
             assert.truthy(has(shown, label), label)
         end
         assert.falsy(has(shown, "Style: level up"))
@@ -769,6 +1294,7 @@ describe("the Banners and Scenes page", function()
         assert.equals("daylight", it.ns.Get("banners.rep.style"))
         assert.equals(1, it.ns.Get("banners.rep.size"))
         assert.equals("back", it.ns.Get("scenes.height"))
+        assert.equals("photo", it.ns.Get("scenes.look"))
         assert.equals(false, it.ns.Get("scenes.extras.mist"))
         assert.equals(0, it.hooks())
     end)

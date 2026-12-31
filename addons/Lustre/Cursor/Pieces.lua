@@ -3,6 +3,8 @@
 -- the dark edge the files of scripts/cursor-textures.ts have of their own, keeps it in sight on snow; the light does
 -- in the dark.
 --
+-- On an orbit a piece also has a depth: Kit.Depth puts all its layers behind or before those of the others.
+--
 -- Everything here but New, Dress and Fill runs every frame: it makes no table, function or string.
 local _, ns = ...
 if not ns.me then
@@ -13,8 +15,17 @@ local Tints = ns.Tints
 local Kit = {}
 ns.CursorKit = Kit
 
+-- Draw layers for the depths, far to near: three levels for each, one for each layer of a piece.
+local BANDS = 10
+local BAND_LAYER, BAND_LEVEL = {}, {}
+for band = 0, BANDS - 1 do
+    BAND_LAYER[band] = band < BANDS / 2 and "BACKGROUND" or "ARTWORK"
+    BAND_LEVEL[band] = -8 + 3 * (band % (BANDS / 2))
+end
+
 local STEPS = 32 -- how many shades a ramp has
 local CLASS = "class"
+local floor, max, min = math.floor, math.max, math.min
 
 function Kit.File(name)
     return ns.Texture("cursor/" .. name, "png")
@@ -39,8 +50,32 @@ function Kit.New(frame, point)
     return { frame = frame, point = point or "CENTER" }
 end
 
+-- Undoes Kit.Depth and Kit.Slant: a piece may be of another look next.
+local function plain(p)
+    if p.band then
+        p.band = nil
+        if p.under then
+            p.under:SetDrawLayer("BACKGROUND", 0)
+        end
+        p.body:SetDrawLayer("ARTWORK", 0)
+        if p.light then
+            p.light:SetDrawLayer("OVERLAY", 0)
+        end
+    end
+    if p.slants then
+        p.slants = nil
+        for corner = 1, 4 do
+            p.body:SetVertexOffset(corner, 0, 0)
+            if p.light then
+                p.light:SetVertexOffset(corner, 0, 0)
+            end
+        end
+    end
+end
+
 --- What a piece is made of: { body, under, light = names of files, underBy, lightBy = their size beside the body's (1),
---- lightAlpha (1), lift = how much whiter the light is than the color (0.35) }.
+--- twin = true when its light is slanted with it, lightAlpha (1), lift = how much whiter the light is than the color
+--- (0.35) }.
 function Kit.Dress(p, art)
     if art.under and not p.under then
         p.under = Kit.Texture(p.frame, "BACKGROUND", 0)
@@ -49,6 +84,8 @@ function Kit.Dress(p, art)
     if art.light and not p.light then
         p.light = Kit.Texture(p.frame, "OVERLAY", 0, "ADD")
     end
+    plain(p)
+    p.twin = art.twin -- its light has the same shape, so it slants with it
     p.hasUnder, p.hasLight = art.under ~= nil, art.light ~= nil
     p.underBy, p.lightBy = art.underBy or 1, art.lightBy or 1
     p.lightAlpha, p.lift = art.lightAlpha or 1, art.lift or 0.35
@@ -134,6 +171,56 @@ function Kit.Turn(p, angle)
     if p.light then
         p.light:SetRotation(angle)
     end
+end
+
+--- How near a piece is, 0 (behind all others) to 1 (before them).
+function Kit.Depth(p, near)
+    local band = floor(max(0, min(0.999, near)) * BANDS)
+    if p.band == band then
+        return
+    end
+    p.band = band
+    local layer, level = BAND_LAYER[band], BAND_LEVEL[band]
+    if p.under then
+        p.under:SetDrawLayer(layer, level)
+    end
+    p.body:SetDrawLayer(layer, level + 1)
+    if p.light then
+        p.light:SetDrawLayer(layer, level + 2)
+    end
+end
+
+-- The texture is one unit large at the middle, and each corner is moved out from the unit's own.
+local function slant(texture, p, x, y, ax, ay, bx, by)
+    texture:SetPoint("CENTER", p.frame, p.point, x, y)
+    texture:SetVertexOffset(1, bx - ax + 0.5, by - ay - 0.5)
+    texture:SetVertexOffset(2, -ax - bx + 0.5, -ay - by + 0.5)
+    texture:SetVertexOffset(3, ax + bx - 0.5, ay + by - 0.5)
+    texture:SetVertexOffset(4, ax - bx - 0.5, ay - by + 0.5)
+end
+
+--- Instead of At, Size and Turn: a picture that is turned away in space. a = from its middle to its right side, b = to
+--- its top, as the eye sees them. A light of another shape only comes along: Kit.Light says how large it is.
+function Kit.Slant(p, x, y, ax, ay, bx, by)
+    if not p.slants then
+        p.slants = true
+        p.body:SetSize(1, 1)
+        if p.twin then
+            p.light:SetSize(1, 1)
+        end
+    end
+    slant(p.body, p, x, y, ax, ay, bx, by)
+    if p.twin then
+        slant(p.light, p, x, y, ax, ay, bx, by)
+    elseif p.hasLight then
+        p.light:SetPoint("CENTER", p.frame, p.point, x, y)
+    end
+end
+
+--- The light of a piece by itself.
+function Kit.Light(p, size, alpha)
+    p.light:SetSize(size, size)
+    p.light:SetAlpha(alpha)
 end
 
 -- ---------------------------------------------------------------------------------------------

@@ -1,4 +1,5 @@
--- An Info Bar item (docs/plan/info-bar.md): Spec. The class and the talent tree with the most points.
+-- An Info Bar item (docs/plan/info-bar.md): Spec and character. The bar shows the talent tree with the most points
+-- beside the class icon. The tooltip has the talents, the stats and XP of Stats.lua, and a button for each window.
 --
 -- Without points, or with two trees at the top, there is no spec: the class stands alone. TalentTree.lua reads them.
 --
@@ -9,9 +10,10 @@ if not ns.me then
 end
 
 local IB, API, TalentTree = ns.InfoBar, ns.API, ns.TalentTree
+local Character = IB.Character -- Stats.lua
 
 local SETS = { "s1", "s2" }
-local TALENTS = "TalentMicroButton" -- the game's own button for the talents
+local TALENTS, CHARACTER = "TalentMicroButton", "CharacterMicroButton" -- the game's own buttons
 
 local function plain(value)
     if not issecretvalue(value) then
@@ -88,9 +90,14 @@ local function switch(index)
 end
 
 -- The game turns its button for the talents off until there is a talent point.
-local function canOpen()
-    local button = _G[TALENTS]
+local function canOpen(name)
+    local button = _G[name]
     return type(button) == "table" and button:IsEnabled()
+end
+
+-- A window opened by a click on the game's own button has none of our code in it.
+local function press(name)
+    return canOpen(name) and { type1 = "macro", macrotext1 = "/click " .. name } or nil
 end
 
 local function setMenu(frame)
@@ -143,10 +150,7 @@ local function showSet(tip, set)
     end
 end
 
-local function tooltip(tip, get)
-    local active, count = activeSet(), countSets()
-    local now = read(active)
-    tip:Title(className(), now and now.top and now.top.name or nil)
+local function talents(tip, get, active, count, now)
     if count == 1 then
         tip:Head("Talents")
         if now then
@@ -163,20 +167,43 @@ local function tooltip(tip, get)
             showSet(tip, read(other))
         end
     end
-    tip:Head(nil)
-    local opens = canOpen()
+end
+
+-- The two windows, at the bottom. In a fight the game lets no AddOn open them, also not through its own buttons.
+local function windows(tip)
+    local toTalents, toCharacter = press(TALENTS), press(CHARACTER)
     if InCombatLockdown() then
-        if opens then
-            tip:Text("Talents open from here after the fight.", "OFF")
+        if toTalents and toCharacter then
+            tip:Text("Talents and Character open from here after the fight.", "OFF")
+        elseif toTalents or toCharacter then
+            tip:Text((toTalents and "Talents" or "Character") .. " opens from here after the fight.", "OFF")
         end
         return
     end
-    if opens then
-        tip:Click("Click: open your talents")
+    local list = {}
+    if toTalents then
+        list[1] = { text = "Talents", secure = toTalents, instead = "Click: open your talents" }
     end
-    if count > 1 then
+    if toCharacter then
+        list[#list + 1] = { text = "Character", secure = toCharacter }
+    end
+    tip:Buttons(list)
+end
+
+local function tooltip(tip, get)
+    local active, count = activeSet(), countSets()
+    local now = read(active)
+    local more = IsShiftKeyDown() and Character.Available()
+    tip:Title(className(), now and now.top and now.top.name or nil)
+    if not more then
+        talents(tip, get, active, count, now)
+    end
+    Character.Tip(tip, more)
+    tip:Head(nil)
+    if count > 1 and not InCombatLockdown() then
         tip:Click("Right-click: switch talent set")
     end
+    windows(tip)
 end
 
 -- The name of a set: saved with Enter or a click elsewhere, as the name of a bar on the same page. Saved in the next
@@ -218,22 +245,60 @@ local function nameRow(index)
     end)
 end
 
+-- What changes the bar itself. All else is only in the tooltip.
+local ON_BAR = {
+    PLAYER_TALENT_UPDATE = true,
+    ACTIVE_TALENT_GROUP_CHANGED = true,
+    ACTIVE_COMBAT_CONFIG_CHANGED = true,
+    TRAIT_CONFIG_UPDATED = true,
+    TRAIT_TREE_CURRENCY_INFO_UPDATED = true,
+    PLAYER_ENTERING_WORLD = true,
+}
+
+-- The last three: the tooltip tells more while Shift is down, and its buttons go for a fight.
+local events = { "MODIFIER_STATE_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
+for event in pairs(ON_BAR) do
+    events[#events + 1] = event
+end
+local ofCharacter = { PLAYER_ENTERING_WORLD = true, PLAYER_TALENT_UPDATE = true }
+for _, event in ipairs(Character.EVENTS) do
+    events[#events + 1] = event
+    ofCharacter[type(event) == "table" and event[1] or event] = true
+end
+
 IB.Register({
     id = "spec",
-    name = "Spec",
+    name = "Spec and character",
     label = "Spec",
     icon = icon,
-    events = {
-        "PLAYER_TALENT_UPDATE",
-        "ACTIVE_TALENT_GROUP_CHANGED",
-        "ACTIVE_COMBAT_CONFIG_CHANGED",
-        "TRAIT_CONFIG_UPDATED",
-        "TRAIT_TREE_CURRENCY_INFO_UPDATED",
-        "PLAYER_ENTERING_WORLD",
-    },
+    events = events,
+    event = function(event, ...)
+        if ofCharacter[event] and Character.Available() then
+            ns.Try(Character.Event, event, ...) -- an error there must not take the spec off the bar
+        end
+        if not ON_BAR[event] and not IB.Tip.IsUp("spec") then
+            return false
+        end
+    end,
+    start = function()
+        if Character.Available() then
+            ns.Try(Character.Start)
+        end
+    end,
+    stop = function()
+        if Character.Available() then
+            ns.Try(Character.Stop)
+        end
+    end,
     defaults = { picture = "class", tipOther = true },
     options = function()
         return {
+            {
+                type = "text",
+                label = "Your spec on the bar. The tooltip has your talents, stats and XP, and buttons for Talents and "
+                    .. "Character. Hold Shift there for more about each stat.",
+                search = "stats xp level rested character sheet talents",
+            },
             {
                 type = "dropdown",
                 key = "picture",
@@ -246,6 +311,7 @@ IB.Register({
                 type = "toggle",
                 key = "tipOther",
                 label = "Tooltip: your other talent set",
+                default = true,
                 hidden = function()
                     return countSets() < 2
                 end,
@@ -260,9 +326,8 @@ IB.Register({
         return { { text = set and set.top and set.top.name or (className()) } }
     end,
     tip = tooltip,
-    -- A window opened by a click on the game's own button has none of our code in it.
     secure = function()
-        return canOpen() and { type1 = "macro", macrotext1 = "/click " .. TALENTS } or nil
+        return press(TALENTS)
     end,
     click = function(button, frame)
         if button == "RightButton" then
@@ -273,7 +338,7 @@ IB.Register({
             else
                 setMenu(frame)
             end
-        elseif not canOpen() then
+        elseif not canOpen(TALENTS) then
             ns.Say("You have no talents yet.")
         elseif InCombatLockdown() then
             ns.Say("Talents open from here after the fight. The key for your talents works now too.")

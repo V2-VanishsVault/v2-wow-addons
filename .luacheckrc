@@ -126,6 +126,7 @@ read_globals = {
     -- Lustre's Info Bar (InfoBar/): the pointer while an item is dragged
     "GetCursorPosition",
     "IsMouseButtonDown",
+    "IsShiftKeyDown",
     -- and what its items show. GetProfessions and GetProfessionInfo are not in Blizzard's docs, but its own code
     -- calls them. MinimapCluster, GameTimeFrame and the Toggle functions are Blizzard's frames and windows.
     "BNConnected",
@@ -285,6 +286,7 @@ files["addons/Lustre/Cursor/Ring.lua"] = { read_globals = { "UnitCastingDuration
 -- The game's own words and the name of who interrupted a cast (ADR-0160).
 files["addons/Lustre/CastBar/Words.lua"] =
     { read_globals = { "CHANNELING", "INTERRUPTED", "SPELL_INTERRUPTED_BY", "UnitNameFromGUID" } }
+files["addons/Lustre/CastBar/Example.lua"] = { read_globals = { "SPELL_INTERRUPTED_BY" } }
 files["addons/Lustre/CastBar/Page.lua"] = { read_globals = { "SPELL_INTERRUPTED_BY" } }
 
 -- Runs the Cursor page's real Lua in plain LuaJIT, with stand-ins for the few game functions it calls.
@@ -298,6 +300,17 @@ files["scripts/cursor-sheet.lua"] = {
 files["scripts/banner-sheet.lua"] = {
     std = "luajit",
     globals = { "CreateFrame", "CreateColor", "GetTime", "UnitClass", "issecretvalue" },
+    self = false,
+}
+files["scripts/scene-sheet.lua"] = {
+    std = "luajit",
+    globals = { "CreateFrame", "CreateColor", "issecretvalue" },
+}
+
+-- The same for Day and Night.
+files["scripts/day-arc-sheet.lua"] = {
+    std = "luajit",
+    globals = { "CreateFrame", "CreateColor", "issecretvalue" },
     self = false,
 }
 

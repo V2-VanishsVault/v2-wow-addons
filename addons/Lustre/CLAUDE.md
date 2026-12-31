@@ -33,6 +33,14 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | [0161](../../docs/decisions/ADR-0161-the-pack-as-built-and-circles-that-follow-the-talents.md) | The pack Lustre Circles, and circles that follow the talents |
 | [0162](../../docs/decisions/ADR-0162-realistic-gray-bar-textures.md) | The realistic gray bar textures |
 | [0163](../../docs/decisions/ADR-0163-weather-and-festive-decorations-on-one-layer.md) | Weather and festive decorations, and the layer they share |
+| [0164](../../docs/decisions/ADR-0164-day-and-night-borders-follow-its-shape.md) | The border of Day and Night along the arch, the low arc and the ring |
+| [0165](../../docs/decisions/ADR-0165-cursor-looks-that-circle-in-space.md) | Smaller cursor animations, and four looks that circle in space |
+| [0166](../../docs/decisions/ADR-0166-spec-and-character-in-one-item.md) | Spec and character as one item, and real buttons in a tooltip |
+| [0167](../../docs/decisions/ADR-0167-photoreal-scenes-and-the-gradient-rule.md) | The photoreal scenes, and never fading a texture with a gradient |
+| [0168](../../docs/decisions/ADR-0168-weather-and-festive-find-frames-by-their-border.md) | How frames for weather and decorations are found, and lights that go out |
+| [0169](../../docs/decisions/ADR-0169-the-cast-bar-example-is-daylightuis-preview.md) | The Cast Bar example, drawn by DaylightUI |
+| [0170](../../docs/decisions/ADR-0170-gems-set-into-the-tilted-arrow.md) | The gem set into the tilted arrow, and the texture budget |
+| [0171](../../docs/decisions/ADR-0171-every-circle-is-seen-to-turn.md) | How fast a circle must turn |
 | [0024](../../docs/decisions/ADR-0024-v2-palette-data-keeps-its-own-license.md), [0033](../../docs/decisions/ADR-0033-ship-a-sampler-of-the-v2-gradient-packs.md) | The V2 data in `Data/` keeps its own licenses |
 | [0016](../../docs/decisions/ADR-0016-combat-taint-and-secret-value-rules.md) | Taint and secret rules |
 
@@ -43,7 +51,7 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | `Core/Version.lua` | `ns.VERSION` | hand, release-please |
 | `Core/Plugin.lua` | The API check, the plugin, its Overview page and seven options pages (Color with its cards at the top), the shared fields, `ns.Guard`, `ns.Internal` | hand |
 | `Data/` | `Palette.lua`, `Gradients.lua`, `ArrowColors.lua`, the V2 licenses, `NOTICE.md`. The whole folder is generated | `bun run lustre:build` |
-| `Textures/` | The textures and `Manifest.lua`, from `scripts/textures.ts`: the drawings in that file (TGA: 15 bars and 19 animation textures, small tiles as 256 x 32 repeats), and the pictures of the files it imports (PNG): 22 more bar textures (14 of 256 x 32 in `scripts/bar-textures.ts`; of 512 x 64 four in `scripts/sharp-textures.ts` and one each in `wisps.ts`, `futhark-runes.ts`, `arcane-circle.ts` and `moonscript-strip.ts`), the light of the 3D looks (`scripts/bar-lights.ts`), border shading (`scripts/border-textures.ts`), portrait rings (`ring-textures.ts`) portrait images (`ornament-textures.ts`), glass, metal and studs. `circles/` (drawn by `scripts/circles/`) and the realistic images (`-real`, fitted by `tools/lustre-art/`) and `arrows/` (made by `tools/lustre-arrows/`) are pinned by hash (`scripts/pinned-textures.ts`); `infobar/look-*.blp` are the Info Bar's realistic looks, made by `tools/info-bar-art/build.ts` and not in the manifest, like `scenes/` from `tools/day-arc-art/build.ts`; `metal/` has its own license | `bun run textures:build` |
+| `Textures/` | The textures and `Manifest.lua`, from `scripts/textures.ts`: the drawings in that file (TGA: 15 bars and 19 animation textures, small tiles as 256 x 32 repeats), and the pictures of the files it imports (PNG): 22 more bar textures (14 of 256 x 32 in `scripts/bar-textures.ts`; of 512 x 64 four in `scripts/sharp-textures.ts` and one each in `wisps.ts`, `futhark-runes.ts`, `arcane-circle.ts` and `moonscript-strip.ts`), the light of the 3D looks (`scripts/bar-lights.ts`), border shading (`scripts/border-textures.ts`), portrait rings (`ring-textures.ts`) portrait images (`ornament-textures.ts`), glass, metal and studs. `circles/` (drawn by `scripts/circles/`) and the realistic images (`-real`, fitted by `tools/lustre-art/`) and `arrows/` (made by `tools/lustre-arrows/`) are pinned by hash (`scripts/pinned-textures.ts`); `infobar/look-*.blp` are the Info Bar's realistic looks, made by `tools/info-bar-art/build.ts` and not in the manifest, like `scenes/` from `tools/day-arc-art/build.ts` and `photo/` from `tools/scene-art/build.ts`; `metal/` has its own license | `bun run textures:build` |
 | `Media.lua` | Registers the bar textures with LibSharedMedia: all are flat; `ns.Media` | hand |
 | `Fonts/` | 20 font families, each with its license and `NOTICE.md`, and `Catalog.lua` | `bun run fonts:fetch`, `bun run fonts:build`, from `tools/fonts/` |
 | `Fonts.lua` | Registers the fonts with LibSharedMedia; DaylightUI's font menus list them | hand |
@@ -53,7 +61,7 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | `GradientPlaces.lua` | Where a gradient can go, what each place has now, writing, None, Invert, Undo | hand |
 | `GradientLooks.lua` | How a place looks now, and why the player may not see its gradient; only reads | hand |
 | `Overview.lua` | The Overview page: the mascot and words (ADR-0128). Loads before `Core/Plugin.lua` and reads nothing of ours | `bun run overview:build`, from `tools/overview/` |
-| `PageKit.lua` | What our pages with settings are made of: the pinned live example with its line, dropdown, switch, tiles | hand |
+| `PageKit.lua` | What our pages with settings are made of: the pinned live example with its line, dropdown, switch, tiles. `Kit.SwitchRow` measures its name, starts the words after it, and puts them on a second line where they do not fit | hand |
 | `GradientPage.lua` | The gradient cards of the Color page | hand |
 | `LookEdits.lua` | What a click on Borders, Portraits or Arrows saves, all or nothing, and its Undo | hand |
 | `LookColors.lua` | The color rows of Borders, Portraits and Arrows: accent, V2 colors, shades, Invert, gradients | hand |
@@ -69,7 +77,7 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | `BorderPage.lua`, `PortraitPage.lua` | The Borders and the Portraits page | hand |
 | `TexturePage.lua` | The Textures page: a 3D look for all bars or one kind, and its strength | hand |
 | `ExampleColors.lua` | "Color of the example" on that page: the colors DaylightUI gives a bar, their menus, and what stands in without an internal | hand |
-| `ArrowTilt.lua` | The arrow seen from the side: four flat facets, a stacked edge, a raised inset. `tools/lustre-arrows/tilt.ts` has the same numbers: change both | hand |
+| `ArrowTilt.lua` | The arrow seen from the side: four flat facets, a stacked edge, and the stone let into a round, level setting (ADR-0170). `tools/lustre-arrows/tilt.ts` runs this file and draws it. Only `FIT` must match `tools/lustre-arrows/seat.ts` | hand |
 | `ArrowArt.lua` | Draws one arrow, colors and turns it. Its top explains the calls | hand |
 | `Arrows.lua` | The list of arrows, their switches and looks. Its top says what a target is | hand |
 | `MapArrows.lua` | The player's own arrow on both maps | hand |
@@ -81,7 +89,7 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | `Banners/` | Banners and Scenes and its page. "Banners and Scenes" below | hand |
 | `CastBar/` | The Cast Bar page. "Cast Bar" below | hand |
 | `Packs.lua`, `TalentTree.lua` | Finds and loads Lustre Circles; which talent tree leads | hand |
-| `FrameArt/` | The layer that hangs art on frames. Its top explains the calls | hand |
+| `FrameArt/` | The layer that hangs art on frames. Its top explains the calls. `Sources.lua` finds the frames DaylightUI does not tell of: meters, plugins, Polestar's window, Day and Night | hand |
 | `Weather/`, `Festive/` | Two features on that layer, each with a page. "Weather and Festive" below | hand |
 | `Animations/` | Bar animations, window animations, button glows | hand |
 | `Swatches.lua` | The panel beside the color picker | hand |
@@ -109,7 +117,7 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 - **DaylightUI resizes windows without a new layout**: anchor every piece to the shell, never to a stored size. A portrait can leave its frame: hide what hung on its old join.
 - **Another plugin can claim a part at any time**: ask at each paint, not once.
 - **A new border, ring, image or circle** is one entry in its `STYLES` list (circles: `CircleDesigns.lua`), plus its textures; the page and `media_spec.lua` follow. Its `id` is saved in the player's settings, so keep it once shipped. The ratios at the top of `Borders.lua` must match `scripts/border-textures.ts`.
-- **Circles:** the owner approved all twelve as drawn, so change no art, layer, strength, turn or gradient without asking. Every class has one; the first in the list is what other players of that class get while you have picked none for it (warlocks: `warlock-smoke`). At most eight layers and three masks a texture (art, wedge, veil). A veil turns with the group of a turn that takes as long: the blades' shadow depends on it. The "every design" specs in `circles_spec.lua` run over the whole list. `tests/Lustre/approved_circles.txt` holds the approved data: change a line there only after the owner has said yes, and add the lines of a new design (the failing spec prints them).
+- **Circles:** the owner approved all twelve as drawn, so change no art, layer, strength, turn or gradient without asking. Every class has one; the first in the list is what other players of that class get while you have picked none for it (warlocks: `warlock-smoke`). At most eight layers and three masks a texture (art, wedge, veil). Something bright goes round in 100 seconds or less, or the circle seems to stand still (ADR-0171; a spec in `tests/LustreCircles/` holds the pack's circles and these to it). A veil turns with the group of a turn that takes as long: the blades' shadow depends on it. The "every design" specs in `circles_spec.lua` run over the whole list. `tests/Lustre/approved_circles.txt` holds the approved data: change a line there only after the owner has said yes, and add the lines of a new design (the failing spec prints them).
 - **Narrow circles** (ADR-0148) are drawn from the full ones by `scripts/circles/narrow.ts`; `ns.NarrowCircle` in `CircleDesigns.lua` places them. The hole (1.1), the squeeze (0.56) and each design's size are in both, and `narrow.test.ts` compares them. After a change to a design's art, draw and pin its `-narrow-` layers too.
 - **Sparks:** a `C_Timer.NewTimer` shows and hides each one; the animations only soften it. Keep it so: a spark must be seen even where an animation does nothing.
 - **Circles and talents** (ADR-0161): `tree = 1..3` on a design names its talent tree. `TalentTree.lua` is the one reader of talent points; never match a tree by its place in the game's list. `Packs.lua` loads Lustre Circles, never in a fight. A picked circle that is missing stays saved.
@@ -131,7 +139,7 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 - **Palette ids are saved in the player's DaylightUI settings.** One that disappears leaves the player with DaylightUI's own colors, without a message. From the first release on, keep every shipped id. An applied gradient is saved as plain colors, so changing one later leaves the old colors in place.
 - **Glow styles** (`Animations/Glows.lua`): `draw` runs every frame, so it makes no tables, functions or strings. An `Edge` can't turn a corner, and DaylightUI cuts it off where a rounded corner's curve begins, so nothing important may lie only in a corner's strips. At most 24 pieces, or 32 if nothing moves. Colors come from `lo` and `hi`. `animations_spec.lua` checks jumps, flashes, piece counts and that each style shows both colors.
 - **Swatches** (`Swatches.lua`): the panel offers only the steps in `SHOWN_STEPS`, by name (the owner's wish: nobody picks the very light and very dark ones). Keep all 19 steps in `Data/Palette.lua`: a color on a step that is not offered is still named and selects its family.
-- Texture budget: `BUDGET_MIB` in `scripts/textures.ts`, 7.73 MiB for the files as shipped (ADR-0162). About 7.72 MiB is used, so a new bar texture needs it raised. A TGA that is not a bar ships only when an animation draws with it (`EFFECTS` there).
+- Texture budget: `BUDGET_MIB` in `scripts/textures.ts`, 7.82 MiB for the files as shipped (ADR-0170). Nearly all of it is used, so a new texture needs it raised. A TGA that is not a bar ships only when an animation draws with it (`EFFECTS` there).
 - **A new bar texture** is one drawing in `DRAWINGS` in `scripts/sharp-textures.ts` (512 x 64, crisp on a large unit frame) or `scripts/bar-textures.ts` (256 x 32), or a file of its own that `PICTURES` lists: gray and opaque, because DaylightUI stretches it over the bar and never tiles. Leave room above for the light: an average gray of 0.74 or less. Name it in `LIGHTS` when it is only light and shade (then the page says that a 3D look gives it two lights), and in `ONE_WAY` (or leave `tile` out) when its two ends do not meet. The owner keeps soft and crisp ones side by side, and refuses what is too bright and busy or looks like something else: look at it at 760 x 76 and 120 x 12. `Smoke` is the file `bar-smoke`, because `smoke` is a cloud of the animations; `Media.lua` leaves the `bar-` out. Then `bun run textures:build`, and the hashes and counts in `bar-textures.test.ts`, `sharp-textures.test.ts`, `pictures.test.ts`, `texture_page_spec.lua`, `media_spec.lua` and the README. `Media.lua` and the page follow the manifest.
 - **A new 3D look** is one light in `LIGHT_DRAWINGS` in `scripts/bar-lights.ts` and one in `FINISH_LIGHTS` in `scripts/bar-textures.ts` that it is measured against, plus its entry in `FINISHES` in `Finishes.lua`. Then `bun run textures:build`, and the counts in `pictures.test.ts` and `media_spec.lua`. The page follows.
 - **The light on a bar** is a texture of the bar itself, tied to its fill by DaylightUI's own calls. Never ask a bar for its value, and call nothing on a frame DaylightUI does not know. Ask `IsForbidden` first: a nameplate can be closed to AddOns later. A new kind of bar is one entry in `KINDS` and in `KIND_OF` or `KIND_BY_START`, and its default in `Core/Plugin.lua`.
@@ -147,6 +155,8 @@ Brief, file list, shape of an item: [docs/plan/info-bar.md](../../docs/plan/info
 - **Every list in the defaults stays empty.** DaylightUI takes default values out of saved lists. `IB.Seed` fills the first layout once: when the bar goes on, or when the page is first looked at.
 - **Places change only through `IB.Add`, `Move`, `MoveBefore` and `Remove`.** An item stands in one place at a time. An id nobody registered stays saved.
 - **No secure button is a child of a bar or anchored to one.** The hearthstone uses DaylightUI's caster, out of a fight.
+- **Buttons in a tooltip** (ADR-0166): `tip:Buttons` gives one or two, and the tooltip then stays while the pointer is on it. They only press the game's own buttons, through DaylightUI's secure button laid over ours outside a fight. In a fight the item shows a line of words instead.
+- **`Items/Stats.lua` is no item:** it supplies the character part of Spec's tooltip (`IB.Character`). An item that goes into another one is named in `MERGED` in `Settings.lua`, so that saved bars follow.
 - **A new item** is a file in `Items/`, before `InfoBar\Page.lua` in the `.toc`. Keep its id and its setting keys once shipped. An error in it stops that item alone until a reload.
 - **An item's `options` are DaylightUI's rows with short keys:** `worst` is saved as `infoBar.items.<id>.worst`, the default comes from the item's `defaults`, and `hidden(get)` and `disabled(get)` get the item's own `get`. The page asks once, at login. A switch for a part of the tooltip is called "Tooltip: ...".
 - **The page:** one bar or one item in focus, kept until a reload, never saved. A new setting of a bar goes in `infoBarDefaults` in `Core/Plugin.lua`, `IB.Bar` and `Page.lua`. "Reset page" is `IB.Reset` and puts back all of `infoBar`.
@@ -162,53 +172,60 @@ Brief, file list, shape of an item: [docs/plan/info-bar.md](../../docs/plan/info
 
 ## Day and Night
 
-Plan and settings: [docs/plan/day-arc.md](../../docs/plan/day-arc.md). Decisions: [ADR-0143](../../docs/decisions/ADR-0143-day-and-night-is-a-part-of-its-own.md), and [ADR-0150](../../docs/decisions/ADR-0150-day-and-night-wears-the-border-of-frames.md) for its border: DaylightUI's own, through `API.Skin`, known by `lustreDayArc = true`. Only the ring is drawn by `DayArc/Scene.lua`, with `Borders.Round`.
+Plan and settings: [docs/plan/day-arc.md](../../docs/plan/day-arc.md). Decisions: [ADR-0143](../../docs/decisions/ADR-0143-day-and-night-is-a-part-of-its-own.md), [ADR-0150](../../docs/decisions/ADR-0150-day-and-night-wears-the-border-of-frames.md) and [ADR-0164](../../docs/decisions/ADR-0164-day-and-night-borders-follow-its-shape.md) for its border. The line wears DaylightUI's own, through `API.Skin`, known by `lustreDayArc = true`. The arch, the low arc and the ring get the same style bent along their outline, by `DayArc/Rim.lua` from what `Borders.Round` answers.
 
 - **Off means off:** no frame is made before it is first on; no event and no timer while it is off.
 - `Scene.At` runs every frame in the example: make no table, function or string in it.
-- The numbers in `Scene.SHAPES` and `HOURS` are also in `scripts/day-arc-sheet.ts`: change both, draw the sheet, and look at it.
+- After a change, draw the sheets with `scripts/day-arc-sheet.ts` and look at them. They run the AddOn's own Lua, so no number stands there twice. `WIDEST` and `CELL` of `Rim.lua` are also in `scripts/day-arc-textures.ts`: change both.
+- A new border style also needs its strip, `dayarc/rim-<style>`. The script draws it from `PROFILES`; add its name in `media_spec.lua`.
 - It takes the mouse's motion, never its clicks. Round the minimap DaylightUI's mover rests.
 - A new landscape is an original in `tools/day-arc-art/`, its name in `LANDS` there and in `Scene.LANDS`. Keep the ids once shipped.
 
 ## Cursor
 
-Plan: [docs/plan/cursor.md](../../docs/plan/cursor.md). Decision: [ADR-0155](../../docs/decisions/ADR-0155-the-cursor-page-replaces-daylightuis-ring.md).
+Plan: [docs/plan/cursor.md](../../docs/plan/cursor.md). Decisions: [ADR-0155](../../docs/decisions/ADR-0155-the-cursor-page-replaces-daylightuis-ring.md), [ADR-0165](../../docs/decisions/ADR-0165-cursor-looks-that-circle-in-space.md).
 
 - `Around.lua`, `Trail.lua` and `Ring.lua` in `Cursor/` each have New and Set, and draw on the screen, in the page's example and on tiles. A new look is one entry in `LOOKS`; its id is saved, so keep it.
 - Nothing in a Step function may make a table, a function or a string.
 - `Cursor.lua` decides when each part shows and holds DaylightUI's ring. DaylightUI's modules hear of a changed setting only after a fight, so our ring waits until then.
-- The art is in `Textures/cursor/`, not in the manifest: change `scripts/cursor-textures.ts`, run `build`, then look at the `sheet`.
+- The art is in `Textures/cursor/`, not in the manifest: change `scripts/cursor-textures.ts`, run `build`, then look at the `sheet` (`cursor.png`, and `cursor-orbits.png` for the looks in space).
+- A look with `space = true` circles in space: `Kit.Depth` and `Kit.Slant` in `Pieces.lua` place it, larger and on top in front. Draw no path.
 
 ## Banners and Scenes
 
-Decision: [ADR-0159](../../docs/decisions/ADR-0159-banners-and-scenes.md).
+Decisions: [ADR-0159](../../docs/decisions/ADR-0159-banners-and-scenes.md), [ADR-0167](../../docs/decisions/ADR-0167-photoreal-scenes-and-the-gradient-rule.md).
 
 - DaylightUI decides when, where and how long. Never hide its banner: `Banners.lua` sets the alpha of its holder to 0 and puts it back at the end, after an error, and by a timer.
-- With DaylightUI's own look picked, there is no hook, frame or timer of ours.
+- With DaylightUI's own look picked for the banners and the scenes, there is no hook, frame or timer of ours. The banners start so; the scenes start with Photoreal.
+- **Never set or animate the opacity of a texture with a gradient:** make it with `Kit.Silk`, and fade the frame it gets.
+- `SceneArt.lua` draws the photoreal scenes on a child of DaylightUI's frame, whose alpha is 0 meanwhile and is always given back. `BENCHES` and `GLOWS` are also in `tools/scene-art/build.ts`: change both. Nothing in a step function may make a table, a function or a string. A net of water or fire moves about 30 times a second (`due30`), the nets by turns. Large glows are mixed in behind the objects, never added.
 - A new style is one entry in `Styles.lua`; its id is saved, so keep it. Draw with `Pieces.lua`.
 - Never raise Last light.
-- The art is in `Textures/banners/`, not in the manifest: change `scripts/banner-textures.ts`, run `build`, then look at the `sheet`.
+- The art of the banners and of the moving layers is in `Textures/banners/`, not in the manifest: change `scripts/banner-textures.ts`, run `build`, then look at the `sheet`. That of the photoreal scenes is in `Textures/photo/`, at most 4 MiB, from `tools/scene-art/build.ts`; `scripts/scene-sheet.ts` draws them.
 
 ## Cast Bar
 
-Plan: [docs/plan/cast-bar.md](../../docs/plan/cast-bar.md). Decision: [ADR-0160](../../docs/decisions/ADR-0160-the-cast-bar-page.md).
+Plan: [docs/plan/cast-bar.md](../../docs/plan/cast-bar.md). Decisions: [ADR-0160](../../docs/decisions/ADR-0160-the-cast-bar-page.md), [ADR-0169](../../docs/decisions/ADR-0169-the-cast-bar-example-is-daylightuis-preview.md).
 
 - `CastBar.lua` places the bar after DaylightUI has, only outside combat. Top means no hook of ours. Never call DaylightUI's full refresh from there: it would call us again without end.
 - `Words.lua` builds the text from its parts each time. Names may be secret: show them, never compare or shorten them.
+- `Example.lua` draws the page's example with DaylightUI's own preview code (`PageSample` and `CastBar`, internals). Without them the plain drawing in `Page.lua` stands in. Look at it after each update of DaylightUI.
 - What DaylightUI has is not built again; the page points to it. Quartz's code stays unread (GPL).
 
 ## Weather and Festive
 
-Decision: [ADR-0163](../../docs/decisions/ADR-0163-weather-and-festive-decorations-on-one-layer.md).
+Decisions: [ADR-0163](../../docs/decisions/ADR-0163-weather-and-festive-decorations-on-one-layer.md), [ADR-0168](../../docs/decisions/ADR-0168-weather-and-festive-find-frames-by-their-border.md).
 
 - `FrameArt.KINDS` alone decides which kinds of frames get art. Hang everything on frames of our own, and leave the edge under a name tab free.
+- `Sources.lua` finds the frames DaylightUI does not tell of, by its border shells, never by a list of AddOns. It skips shells with `alwaysLayout`: a script of ours there would raise an error or taint the game's work. `FrameArt.Offer(frame, id, shape)` offers another frame.
+- **A light that goes on and off changes itself** and is drawn with BLEND. A glow added over a lit picture is not seen.
 - What falls, sways or glows is an animation of the game. A timer runs only while something grows, melts or waits for a date.
 - Never trust the weather's intensity or a holiday's number before the game has shown them. Secret calendar values are not read.
 - The art is in `Textures/weather/` and `Textures/festive/`, not in the manifest: change `scripts/frame-art-textures.ts` or `scripts/festive-textures.ts`, run `build`, then look at the `sheet`.
 
 ## Checks
 
-- `luajit tests/run.lua Lustre`: the specs run against our own fake of DaylightUI, `tests/stubs/daylightui.lua`, written from `API.md`. Nothing in it proves how the real one behaves.
+- `luajit tests/run.lua Lustre`: the specs run against our own fake of DaylightUI, `tests/stubs/daylightui.lua`, written from `API.md`. Nothing in it proves how the real one behaves. `page_labels_spec.lua` opens every page at four widths and refuses names and words that overlap; `frame_sources_spec.lua` has the frames `Sources.lua` finds.
 - `bun run check:lustre`, `bun test scripts/lustre.test.ts`, `bun run check:textures`, `bun run check:addons Lustre`.
 - Commit scope `lustre`; release tag `Lustre/v<version>`; CI check `Lustre CI`.
 

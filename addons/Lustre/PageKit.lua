@@ -17,6 +17,8 @@ ns.PageKit = Kit
 
 local ROW_HEIGHT, PAD, GAP = 30, 14, 8 -- as DaylightUI's rows
 local HEAD_HEIGHT, CHECK = 22, 14
+local LABEL_GAP = 14 -- the least between a row's name and what stands behind it
+local TWO_LINES = 44 -- a row whose words stand below its name
 local LEAST_WIDTH = 180 + 2 * PAD -- a row is never drawn narrower: its parent may have no size yet
 Kit.PAD, Kit.GAP, Kit.STRIP_HEIGHT = PAD, GAP, 14
 
@@ -128,20 +130,32 @@ function Kit.Line(host)
     rule:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, 0)
 end
 
-function Kit.Label(host, words)
+--- The name of a row. control = what stands at its right end: a name too long for the room before it is cut there and
+--- never runs under it.
+function Kit.Label(host, words, control)
     local out = Kit.Text(host, "body", "TEXT")
     out:SetPoint("LEFT", host, "LEFT", PAD, 0)
+    if control then
+        out:SetPoint("RIGHT", control, "LEFT", -LABEL_GAP, 0)
+        out:SetJustifyH("LEFT")
+        out:SetWordWrap(false)
+    end
     out:SetText(words)
     return out
+end
+
+-- How wide a text is by itself, whatever room it has.
+local function wordsWide(text)
+    return math.ceil(text:GetUnboundedStringWidth())
 end
 
 --- The dropdown at the top: what the rest of the card is about. o = { label, search, choices() -> { { id,
 --- label } }, current() -> one of them or nil, choose(id), nothing = the words when there is none, hidden }.
 function Kit.MenuRow(o)
     return Kit.Row(o.label, o.search, function(view, host)
-        Kit.Label(host, o.label)
         local button = API.Button(host, "", 26)
         button:SetWidth(230)
+        Kit.Label(host, o.label, button)
         button:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
         button.text:ClearAllPoints()
         button.text:SetPoint("LEFT", button, "LEFT", 12, 0)
@@ -295,23 +309,38 @@ function Kit.AddCard(page, card)
 end
 
 --- A switch with a few words beside its name. o = { label, search, state() -> on, whether it can be clicked,
---- the words; click(), at = where the words start (130), hidden }.
+--- the words; click(), at = where the words start (130), hidden }. Rows with one `at` line up. Behind a longer name the
+--- words start later, and where that leaves too little room for them they stand below it.
 function Kit.SwitchRow(o)
     return Kit.Row(o.label, o.search, function(view, host)
         Kit.Line(host)
-        Kit.Label(host, o.label)
-        local note = Kit.Text(host, "small", "LABEL")
-        note:SetPoint("LEFT", host, "LEFT", o.at or 130, 0)
         local switch = API.Switch(host)
         switch:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
         switch:SetScript("OnClick", o.click)
-        function view.Draw()
+        local label = Kit.Label(host, o.label)
+        label:SetWordWrap(false)
+        local note = Kit.Text(host, "small", "LABEL")
+        note:SetWordWrap(false)
+        function view.Draw(width)
             local on, usable, words = o.state()
             note:SetText(words)
             switch.SetOn(on)
             switch:SetEnabled(usable)
             switch:SetAlpha(usable and 1 or 0.4)
-            return ROW_HEIGHT
+
+            local ends = width - PAD - switch:GetWidth() - LABEL_GAP -- where the switch wants its room
+            local start = math.max(o.at or 130, PAD + wordsWide(label) + LABEL_GAP)
+            local below = start + wordsWide(note) > ends
+            label:ClearAllPoints()
+            note:ClearAllPoints()
+            if below then
+                label:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -7)
+                note:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -25)
+            else
+                label:SetPoint("LEFT", host, "LEFT", PAD, 0)
+                note:SetPoint("LEFT", host, "LEFT", start, 0)
+            end
+            return below and TWO_LINES or ROW_HEIGHT
         end
     end, o.hidden)
 end

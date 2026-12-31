@@ -192,6 +192,54 @@
     "sha256": "f066331a1679ee36f8fbec91ab2cf026616bb66e0d458c80dd3a7f837b2f4263"
   },
   {
+    "name": "arrows/cut-diamond-gem",
+    "set": "arrows",
+    "width": 128,
+    "height": 128,
+    "kind": "tinted",
+    "sha256": "02477e41d20b111523a969f6c7b32180478b73101fc651d8f96cc0d4e87972fd"
+  },
+  {
+    "name": "arrows/cut-heart-gem",
+    "set": "arrows",
+    "width": 128,
+    "height": 128,
+    "kind": "tinted",
+    "sha256": "04f7485aa994a0990531fadfeb63ece5d065fc0540c54d765be982c725e4545e"
+  },
+  {
+    "name": "arrows/cut-round-gem",
+    "set": "arrows",
+    "width": 128,
+    "height": 128,
+    "kind": "tinted",
+    "sha256": "91f5aaacc5baf81fbefbfdc29824b86b33de9945d43c7a8ef76dcb1c99a2633f"
+  },
+  {
+    "name": "arrows/cut-star-gem",
+    "set": "arrows",
+    "width": 128,
+    "height": 128,
+    "kind": "tinted",
+    "sha256": "56197c425dcb1fb97c907179804b47dc826b8eb3394bf3b572a46b17853c3388"
+  },
+  {
+    "name": "arrows/cut-teardrop-gem",
+    "set": "arrows",
+    "width": 128,
+    "height": 128,
+    "kind": "tinted",
+    "sha256": "81c52a3998a4076820e4aa046708de239d246bda55017a78290f7488b535efa8"
+  },
+  {
+    "name": "arrows/cut-trillion-gem",
+    "set": "arrows",
+    "width": 128,
+    "height": 128,
+    "kind": "tinted",
+    "sha256": "79a34825e6f68dc6ff244d15d82a8e5fa42cd14b0575250b7d7b1985d8e5bf7b"
+  },
+  {
     "name": "arrows/drawn-arrow-outline",
     "set": "arrows",
     "width": 256,
@@ -536,6 +584,38 @@
     "sha256": "78dc49f79b28a8b5da069c644688732088b06f2616a6464916deb40812b9f6bd"
   },
   {
+    "name": "arrows/seat-flat-metal",
+    "set": "arrows",
+    "width": 128,
+    "height": 128,
+    "kind": "tinted",
+    "sha256": "df5d54429d94d3cedaead3af1e916a8c658e20d39c58b5aae992bfbaa13597d9"
+  },
+  {
+    "name": "arrows/seat-gilded-metal",
+    "set": "arrows",
+    "width": 128,
+    "height": 128,
+    "kind": "tinted",
+    "sha256": "0d123f531bf877aab15697db3a68a893d634c0579d0d8ced8dbc9ce77ada5693"
+  },
+  {
+    "name": "arrows/seat-modern-metal",
+    "set": "arrows",
+    "width": 128,
+    "height": 128,
+    "kind": "tinted",
+    "sha256": "e20af95ba04d3baad0fbde3f3e16129d7b3ac9d396754e71a8c7acdbe91d4712"
+  },
+  {
+    "name": "arrows/spot",
+    "set": "arrows",
+    "width": 128,
+    "height": 128,
+    "kind": "art",
+    "sha256": "db3292c212118e8c9f95043c2df9ee88ba28ddd8e8c78d5c559a1cda11e8f692"
+  },
+  {
     "name": "bars/battered-steel",
     "set": "bars",
     "width": 1024,
@@ -877,7 +957,7 @@
     "width": 256,
     "height": 256,
     "kind": "light",
-    "sha256": "d09960df6fe1d16e6409620ee153bfb2ee5812cb04caa6472be7df8c9b4177e8"
+    "sha256": "2020abefda48fd3e6a1ab347182612d89f2336e88a4d4b8a698ce4f123c5b31e"
   },
   {
     "name": "bulwark-narrow-shield-body",
@@ -901,7 +981,7 @@
     "width": 128,
     "height": 128,
     "kind": "light",
-    "sha256": "6f48d5bbe55acd1542bcd27da89e33531b787bea8cd05b1cb51ce82307b9edb4"
+    "sha256": "65bf806eafd6680fb7561a1044268c3dc7e3fbf7f3f9d9a240bea72fe73d9ce7"
   },
   {
     "name": "bulwark-narrow-shield-small",
@@ -909,7 +989,7 @@
     "width": 128,
     "height": 128,
     "kind": "light",
-    "sha256": "155c3c97fd2c27dddbf5d135caa3735c8db10a81dd67c5c31d7d09a0a5237696"
+    "sha256": "2d3ebb0566007730975fdf79a44bc6b1f5a455297fc8bebae55d2512a31ceb1b"
   },
   {
     "name": "bulwark-narrow-ward",
@@ -925,7 +1005,7 @@
     "width": 512,
     "height": 512,
     "kind": "light",
-    "sha256": "6a3662465bd98289f4481ebd63860d45451035639da2771c76b2b23ba99b2b1c"
+    "sha256": "78ec0e115c2ede7329909b015cde9e4bac439a1efd20c2cf4c05e025783fe805"
   },
   {
     "name": "bulwark-shield-body",
@@ -949,7 +1029,7 @@
     "width": 128,
     "height": 128,
     "kind": "light",
-    "sha256": "3338b8ad4a5c648faeb5c3f2c35083ccd19850304e187540320c1468793ea088"
+    "sha256": "24963cc8661de8e4ccf18bb4f41e7242cc203c16e1413a350501ff6dc2cfa858"
   },
   {
     "name": "bulwark-shield-mid",
@@ -957,7 +1037,7 @@
     "width": 256,
     "height": 256,
     "kind": "light",
-    "sha256": "54e58e854f046f3ae25bb021a4cd5400d8858795ce7185ebc747d57284f4b52e"
+    "sha256": "e623f6f7a37af0450759b1b24a639c3fa01d91a386eca3e5f991bb704a798db1"
   },
   {
     "name": "bulwark-shield-small",
@@ -965,7 +1045,7 @@
     "width": 128,
     "height": 128,
     "kind": "light",
-    "sha256": "43ff88ece2953c18611209b1c876578e7f5e5286a547fab9cce89d7293008fd4"
+    "sha256": "71d8ac644151997dad65b3e677b91f5fb34277ad5c140fb63bcff371d60a02cd"
   },
   {
     "name": "bulwark-spark",

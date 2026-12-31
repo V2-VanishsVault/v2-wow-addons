@@ -33,6 +33,37 @@ describe("the Info Bar's places", function()
         assert.equals("clock", list(it, "b2", "s4"))
     end)
 
+    it("turns the old Stats item into Spec, where the player sees it", function()
+        local function boot(places, more)
+            local it = Info.boot({ infoBar = Info.saved(places, more) })
+            assert.same({}, it.seen)
+            return it
+        end
+        -- Alone: Spec takes its place, in the saved list too.
+        local it = boot({ b1 = { s1 = { "a", "stats", "b" } } })
+        assert.equals("a spec b", list(it, "b1", "s1"))
+        assert.equals("a spec b", table.concat(it.IB.Get("places.b1.s1"), " "))
+        -- Beside Spec, before or after it, or elsewhere: it goes.
+        assert.equals("spec b", list(boot({ b1 = { s1 = { "stats", "spec", "b" } } }), "b1", "s1"))
+        assert.equals("spec b", list(boot({ b1 = { s1 = { "spec", "stats", "b", "stats" } } }), "b1", "s1"))
+        it = boot({ b1 = { s1 = { "stats", "a" }, s5 = { "spec" } } })
+        assert.equals("a", list(it, "b1", "s1"))
+        assert.equals("spec", list(it, "b1", "s5"))
+        -- Spec waits on a bar that is off, Stats was in sight.
+        it = boot({ b1 = { s2 = { "a", "stats" } }, b2 = { s1 = { "spec", "c" } } }, { bars = { b1 = { on = true } } })
+        assert.equals("a spec", list(it, "b1", "s2"))
+        assert.equals("c", list(it, "b2", "s1"))
+        assert.equals("c", table.concat(it.IB.Get("places.b2.s1"), " "))
+    end)
+
+    it("does not bring Spec back from an old list once it was taken off", function()
+        local it = Info.boot({ infoBar = Info.saved({}) })
+        it.IB.Set("places.b1.s1", { "spec" }) -- as from an imported profile, after the login
+        it.IB.Set("places.b2.s1", { "stats" })
+        assert.is_true(it.IB.Remove("spec"))
+        assert.equals(nil, it.IB.Where("spec"))
+    end)
+
     it("keeps an item in one place at a time", function()
         local it = Info.boot({ infoBar = Info.saved({ b1 = { s1 = { "a", "b" } } }) })
         assert.is_true(it.IB.Add("a", "b1", "s2"))

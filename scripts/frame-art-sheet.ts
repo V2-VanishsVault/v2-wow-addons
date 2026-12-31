@@ -13,7 +13,7 @@ import { Sheet, write } from "./info-bar-sheet.ts";
 import { mod } from "./texture-kit.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
-const [WIDE, TALL, SCALE] = [740, 290, 2];
+const [WIDE, TALL, SCALE] = [1010, 290, 2];
 type Rgb = readonly [number, number, number];
 const GROUNDS: readonly Rgb[] = [
   [232, 238, 246],
@@ -194,6 +194,19 @@ function frames(s: Sheet, left: number, top: number, faces: boolean): void {
     put(x, y, w, h, [92, 88, 96]);
     put(x + 1.5, y + 1.5, w - 3, h - 3, inner);
   };
+  // Day and Night: half an ellipse with a border, a sky and a hill.
+  const arch = (x: number, y: number, w: number, h: number): void => {
+    for (let j = 0; j < h * SCALE; j++)
+      for (let i = 0; i < w * SCALE; i++) {
+        const [u, v] = [(2 * (i + 0.5)) / (w * SCALE) - 1, 1 - (j + 0.5) / (h * SCALE)];
+        const far = Math.hypot(u, v);
+        if (far > 1) continue;
+        const edge = far > 1 - 8 / w || v < 4 / h;
+        const hill = v < 0.22 + 0.08 * Math.sin(u * 6);
+        const color: Rgb = edge ? [92, 88, 96] : hill ? [46, 66, 44] : [96, 146, 206];
+        s.blend(left + x * SCALE + i, top + (TALL - y - h) * SCALE + j, color, 1);
+      }
+  };
   const say = (text: string, x: number, y: number, size = 11) =>
     write(s, text, left + x * SCALE, top + (TALL - y) * SCALE, size * SCALE, [240, 238, 232]);
   if (faces) {
@@ -233,6 +246,11 @@ function frames(s: Sheet, left: number, top: number, faces: boolean): void {
   say("Frostbolt", 418, 130, 10);
   put(594, 70, 120, 120, [156, 130, 80], true);
   put(600, 76, 108, 108, [74, 92, 60], true);
+  for (const [y, h] of [
+    [120, 115],
+    [30, 57.5],
+  ] as const)
+    arch(760, y, 230, h);
   box(20, 40, 540, 24);
   say("Gold 12", 34, 48);
   say("Durability 96%", 180, 48);

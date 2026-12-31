@@ -431,8 +431,8 @@ local items = {
     ),
     about(
         "dayarc",
-        "Day and Night: the frame round the scene, or the color of the ring. Until you pick a style, it looks like "
-            .. "frames."
+        "Day and Night: the border follows the arch, the low arc and both edges of the ring. Until you pick a style, "
+            .. "it looks like frames."
     ),
     about(
         "minimap",

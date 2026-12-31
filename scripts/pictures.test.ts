@@ -59,7 +59,7 @@ describe("the list", () => {
   test("is in file-name order, no name twice", () => {
     const names = PICTURES.map((p) => p.name);
     expect(names).toEqual([...new Set(names)].sort());
-    expect(names.length).toBe(76 + 3 + 11 + 72 + 129 + 14 + 4 + 4 + 6 + 170 + 1 + 4);
+    expect(names.length).toBe(76 + 3 + 11 + 72 + 129 + 14 + 4 + 4 + 6 + 170 + 1 + 11);
   });
 
   test("the names the Lua builds exist", () => {
@@ -280,7 +280,7 @@ describe("the pinned pictures", () => {
     const arrows = PINNED.filter((p) => p.set === "arrows");
     expect(arrows.map((p) => p.name)).toEqual(arrowNames().map((name) => `arrows/${name}`));
     for (const p of arrows) {
-      const size = p.name === "arrows/clear" ? 8 : 256;
+      const size = p.name === "arrows/clear" ? 8 : /\/(cut|seat|spot)/.test(p.name) ? 128 : 256;
       const kind = /-(metal|gem)$/.test(p.name) ? "tinted" : "art";
       expect([p.name, p.kind, p.width, p.height]).toEqual([p.name, kind, size, size]);
     }

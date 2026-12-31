@@ -258,6 +258,10 @@ Methods.Region = {
     GetAlpha = function(self)
         return self._alpha or 1
     end,
+    -- Kept in self._ignoreParentAlpha.
+    SetIgnoreParentAlpha = function(self, on)
+        self._ignoreParentAlpha = on
+    end,
     -- SetAlphaFromBoolean(value, alphaIfTrue, alphaIfFalse): the docs give the defaults as 255 and
     -- 0 (typed SingleColorValue; whether the game reads 0..1 or 0..255 is not known). The stub
     -- stores the chosen number as given. A secret value makes the alpha a secret of the chosen
@@ -762,6 +766,9 @@ Methods.Frame = {
     end,
     SetClipsChildren = function(self, on)
         self._clipsChildren = on and true or false
+    end,
+    DoesClipChildren = function(self)
+        return self._clipsChildren == true
     end,
     SetHitRectInsets = function() end,
     GetChildren = function() end,
@@ -2087,6 +2094,10 @@ function Stubs.install(env, world)
     env.GameTooltip.Hide = function(self)
         Methods.Region.Hide(self)
         self._owner = nil
+    end
+    -- True while a spec sets world.shift.
+    env.IsShiftKeyDown = function()
+        return world.shift == true
     end
     -- world.cursor = { x, y } (or { x = , y = }); 0, 0 by default.
     env.GetCursorPosition = function()

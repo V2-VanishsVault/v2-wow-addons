@@ -19,6 +19,7 @@ local function boot(opts)
     end
     local it = World.boot("Spec", "spec", {
         set = opts.set and { spec = opts.set },
+        with = { "Items/Stats" }, -- infobar_character_spec.lua has its part of the tooltip
         game = {
             DUAL_SPEC_PRIMARY = "Primary",
             DUAL_SPEC_SECONDARY = "Secondary",
@@ -77,11 +78,41 @@ local function boot(opts)
     })
     it.env.TalentMicroButton = it.env.CreateFrame("Button")
     it.env.TalentMicroButton:SetEnabled(state.button)
+    it.env.CharacterMicroButton = it.env.CreateFrame("Button")
     it.said = {}
     it.ns.Say = function(text)
         it.said[#it.said + 1] = text
     end
     it.state = state
+    -- The buttons that can be pressed, and one of them by its text.
+    function it.buttons(want)
+        local out, found = {}, nil
+        for _, button in ipairs(it.fake.buttons) do
+            if button.secure and button:IsVisible() and it.env.GameTooltip:IsShown() then
+                out[#out + 1] = button.text:GetText()
+                found = button.text:GetText() == want and button or found
+            end
+        end
+        return want and found or not want and table.concat(out, " ") or nil
+    end
+    -- DaylightUI's secure button for the tooltip, while it lies over one of ours.
+    function it.caster()
+        for _, caster in ipairs(it.fake.casters) do
+            if caster.spec.name == "LustreInfoBarTipButton" and caster.button and caster.button:IsShown() then
+                return caster.button
+            end
+        end
+    end
+    -- Time for the tooltip to look where the pointer is, n times.
+    function it.looks(n)
+        for _ = 1, n do
+            for _, ticker in ipairs({ unpack(it.world.tickers or {}) }) do
+                if not ticker.cancelled and ticker.seconds == 0.1 then
+                    ticker.fn()
+                end
+            end
+        end
+    end
     function it.icon()
         return it.IB.IconOf(it.item("spec"))
     end
@@ -155,7 +186,6 @@ describe("its tooltip", function()
         assert.truthy(tip:find("Fire | 20", 1, true))
         assert.truthy(tip:find("Frost | 0", 1, true))
         assert.truthy(tip:find("Points to spend | 2", 1, true))
-        assert.truthy(tip:find("Click: open your talents", 1, true))
         assert.equals(nil, tip:find("switch", 1, true))
         assert.equals(nil, tip:find("active", 1, true))
     end)
@@ -180,6 +210,83 @@ describe("its tooltip", function()
     end)
 end)
 
+describe("the buttons in its tooltip", function()
+    local function leave(it)
+        it.session:script(World.Info.frame(it, "spec"), "OnLeave")
+    end
+
+    it("are Talents and Character, and press the game's own", function()
+        local it = boot()
+        it.tip("spec")
+        assert.equals("Talents Character", it.buttons())
+        assert.equals(nil, it.caster())
+        for text, name in pairs({ Talents = "TalentMicroButton", Character = "CharacterMicroButton" }) do
+            it.session:script(it.buttons(text), "OnEnter")
+            local secure = it.caster()
+            assert.equals("macro", secure.attributes.type1)
+            assert.equals("/click " .. name, secure.attributes.macrotext1)
+            assert.is_true(secure:GetFrameLevel() > it.buttons(text):GetFrameLevel())
+            it.session:script(secure, "OnLeave")
+            assert.equals(nil, it.caster())
+        end
+        assert.same({}, it.seen)
+    end)
+
+    it("keep the tooltip while the pointer is on it, and let it go after", function()
+        local it = boot()
+        it.tip("spec")
+        local panel = it.buttons("Talents"):GetParent():GetParent()
+        assert.is_true(panel:IsMouseEnabled())
+        leave(it)
+        assert.is_true(it.env.GameTooltip:IsShown())
+        panel._mouseOver = true
+        it.looks(10)
+        assert.is_true(it.env.GameTooltip:IsShown())
+        it.fire("PLAYER_TALENT_UPDATE") -- filled again meanwhile
+        it.looks(10)
+        assert.equals("Talents Character", it.buttons())
+        panel._mouseOver = false
+        it.looks(2)
+        assert.is_true(it.env.GameTooltip:IsShown())
+        it.looks(1)
+        assert.is_false(it.env.GameTooltip:IsShown())
+        assert.equals(nil, it.timer())
+    end)
+
+    it("go with the tooltip after a click, and when something else takes it over", function()
+        local it = boot()
+        it.tip("spec")
+        it.session:script(it.buttons("Character"), "OnEnter")
+        it.session:script(it.caster(), "PostClick", "LeftButton")
+        it.session:flush()
+        assert.is_false(it.env.GameTooltip:IsShown())
+        assert.equals(nil, it.caster())
+        it.tip("spec")
+        leave(it)
+        it.env.GameTooltip:SetOwner(it.env.UIParent, "ANCHOR_NONE")
+        it.env.GameTooltip:Show()
+        it.looks(5)
+        assert.is_true(it.env.GameTooltip:IsShown()) -- not ours any more
+        assert.equals(nil, it.timer())
+    end)
+
+    it("make room for a line of words in a fight", function()
+        local it = boot()
+        it.tip("spec")
+        it.session:script(it.buttons("Talents"), "OnEnter")
+        it.session:setCombat(true)
+        it.session:flush()
+        assert.equals("", it.buttons())
+        assert.equals(nil, it.caster())
+        local words = "Talents and Character open from here after the fight."
+        assert.truthy(it.env.GameTooltip:text():find(words, 1, true))
+        it.session:setCombat(false)
+        it.session:flush()
+        assert.equals("Talents Character", it.buttons())
+        assert.same({}, it.seen)
+    end)
+end)
+
 describe("the names of the sets", function()
     -- The row as DaylightUI builds it, and its box.
     local function row(it, index)
@@ -189,7 +296,7 @@ describe("the names of the sets", function()
             box = input(...)
             return box
         end
-        local one = it.item("spec").options()[2 + index]
+        local one = it.item("spec").options()[3 + index]
         local frame = it.env.CreateFrame("Frame", nil, it.env.UIParent)
         frame:SetSize(600, 40)
         one.build(frame)
@@ -222,9 +329,9 @@ describe("the names of the sets", function()
 
     it("are not asked for with one set", function()
         local it = boot()
-        assert.is_true(it.item("spec").options()[3].hidden())
+        assert.is_true(it.item("spec").options()[4].hidden())
         it.state.count = 2
-        assert.is_false(it.item("spec").options()[3].hidden())
+        assert.is_false(it.item("spec").options()[4].hidden())
     end)
 end)
 
@@ -243,9 +350,10 @@ describe("a click on it", function()
         local it = boot({ sets = { false }, button = false })
         local tip = it.tip("spec")
         assert.truthy(tip:find("You have no talents yet.", 1, true))
-        assert.equals(nil, tip:find("open", 1, true))
+        assert.equals("Character", it.buttons())
         it.session:setCombat(true)
-        assert.equals(nil, it.tip("spec"):find("open", 1, true))
+        assert.equals(nil, it.tip("spec"):find("Talents open", 1, true))
+        assert.equals("", it.buttons())
         it.click("spec", "LeftButton")
         assert.equals("You have no talents yet.", it.said[1])
         assert.equals(1, #it.said)

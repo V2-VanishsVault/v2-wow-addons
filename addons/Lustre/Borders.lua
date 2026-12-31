@@ -2177,17 +2177,56 @@ local function ownBorder()
     return heavy, px, lines, bands
 end
 
---- For a border that is no rectangle (DayArc/Scene.lua's ring): whether it has a band, DaylightUI's thickness in
---- pixels, the colors of its outline and of the band, each left to right, the player's width in percent, and whether it
---- is glass.
+--- What a border that is no rectangle has to look like (DayArc/Rim.lua), as a table:
+---   heavy, px      whether it has a band, and DaylightUI's thickness in pixels
+---   lines, bands   the colors of its outline and of its band, each left to right
+---   percent        the player's width
+---   style, look    the style of ours on that place and its look (BorderLooks.lua), or nil; gem(key) = a gem's color
+---   alpha          how solid it is; shadow = { px, a }
+---   light          its glow, { stops, px, a, add }, or nil
 function Borders.Round(place)
-    local heavy, px, lines, bands = ownBorder()
-    local look = Looks.At(place)
-    if not (Borders.ready and look.style) then
-        return heavy, px, lines, bands, 100, false
+    local function general(path, other)
+        local value = API.GetSetting("general", path)
+        return type(value) == type(other) and value or other
     end
-    local glass = look.style.glass == true
-    return true, px, { { 0, 0, 0 } }, not look.style.metal and look.read or { look.rest }, Borders.WidthOf(place), glass
+    local heavy, px, lines, bands = ownBorder()
+    local out = {
+        heavy = heavy,
+        px = px,
+        lines = lines,
+        bands = bands,
+        percent = 100,
+        alpha = general("borderAlpha", 1),
+        shadow = { px = general("shadowPx", 4), a = general("shadowAlpha", 0.35) },
+    }
+    local function lit(set, stops)
+        out.light = { stops = stops, px = set("glowPx", 8), a = set("glowAlpha", 0.5) }
+        out.light.add = set("glowBlend", "normal") ~= "normal"
+    end
+    local look, light = Looks.At(place), nil
+    if Borders.ready and look.style then
+        out.heavy, out.style, out.look, out.percent = true, look.style, look, Borders.WidthOf(place)
+        out.lines, out.bands = { { 0, 0, 0 } }, look.style.metal and { look.rest } or look.read
+        function out.gem(key)
+            return gemColor(look, key)
+        end
+        light = not Borders.LightIsOff(place) and select(2, lightOf(look)) or nil
+    end
+    if light then
+        lit(function(path, other)
+            return light[path] or other
+        end, look.read)
+    elseif general("glow", "off") ~= "off" then
+        local mode, stops = general("glowColor", "border"), ns.Tints.Accent()
+        if mode == "custom" or mode == "custom2" then
+            stops = { general("glowCustom", stops[1]), mode == "custom2" and general("glowCustom2", stops[1]) or nil }
+        end
+        lit(general, stops)
+        if not out.style and general("glowLit", true) then
+            out.lines, out.bands = out.heavy and out.lines or stops, stops -- DaylightUI lights the border itself, too
+        end
+    end
+    return out
 end
 
 --- A picture, width by height. picture.Set(style, stops, options): one of STYLES in these colors, or nil for

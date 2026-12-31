@@ -159,7 +159,7 @@ local function at(t, time)
             x, y = x + a.x * p, y + a.y * p
         elseif a.kind == "Scale" then
             local sx, sy = a.fx + (a.tx - a.fx) * p, a.fy + (a.ty - a.fy) * p
-            y = y + (a.point == "TOP" and 1 or -1) * h * (1 - sy) / 2
+            y = y + (a.point == "TOP" and 1 or a.point == "CENTER" and 0 or -1) * h * (1 - sy) / 2
             w, h = w * sx, h * sy
         elseif a.kind == "Rotation" then
             turn = turn + math.rad(a.degrees) * p
@@ -180,6 +180,9 @@ function issecretvalue()
 end
 C_Timer = { After = nothing }
 local ns = { me = {}, API = {} }
+function ns.Try(fn, ...)
+    return true, fn(...)
+end
 function ns.Texture(name)
     return name
 end
@@ -200,6 +203,8 @@ local FRAMES = {
     { "cast", 410, 124, 150, 20 },
     { "window", 594, 70, 120, 120, round = true },
     { "infobar", 20, 40, 540, 24 },
+    { "dayarc", 760, 120, 230, 115, arch = true },
+    { "dayarc", 760, 30, 230, 57.5, arch = true },
 }
 local function weather(kind, level, moves)
     return ns.FrameArt.New({
@@ -232,7 +237,11 @@ local function card(name, time, ...)
             face.level = 30
         end
         for _, art in ipairs(arts) do
-            art:Adopt(frame, f[1], { round = f.round, portrait = face, portraitRound = f.face and f.face.round })
+            art:Adopt(
+                frame,
+                f[1],
+                { round = f.round, arch = f.arch, portrait = face, portraitRound = f.face and f.face.round }
+            )
         end
     end
     for i, t in ipairs(all) do
@@ -267,6 +276,7 @@ if arg[1] == "festive" then
     for _, holiday in ipairs(ns.FestiveArt.HOLIDAYS) do
         card(holiday.id, 3.37, festive(holiday.id, 0.8))
     end
+    card("winterveil, later", 5.1, festive("winterveil", 0.8))
     card("winterveil, a little", 1, festive("winterveil", 0.3))
     card("winterveil and snow", 3.37, weather("snow", 0.8, true), festive("winterveil", 0.8))
     card("hallowsend and rain", 3.37, weather("rain", 0.8, true), festive("hallowsend", 0.8))

@@ -211,7 +211,7 @@ local function makeCaster()
                         end
                     end,
                     leave = function(row)
-                        IB.Tip.Hide(row)
+                        IB.Tip.Leave(row)
                     end,
                     drag = function(row)
                         if over then
@@ -269,7 +269,7 @@ function mouse.enter(id, frame)
 end
 
 function mouse.leave(_, frame)
-    IB.Tip.Hide(frame)
+    IB.Tip.Leave(frame)
 end
 
 function mouse.click(id, frame, button)

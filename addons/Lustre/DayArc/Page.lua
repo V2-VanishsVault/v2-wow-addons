@@ -246,7 +246,8 @@ if type(API.OpenOptions) == "function" then
     add({
         type = "button",
         label = "Its border",
-        desc = "It wears the border of your frames. The Borders page has one just for it, as Day and Night.",
+        desc = "It wears the border of your frames, bent to its shape. The Borders page has one just for it, as "
+            .. "Day and Night.",
         text = "Open the Borders page",
         func = function()
             API.OpenOptions("Lustre.borders")

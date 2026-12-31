@@ -95,10 +95,33 @@ local function boot(set)
         for _, texture in ipairs(it.view().drawn) do
             local file = texture:GetTexture()
             if texture:IsShown() and file and texture:GetAlpha() > 0 then
-                out[file:match("([%w-]+)%.%a+$")] = texture
+                local name = file:match("([%w-]+)%.%a+$")
+                local rim = not name or name:find("^rim%-") or name:find("^metal%-") or file:find("metal[\\/]")
+                if not rim and name ~= "gem" then
+                    out[name] = texture
+                end
             end
         end
         return out
+    end
+    -- The pieces of the bent border: { ["rim-line"] = { textures }, ... }; "body" = the plain ones under the shading.
+    function it.rim()
+        local out = {}
+        for _, texture in ipairs(it.view().drawn) do
+            local file = texture:IsShown() and texture:GetTexture()
+            local name = file and (file:find("WHITE8X8") and "body" or file:match("([%w-]+)%.%a+$"))
+            if name and (name == "body" or name == "gem" or name:find("^rim%-") or file:find("metal")) then
+                out[name] = out[name] or {}
+                table.insert(out[name], texture)
+            end
+        end
+        return out
+    end
+    function it.pick(settings)
+        for key, value in pairs(settings) do
+            it.ns.Set("borderFor.dayarc." .. key, value)
+        end
+        it.session:flush()
     end
     function it.shown()
         local out = {}
@@ -230,7 +253,7 @@ describe("Day and Night", function()
 
     it("shows the whole day at once on the ring and the line", function()
         local it = boot({ on = true, shape = "ring" })
-        assert.equals("disc, glow-core, ring, sun", it.shown())
+        assert.equals("glow-core, ring, sun", it.shown())
         local function spot(hour)
             it.at(hour)
             local point = it.textures()[hour == 12 and "sun" or "moon"]._points[1]
@@ -328,63 +351,189 @@ describe("Day and Night", function()
         assert.truthy(looked > 100)
     end)
 
-    it("stands in DaylightUI's own border, which knows it, but for the ring and with the sky off", function()
-        local it = boot({ on = true, rim = "gold" }) -- (what earlier versions saved changes nothing)
+    it("stands in DaylightUI's own border as a line, and never as another shape", function()
+        local it = boot({ on = true, shape = "line", rim = "gold" }) -- (what earlier versions saved changes nothing)
         assert.equals(true, it.box().lustreDayArc)
-        local function framed()
-            return it.box():IsShown()
+        local last = it.fake.skins[#it.fake.skins]
+        assert.truthy(it.box():IsShown())
+        assert.equals(it.box(), last.frame)
+        assert.equals(5, last.opts.borderPx(8)) -- 27 high
+        assert.equals(1, last.opts.borderPx(1))
+        assert.equals(nil, next(it.rim()))
+        for _, id in ipairs({ "arch", "low", "ring" }) do
+            it.set("shape", id)
+            assert.falsy(it.box():IsShown())
+            assert.truthy(#it.rim()["rim-line"] > 20, id)
         end
-        local last = function()
-            return it.fake.skins[#it.fake.skins]
-        end
-        assert.truthy(framed())
-        assert.equals(it.box(), last().frame)
-        assert.equals(8, last().opts.borderPx(8)) -- 130 high: DaylightUI's own
-        assert.equals(1, last().opts.borderPx(1))
         it.set("shape", "line")
-        assert.truthy(framed())
-        assert.equals(5, last().opts.borderPx(8)) -- 27 high
-        it.set("shape", "ring")
-        assert.falsy(framed())
-        it.set("shape", "low")
-        assert.truthy(framed())
+        assert.truthy(it.box():IsShown())
+        assert.equals(nil, next(it.rim()))
+        it.set("shape", "arch")
         it.set("sky", false)
-        assert.falsy(framed())
+        assert.falsy(it.box():IsShown())
+        assert.equals(nil, next(it.rim()))
         assert.equals(0, #it.seen)
     end)
 
-    it("draws the ring's two borders in the colors and width of Day and Night's place", function()
-        local it = boot({ on = true, shape = "ring" })
-        local function band() -- the second of four circles at the outer edge: the band
-            local n, sizes = 0, {}
-            for _, texture in ipairs(it.view().drawn) do
-                if tostring(texture:GetTexture()):find("dayarc.disc") and texture:IsShown() then
-                    n = n + 1
-                    sizes[n] = texture
+    -- Where the four corners of a piece stand, from the lower left of the frame.
+    local function corners(it, tex)
+        local w, h = it.arc():GetWidth(), it.arc():GetHeight()
+        local o, out = tex._vertexOffset, {}
+        for i, p in ipairs({ { 0, h }, { 0, 0 }, { w, h }, { w, 0 } }) do
+            out[i] = { p[1] + o[i][1], p[2] + o[i][2] }
+        end
+        return out
+    end
+
+    it("bends the border round the arch and the low arc, on a straight foot, without a gap", function()
+        for _, id in ipairs({ "arch", "low", "ring" }) do
+            local it = boot({ on = true, shape = id })
+            local w, h = it.arc():GetWidth(), it.arc():GetHeight()
+            local begins, ends, top, foot = {}, {}, 0, 0
+            local function word(a, b)
+                return string.format("%.3f %.3f %.3f %.3f", a[1], a[2], b[1], b[2])
+            end
+            for _, tex in ipairs(it.rim()["body"]) do
+                local c = corners(it, tex)
+                begins[word(c[1], c[2])], ends[word(c[3], c[4])] = true, true
+                if id ~= "ring" then
+                    for i = 1, 3, 2 do -- the outer corners: half a pixel in from the edge of an ellipse, or on the foot
+                        local x, y = c[i][1], c[i][2]
+                        local far = math.sqrt(((x - w / 2) / (w / 2)) ^ 2 + (y / h) ^ 2)
+                        assert.truthy(far < 1, id)
+                        assert.truthy(y > 0.4)
+                        if math.abs(y - 0.5) < 0.01 then
+                            foot = math.max(foot, math.abs(x - w / 2))
+                        elseif y > 12 then
+                            assert.truthy(far > 0.97, id .. " " .. x .. " " .. y)
+                        end
+                        top = math.max(top, y)
+                    end
                 end
             end
-            return sizes[2], n
+            for one in pairs(begins) do
+                assert.truthy(ends[one], id .. " has a gap at " .. one)
+            end
+            if id ~= "ring" then
+                near(h - 0.5, top)
+                assert.truthy(foot > 0.4 * w)
+            end
         end
-        local tex, count = band()
-        assert.equals(8, count)
-        assert.same(it.ns.DUI.Style.BAND[1], tex.swept[2])
-        local wide = tex:GetWidth()
-        it.ns.Set("borderFor.dayarc.style", "bezel")
-        it.ns.Set("borderFor.dayarc.color", "color:teal:50")
-        it.session:flush()
-        tex = band()
-        assert.equals(it.ns.Tints.Stops("color:teal:50")[1][1], tex.swept[2])
-        local before = tex:GetWidth()
-        assert.equals(wide, before) -- it goes by the size of the ring, with or without a style
-        it.ns.Set("borderFor.dayarc.width", 0.6)
-        it.session:flush()
-        assert.truthy((band()):GetWidth() < before)
+    end)
+
+    it("cuts the sky to the same curve", function()
+        local it = boot({ on = true })
+        local round, foot = unpack(it.textures()["sky-day"]._masks)
+        -- An ellipse on the lower edge, as wide and high as the border's middle line: 7 pixels of it, half of them.
+        assert.truthy(tostring(round:GetTexture()):find("dayarc.disc"))
+        local disc = it.ns.DayScene.DISC
+        assert.truthy(math.abs(round:GetWidth() * disc * 2 - (260 - 7)) < 2)
+        assert.truthy(math.abs(round:GetHeight() * disc - (130 - 3.5)) < 1)
+        assert.same({ 130, 0 }, { round._points[1][4], round._points[1][5] })
+        assert.truthy(foot._points[1][5] >= 130 / 2 + 3.5)
+        it.set("shape", "ring")
+        round, foot = unpack(it.textures().ring._masks)
+        near(0.49 * 200, round:GetWidth() * disc)
+        near(0.37 * 200, foot:GetWidth() * disc)
+        assert.truthy(tostring(foot:GetTexture()):find("dayarc.hole"))
+    end)
+
+    it("wears the style, colors and width picked for Day and Night, on every shape", function()
+        for _, id in ipairs({ "arch", "low", "ring" }) do
+            local it = boot({ on = true, shape = id })
+            local Tints = it.ns.Tints
+            assert.same(it.ns.DUI.Style.BAND[1], it.rim().body[1]._vertex[1]) -- until then DaylightUI's dark band
+            for _, style in ipairs({ "bezel", "neon", "double" }) do
+                it.pick({ style = style, color = "color:teal:50" })
+                local rim = it.rim()
+                assert.equals(#rim.body, #rim["rim-" .. style])
+                assert.equals(#rim.body, #rim["rim-line"])
+                assert.equals(Tints.Stops("color:teal:50")[1][1], rim.body[1]._vertex[1])
+            end
+            local function thick()
+                local c = corners(it, it.rim()["rim-line"][1])
+                return math.sqrt((c[1][1] - c[2][1]) ^ 2 + (c[1][2] - c[2][2]) ^ 2)
+            end
+            it.pick({ style = "bezel" })
+            local before = thick()
+            it.pick({ width = 0.5 })
+            assert.truthy(thick() < before)
+            it.pick({ width = 1 })
+            near(before, thick())
+            -- A gradient runs from the left to the right of the whole shape.
+            local word = "gradient:" .. it.ns.GradientData.gradients[1].key
+            it.pick({ color = word })
+            local stops, runs = Tints.Stops(word), 0
+            for _, tex in ipairs(it.rim().body) do
+                runs = runs + (tex.swept and 1 or 0)
+            end
+            assert.truthy(#stops > 1 and runs > 20)
+            it.pick({ style = "jewel" })
+            assert.equals(4, #it.rim().gem)
+            it.pick({ style = "metal" })
+            assert.equals(nil, it.rim().body)
+            assert.equals(nil, it.rim().gem)
+            assert.truthy(it.rim()["radial-polished-steel"])
+            it.pick({ style = "glass" })
+            assert.equals(nil, it.rim()["rim-line"]) -- clear, without black lines
+            assert.truthy(it.rim()["rim-glass"])
+            local soft = #it.rim()["rim-fall"]
+            it.pick({ glow = "soft" })
+            assert.equals(3 * soft, #it.rim()["rim-fall"]) -- the shadow, and the light in two strips
+            it.pick({ style = "bezel", finish = "polished" })
+            assert.truthy(it.rim()["radial-polished-aluminum"])
+            it.pick({ style = "daylight" })
+            assert.same(it.ns.DUI.Style.BAND[1], it.rim().body[1]._vertex[1])
+            assert.equals(0, #it.seen)
+        end
+    end)
+
+    it("lays the border again only when something about it is new", function()
+        local it = boot({ on = true })
+        local pieces, moved = #it.view().drawn, 0
+        for _, tex in ipairs(it.view().drawn) do
+            local set = tex.SetVertexOffset
+            tex.SetVertexOffset = function(...)
+                moved = moved + 1
+                return set(...)
+            end
+        end
+        it.at(12, 1)
+        it.set("land", "desert")
+        it.set("text", false)
+        assert.equals(0, moved)
+        it.set("shape", "low")
+        assert.truthy(moved > 0)
+        it.set("shape", "arch")
+        it.set("shape", "low")
+        it.set("shape", "arch")
+        assert.equals(pieces, #it.view().drawn) -- the same textures, used again
+    end)
+
+    it("lets the shine of the border run along the curve", function()
+        local it = boot({ on = true })
+        it.pick({ style = "bezel", shine = "calm" })
+        local function shining()
+            local n = 0
+            for _, kid in ipairs(it.view().kids) do
+                for _, tex in ipairs(kid.drawn) do
+                    if kid:IsShown() and tex:IsShown() and tostring(tex:GetTexture()):find("rim-shine", 1, true) then
+                        assert.equals(1, #tex._masks)
+                        n = n + 1
+                    end
+                end
+            end
+            return n
+        end
+        assert.equals(#it.rim()["rim-line"], shining())
+        it.pick({ shine = "off" })
+        assert.equals(0, shining())
         assert.equals(0, #it.seen)
     end)
 
     it("cuts sun and moon only where there is an edge", function()
         local it = boot({ on = true })
-        assert.equals(1, #it.textures().sun._masks)
+        assert.equals(2, #it.textures().sun._masks)
         it.set("sky", false)
         assert.equals(0, #it.textures().sun._masks)
         assert.equals(0, #it.textures()["glow-core"]._masks)

@@ -144,6 +144,13 @@ local function tintAt(stops, spot)
     return r + (1 - r) * LIFT, g + (1 - g) * LIFT, b + (1 - b) * LIFT
 end
 
+--- For metal on a border of another shape (DayArc/Rim.lua): a face's file, or without one that of the brushing, and
+--- the color a tinted face takes at a part of the width.
+function Metal.File(key)
+    return file(key and "metal/" .. Metal.Known(key) or "metal-brush")
+end
+Metal.Tint = tintAt
+
 local function dress(tex, name, face)
     tex:SetTexture(file(name == "face" and "metal/" .. face.key or "metal-brush"), "CLAMP", "CLAMP")
 end

@@ -7,7 +7,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { hash, LANDS, OUT, RING, SHIPPED, SKIES } from "../tools/day-arc-art/build.ts";
 import { decodeBlp } from "./blp.ts";
-import { ARC_PICTURES, RING as CUT, DISC } from "./day-arc-textures.ts";
+import { cells } from "./day-arc-sheet.ts";
+import { ARC_PICTURES, CELL, DISC, RIM_PICTURES, WIDEST } from "./day-arc-textures.ts";
 import { decodePng } from "./png.ts";
 
 const bytes = (name: string) => new Uint8Array(readFileSync(join(OUT, name)));
@@ -82,11 +83,16 @@ describe("the scenes", () => {
 
 describe("the shapes", () => {
   test("the ring is cut where its sky was bent to", () => {
-    expect(CUT).toEqual(RING);
+    const [scene, rim] = ["Scene", "Rim"].map((name) =>
+      readFileSync(join(import.meta.dir, `../addons/Lustre/DayArc/${name}.lua`), "utf8"),
+    );
+    expect(scene).toContain(`Scene.HOLE = ${2 * RING.inner}\n`);
+    expect(scene).toContain(`(${RING.outer} * width`);
+    expect(rim).toContain(`self.outer = ${RING.outer} * wide`);
   });
 
   test("a shape is clear at the edge of the file, or the game would smear it outward; the hole is whole", () => {
-    for (const p of ARC_PICTURES) {
+    for (const p of ARC_PICTURES.filter((one) => !one.name.startsWith("dayarc/rim-"))) {
       const px = p.pixels();
       const edge = new Set<number>();
       for (let y = 0; y < p.height; y++)
@@ -112,19 +118,77 @@ describe("the shapes", () => {
     expect(lua).toContain(`Scene.DISC = ${DISC} / 512`);
   });
 
-  test("the sun stays inside the arch and the low arc, and the sheet has the numbers of Scene.lua", () => {
+  test("the sun stays inside the arch and the low arc", () => {
     const lua = readFileSync(join(import.meta.dir, "../addons/Lustre/DayArc/Scene.lua"), "utf8");
-    const sheet = readFileSync(join(import.meta.dir, "day-arc-sheet.ts"), "utf8");
     for (const name of ["arch", "low"]) {
       const row = lua.match(new RegExp(`id = "${name}".*`))?.[0] ?? "";
       const num = (key: string) => Number(row.match(new RegExp(`\\b${key} = ([\\d.]+)`))?.[1]);
-      const drawn = sheet.match(new RegExp(`  ${name}: .*`))?.[0] ?? "";
-      for (const key of ["rx", "ry", "base", "orb", "drop"])
-        expect(drawn).toContain(`${key}: ${num(key)}`);
       const high = name === "arch" ? 1 / 2 : 1 / 4;
       const half = num("orb") / 2;
       expect(num("rx") + half).toBeLessThan(0.5);
       expect(num("base") + num("ry") + half).toBeLessThan(high);
+    }
+  });
+});
+
+describe("the bent borders", () => {
+  const alpha = (name: string, T: number, up: number, d: number) => {
+    const p = RIM_PICTURES.find((one) => one.name === `dayarc/rim-${name}`);
+    const x = T * CELL + Math.round(((1 - up) / 2) * (CELL - 1));
+    const at = (Math.floor((d + 1) * 2) * (p?.width ?? 0) + x) * 4;
+    const px = p?.pixels();
+    return { gray: px?.[at] ?? 0, a: px?.[at + 3] ?? 0 };
+  };
+
+  test("a cell for each width is whole inside, clear a pixel outside, and has its black lines at its edges", () => {
+    for (let T = 1; T <= WIDEST; T++) {
+      expect(alpha("solid", T, 0, T / 2 - 0.25).a).toBeGreaterThan(220);
+      expect(alpha("solid", T, 0, -0.9).a).toBe(0);
+      expect(alpha("solid", T, 0, T + 0.7).a).toBe(0);
+      expect(alpha("line", T, 0, 0.6).a).toBeGreaterThan(220);
+      if (T > 4) expect(alpha("line", T, 0, T / 2).a).toBe(0);
+    }
+  });
+
+  test("a bezel is lit where it looks up and dark where it looks down", () => {
+    const top = alpha("bezel", 8, 1, 1.5);
+    const bottom = alpha("bezel", 8, -1, 1.5);
+    expect(top.gray).toBe(255);
+    expect(top.a).toBeGreaterThan(60);
+    expect(bottom.gray).toBeLessThan(128);
+  });
+
+  test("Rim.lua knows the cells", () => {
+    const lua = readFileSync(join(import.meta.dir, "../addons/Lustre/DayArc/Rim.lua"), "utf8");
+    expect(lua).toContain(`WIDEST, CELL, LONG, TALL = ${WIDEST}, ${CELL}, 512, 64`);
+  });
+
+  test("the pieces of every border on every shape share their corners, so nothing shows between them", () => {
+    const line = cells().flatMap((c) =>
+      c.quads.some((q) => q.name === "dayarc/rim-line" || q.name === "dayarc/rim-solid") ? [c] : [],
+    );
+    expect(line.length).toBe(78);
+    for (const cell of line) {
+      const quads = cell.quads.filter(
+        (q) => q.name === "dayarc/rim-line" || q.name === "dayarc/rim-solid",
+      );
+      const starts = new Set(
+        quads.map((q) =>
+          q.corners
+            .slice(0, 4)
+            .map((v) => v.toFixed(3))
+            .join(),
+        ),
+      );
+      for (const q of quads)
+        expect(
+          starts.has(
+            q.corners
+              .slice(4, 8)
+              .map((v) => v.toFixed(3))
+              .join(),
+          ),
+        ).toBe(true);
     }
   });
 });

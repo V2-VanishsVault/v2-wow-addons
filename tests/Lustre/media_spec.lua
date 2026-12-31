@@ -66,9 +66,12 @@ local function composed(ns)
             names["arrows/" .. set.id .. "-" .. shape.id .. "-metal"] = true
             if ns.ArrowArt.HasGem(shape.id) then
                 names["arrows/" .. set.id .. "-" .. shape.id .. "-gem"] = true
+                names["arrows/cut-" .. shape.id .. "-gem"] = true
             end
         end
+        names["arrows/seat-" .. set.id .. "-metal"] = true
     end
+    names["arrows/spot"] = true
     for _, material in ipairs({ "steel", "gold", "iron", "tint", "gloss" }) do
         for _, shape in ipairs({ "round", "square", "angled", "angled-r" }) do
             for _, width in ipairs({ "thin", "normal", "thick" }) do
@@ -103,7 +106,7 @@ end
 describe("the texture manifest", function()
     it("lists files that exist", function()
         local ns = boot()
-        assert.equals(913, count(ns.TextureManifest))
+        assert.equals(930, count(ns.TextureManifest))
         for name, texture in pairs(ns.TextureManifest) do
             local file = io.open("addons/Lustre/Textures/" .. name .. "." .. texture.ext, "rb")
             assert.truthy(file, name)
@@ -121,8 +124,11 @@ describe("the texture manifest", function()
         code = table.concat(code, "\n")
         local ns = boot()
         local names = composed(ns)
-        for _, name in ipairs({ "sun", "disc", "hole", "ring-mask" }) do
+        for _, name in ipairs({ "sun", "disc", "hole" }) do
             names["dayarc/" .. name] = true
+        end
+        for _, name in ipairs({ "solid", "line", "bezel", "neon", "double", "glass", "shine", "fall" }) do
+            names["dayarc/rim-" .. name] = true
         end
         for name, texture in pairs(ns.TextureManifest) do
             -- The Info Bar's are looked at in infobar_art_spec.lua.

@@ -46,6 +46,9 @@ local FIRST = {
     s5 = { "location", "performance" },
 }
 
+-- Items that are part of another one now: old id -> new id. On 2026-12-30 "Stats and XP" went into Spec.
+local MERGED = { stats = "spec" }
+
 local function indexOf(list, value)
     for i, one in ipairs(list) do
         if one == value then
@@ -278,8 +281,27 @@ local function entries(list)
     return out, #keys
 end
 
+-- Where an id stands in all lists: { bar, section, list, index }.
+local function spotOf(all, id)
+    for bar, sections in pairs(all) do
+        for section, list in pairs(sections) do
+            local index = indexOf(list, id)
+            if index then
+                return { bar = bar, section = section, list = list, index = index }
+            end
+        end
+    end
+end
+
+local function isSeen(spot)
+    local bar = IB.Bar(spot.bar)
+    return bar.on and bar.sections[spot.section]
+end
+
 -- Every list as it should be: only ids, each once, the first place wins. An id nobody registered stays: its item may
--- come back with a later version. The second answer says which lists the saved ones differ from.
+-- come back with a later version. One that is part of another item now becomes that item where it stands, or goes when
+-- that one has a place already: of the two places, the one the player sees counts. The second answer says which lists
+-- the saved ones differ from.
 local function clean()
     local saved = IB.Get("places")
     local seen, out, wrong = {}, {}, {}
@@ -301,11 +323,35 @@ local function clean()
             end
         end
     end
+    for old, new in pairs(MERGED) do
+        local at, now = seen[old] and spotOf(out, old), seen[new] and spotOf(out, new)
+        if at then
+            if now and (isSeen(now) or not isSeen(at)) then
+                table.remove(at.list, at.index)
+            else
+                at.list[at.index] = new
+                if now then
+                    table.remove(now.list, now.index) -- another list: two spots in one are seen alike
+                    wrong[#wrong + 1] = { now.bar, now.section }
+                end
+            end
+            wrong[#wrong + 1] = { at.bar, at.section }
+        end
+    end
     return out, wrong
 end
 
 local function save(bar, section, list)
     return IB.Set("places." .. bar .. "." .. section, list)
+end
+
+-- The same, and saves what was wrong. Before each change of one list: a merged item left in another would come back.
+local function mend()
+    local all, wrong = clean()
+    for _, place in ipairs(wrong) do
+        save(place[1], place[2], all[place[1]][place[2]])
+    end
+    return all
 end
 
 --- The ids in a section, in order. A new table.
@@ -367,7 +413,7 @@ local function put(id, bar, section, at)
     elseif not indexOf(IB.SECTIONS, section) then
         return false, "section"
     end
-    local all = clean()
+    local all = mend()
     local fromBar, fromSection = IB.Where(id)
     local list = all[bar][section]
     local was = table.concat(list, " ")
@@ -436,6 +482,7 @@ function IB.Remove(id)
     if not bar then
         return false
     end
+    mend()
     local list = IB.Places(bar, section)
     table.remove(list, index)
     return save(bar, section, list)
@@ -444,10 +491,7 @@ end
 --- Saves the lists without what does not belong in them, and old settings as they are now. For login.
 function IB.Repair()
     IB.Migrate()
-    local all, wrong = clean()
-    for _, place in ipairs(wrong) do
-        save(place[1], place[2], all[place[1]][place[2]])
-    end
+    mend()
 end
 
 --- The first layout, once: only when the bar was never on and nothing has been placed.

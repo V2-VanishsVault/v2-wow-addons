@@ -10,7 +10,8 @@
  *   <id>-strip    two strips of 64 that repeat along x: what lies along the upper edge, and four swags that hang from the
  *                 lower one
  *   <id>-bits     a cluster for a corner (128 x 128), a small one, two pieces that hang, and one that falls (64 x 64 each)
- * And for all: glow (a soft light) and flame (two of them).
+ * And for all: glow (a soft light), flame (two of them), lamps (the light of a lamp of a string, in four colors, for
+ * a round one and for a drop) and glint (a star of light).
  *
  * They are not in Textures/Manifest.lua: addons/Lustre/Festive/Art.lua names them. Where things are in them, and where
  * their lights are, goes into Layout.lua, so that the numbers are written once.
@@ -54,6 +55,8 @@ const [CX, CY] = LAYOUT.cluster;
 
 /** A light: where, how wide its glow, its color, and whether a flame burns there. */
 export type Lamp = readonly [x: number, y: number, size: number, color: string, flame?: number];
+/** A lamp of a string: it is painted dark, and the game lights it. r: the radius of its glass. */
+export type Bulb = readonly [x: number, y: number, r: number, color: number, drop?: boolean];
 type Lamps = {
   top?: Lamp[];
   low?: Lamp[];
@@ -73,6 +76,7 @@ type Look = {
   hang2: (p: Paper) => void;
   fall: (p: Paper) => void;
   lamps: Lamps;
+  bulbs?: { top?: Bulb[]; low?: Bulb[] };
 };
 
 const swag = (k: number, t: number, more = 0): Point => [
@@ -98,24 +102,23 @@ const hook = (p: Paper, to: number, c = hex("c9a04a")) =>
   );
 
 const [RED, GOLD, BLUE, GREEN] = [hex("e8202c"), hex("ffbe2e"), hex("2f7dff"), hex("22b84a")];
-const LIGHTS: readonly (readonly [Rgb, string])[] = [
-  [RED, "ff4a3c"],
-  [GOLD, "ffc84a"],
-  [GREEN, "4aff78"],
-  [BLUE, "5aa2ff"],
+/** The colors of the lamps, as their glass and as their light. */
+const LIGHTS: readonly (readonly [Rgb, Rgb])[] = [
+  [RED, hex("ff2a1a")],
+  [GOLD, hex("ffb01e")],
+  [GREEN, hex("1fe05a")],
+  [BLUE, hex("2f8bff")],
 ];
+const glassOf = (color: number): Rgb => LIGHTS[color]?.[0] ?? RED;
 /** Two lamps in each swag. */
-const strung = Array.from({ length: 8 }, (_, i) => {
+const strung = Array.from({ length: 8 }, (_, i): Bulb => {
   const [x, y] = swag(Math.floor(i / 2), i % 2 ? 0.74 : 0.26);
-  return { x, y, turn: i % 2 ? 0.16 : -0.16, light: LIGHTS[i % 4] ?? LIGHTS[0] };
+  return [x, y, 5, i % 4, true];
 });
-
 /** Fairy lights in the garland. */
-const fairy = [10, 40, 78, 92, 124, 166, 206, 216, 246].map((x, i) => ({
-  x,
-  y: EDGE + (i % 2 ? 6 : -6),
-  light: LIGHTS[(i * 3 + 1) % 4] ?? LIGHTS[0],
-}));
+const fairy = [10, 41, 77, 93, 125, 165, 206, 219, 248].map(
+  (x, i): Bulb => [x, EDGE + (i % 2 ? 7 : -7), 4.6, (i * 3 + 1) % 4],
+);
 
 const winterveil: Look = {
   id: "winterveil",
@@ -137,12 +140,11 @@ const winterveil: Look = {
           [0.4, 5],
         ] as const)
           M.berry(p, x + dx, y + dy, 3.3);
-    for (const { x, y, light } of fairy)
-      p.ball(x, y, 2.4, 2.4, blend(light?.[0] ?? RED, [1, 1, 1], 0.45), { own: 0.9, shine: 0.8 });
+    for (const [x, y, r, color] of fairy) M.globe(p, x, y, r, glassOf(color));
   },
   low(p) {
     for (let k = 0; k < 4; k++) M.cord(p, swagPath(k), 1, hex("2f6b43"));
-    for (const { x, y, turn, light } of strung) M.bulb(p, x, y, 4.3, light?.[0] ?? RED, turn);
+    for (const [x, y, r, color] of strung) M.bulb(p, x, y, r, glassOf(color));
   },
   cluster(p) {
     M.fir(p, curve([CX + 4, CY], [84, 66], [105, 71]), 17, 4, 1.5);
@@ -181,9 +183,10 @@ const winterveil: Look = {
   fall(p) {
     M.bauble(p, 32, 34, 15, hex("2458c8"), hex("e8eefc"));
   },
-  lamps: {
-    top: fairy.map(({ x, y, light }) => [x, y, 17, light?.[1] ?? "ffffff"]),
-    low: strung.map(({ x, y, light }) => [x, y + 8, 24, light?.[1] ?? "ffffff"]),
+  lamps: {},
+  bulbs: {
+    top: fairy,
+    low: strung.map(([x, y, r, color]) => [x, y + 2 * r, r, color, true]),
   },
 };
 
@@ -844,7 +847,44 @@ const flame = light("flame", 128, 64, (px, y) => {
   ];
 });
 
-export const DRAWINGS: readonly Drawing[] = [...LOOKS.flatMap(pictures), glow, flame];
+/**
+ * Lamps that are lit, one for each of LIGHTS: above round ones, below drops, each in the middle of its cell of 64. It
+ * covers the dark glass, and its light lies round it. Laid down as it is, not added: so it also shows on snow.
+ */
+export const LAMP = 9;
+const lamps = light("lamps", 256, 128, (px, py) => {
+  const [i, drop] = [Math.floor(px / 64), py > 64];
+  const [x, y] = [px - i * 64 - 32, (py % 64) - 32];
+  const c = LIGHTS[i]?.[1] ?? RED;
+  const pale = blend(c, [1, 1, 1], 0.3);
+  const [wide, tall] = drop ? [0.86, 1.35] : [1, 1];
+  const d = Math.hypot(x / wide, y / tall) / LAMP;
+  const far = Math.hypot(x, y / (drop ? 1.15 : 1)) / 32;
+  // The wire in it, white; then its color; at the edge of the glass the color is full.
+  const inside = blend(
+    blend(pale, [1, 1, 0.96], gauss(d, 0.42)),
+    c,
+    0.75 * smoothstep(0.55, 1.05, d),
+  );
+  const glass = smoothstep(1.14, 0.98, d);
+  const round = (0.74 * gauss(far, 0.3) + 0.2 * gauss(far, 0.55)) * smoothstep(1, 0.7, far);
+  const a = glass + (1 - glass) * round;
+  return [a > 0 ? blend(blend(c, pale, 0.5 * gauss(d, 1.3)), inside, glass / a) : c, a];
+});
+/** A star of light: four long rays, four short ones. */
+const glint = light("glint", 64, 64, (px, py) => {
+  const [x, y] = [Math.abs(px - 32) / 31, Math.abs(py - 32) / 31];
+  const ray = (along: number, off: number, long: number, thin: number) =>
+    clamp01(1 - along / long) ** 1.6 * gauss(off, thin * (1.1 - along / long));
+  const [p, q] = [(x + y) / Math.SQRT2, Math.abs(x - y) / Math.SQRT2];
+  const a =
+    Math.max(ray(x, y, 1, 0.05), ray(y, x, 1, 0.05)) +
+    0.5 * ray(p, q, 0.5, 0.045) +
+    0.9 * gauss(Math.hypot(x, y), 0.09);
+  return [[1, 1, 1], a];
+});
+
+export const DRAWINGS: readonly Drawing[] = [...LOOKS.flatMap(pictures), glow, flame, lamps, glint];
 
 /** The same numbers for the Lua. */
 export function layout(): string {
@@ -852,7 +892,7 @@ export function layout(): string {
   const lines = [
     "-- Written by scripts/festive-textures.ts: do not edit. Where things are in the pictures of Textures/festive/, in",
     "-- pixels from the upper left of a strip or cell. A light: x, y, how wide it glows, red, green, blue, and how tall its",
-    "-- flame is, if one burns there.",
+    "-- flame is, if one burns there. A bulb: x, y, the radius of its glass, its column in lamps.png, and 1 for a drop.",
     "local _, ns = ...",
     "if not ns.me then",
     "    return",
@@ -866,6 +906,7 @@ export function layout(): string {
     `    cluster = ${list(LAYOUT.cluster)},`,
     `    knot = ${list(LAYOUT.knot)},`,
     `    hang = ${list(LAYOUT.hang)},`,
+    `    lamp = ${LAMP},`,
     "    lights = {",
   ];
   const short = (v: number) => String(Math.round(v * 1000) / 1000);
@@ -882,6 +923,18 @@ export function layout(): string {
         lines.push(
           `                ${list([...[x, y, size, ...hex(color)].map(short), ...(burns ? [short(burns)] : [])])},`,
         );
+      lines.push("            },");
+    }
+    lines.push("        },");
+  }
+  lines.push("    },", "    bulbs = {");
+  for (const { id, bulbs } of LOOKS) {
+    if (!bulbs) continue;
+    lines.push(`        ${id} = {`);
+    for (const [part, all] of Object.entries(bulbs)) {
+      lines.push(`            ${part} = {`);
+      for (const [x, y, r, color, drop] of all)
+        lines.push(`                ${list([...[x, y, r, color, drop ? 1 : 0].map(short)])},`);
       lines.push("            },");
     }
     lines.push("        },");

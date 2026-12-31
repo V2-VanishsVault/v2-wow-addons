@@ -183,11 +183,16 @@ local function build(host)
         if tilted then
             lying = lying or ns.ArrowTilt.New(frame)
             lying.SetLayer(layerName)
+            local with = hasGem or nil
             lying.SetLook({
                 outline = ns.Texture(file(set, shape, "outline")),
-                metal = ns.Texture(file(set, shape, "metal")),
-                gem = hasGem and ns.Texture(file(set, shape, "gem")) or nil,
-            }, { Art.Color(look.metal, "metal") }, hasGem and { Art.Color(look.gem, "gem") } or nil, set, shape)
+                -- With a gem always the same body: the hole drawn for each gem would show beside the setting.
+                metal = ns.Texture(file(set, hasGem and "diamond" or shape, "metal")),
+                seat = with and ns.Texture("arrows/seat-" .. set .. "-metal"),
+                shape = with and ns.Texture(file("flat", shape, "gem")),
+                stone = with and ns.Texture("arrows/cut-" .. shape .. "-gem"),
+                spot = with and ns.Texture("arrows/spot"),
+            }, { Art.Color(look.metal, "metal") }, with and { Art.Color(look.gem, "gem") }, shape)
         end
         resize()
         lie(tilted and angle ~= nil)

@@ -47,7 +47,7 @@ const SPEC = { t: 0.96, s: 0.6, b: 0.34 };
 const SOFT = { t: 0.42, s: 0.16, b: 0.1 };
 
 /** d: pixels in from the outer edge, e: pixels out from the inner edge, T: the border. Dark to light. */
-function glass(d: number, e: number, T: number, side: Side): number {
+export function glass(d: number, e: number, T: number, side: Side): number {
   const w = Math.max(1, Math.round(T / 9)); // the highlight's thickness
   if (d < 0 || e < 0) return 0;
   if (d < 1) return -EDGE[side];

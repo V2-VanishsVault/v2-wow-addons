@@ -16,12 +16,12 @@ Status: early development (0.x).
 | Images round portraits: Drake, Phoenix, Serpent, Thorned rose and Crystal crown, each drawn, realistic or in metal, for elites, rares and yourself; or DaylightUI's dragon in V2 colors | Lustre's Portraits page |
 | Twelve animated circles behind portraits. Any class can use any of them. The optional AddOn Lustre Circles, not out yet, adds 17, so that each talent tree has one, and your portrait can follow your talents | Lustre's Portraits page |
 | Your own arrow on the minimap and the world map, and the arrows that show the way, of DaylightUI, Polestar, RestedXP, Zygor Guides, Guidelime and Azeroth Pilot Reloaded: three sets of seven shapes, with a metal and a gem in the color you pick | Lustre's Arrows page |
-| Up to four info bars with gold, bags, durability, the time, your spec, your group's XP, what your guild and friends did, and more, each item where you drag it. Each bar is horizontal or vertical, at any edge or free, with a name of your own | Lustre's Info Bar page |
-| The time of day as a small scene in the border of your frames: the sun or moon on an arch, a low arc, a line, or a ring that can lie round the minimap | Lustre's Day and Night page |
+| Up to four info bars with gold, bags, durability, the time, your spec with your character's stats and XP in its tooltip, your group's XP, what your guild and friends did, and more, each item where you drag it. Each bar is horizontal or vertical, at any edge or free, with a name of your own | Lustre's Info Bar page |
+| The time of day as a small scene, with the border of your frames bent to its shape: the sun or moon on an arch, a low arc, a line, or a ring that can lie round the minimap | Lustre's Day and Night page |
 | Your mouse pointer, easy to find: ten animations around it with no ring needed, eight trails from soft light to smoke, and a ring with your global cooldown and casts. You choose the color, the size and how bright it is | Lustre's Cursor page |
-| Six looks for DaylightUI's banners of a new level, a new zone and reputation: Old scroll, Rune circle, Silk ribbon, Brush stroke, Engraved steel and Constellation. Its fishing, crafting and campfire scenes can lie above your bars, with moving mist, sparks and more | Lustre's Banners and Scenes page |
+| Six looks for DaylightUI's banners of a new level, a new zone and reputation: Old scroll, Rune circle, Silk ribbon, Brush stroke, Engraved steel and Constellation. Its fishing, crafting and campfire scenes become photoreal and move; you can also keep DaylightUI's own, lay them above your bars, and add mist, sparks and more | Lustre's Banners and Scenes page |
 | More on your cast bar: spell rank, target, who interrupted you, latency in milliseconds, and the spell icon where DaylightUI leaves it out. Between your frame and the target's, the bar can line up at the top or the bottom | Lustre's Cast Bar page |
-| The weather on your frames: snow settles and melts indoors, rain runs down, sand gathers | Lustre's Weather page |
+| The weather on your frames, also on meters, your guide's window and other plugins in DaylightUI's style: snow settles and melts indoors, rain runs down, sand gathers | Lustre's Weather page |
 | Decorations for eight holidays, from Winter Veil to Hallow's End, by themselves on the day or whenever you like | Lustre's Festive page |
 | Gradient palettes for bars: V2 Colors, V2 Color Gradients, V2 Synthwave, V2 Pop and V2 Rare Earth | Lustre's Color page, and Look, Gradients, Gradient palette |
 | 20 font families, most in regular and bold, named "Lustre Outfit", "Lustre Outfit Bold" and so on: clean, condensed, for code, futuristic and fantasy | DaylightUI's font menus |
@@ -156,7 +156,7 @@ Lustre can draw the arrows for you. Every arrow is off until you turn it on.
 3. **The switches** turn each arrow on and off.
 4. **Its own look** gives one arrow a look of its own. It starts as what that arrow looks like now. If you change it, it is still there when you turn this off and on again.
 5. **Set** (Modern, Gilded, Flat) and **Shape** (Plain, Round, Teardrop, Diamond, Trillion, Star, Heart). Plain has no gem.
-6. **View**: Tilted or From above, for the arrows that show the way. Tilted, the arrow lies in front of you with a domed body and a raised inset. Your own arrow on the maps is always seen from above.
+6. **View**: Tilted or From above, for the arrows that show the way. Tilted, the arrow lies in front of you with a domed body, and its gem sits in a metal setting. Your own arrow on the maps is always seen from above.
 7. **Body color** and **Inset color**: one color for the arrow and one for the shape set into it. For the body there are 8 metals, for the inset 14 gems; both also take your accent color, or a V2 color in five shades. If your accent is a gradient, the arrow takes the color in its middle.
 8. **Size**: 1 is the usual size.
 
@@ -188,13 +188,15 @@ A gradient palette sets the two colors of every bar. Colors you changed yourself
 - The gradient palettes use a part of DaylightUI that it does not promise to keep. If an update changes it, the palettes are missing and everything else keeps working.
 - **What Lustre sends to other players:** with Party XP on a bar, your level and XP go to your group; "Share your XP with your group" turns that off. Activity sends nothing until you turn on sharing. Then your guild gets your rare loot and crafts, bosses, cleared dungeons and how many quests you finished that day, each with a switch of its own. Your "Say grats" goes out only when you click it.
 - The banners use parts of DaylightUI that it does not promise to keep. If an update changes them, you see DaylightUI's own banner, and the page says so.
+- The photoreal scenes and the example on the Cast Bar page use such parts too. If an update changes them, you see DaylightUI's own scene and a plainer example.
 - Border styles, portrait rings, images and circles use such parts too. If an update changes one, you see DaylightUI's own look there, and the page says so.
 
 ## Licenses
 
-Lustre is © 2026 DreamScape Visionery, LLC, **All Rights Reserved**. It is free to use in the game. You may not share it or parts of it, or use its code or pictures elsewhere, without permission. The [LICENSE](LICENSE) file has the exact words. The code and the textures are our own work, with three notes:
+Lustre is © 2026 DreamScape Visionery, LLC, **All Rights Reserved**. It is free to use in the game. You may not share it or parts of it, or use its code or pictures elsewhere, without permission. The [LICENSE](LICENSE) file has the exact words. The code and the textures are our own work, with four notes:
 
-- **The realistic portrait images are AI-made.** They were made with an AI image tool from our own drawings of the same five creatures, then fitted to those drawings. Everything else is drawn by our own code.
+- **The photoreal scenes, the scenes of Day and Night and the realistic looks of the Info Bar are AI-made,** from texts of our own, then cut and moved by our code. The realistic bar textures are cut from those looks.
+- **The realistic portrait images are AI-made.** They were made with an AI image tool from our own drawings of the same five creatures, then fitted to those drawings. The other textures are drawn by our own code.
 - **The arrows** are the owner's own art from Dream Arrows Classic.
 - **The metal faces** in `Textures/metal/` hold colors of the V2 Rare Earth Gradients, and keep that pack's license. See `Textures/metal/NOTICE.md`.
 

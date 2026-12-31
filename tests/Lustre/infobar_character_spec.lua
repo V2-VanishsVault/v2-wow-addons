@@ -2,7 +2,7 @@
 -- functions are fakes written here from its API docs; the helper's from the header of its API.lua.
 local Info = dofile("tests/Lustre/infobar.lua")(Harness)
 
-local FILES = { "Recipes", "Ledger", "Items/Professions", "Items/Skills", "Items/Stats", "Items/Speed" }
+local FILES = { "Recipes", "Ledger", "Items/Professions", "Items/Skills", "Items/Stats", "Items/Spec", "Items/Speed" }
 
 -- The files under test, loaded after the Info Bar and before login. game.saved = what LustreLedgerDB has from before;
 -- game.clock = the seconds of time() at GetTime() 0; place = where the first bar is.
@@ -516,6 +516,15 @@ local function character()
             end
             return 20, 20, 0, 0
         end,
+        UnitArmor = function()
+            return 100, 340, 340, 0
+        end,
+        UnitAttackPower = function()
+            return 50, 30, -5
+        end,
+        UnitHealthMax = function()
+            return 1234
+        end,
         UnitXP = function()
             return game.xp
         end,
@@ -531,6 +540,13 @@ local function character()
         UnitClass = function()
             return "Mage", "MAGE"
         end,
+        C_Traits = { GetGroupCurrencyInfo = function() end },
+        C_SpecializationInfo = {
+            GetActiveSpecGroup = function()
+                return 1
+            end,
+            GetCombatConfigIDForSpecGroup = function() end, -- no talents yet
+        },
         GameRulesUtil = {
             IsPlayerAtEffectiveMaxLevel = function()
                 return game.level == 60
@@ -563,71 +579,94 @@ local function character()
     return game
 end
 
-describe("the Stats and XP item", function()
-    it("starts with Stamina, the stat of the class and the XP bar", function()
-        local it = boot(on("stats"), character())
-        local cells = read(it, "stats")
-        assert.equals(3, #cells)
-        assert.equals("62", cells[1].text)
-        assert.equals("Intellect", cells[2].label)
-        assert.equals("40%", cells[3].text)
-        assert.equals(400, cells[3].bar.value)
+describe("the character in the tooltip of the Spec item", function()
+    it("lists the level, every stat and the XP, and none of them on the bar", function()
+        local game = character()
+        game.crit, game.rested = 12.34, 300
+        local it = boot(on("spec"), game)
+        assert.equals(1, #read(it, "spec"))
+        assert.equals("Mage", read(it, "spec")[1].text)
+        local text = hover(it, "spec")
+        has(text, "Character Stats")
+        has(text, "Level | 10")
+        has(text, "Stamina | 62 (+12)")
+        for _, name in ipairs({ "Strength", "Agility", "Intellect", "Spirit" }) do
+            has(text, name .. " | 20")
+        end
+        has(text, "Armor | 340 (+240)")
+        has(text, "Health | 1,234")
+        has(text, "Attack power | 75 (+25)")
+        has(text, "Critical hit | 12.3%")
+        has(text, "Rested | 300")
+        has(text, "To the next level | 600")
+        assert.is_true(text:find("Talents", 1, true) < text:find("Character Stats", 1, true))
+        assert.is_true(text:find("Stamina", 1, true) < text:find("Experience", 1, true))
+        assert.same({}, it.seen)
     end)
 
-    it("drops the XP bar at the highest level, and is never empty", function()
+    it("leaves the XP out at the highest level", function()
         local game = character()
         game.level = 60
-        local it = boot(on("stats"), game, { stats = { stamina = false, intellect = false } })
-        local cells = read(it, "stats")
-        assert.equals(1, #cells)
-        assert.equals("60", cells[1].text)
-        hasNot(hover(it, "stats"), "Experience")
+        local text = hover(boot(on("spec"), game), "spec")
+        hasNot(text, "Experience")
+        has(text, "Level | 60")
     end)
 
-    it("shows the last value dimmed when the game hides a stat, and a new one alone", function()
+    it("shows the last value when the game hides a stat, also one nobody looked at before", function()
         local game = character()
-        local it = boot(on("stats"), game)
+        local it = boot(on("spec"), game)
         game.stamina = { Harness.secret(50), Harness.secret(62), Harness.secret(12), Harness.secret(0) }
-        local cell = read(it, "stats")[1]
-        assert.equals("62", cell.text)
-        assert.is_true(cell.dim)
-        has(hover(it, "stats"), "the game hides it now")
-        assert.equals(0, #it.seen)
-
-        game = character()
-        game.stamina = { Harness.secret(50), Harness.secret(62), Harness.secret(12), Harness.secret(0) }
-        it = boot(on("stats"), game)
-        assert.equals(game.stamina[2], read(it, "stats")[1].secret)
-        it.session:script(Info.frame(it, "stats"), "OnEnter") -- its text cannot be read here either
+        local text = hover(it, "spec")
+        has(text, "Stamina | 62\n")
+        has(text, "The game hides it now")
         assert.equals(0, #it.seen)
     end)
 
-    it("shows no hidden share it cannot format", function()
+    it("shows a hidden stat alone when it never could read it, and no buttons it cannot place", function()
         local game = character()
+        game.stamina = { Harness.secret(50), Harness.secret(62), Harness.secret(12), Harness.secret(0) }
         game.crit = Harness.secret(5.123)
-        local it = boot(on("stats"), game, { stats = { stamina = false, intellect = false, crit = true } })
-        assert.equals("XP", read(it, "stats")[1].label)
+        local it = boot(on("spec"), game)
+        it.session:script(Info.frame(it, "spec"), "OnEnter") -- its text cannot be read here either
+        local found
+        for _, line in ipairs(it.env.GameTooltip._lines) do
+            found = found or rawequal(line.right, game.stamina[2])
+            assert.is_false(rawequal(line.right, game.crit)) -- a share it cannot format
+        end
+        assert.is_true(found)
+        assert.equals(0, #it.seen)
     end)
 
-    it("tells base, gear and the change of a stat", function()
+    it("tells what each stat does, its gear and its change while Shift is down", function()
         local game = character()
-        local it = boot(on("stats"), game)
+        local it = boot(on("spec"), game)
         game.stamina = { 53, 65, 15, 0 }
-        local text = hover(it, "stats")
-        has(text, "Base 38")
-        has(text, "+15")
-        has(text, "Change this session | +3")
-        assert.is_true(text:find("Item cloak | +7", 1, true) < text:find("Item ring | +5", 1, true))
+        has(hover(it, "spec"), "Hold Shift")
+        it.world.shift = true
+        it.session:fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+        it.session:flush()
+        local text = it.env.GameTooltip:text()
+        has(text, "Stamina | 65 (+15)")
+        has(text, "More health.")
+        has(text, "38 of your own, +15 from gear and effects.")
+        has(text, "Item cloak +7, Item ring +5")
+        has(text, "+3 this session")
+        hasNot(text, "Experience")
+        hasNot(text, "Talents")
+        it.world.shift = false
+        it.session:fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
+        it.session:flush()
+        has(it.env.GameTooltip:text(), "Experience")
     end)
 
     it("counts XP over a new level, and works out the time left", function()
         local game = character()
-        local it = boot(on("stats"), game)
+        local it = boot(on("spec"), game)
         game.xp, game.time = 900, 600
         it.session:fire("PLAYER_XP_UPDATE", "player")
         game.xp, game.max, game.time = 100, 1700, 1800
         it.session:fire("PLAYER_XP_UPDATE", "player")
-        local text = hover(it, "stats")
+        local text = hover(it, "spec")
         has(text, "Earned this session | 700")
         has(text, "In an hour | 1,400")
         has(text, "Next level in about | 1 h 9 min")
@@ -636,27 +675,27 @@ describe("the Stats and XP item", function()
     it("counts a new level that begins with more XP than the old one had", function()
         local game = character()
         game.xp, game.max = 10, 400
-        local it = boot(on("stats"), game)
+        local it = boot(on("spec"), game)
         game.xp, game.max, game.level = 50, 900, 11
         it.session:fire("PLAYER_XP_UPDATE", "player")
-        has(hover(it, "stats"), "Earned this session | 440")
+        has(hover(it, "spec"), "Earned this session | 440")
     end)
 
     it("counts the same when the level itself is told late", function()
         local game = character()
         game.xp, game.max = 10, 400
-        local it = boot(on("stats"), game)
+        local it = boot(on("spec"), game)
         game.xp, game.max = 50, 900
         it.session:fire("PLAYER_XP_UPDATE", "player")
         game.xp, game.level = 60, 11
         it.session:fire("PLAYER_XP_UPDATE", "player")
-        has(hover(it, "stats"), "Earned this session | 450")
+        has(hover(it, "spec"), "Earned this session | 450")
     end)
 
     it("counts a new level once, in whatever order the game tells it", function()
         local game = character()
         game.xp, game.max = 300, 400
-        local it = boot(on("stats"), game)
+        local it = boot(on("spec"), game)
         it.session:fire("PLAYER_LEVEL_UP", 11) -- nothing has changed yet
         game.xp = 50
         it.session:fire("PLAYER_XP_UPDATE", "player")
@@ -666,13 +705,13 @@ describe("the Stats and XP item", function()
         it.session:fire("PLAYER_LEVEL_UP", 11)
         game.xp = 60
         it.session:fire("PLAYER_XP_UPDATE", "player")
-        has(hover(it, "stats"), "Earned this session | 160")
+        has(hover(it, "spec"), "Earned this session | 160")
     end)
 
     -- Two hours of play: 100 XP and 3 Stamina more, then a reload or logout. Answers the next start's game.
     local function later(seconds)
         local game = character()
-        local it = boot(on("stats"), game)
+        local it = boot(on("spec"), game)
         it.session:fire("PLAYER_ENTERING_WORLD", true, false)
         it.session:flush()
         game.xp, game.time, game.stamina = 500, 3600, { 53, 65, 15, 0 }
@@ -686,30 +725,32 @@ describe("the Stats and XP item", function()
 
     it("goes on with the session after a reload", function()
         local game = later(20)
-        local it = boot(on("stats"), game)
+        local it = boot(on("spec"), game)
         it.session:fire("PLAYER_ENTERING_WORLD", false, true)
         it.session:flush()
-        local text = hover(it, "stats")
+        local text = hover(it, "spec")
         has(text, "Earned this session | 100")
         has(text, "In an hour | 50")
-        has(text, "Change this session | +3")
+        it.world.shift = true
+        has(hover(it, "spec"), "+3 this session")
+        it.world.shift = false
         -- And once more.
         game.saved = it.session:logout().LustreLedgerDB
-        it = boot(on("stats"), game)
-        has(hover(it, "stats"), "Earned this session | 100")
+        it = boot(on("spec"), game)
+        has(hover(it, "spec"), "Earned this session | 100")
         assert.same({}, it.seen)
     end)
 
     it("starts a new session at a login, and after a longer gap", function()
-        local it = boot(on("stats"), later(20))
+        local it = boot(on("spec"), later(20))
         it.session:fire("PLAYER_ENTERING_WORLD", true, false)
         it.session:flush()
-        local text = hover(it, "stats")
+        local text = hover(it, "spec")
         hasNot(text, "this session")
-        it = boot(on("stats"), later(400))
+        it = boot(on("spec"), later(400))
         it.session:fire("PLAYER_ENTERING_WORLD", false, true)
         it.session:flush()
-        hasNot(hover(it, "stats"), "this session")
+        hasNot(hover(it, "spec"), "this session")
     end)
 
     it("starts a new session from damaged data", function()
@@ -730,35 +771,22 @@ describe("the Stats and XP item", function()
         }) do
             local game = character()
             game.saved = bad
-            local it = boot(on("stats"), game)
-            hasNot(hover(it, "stats"), "this session")
+            local it = boot(on("spec"), game)
+            hasNot(hover(it, "spec"), "this session")
             assert.equals(type(bad) == "string" and 1 or 0, #it.seen) -- the ledger tells of the broken table
         end
     end)
 
-    it("is short on an upright bar", function()
-        local game = character()
-        game.stamina, game.crit = { 12345, 12345, 0, 0 }, 12.34
-        local set = { stats = { intellect = false, crit = true } }
-        local it = boot(on("stats"), game, set, "left")
-        assert.equals("12.3k", read(it, "stats")[1].text)
-        assert.equals("12%", read(it, "stats")[2].text)
-        has(hover(it, "stats"), "12,345")
-        it = boot(on("stats"), game, set)
-        assert.equals("12,345", read(it, "stats")[1].text)
-        assert.equals("12.3%", read(it, "stats")[2].text)
-    end)
-
     it("counts nothing while it is on no bar", function()
         local game = character()
-        local it = boot(on("stats"), game)
-        it.IB.Remove("stats")
+        local it = boot(on("spec"), game)
+        it.IB.Remove("spec")
         it.session:flush()
         game.xp, game.time = 900, 600
         it.session:fire("PLAYER_XP_UPDATE", "player")
-        it.IB.Add("stats", "b1", "s1")
+        it.IB.Add("spec", "b1", "s1")
         it.session:flush()
-        hasNot(hover(it, "stats"), "Earned")
+        hasNot(hover(it, "spec"), "Earned")
     end)
 
     it("adds up finished quests", function()
@@ -769,8 +797,8 @@ describe("the Stats and XP item", function()
             { questID = 40 },
             { questID = 500 },
         }
-        local it = boot(on("stats"), game)
-        local text = hover(it, "stats")
+        local it = boot(on("spec"), game)
+        local text = hover(it, "spec")
         has(text, "2 finished quests | 600")
         has(text, "enough for the next level")
     end)
@@ -864,13 +892,13 @@ describe("the settings of the character's items", function()
             game.worn, game.weapons = game.worn or other.worn, game.weapons or other.weapons
         end
         local it = boot(on("professions"), game)
-        for _, id in ipairs({ "professions", "skills", "stats", "speed" }) do
+        for _, id in ipairs({ "professions", "skills", "spec", "speed" }) do
             local rows = it.IB.Item(id).options(it.IB.Item(id).get, it.IB.Item(id).set)
             assert.is_true(#rows > 0)
             it.ns.CheckRows(id, rows)
             for _, row in ipairs(rows) do
-                local now = it.IB.ItemGet(id, row.key)
-                assert.is_true(now == nil or now == row.default, id .. "." .. row.key)
+                local now = row.default ~= nil and it.IB.ItemGet(id, row.key) or nil
+                assert.is_true(now == nil or now == row.default, id .. "." .. tostring(row.key))
             end
         end
         assert.same({}, it.seen)

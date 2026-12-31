@@ -9,6 +9,7 @@
 --   count   { least, most, at first }, when it is made of a number of pieces; plain = true: "size" means nothing to it
 --   total   how many pieces it needs, from the count
 --   make    once for each piece, after a change; step every frame, with t in seconds times the speed. No tables there.
+--   space   true when it circles in space: it goes round the middle of the drawn pointer, not round its tip
 --   still   the moment that shows while DaylightUI's Motion switch is off, and on the tiles
 -- Speed goes up to 2, so no look gets brighter and darker more than 2.5 times a second (WCAG 2.3.1 allows 3).
 local _, ns = ...
@@ -21,37 +22,55 @@ local Around = {}
 ns.CursorAround = Around
 
 local sin, cos, pi, max, min = math.sin, math.cos, math.pi, math.max, math.min
-local exp = math.exp
+local exp, sqrt, abs, floor = math.exp, math.sqrt, math.abs, math.floor
 local FULL = 2 * pi
 local TAIL = 13 -- pieces of a spark: its head and its tail
-local GHOSTS = 6 -- pieces of an orb on a crossing orbit
+local GHOSTS = 6 -- pieces of an orb on a crossing orbit: the orb and its tail
+local BEADS = 8 -- the same for each of the orbs
 
 Around.FASTEST = 2
--- The tilted path in orbit.png, as in SHAPES in scripts/cursor-textures.ts, and the crest of wave.png.
-Around.ORBIT = { long = 0.44, short = 0.16, lean = 0.62 }
+-- From the tip of the pointer to the middle of its picture, about: what circles in space goes round that.
+Around.MIDDLE = { x = 5, y = -6 }
+-- The crest of wave.png, as in SHAPES in scripts/cursor-textures.ts.
 Around.WAVE = 0.42
 
-local BEAD = { body = "orb", light = "glow", lightBy = 2.1, lightAlpha = 0.75 }
+local BEAD = { body = "orb", light = "gleam", lightBy = 2.1, lightAlpha = 0.95, lift = 0.55 }
 local POINT = { body = "dot", under = "shade", underBy = 1.5, light = "glow", lightBy = 1.7 }
-local STAR = { body = "star", light = "glow", lightBy = 1.5, lightAlpha = 0.8, lift = 0.5 }
-local RUNE = { body = "runes", light = "runes", lightAlpha = 0.45 }
+local RUNE = { body = "runes", light = "runes-light", twin = true, lightAlpha = 0.9 }
 local WAVE = { body = "wave", light = "wave", lightAlpha = 0.6 }
+local TAILS = { body = "dot", light = "glow", lightBy = 1.5, lightAlpha = 0.35 }
 local EMBER =
     { body = "ember", under = "shade", underBy = 1.3, light = "glow", lightBy = 1.4, lightAlpha = 0.9, lift = 0.6 }
 local MARK = { body = "mark", light = "mark", lightAlpha = 0.4 }
-local TRACK = { body = "orbit" }
+local FACET = { body = "facet", light = "glint", lift = 0.7 }
 
 local function spread(o, p, i, n)
     Kit.Tint(p, Kit.Color(o.ramp, n > 1 and (i - 1) / (n - 1) or 0))
 end
 
--- Where on a tilted path an angle is. side = 1 or -1: which way the path leans.
-local function onOrbit(o, angle, side)
-    local shape = Around.ORBIT
-    local wide = 2.5 * o.r
-    local u, v = shape.long * wide * cos(angle), shape.short * wide * sin(angle)
-    local c, s = cos(shape.lean), sin(shape.lean)
-    return (u * c - v * s) * side, u * s + v * c
+-- Where a piece on a circle in space is seen, for a circle one unit wide from its middle. tilt: how far the circle is
+-- opened to the eye, 0 (seen from its edge) to 1 (from above). lean: how far it is turned on the screen.
+-- Answers x, y, how near it is (0 to 1), and how much larger it looks for being nearer. The lower half is in front.
+local EYE = 0.3 -- how strong the perspective is
+local function inSpace(angle, tilt, lean)
+    local u, v = cos(angle), sin(angle)
+    local grows = 1 / (1 + EYE * v * sqrt(1 - tilt * tilt))
+    local x, y = u * grows, v * tilt * grows
+    local c, s = cos(lean), sin(lean)
+    return x * c - y * s, x * s + y * c, 0.5 - 0.5 * v, grows
+end
+
+-- An orb and its tail on their circle: back = how many pieces behind the orb, of so many.
+local function onTail(o, p, back, pieces, size, angle, tilt, lean, wide)
+    local x, y, near, grows = inSpace(angle, tilt, lean)
+    local rest = 1 - back / pieces
+    if back == 0 then
+        o.orbNear = near
+    end
+    Kit.Depth(p, min(near, o.orbNear - 0.1 * min(1, back))) -- never over its own orb
+    Kit.At(p, x * wide, y * wide)
+    Kit.Size(p, size * grows * (back == 0 and 1 or 0.86 * rest))
+    Kit.Alpha(p, (back == 0 and 1 or 0.75 * rest) * (0.45 + 0.55 * near))
 end
 
 Around.LOOKS = {
@@ -75,7 +94,7 @@ Around.LOOKS = {
             -- Its pieces lie closer where they are small.
             local gap = min(0.28, 0.4 * o.s / o.r)
             for i = 1, o.used do
-                local arm, back = math.floor((i - 1) / TAIL), (i - 1) % TAIL
+                local arm, back = floor((i - 1) / TAIL), (i - 1) % TAIL
                 local angle = o.way * (t * FULL / 1.7 + arm * FULL / o.n - back * (1 - 0.018 * back) * gap)
                 Kit.At(o.pieces[i], cos(angle) * o.r, sin(angle) * o.r)
             end
@@ -85,56 +104,48 @@ Around.LOOKS = {
         id = "orbs",
         label = "Orbs",
         count = { 1, 6, 3 },
-        still = 0.35,
-        make = function(o, p, i)
-            Kit.Dress(p, BEAD)
-            Kit.Size(p, o.s * 1.25)
-            spread(o, p, i, o.n)
-            Kit.Alpha(p, 1)
+        space = true,
+        still = 0.62,
+        total = function(count)
+            return count * BEADS
         end,
+        make = function(o, p, i)
+            Kit.Dress(p, (i - 1) % BEADS == 0 and BEAD or TAILS)
+            spread(o, p, 1 + floor((i - 1) / BEADS), o.n)
+        end,
+        -- One after the other on one circle, which itself turns over slowly, as a spinning coin does.
         step = function(o, t)
+            local lean = o.way * (0.45 + t * FULL / 16)
+            local tilt = 0.46 + 0.14 * sin(t * 0.9)
+            local gap = min(0.26, 0.4 * o.s / o.r)
             for i = 1, o.used do
-                local angle = o.way * t * FULL / 2.6 + (i - 1) * FULL / o.n
-                local r = o.r * (1 + 0.1 * sin(t * 2.4 + i * 2))
-                Kit.At(o.pieces[i], cos(angle) * r, sin(angle) * r)
+                local orb, back = floor((i - 1) / BEADS), (i - 1) % BEADS
+                local angle = o.way * (t * FULL / 2.6 - back * (1 - 0.06 * back) * gap) + orb * FULL / o.n
+                onTail(o, o.pieces[i], back, BEADS, o.s * 1.3, angle, tilt, lean, o.r)
             end
         end,
     },
     {
         id = "atom",
         label = "Crossing orbits",
-        still = 0.42,
+        space = true,
+        still = 1.62,
         total = function()
-            return 2 + 2 * GHOSTS
+            return 2 * GHOSTS
         end,
         make = function(o, p, i)
-            if i <= 2 then
-                Kit.Dress(p, TRACK)
-                Kit.Size(p, 2.5 * o.r)
-                if i == 2 then
-                    Kit.Cut(p, 1, 0, 0, 1)
-                end
-                Kit.Tint(p, Kit.Color(o.ramp, i - 1))
-                Kit.Alpha(p, 0.4)
-                Kit.At(p, 0, 0)
-                return
-            end
-            local back = (i - 3) % GHOSTS
-            Kit.Dress(p, back == 0 and BEAD or POINT)
-            Kit.Tint(p, Kit.Color(o.ramp, i < 3 + GHOSTS and 0 or 1))
+            Kit.Dress(p, (i - 1) % GHOSTS == 0 and BEAD or POINT)
+            Kit.Tint(p, Kit.Color(o.ramp, i <= GHOSTS and 0 or 1))
         end,
         step = function(o, t)
-            for i = 3, o.used do
-                local p = o.pieces[i]
-                local second, back = i >= 3 + GHOSTS, (i - 3) % GHOSTS
-                local angle = o.way * (t * FULL / 1.9 - back * 0.13) + (second and pi * 0.9 or 0)
-                local x, y = onOrbit(o, angle, second and -1 or 1)
-                -- The lower half of a path is in front: larger and brighter.
-                local near = 0.5 - 0.5 * sin(angle)
-                local size = o.s * (0.85 + 0.45 * near)
-                Kit.Size(p, back == 0 and size * 1.15 or size * (1 - back / GHOSTS))
-                Kit.Alpha(p, (back == 0 and 1 or 0.75 * (1 - back / GHOSTS)) * (0.55 + 0.45 * near))
-                Kit.At(p, x, y)
+            for i = 1, o.used do
+                local second, back = i > GHOSTS, (i - 1) % GHOSTS
+                local angle = o.way * (t * FULL / 1.9 - back * (1 - 0.05 * back) * 0.16)
+                if second then -- the same circle in a mirror, a quarter turn apart: so the two never meet
+                    angle = pi / 2 - angle
+                end
+                local lean = second and -0.62 or 0.62
+                onTail(o, o.pieces[i], back, GHOSTS, o.s * 1.2, angle, 0.36, lean, 1.1 * o.r)
             end
         end,
     },
@@ -142,21 +153,42 @@ Around.LOOKS = {
         id = "runes",
         label = "Runes",
         count = { 3, 8, 5 },
+        space = true,
         still = 0.5,
         make = function(o, p, i)
             local cell = (i - 1) % 8
-            local column, row = cell % 4, math.floor(cell / 4)
+            local column, row = cell % 4, floor(cell / 4)
             Kit.Dress(p, RUNE)
             Kit.Cut(p, column / 4, (column + 1) / 4, row / 2, (row + 1) / 2)
-            Kit.Size(p, o.s * 1.7)
             spread(o, p, i, o.n)
         end,
+        -- They stand upright round the pointer, as stones in a circle, seen a little from above. Each turns away as it
+        -- goes round the side, but never so far that it cannot be read.
         step = function(o, t)
+            local tilt = 0.42
+            local stands = sqrt(1 - tilt * tilt)
+            local lean = 0.2 * sin(t * 0.8)
+            local c, s = cos(lean), sin(lean)
             for i = 1, o.used do
                 local p = o.pieces[i]
-                local angle = pi / 2 + o.way * t * FULL / 6 - (i - 1) * FULL / o.n
-                Kit.At(p, cos(angle) * o.r, sin(angle) * o.r)
-                Kit.Alpha(p, 0.8 + 0.2 * cos(t * 2.2 - (i - 1) * FULL / o.n))
+                local angle = o.way * t * FULL / 7 - (i - 1) * FULL / o.n - pi / 2
+                local x, y, near, grows = inSpace(angle, tilt, lean)
+                local half = o.s * 0.92 * grows
+                local turned = 1.2 * cos(angle)
+                local ax, ay = half * cos(turned), half * sin(turned) * tilt
+                local up = half * stands
+                local bob = 0.09 * sin(t * 1.7 + i * 2.1)
+                Kit.Depth(p, near)
+                Kit.Slant(
+                    p,
+                    (x - s * bob) * o.r,
+                    (y + c * bob) * o.r,
+                    ax * c - ay * s,
+                    ax * s + ay * c,
+                    -up * s,
+                    up * c
+                )
+                Kit.Alpha(p, 0.35 + 0.65 * near)
             end
         end,
     },
@@ -164,19 +196,35 @@ Around.LOOKS = {
         id = "stars",
         label = "Turning stars",
         count = { 2, 8, 4 },
-        still = 0.2,
+        space = true,
+        still = 2.25,
         make = function(o, p, i)
-            Kit.Dress(p, STAR)
+            Kit.Dress(p, FACET)
             spread(o, p, i, o.n)
-            Kit.Alpha(p, 1)
         end,
+        -- Each on a circle of its own, all as fast, so they stay spread out. They tumble, and glint when they
+        -- face the eye: 0.7 times a second.
         step = function(o, t)
             for i = 1, o.used do
                 local p = o.pieces[i]
-                local angle = o.way * t * FULL / 4.5 + (i - 1) * FULL / o.n
-                Kit.At(p, cos(angle) * o.r, sin(angle) * o.r)
-                Kit.Size(p, o.s * (1.55 + 0.35 * sin(t * 3 + i * 1.7)))
-                Kit.Turn(p, -o.way * t * 1.6)
+                local tilt = 0.48 + 0.28 * Kit.Chance(i, 11)
+                local lean = (i % 2 - 0.5) * 0.4 * FULL / o.n + o.way * t * 0.15
+                local angle = o.way * t * FULL / 3.8 + (i - 1) * FULL / o.n
+                local far = o.r * (1.04 - 0.24 * Kit.Chance(i, 13))
+                local x, y, near, grows = inSpace(angle, tilt, lean)
+                local half = o.s * 0.95 * grows
+                local spin, nod = t * 2.2 + i * 1.3, 0.55 * sin(t * 1.3 + i * 2)
+                local ax, ay = half * cos(spin), half * sin(spin) * sin(nod)
+                if ax < 0 then -- its back looks the same
+                    ax, ay = -ax, -ay
+                end
+                local faces = abs(cos(spin)) * cos(nod)
+                local glint = faces * faces * faces
+                glint = glint * glint
+                Kit.Depth(p, near)
+                Kit.Slant(p, x * far, y * far, max(ax, half * 0.2), ay, 0, half * cos(nod))
+                Kit.Alpha(p, 0.45 + 0.55 * near)
+                Kit.Light(p, half * (2.2 + 2 * glint), (0.35 + 0.65 * near) * (0.3 + 0.7 * glint))
             end
         end,
     },
@@ -329,6 +377,7 @@ function Around.Set(o, set)
     o.opacity = set.opacity or 1
     o.n = look.count and max(look.count[1], min(look.count[2], set.count or look.count[3])) or 0
     o.used = look.total and look.total(o.n) or o.n
+    o.middleX, o.middleY = look.space and Around.MIDDLE.x or 0, look.space and Around.MIDDLE.y or 0
     if o.look ~= look then
         o.look, o.t = look, look.still
     end
@@ -352,6 +401,7 @@ function Around.Fade(o, level)
 end
 
 function Around.Step(o, dt, x, y)
+    x, y = x + o.middleX, y + o.middleY
     if o.x ~= x or o.y ~= y then
         o.x, o.y = x, y
         o.frame:SetPoint("CENTER", o.root, "BOTTOMLEFT", x, y)

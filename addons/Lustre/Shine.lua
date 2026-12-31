@@ -84,10 +84,10 @@ local function newSheet(parent)
     return { frame = frame, mask = mask, group = group, move = move }
 end
 
-local function newSet(parent, over)
+local function newSet(parent, over, own)
     -- The edges lie among the border's own layers, the corners over the contents, as the shading does.
     local edges, corners = newSheet(parent), newSheet(over)
-    local set = { sheets = { edges, corners }, ring = newRing(edges.frame, corners.frame, 6) }
+    local set = { sheets = { edges, corners }, ring = own and {} or newRing(edges.frame, corners.frame, 6) }
     for key, tex in pairs(set.ring) do
         tex:SetBlendMode("ADD")
         tex:AddMaskTexture((#key > 6 and corners or edges).mask) -- "TOPLEFT" is a corner, "BOTTOM" an edge
@@ -129,6 +129,7 @@ function Shine.Hide(s)
 end
 
 --- Lays the shine on any border. g: T, R, one, W, H, l, r, bare, cover, as layoutRing takes it. color: the border's.
+--- g.lay(frame, mask, pieces): lays a border of another shape itself, on that frame, each piece cut by that mask.
 --- It starts anew only when the choice or the size is another one.
 function Shine.Draw(s, over, g, id, color, alpha)
     if id == nil or id == "off" then
@@ -136,12 +137,16 @@ function Shine.Draw(s, over, g, id, color, alpha)
     end
     local set = sets[s]
     if not set then
-        set = newSet(s, over)
+        set = newSet(s, over, g.lay ~= nil)
         sets[s] = set
     end
     set.sheets[1].frame:SetFrameLevel(s:GetFrameLevel())
     set.sheets[2].frame:SetFrameLevel(over:GetFrameLevel() + 1)
-    layoutRing(set.ring, s, ART, g)
+    if g.lay then
+        g.lay(set.sheets[1].frame, set.sheets[1].mask, set.ring)
+    else
+        layoutRing(set.ring, s, ART, g)
+    end
     if g.cover then -- the side under a portrait: its ring stands there
         set.ring[g.cover.right and "RIGHT" or "LEFT"]:Hide()
     end

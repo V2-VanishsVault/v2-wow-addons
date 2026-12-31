@@ -158,6 +158,7 @@ describe("ArrowArt.lua", function()
     end)
 
     describe("seen from the side", function()
+        local BODY = 4 * 12 -- the outline six times, the metal's edge five times and its lit top
         local TILTED =
             { set = "gilded", shape = "star", metal = "metal:gold", gem = "gem:ruby", size = 1, view = "tilted" }
 
@@ -175,6 +176,15 @@ describe("ArrowArt.lua", function()
             arrow.SetLook(look)
             session.env.CreateFrame = create
             return arrow, made
+        end
+
+        -- The pieces of the body and those of the inlay: the body's facets were made first, four for each sheet.
+        local function parts(side)
+            local body, inlay = {}, {}
+            for i, texture in ipairs(layersOf(side)) do
+                table.insert(i <= BODY and body or inlay, texture)
+            end
+            return body, inlay
         end
 
         -- Where a corner of a texture ends up, from the middle of the arrow.
@@ -210,8 +220,8 @@ describe("ArrowArt.lua", function()
             local arrow, side = lying(ns, session, TILTED)
             for step = 0, 24 do
                 arrow.SetAngle(step * math.pi / 12)
-                local all = layersOf(side)
-                assert.equals(0, #all % 4)
+                local all = parts(side)
+                assert.equals(BODY, #all)
                 for first = 1, #all, 4 do
                     local tipLeft, tipRight, footLeft, footRight = unpack(all, first, first + 3)
                     local x, y = corner(tipLeft, 4) -- the peak, where all four meet
@@ -232,18 +242,41 @@ describe("ArrowArt.lua", function()
             end
         end)
 
-        it("raises the inset over the body, and its middle over both", function()
+        it("sets the stone into the body: level, in one place, under the peak", function()
             local ns, session = boot()
             local arrow, side = lying(ns, session, TILTED)
-            arrow.SetAngle(0)
-            local top = {}
-            for _, texture in ipairs(layersOf(side)) do
-                if texture:GetVertexColor() then
-                    local kind = string.match(file(texture), "(%a+)$")
-                    top[kind] = math.max(top[kind] or -1000, (select(2, corner(texture, 4))))
+            for step = 0, 24 do
+                local angle = step * math.pi / 12
+                arrow.SetAngle(angle)
+                local body, inlay = parts(side)
+                local peakX, peakY = corner(body[BODY - 3], 4) -- of the lit metal, where its four facets meet
+                local seats, stones = 0, 0
+                for _, texture in ipairs(inlay) do
+                    local ulx, uly = corner(texture, 1)
+                    local llx, lly = corner(texture, 2)
+                    local urx, ury = corner(texture, 3)
+                    local lrx, lry = corner(texture, 4)
+                    near(ulx + lrx, llx + urx)
+                    near(uly + lry, lly + ury)
+                    local name = file(texture)
+                    local middleX, middleY = (ulx + lrx) / 2, (uly + lry) / 2
+                    if string.find(name, "^seat") then
+                        seats = seats + 1
+                        near(peakX, middleX)
+                        assert.truthy(middleY <= peakY + 0.01) -- never over the arrow
+                        near(uly, ury) -- it is round, so it keeps its light where it is
+                    elseif string.find(name, "^cut") then
+                        stones = stones + 1
+                        assert.truthy(math.abs(middleX - peakX) < 2 and math.abs(middleY - peakY) < 10)
+                        -- It turns with the arrow, and is seen from the side as the arrow is.
+                        local long = math.sqrt((urx - ulx) ^ 2 + ((ury - uly) / 0.6) ^ 2)
+                        near(texture:GetWidth(), long)
+                        near(math.sin(angle), (ury - uly) / 0.6 / long)
+                    end
                 end
+                assert.equals(4, seats)
+                assert.equals(2, stones)
             end
-            assert.truthy(top.gem > top.metal)
         end)
 
         it("never lights a facet brighter than its color, and keeps the light where it is", function()
@@ -286,12 +319,10 @@ describe("ArrowArt.lua", function()
             end
         end)
 
-        it("knows where the inset is on every drawing with one", function()
+        it("has a stone for every shape with a gem", function()
             local ns = boot()
-            for _, set in ipairs(ns.ArrowArt.SETS) do
-                for _, shape in ipairs(ns.ArrowArt.SHAPES) do
-                    assert.equals(ns.ArrowArt.HasGem(shape.id), ns.ArrowTilt.GEMS[set.id][shape.id] ~= nil)
-                end
+            for _, shape in ipairs(ns.ArrowArt.SHAPES) do
+                assert.equals(ns.ArrowArt.HasGem(shape.id), ns.ArrowTilt.STONES[shape.id] ~= nil)
             end
         end)
 

@@ -40,8 +40,6 @@ describe("the textures of the Cursor page", () => {
   });
 
   test("agree with the numbers in the Lua", () => {
-    const { long, short, lean } = SHAPES.orbit;
-    expect(lua).toContain(`Around.ORBIT = { long = ${long}, short = ${short}, lean = ${lean} }`);
     expect(lua).toContain(`Around.WAVE = ${SHAPES.waveRadius}`);
     expect(lua).toContain(
       `Ring.RADIUS, Ring.GLOW = ${SHAPES.ringRadius}, ${(SHAPES.ringRadius * 0.8).toFixed(3)}`,

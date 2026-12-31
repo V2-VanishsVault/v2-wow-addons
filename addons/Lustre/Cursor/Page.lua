@@ -82,6 +82,9 @@ local function reach(on)
     local far = 0
     if on.around then
         far = 1.25 * get("around.distance") + get("around.size")
+        if Around.Find(get("around.look")).space then
+            far = far - Around.MIDDLE.y
+        end
     end
     if on.ring then
         local size = get("ring.size")
@@ -354,7 +357,7 @@ local function paintAround(o, set, wide)
     set.distance, set.size, set.count = 19, 9, look.count and get("around.counts." .. look.id)
     Around.Set(o, set)
     Around.Fade(o, 1)
-    Around.Step(o, 0, wide / 2, 31)
+    Around.Step(o, 0, wide / 2 - o.middleX, 31 - o.middleY) -- no pointer here: right in the middle
 end
 
 local function paintTrail(o, set, wide)
@@ -441,11 +444,11 @@ for _, look in ipairs(Around.LOOKS) do
     end
 end
 slider("around.opacity", "Opacity", 0.1, 1, 0.05, "From faint to fully bright.", away("around"), "%")
-slider("around.distance", "Distance from the cursor", 14, 120, 1, nil, away("around"))
+slider("around.distance", "Distance from the cursor", 6, 120, 1, nil, away("around"))
 slider(
     "around.size",
     "Size of the pieces",
-    6,
+    3,
     40,
     1,
     nil,
