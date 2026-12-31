@@ -169,6 +169,7 @@ describe("findAddOn and isAffected", () => {
   const lustre = byName("Lustre");
   const tandem = byName("GuideTandem");
   const lbug = byName("!LightningBug");
+  const circles = byName("LustreCircles");
 
   test("an AddOn is affected by its own files, its tests and shared paths only", () => {
     expect(isAffected(lustre, ["addons/Lustre/Core/Plugin.lua"])).toBe(true);
@@ -187,6 +188,10 @@ describe("findAddOn and isAffected", () => {
     expect(affected("tools/guide-tandem-art/arrow.png")).toEqual([tandem]);
     expect(affected("tools/lightning-bug-art/firefly.png")).toEqual([lbug]);
     expect(affected(".github/ISSUE_TEMPLATE/bug.yml")).toEqual([lbug]);
+    expect(affected("tools/bar-texture-art/build.ts")).toEqual([lustre]);
+    // The specs of each load the other: Lustre reads the pack, and the pack is drawn by Lustre.
+    expect(affected("addons/LustreCircles/Designs.lua")).toEqual([lustre, circles]);
+    expect(affected("addons/Lustre/Packs.lua")).toEqual([lustre, circles]);
     expect(affected("tools/overview/overview.json")).toEqual([...ADDONS]);
   });
 });

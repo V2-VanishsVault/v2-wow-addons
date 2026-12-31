@@ -1,0 +1,23 @@
+## Interface: 16001
+## Title: Lustre Circles (DaylightUI Plugin)
+## Notes: 17 more turning circles for Lustre, so that every talent tree has its own. Lustre loads it when you use one.
+## Author: DreamScape Visionery, LLC
+## Category: DaylightUI Plugins
+## Group: Lustre
+## IconTexture: Interface\AddOns\LustreCircles\Media\icon.png
+## Dependencies: Lustre
+## LoadOnDemand: 1
+## AllowAddOnTableAccess: 1
+## X-Lustre-Pack: circles
+## X-Lustre-Pack-Api: 1
+# x-release-please-start-version
+## Version: 0.0.0
+# x-release-please-end
+## X-License: All Rights Reserved (see LICENSE)
+## X-Website: https://github.com/V2-VanishsVault/v2-wow-addons
+
+# Data only: Lustre's Packs.lua loads this AddOn, checks the list and draws it.
+Core\Version.lua
+Designs.lua
+Designs\Martial.lua
+Designs\Wild.lua

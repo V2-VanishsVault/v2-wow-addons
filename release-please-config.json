@@ -36,6 +36,13 @@
         { "type": "generic", "path": "GuideTandem.toc" },
         { "type": "generic", "path": "Core/Version.lua" }
       ]
+    },
+    "addons/LustreCircles": {
+      "component": "LustreCircles",
+      "extra-files": [
+        { "type": "generic", "path": "LustreCircles.toc" },
+        { "type": "generic", "path": "Core/Version.lua" }
+      ]
     }
   }
 }
