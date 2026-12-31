@@ -623,6 +623,69 @@ describe("the text on a bar", function()
     end)
 end)
 
+describe("a text that warns", function()
+    -- The red boxes behind the texts of an item, and its text.
+    local function look(it, id)
+        local frame, boxes, text = Info.frame(it, id), {}, nil
+        for _, region in ipairs(it.textures) do
+            if region:IsShown() then
+                boxes[#boxes + 1] = region
+            end
+        end
+        for _, made in ipairs(it.made) do
+            if made:GetParent() == frame and made:IsShown() then
+                text = made
+            end
+        end
+        return boxes, text, frame
+    end
+
+    for _, edge in ipairs({ "bottom", "left" }) do
+        it("is white on a red badge inside its item, and plain again after that (" .. edge .. ")", function()
+            local color
+            local game = boot({
+                infoBar = saved({ b1 = { s1 = { "a" } } }, { bars = { b1 = { on = true, place = edge } } }),
+                items = {
+                    {
+                        id = "a",
+                        name = "A",
+                        cells = function()
+                            return { { text = "12", color = color } }
+                        end,
+                    },
+                },
+            })
+            game.textures = {} -- what the item makes from now on
+            local button = Info.frame(game, "a")
+            local make = button.CreateTexture
+            rawset(button, "CreateTexture", function(...)
+                game.textures[#game.textures + 1] = make(...)
+                return game.textures[#game.textures]
+            end)
+            color = "BAD"
+            game.IB.Refresh("a")
+            game.session:flush()
+            local boxes, text, frame = look(game, "a")
+            assert.equals(3, #boxes)
+            local r, g, b = text:GetTextColor()
+            assert.same({ 1, 1, 1 }, { r, g, b })
+            text:SetSize(text:GetUnboundedStringWidth(), 14) -- the game gives an open text its size; the stubs do not
+            local ui = game.env.UIParent
+            local x, y, w, h = Info.rect(frame, ui)
+            for _, box in ipairs(boxes) do
+                local bx, by, bw, bh = Info.rect(box, ui)
+                assert.is_true(bx >= x - 0.51 and bx + bw <= x + w + 0.51, "too wide")
+                assert.is_true(by >= y - 0.51 and by + bh <= y + h + 0.51, "too high")
+            end
+            color = nil
+            game.IB.Refresh("a")
+            game.session:flush()
+            assert.equals(0, #(look(game, "a")))
+            assert.equals(0, #game.seen)
+        end)
+    end
+end)
+
 describe("a secret label", function()
     it("is shown alone", function()
         for _, place in ipairs({ "bottom", "left" }) do

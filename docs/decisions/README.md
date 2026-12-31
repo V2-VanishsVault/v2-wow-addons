@@ -115,5 +115,6 @@ Accepted ADRs are never edited except for typos and links. To change a decision,
 | [0171](ADR-0171-every-circle-is-seen-to-turn.md) | Every circle has something bright that goes round in 100 seconds or less; seven of the pack turn faster; amends 0161 and 0152 | Accepted | Owner (the wish), agent (the limit, speeds) |
 | [0172](ADR-0172-lightning-bug-tiles-in-the-color-of-their-kind.md) | Lightning Bug's tiles for errors, blocked actions and warnings have red, orange and gold edges; amends 0156 | Accepted | Owner (the edges), agent (colors, the picked state) |
 | [0173](ADR-0173-moving-sparks-round-the-current-step.md) | A switch lets DaylightUI's two circling lights run round Polestar's current step, with any mark, off at first; amends 0151 | Accepted | Owner (the wish), agent (how, off at first) |
+| [0174](ADR-0174-a-number-that-warns-stands-on-a-red-badge.md) | On the Info Bar a number that warns is white on a red badge | Accepted | Owner (it could not be read), agent (the badge) |
 
 "Agent" ADRs were made by an agent within the owner's brief, are reversible, and are open to the owner's veto: say so and a superseding ADR records the change.

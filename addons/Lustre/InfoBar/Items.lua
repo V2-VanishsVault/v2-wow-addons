@@ -28,6 +28,7 @@
 --                  An icon that is a table may have solidColor = { r, g, b }: its color in the solid style, before the
 --                  player's
 --   text           a plain string or number; on an upright bar (IB.Upright(id)) it wraps
+--   color          a word of API.Colors() or { r, g, b }, for text and secret. "BAD" puts a text on a red badge
 --   secret         a value that may be secret: shown unread, on one line, at a fixed width
 --   custom(parent, height, room)   draws the cell itself on parent and gives back its width and height. Called at each
 --                  read, so keep what was made. room = how wide it may be on an upright bar, else nil

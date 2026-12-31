@@ -27,7 +27,8 @@ A running record of where the work stands, newest first, so a paused session (hu
   - **Lightning Bug's tiles need the color of their kind** ([ADR-0172](decisions/ADR-0172-lightning-bug-tiles-in-the-color-of-their-kind.md)), and **Polestar's current step gets moving sparks** as an option ([ADR-0173](decisions/ADR-0173-moving-sparks-round-the-current-step.md)).
 - **Not proven, because nothing of it was seen in the game:** rows 805 to 837 in [the test run](agents/in-game-test-run.md). Least certain: gaps in the bent borders at some UI scales, the buttons in Spec's tooltip, our art on frames with spell buttons, what the scenes cost in frame rate, and that the gradient was the cause of the gray banners.
 - **Left as it is:** DaylightUI's quest list has no snow while its box is off, as it is at first. Single buff buttons stay bare. The moving sparks are off at first.
-- Next: the owner tests, rows 805 to 837 first ([next-test.md](next-test.md)). Then tooltips with class pictures (probes first), combat text, unit frame shapes and presets.
+- **After that round:** the red number of the Lightning Bug item could not be read. Numbers that warn now stand white on a red badge ([ADR-0174](decisions/ADR-0174-a-number-that-warns-stands-on-a-red-badge.md), row 838).
+- Next: the owner tests, rows 805 to 838 first ([next-test.md](next-test.md)). Then tooltips with class pictures (probes first), combat text, unit frame shapes and presets.
 
 ## 2026-12-29
 

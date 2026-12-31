@@ -859,6 +859,7 @@ Restart the game first: there are new files. Motion effects must be on in Daylig
 | 835 | /lbug test, then /lbug. Point at Errors, Blocked and Warnings, then click each twice. | Red, orange and gold edges. Brighter under the mouse; picked, a thicker edge and a light wash in the same color. The second click takes it away. | ADR-0172 | |
 | 836 | Guide Tandem, with Polestar: turn on Moving sparks. Try all four marks, and finish a step. | Two lights run round the current step, as on DaylightUI's main buttons, and move on to the next step. The text can still be read. | ADR-0173 | |
 | 837 | Turn Motion effects off in DaylightUI, look at the page, and turn it on again. | The lights rest, and the page says so. Then they run again. | ADR-0173 | |
+| 838 | With Lightning Bug on the Info Bar, type /lbug test. Try two or three looks of the bar, then press Clear all. | The number is white on a red badge and easy to read on each. After Clear all the badge is gone. | ADR-0174 | |
 
 ## Session 19: Finish
 

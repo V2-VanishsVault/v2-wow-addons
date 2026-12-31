@@ -18,6 +18,8 @@
 -- Frames cannot be thrown away, so each item keeps its button and each cell its pieces, and spare ones are hidden. Only
 -- what changed is set again. A text that may be secret has a font string of its own: a secret stays on it.
 --
+-- A text in the color "BAD" is white on a red badge: thin red letters cannot be read on wood, leather or stone.
+--
 -- An upright bar has little width, so a text there wraps to at most three lines, and its height counts. A secret one
 -- cannot be measured and stays on one line.
 local _, ns = ...
@@ -31,6 +33,9 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 local CELL_GAP, PART_GAP = 9, 4 -- between two cells of an item, between the pieces of a cell
 local SECRET_WIDTH, BAR_WIDTH = 46, 44
 local LINES = 3 -- the most lines of a text on an upright bar
+-- The badge: its red, and what it has beside the text. White on it has a contrast of 6.2.
+local BADGE, BADGE_PAD = { 0.75, 0.09, 0.11 }, 5
+local ROUNDED = { { 0, 6 }, { 2, 2 }, { 6, 0 } } -- its corners: three boxes, each this much less wide and less high
 local TEXT_PIXELS = { tiny = 10, small = 12, body = 13, head = 15, title = 18 } -- API.Text's own sizes
 
 local function textSize(thick, upright)
@@ -138,6 +143,34 @@ local function hideCell(cell, keep)
         if region and not (keep and keep[region]) then
             region:Hide()
         end
+    end
+    for _, box in ipairs(not (keep and keep.badge) and cell.badge or {}) do
+        box:Hide()
+    end
+end
+
+-- Lays the badge behind a text.
+local function putBadge(cell, text, width, height)
+    if not cell.badge then
+        cell.badge = {}
+        for i = 1, #ROUNDED do
+            local box = cell.frame:CreateTexture(nil, "BORDER")
+            box:SetColorTexture(BADGE[1], BADGE[2], BADGE[3], 1)
+            cell.badge[i] = box
+        end
+    end
+    for i, less in ipairs(ROUNDED) do
+        local box, last = cell.badge[i], memory(cell.badge[i])
+        if last.text ~= text then
+            last.text = text
+            box:ClearAllPoints()
+            box:SetPoint("CENTER", text, "CENTER")
+        end
+        if last.width ~= width or last.height ~= height then
+            last.width, last.height = width, height
+            box:SetSize(width - less[1], height - less[2])
+        end
+        box:Show()
     end
 end
 
@@ -294,9 +327,26 @@ function IB.NewView(parent, mouse)
         elseif value ~= nil and value ~= "" then
             local text = textOf(cell, "text", size, bar, pass)
             setText(text, tostring(value))
-            setColor(text, ink(dim and "OFF" or data.color, "VALUE"))
+            local badge = data.color == "BAD" and not dim
+            if badge then
+                setColor(text, 1, 1, 1)
+            else
+                setColor(text, ink(dim and "OFF" or data.color, "VALUE"))
+            end
             local high = heightOf(text, room, tall)
-            add({ text, room or widthOf(text), high, words = true, auto = not room }, true)
+            local part = { text, room or widthOf(text), high, words = true, auto = not room }
+            if badge then
+                local wide = widthOf(text) + 2 * BADGE_PAD
+                part.badge =
+                    { room and math.min(thick - 2, wide) or wide, room and high + 2 or math.min(thick - 2, high + 2) }
+                part.pad = room and 1 or BADGE_PAD -- along the bar, on both sides
+                if room then
+                    part[3] = high + 2
+                else
+                    part[2] = wide
+                end
+            end
+            add(part, true)
         end
         if data.bar then
             if not cell.bar then
@@ -405,6 +455,7 @@ function IB.NewView(parent, mouse)
             local parts, keep = cell[compact and "short" or "full"] or {}, {}
             for _, part in ipairs(parts) do
                 keep[part[1]] = true
+                keep.badge = keep.badge or part.badge ~= nil
             end
             hideCell(cell, keep)
             if parts[1] then
@@ -415,12 +466,16 @@ function IB.NewView(parent, mouse)
                 at = at + (k > 1 and PART_GAP or 0)
                 local region, width, height = part[1], part[2], part[3]
                 local set = part.auto and 0 or width -- 0 = as wide as the text
+                local pad = part.pad or 0
                 if bar.upright then
-                    put(region, "TOP", piece.frame, 0, -at, set, not part.words and height or nil)
+                    put(region, "TOP", piece.frame, 0, -at - pad, set, not part.words and height or nil)
                     at = at + height
                 else
-                    put(region, "LEFT", piece.frame, at, 0, set, not part.words and height or nil)
+                    put(region, "LEFT", piece.frame, at + pad, 0, set, not part.words and height or nil)
                     at = at + width
+                end
+                if part.badge then
+                    putBadge(cell, region, part.badge[1], part.badge[2])
                 end
             end
         end
