@@ -115,7 +115,6 @@ local PLAIN_TILES = {
     good = { 0.55, 0.85, 0.5 },
     warn = GOLD,
     bad = { 1, 0.45, 0.4 },
-    edge = GOLD,
     fill = { 1, 1, 1, 0.04 },
     button = { 1, 1, 1, 0.09 },
 }
@@ -325,6 +324,7 @@ local function paint()
     end
     local card, window = pick("CardColors", cards, "card"), pick("CardColors", cards, "window")
     look.colors, look.window = colors, window
+    local isLight = contrast(BLACK, card) > contrast(WHITE, card)
     for _, entry in ipairs(look.texts) do
         local c = colors[entry.key]
         entry.region:SetTextColor(c[1], c[2], c[3], 1)
@@ -337,7 +337,7 @@ local function paint()
                 good = colors.GOOD,
                 warn = colors.WARN,
                 bad = colors.BAD,
-                edge = colors.LABEL,
+                light = isLight,
                 fill = { card[1], card[2], card[3], 1 },
                 button = { card[1], card[2], card[3], 1 },
             })
@@ -349,7 +349,7 @@ local function paint()
     look.reportBack:SetVertexColor(card[1], card[2], card[3], 1)
     local text = readableOn(colors.TEXT, card)
     edit:SetTextColor(text[1], text[2], text[3], 1)
-    local set = contrast(WHITE, card) >= contrast(BLACK, card) and ns.Highlight.DARK or ns.Highlight.LIGHT
+    local set = isLight and ns.Highlight.LIGHT or ns.Highlight.DARK
     codeColors = {}
     for kind, color in pairs(set) do
         codeColors[kind] = readableOn(color, card)
@@ -1100,12 +1100,6 @@ local function buildTiles()
     local kit = {
         text = function(parent, size, key)
             return newText(parent, size, key, key == "LABEL" and { 0.75, 0.73, 0.68 } or PLAIN_TILES.value)
-        end,
-        accent = function(tile, layer, alpha)
-            if look then
-                return accentFill(tile, layer, alpha)
-            end
-            return texture(tile, layer, GOLD[1], GOLD[2], GOLD[3], alpha)
         end,
         hover = makeHover,
     }

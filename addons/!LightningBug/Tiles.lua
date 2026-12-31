@@ -25,7 +25,7 @@ local Capture, Text = ns.Capture, ns.Text
 local GAP = 6 -- between tiles, and between their rows
 local PAD = 6 -- a tile's left and right margin
 local TOP, MIDDLE, BOTTOM = 5, 3, 5 -- above the label, below it, below the value
-local BAR = 2 -- the line under a filter that is on
+local THICK = 2 -- the edge of a filter that is on; the others have a line of 1
 local CUT = 7 -- a long name may be cut to this many times its text's height
 local LETTER = 0.55 -- a letter's width for its size, when the game gives no measure
 
@@ -39,6 +39,12 @@ local ABOUT = {
     warning = "The game warns, but the AddOn still ran.",
 }
 local TONES = { error = "bad", blocked = "warn", warning = "warn" }
+-- The edge of each kind's tile: red, orange and gold, on a dark tile and on a light one. The one place for them.
+Tiles.EDGES = {
+    dark = { error = { 1, 0.27, 0.24 }, blocked = { 1, 0.53, 0.1 }, warning = { 1, 0.85, 0.28 } },
+    light = { error = { 0.78, 0.09, 0.08 }, blocked = { 0.76, 0.33, 0 }, warning = { 0.56, 0.42, 0 } },
+}
+local REST, WASH = 0.75, 0.2 -- the edge's opacity while nothing happens there, and that of the color in a picked tile
 -- What to say when a kind is not recorded at all: the setting, and the command that turns it on.
 local UNRECORDED = {
     blocked = "Lightning Bug does not record these now. /lbug blocked on turns that on.",
@@ -382,7 +388,7 @@ local function hideTip(tile)
     end
 end
 
--- Four thin lines around a tile the player can click.
+-- Four lines around a tile the player can click. drawEdges gives them their color and width.
 local function edges(tile)
     local out = {}
     for i, e in ipairs({
@@ -392,16 +398,31 @@ local function edges(tile)
         { "TOPRIGHT", "BOTTOMRIGHT" },
     }) do
         local t = tile:CreateTexture(nil, "ARTWORK")
-        t:SetPoint(e[1])
-        t:SetPoint(e[2])
-        if i <= 2 then
-            t:SetHeight(1)
-        else
-            t:SetWidth(1)
-        end
+        local gap = i > 2 and 1 or 0 -- the corners belong to the top and the bottom line, or they show brighter
+        t:SetPoint(e[1], 0, -gap)
+        t:SetPoint(e[2], 0, gap)
         out[i] = t
     end
     return out
+end
+
+-- How the edge stands: full under the mouse, full and thicker around a filter that is on.
+local function drawEdges(tile)
+    local color = tile.edgeColor
+    if not color then
+        return
+    end
+    local thick = tile.on and THICK or 1
+    for i, line in ipairs(tile.edges) do
+        line:SetColorTexture(color[1], color[2], color[3], (tile.on or tile.lit) and 1 or REST)
+        if i <= 2 then
+            line:SetHeight(thick)
+        else
+            line:SetWidth(thick)
+        end
+    end
+    tile.picked:SetColorTexture(color[1], color[2], color[3], WASH)
+    tile.picked:SetShown(tile.on == true)
 end
 
 local function makeTile(parent, kit, def, size, onClick)
@@ -421,14 +442,9 @@ local function makeTile(parent, kit, def, size, onClick)
     local light
     if def.click then
         tile.edges = edges(tile)
-        tile.picked = { kit.accent(tile, "BORDER", 0.3), kit.accent(tile, "OVERLAY", 1) }
-        tile.picked[1]:SetAllPoints()
-        tile.picked[2]:SetPoint("BOTTOMLEFT")
-        tile.picked[2]:SetPoint("BOTTOMRIGHT")
-        tile.picked[2]:SetHeight(BAR)
-        for _, region in ipairs(tile.picked) do
-            region:Hide()
-        end
+        tile.picked = tile:CreateTexture(nil, "BORDER")
+        tile.picked:SetAllPoints()
+        tile.picked:Hide()
         tile.hover, light = kit.hover(tile)
         tile:SetScript("OnClick", function()
             onClick(def.key)
@@ -440,17 +456,19 @@ local function makeTile(parent, kit, def, size, onClick)
         tile:SetMouseMotionEnabled(true)
         tile:SetMouseClickEnabled(false) -- a drag here still moves the window
     end
-    local lit = false
+    tile.lit = false
     tile:SetScript("OnEnter", function()
         if light then
-            lit = true
+            tile.lit = true
+            drawEdges(tile)
             light(true)
         end
         Capture.Try("a tile's tooltip", showTip, tile)
     end)
     local function leave()
-        if lit then
-            lit = false
+        if tile.lit then
+            tile.lit = false
+            drawEdges(tile)
             light(false)
         end
         Capture.Try("a tile's tooltip", hideTip, tile)
@@ -461,12 +479,12 @@ local function makeTile(parent, kit, def, size, onClick)
 end
 
 --- Makes a strip of tiles on `parent` from Tiles.TOP or Tiles.PROBLEM. onClick(key) runs for a tile with a
---- click. The kit: text(parent, size, key) makes a font string, accent(tile, layer, alpha) a fill in the
---- accent, hover(tile) the light under the mouse and a function that turns it on and off.
+--- click. The kit: text(parent, size, key) makes a font string, hover(tile) the light under the mouse and a
+--- function that turns it on and off.
 ---
 --- Gives { frame, tiles, height } with Paint(palette), Set(cells) and Layout(width), which places the tiles
 --- and returns the height. The palette has a color { r, g, b } for each tone (value, quiet, good, warn, bad)
---- and for edge, and { r, g, b, a } for fill and button.
+--- and { r, g, b, a } for fill and button; light = true says that the tiles are light.
 function Tiles.Make(parent, kit, defs, onClick)
     local strip = { frame = CreateFrame("Frame", nil, parent), tiles = {}, height = defs.height }
     local palette
@@ -484,11 +502,12 @@ function Tiles.Make(parent, kit, defs, onClick)
 
     function strip.Paint(colors)
         palette = colors
-        for _, tile in ipairs(strip.tiles) do
-            local fill, edge = tile.edges and colors.button or colors.fill, colors.edge
+        for i, tile in ipairs(strip.tiles) do
+            local fill = tile.edges and colors.button or colors.fill
             tile.fill:SetColorTexture(fill[1], fill[2], fill[3], fill[4])
-            for _, line in ipairs(tile.edges or {}) do
-                line:SetColorTexture(edge[1], edge[2], edge[3], 0.45)
+            if tile.edges then
+                tile.edgeColor = Tiles.EDGES[colors.light and "light" or "dark"][defs[i].key]
+                drawEdges(tile)
             end
             tint(tile)
         end
@@ -501,8 +520,9 @@ function Tiles.Make(parent, kit, defs, onClick)
             tile.label:SetText(cell.label)
             tile.value:SetText(Text.Display(cell.value))
             tint(tile)
-            for _, region in ipairs(tile.picked or {}) do
-                region:SetShown(cell.on == true)
+            if tile.edges then
+                tile.on = cell.on == true
+                drawEdges(tile)
             end
         end
     end

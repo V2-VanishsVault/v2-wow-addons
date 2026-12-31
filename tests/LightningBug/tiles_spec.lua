@@ -100,16 +100,16 @@ for _, styled in ipairs({ false, true }) do
             top.tiles.blocked:Click()
             assert.are.equal(1, shownRows(ns))
             assert.are.equal("Baz", ns.Window.Rows()[1].problem.addon)
-            assert.is_true(top.tiles.blocked.picked[1]:IsShown() and top.tiles.blocked.picked[2]:IsShown())
-            assert.is_false(top.tiles.error.picked[1]:IsShown())
+            assert.is_true(top.tiles.blocked.picked:IsShown())
+            assert.is_false(top.tiles.error.picked:IsShown())
             assert.are.equal("2 hidden by the filter", hidden:GetText())
             assert.are.equal("3", top.tiles.problems.value:GetText()) -- the counts stay whole
             top.tiles.error:Click() -- straight to another kind
             assert.are.equal(2, shownRows(ns))
-            assert.is_false(top.tiles.blocked.picked[1]:IsShown())
+            assert.is_false(top.tiles.blocked.picked:IsShown())
             top.tiles.error:Click()
             assert.are.equal(3, shownRows(ns))
-            assert.is_false(top.tiles.error.picked[1]:IsShown())
+            assert.is_false(top.tiles.error.picked:IsShown())
             assert.are.equal("", hidden:GetText())
             session:flush()
             assert.are.equal(0, ns.Capture.internalErrors)
@@ -170,7 +170,7 @@ for _, styled in ipairs({ false, true }) do
             ns.Window.Hide()
             ns.Window.Show()
             assert.are.equal(3, shownRows(ns))
-            assert.is_false(top.tiles.blocked.picked[1]:IsShown())
+            assert.is_false(top.tiles.blocked.picked:IsShown())
         end)
 
         it("look clickable only when they are", function()
@@ -197,6 +197,38 @@ for _, styled in ipairs({ false, true }) do
                 assert.is_false(tile._mouseClicks) -- a drag still moves the window
             end
         end)
+
+        it(
+            "have an edge in the color of their kind: red, orange and gold, brighter and thicker when it matters",
+            function()
+                local session, ns = open(styled)
+                local top = ns.Window.Tiles()
+                local function edge(key)
+                    local line = top.tiles[key].edges[1]
+                    local r, g, b, a = unpack(line._color)
+                    return { r, g, b }, a, line:GetHeight()
+                end
+                for _, key in ipairs({ "error", "blocked", "warning" }) do
+                    local tile = top.tiles[key]
+                    local color, rest, thin = edge(key)
+                    assert.are.same(ns.Tiles.EDGES.dark[key], color)
+                    assert.is_true(rest < 1)
+                    assert.are.equal(1, thin)
+                    session:script(tile, "OnEnter")
+                    assert.are.equal(1, (select(2, edge(key))))
+                    session:script(tile, "OnLeave")
+                    assert.are.equal(rest, (select(2, edge(key))))
+                    tile:Click()
+                    local kept, full, thick = edge(key)
+                    assert.are.same(color, kept)
+                    assert.are.equal(1, full)
+                    assert.are.equal(2, thick)
+                    assert.are.equal(2, tile.edges[3]:GetWidth())
+                    tile:Click()
+                    assert.are.equal(rest, (select(2, edge(key))))
+                end
+            end
+        )
 
         it("are quiet at zero", function()
             local _, ns, dui = open(styled)
@@ -590,5 +622,32 @@ describe("the Report link", function()
         ns.Window.Copy()
         assert.is_true(facts.frame:IsShown())
         assert.are.equal("", info:GetText())
+    end)
+end)
+
+describe("the edges of the kinds", function()
+    local function part(v)
+        return v <= 0.03928 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
+    end
+    local function light(c)
+        return 0.2126 * part(c[1]) + 0.7152 * part(c[2]) + 0.0722 * part(c[3])
+    end
+    local function contrast(a, b)
+        local x, y = light(a), light(b)
+        return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05)
+    end
+
+    it("are the deeper colors on DaylightUI's light cards, and can be seen on both", function()
+        local card = { 0.93, 0.91, 0.86 }
+        local _, ns = open(true, function(_, dui)
+            dui.cards.card = card
+        end)
+        local top = ns.Window.Tiles()
+        for _, key in ipairs({ "error", "blocked", "warning" }) do
+            local r, g, b = unpack(top.tiles[key].edges[1]._color)
+            assert.are.same(ns.Tiles.EDGES.light[key], { r, g, b })
+            assert.is_true(contrast({ r, g, b }, card) >= 3)
+            assert.is_true(contrast(ns.Tiles.EDGES.dark[key], { 0.1, 0.1, 0.12 }) >= 4.5)
+        end
     end)
 end)
