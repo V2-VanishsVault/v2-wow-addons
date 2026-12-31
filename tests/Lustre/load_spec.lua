@@ -47,11 +47,11 @@ describe("Core/Plugin.lua", function()
     end)
 
     it(
-        "has an Overview and seven more pages; the first of those, Color: a toggle for a setting that exists, then labeled text rows",
+        "has an Overview and twelve more pages; the first of those, Color: a toggle for a setting that exists, then labeled text rows",
         function()
             local _, dui = boot()
             local def = dui.fake.modules.Lustre
-            assert.equals(9, #def.options.pages)
+            assert.equals(13, #def.options.pages)
             assert.equals("overview", def.options.pages[1].id)
             assert.equals("main", def.options.pages[2].id)
             assert.equals("Color", def.options.pages[2].label)
@@ -68,6 +68,14 @@ describe("Core/Plugin.lua", function()
             assert.equals("daynight", def.options.pages[8].id)
             assert.equals("cursor", def.options.pages[9].id)
             assert.equals("Day and Night", def.options.pages[8].label)
+            assert.equals("banners", def.options.pages[10].id)
+            assert.equals("Banners and Scenes", def.options.pages[10].label)
+            assert.equals("weather", def.options.pages[11].id)
+            assert.equals("Weather", def.options.pages[11].label)
+            assert.equals("festive", def.options.pages[12].id)
+            assert.equals("Festive", def.options.pages[12].label)
+            assert.equals("castbar", def.options.pages[13].id)
+            assert.equals("Cast Bar", def.options.pages[13].label)
             assert.equals("Color picker", def.options.pages[2].groups[1].label)
             local toggles, texts = 0, 0
             for _, group in ipairs(def.options.pages[2].groups) do
@@ -276,9 +284,27 @@ describe("Core/Plugin.lua", function()
                 end
             end
         end
-        -- Two for the circles, the strength of the 3D looks, a size for each arrow and for all, Day and Night's, and a
-        -- border width for each place and for all.
-        assert.equals(2 + 1 + 1 + #ns.Arrows.TARGETS + 14 + 1 + #ns.BorderLooks.PLACES + 26, found)
+        -- Two for the circles, the strength of the 3D looks, a size for each arrow and for all, Day and Night's, a
+        -- border width for each place and for all, speed, size and opacity for each banner, the scenes' strength and
+        -- layers, the weather's, and the festive decorations'.
+        assert.equals(
+            2
+                + 1
+                + 1
+                + #ns.Arrows.TARGETS
+                + 14
+                + 1
+                + #ns.BorderLooks.PLACES
+                + 26
+                + 3 * #ns.Banners.PARTS
+                + 1
+                + #ns.Scenes.EXTRAS
+                + 5
+                + #ns.FrameArt.KINDS
+                + 4
+                + #ns.FrameArt.KINDS,
+            found
+        )
     end)
 
     it("opens that page for a link to the Gradients page of earlier versions, and only for that", function()

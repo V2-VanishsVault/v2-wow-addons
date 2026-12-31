@@ -2,7 +2,8 @@
 /**
  * The Overview pages (ADR-0128): one text for the page in the game and for CurseForge and Wago.
  *
- *   bun scripts/overview.ts build    write each AddOn's Overview.lua and docs/store/<component>.md
+ *   bun scripts/overview.ts build    write each AddOn's Overview.lua and docs/store/<component>.md;
+ *                                    one with "game": false gets the store page alone
  *   bun scripts/overview.ts check    fail when one of them is missing or stale
  *   bun scripts/overview.ts mascot   make each AddOn's Media/mascot.png from tools/overview/art/ (needs ImageMagick)
  *
@@ -26,6 +27,8 @@ export type Feature = { title: string; text: string; picture: string };
 export type Overview = {
   addon: string;
   title: string;
+  /** False for an AddOn that only has a store page: a pack of Lustre's shows nothing of its own in the game. */
+  game?: boolean;
   /** True for a page in DaylightUI's options; false for an AddOn that shows it in a window of its own. */
   page: boolean;
   headline: string;
@@ -124,7 +127,7 @@ export function files(): Map<string, string> {
   for (const o of OVERVIEWS) {
     const component = ADDONS.find((a) => a.name === o.addon)?.component;
     if (!component) throw new Error(`${o.addon} is not in scripts/addons.ts`);
-    out.set(join(ROOT, "addons", o.addon, "Overview.lua"), lua(o));
+    if (o.game !== false) out.set(join(ROOT, "addons", o.addon, "Overview.lua"), lua(o));
     out.set(join(ROOT, "docs", "store", `${component}.md`), store(o));
   }
   return out;
@@ -133,6 +136,7 @@ export function files(): Map<string, string> {
 export function check(all: ReadonlyMap<string, string> = files()): string[] {
   const problems: string[] = [];
   for (const o of OVERVIEWS) {
+    if (o.game === false) continue;
     const { width, height } = decodePng(readFileSync(mascotOf(o)));
     if (width !== SIZE || height !== SIZE)
       problems.push(`${mascotOf(o)} is not ${SIZE} by ${SIZE}: run bun scripts/overview.ts mascot`);
@@ -202,7 +206,7 @@ if (import.meta.main) {
       writeFileSync(path, text);
     }
   } else if (command === "mascot") {
-    for (const o of OVERVIEWS) makeMascot(o);
+    for (const o of OVERVIEWS) if (o.game !== false) makeMascot(o);
   } else if (command === "check") {
     const problems = check();
     for (const problem of problems) console.error(problem);

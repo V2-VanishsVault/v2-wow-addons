@@ -3,6 +3,7 @@
 --
 --   IB.Apply()     everything again, once in the next frame. Every setting under infoBar does this by itself
 --   IB.Shown()     the bars on the screen: { { id, frame, upright, view } }
+--   IB.AfterFight() "on" or "off" while the bars wait for the end of a fight to show or to go, else nil
 --   IB.Solved(id)  how the items of a bar on the screen fit: what Layout.Solve answered, or nil
 --
 -- Off means nothing runs: no frame shown, no event, no timer, no hold and no room. The frames stay, because the game
@@ -409,6 +410,16 @@ local function lay(bar)
     tellPage(bar)
 end
 
+local watchers = {} -- fn -> true: who wants to hear of a bar that comes (FrameArt/FrameArt.lua)
+
+--- Calls fn() after a bar came onto the screen. Returns a function that ends that.
+function IB.OnChange(fn)
+    watchers[fn] = true
+    return function()
+        watchers[fn] = nil
+    end
+end
+
 local function show(id, spec)
     local bar = bars[id] or make(id, spec)
     bar.fresh = not bar.shown
@@ -422,6 +433,9 @@ local function show(id, spec)
     if bar.fresh then
         bar.frame:SetAlpha(1)
         bar.frame:Show()
+        for fn in pairs(watchers) do
+            fn()
+        end
     end
 end
 
@@ -599,12 +613,53 @@ end
 
 local hold -- our hold on DaylightUI's Data bar
 
+-- DaylightUI's modules hear of a changed setting only after a fight, so in one its Data bar stays as it was: shown
+-- though we hold it off, or away though we let it go. theirsShown = which of the two, from the first change in a fight
+-- until its end. Ours comes and goes with it, so that never both show and never none. waits = "on" or "off" meanwhile.
+local theirsShown, waits = nil, nil
+local peace -- hears the end of that fight, once
+
+local function theirSetting()
+    return API.IsModuleEnabled(PANEL) and API.GetSetting(PANEL, HELD) == true
+end
+
+-- To be called before the setting changes in a fight, or with what it was before.
+local function noteTheirs(shows)
+    if theirsShown ~= nil or not InCombatLockdown() then
+        return
+    end
+    theirsShown = shows
+    if not peace then
+        peace = CreateFrame("Frame")
+        peace:SetScript("OnEvent", function(self)
+            self:UnregisterAllEvents()
+            theirsShown = nil
+            IB.Apply() -- in the next frame, when DaylightUI is done too
+        end)
+    end
+    peace:RegisterEvent("PLAYER_REGEN_ENABLED")
+end
+
+-- The page has a line about it.
+local function wait(what)
+    if waits ~= what then
+        waits = what
+        API.RefreshOptions()
+    end
+end
+
+function IB.AfterFight()
+    return waits
+end
+
 local function holdDataBar(on)
     if hold and not on then
+        noteTheirs(theirSetting())
         local handle = hold
         hold = nil -- first: letting go changes the setting, which must not look like the player's doing
         API.Off(handle)
     elseif on and not hold and IB.Get("dataBarKept") ~= true and API.IsModuleEnabled(PANEL) then
+        noteTheirs(theirSetting())
         hold = me.Override(PANEL, HELD, false) -- nil when another plugin holds it: then both show
     end
 end
@@ -764,6 +819,7 @@ local function stop()
         driver:UnregisterAllEvents()
     end
     holdDataBar(false)
+    wait(nil)
     syncRoom()
     if roomWaits and driver then
         driver:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -775,16 +831,26 @@ IB.Guard = ns.Guard("infoBarError", stop)
 
 local function apply()
     if not IB.IsOn() then
-        if running then
+        holdDataBar(false)
+        if running and theirsShown == false and theirSetting() then
+            wait("off")
+            return
+        elseif running then
             stop()
         end
+        wait(nil)
         return
     end
     IB.Seed()
+    holdDataBar(true)
+    if not running and hold and theirsShown then
+        wait("on")
+        return
+    end
+    wait(nil)
     if not running then
         start()
     end
-    holdDataBar(true)
 
     local places, want, draw = IB.AllPlaces(), {}, {}
     for _, id in ipairs(IB.BARS) do
@@ -843,7 +909,7 @@ end)
 
 --- Draws everything again, in the next frame. Many calls are one.
 function IB.Apply()
-    if loggedIn and not queued and not ns.infoBarError and (running or IB.IsOn()) then
+    if loggedIn and not queued and not ns.infoBarError and (running or waits or IB.IsOn()) then
         queued = true
         C_Timer.After(0, run)
     end
@@ -892,6 +958,9 @@ me.On("SettingChanged", function(scope, path, value, source)
     if scope == PANEL and path == HELD then
         -- The player's own choice for DaylightUI's bar wins over ours, and ends our hold. Nothing may be held or let go
         -- in here: DaylightUI is still at it.
+        if source ~= "hold" then
+            noteTheirs(value ~= true) -- a switch: it was the other way
+        end
         if hold and source ~= "hold" then
             hold = nil
             IB.Set("dataBarKept", value == true)

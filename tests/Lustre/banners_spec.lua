@@ -1,0 +1,775 @@
+-- DaylightUI's banners in our styles and its scenes (Banners/): that nothing of ours is there until something is picked,
+-- that ours takes the place of theirs and always gives it back, what happens with secret texts, missing pieces, errors
+-- and fights, and the page. How it looks is judged on the sheet of scripts/banner-textures.ts and in the game.
+local Daylight = dofile("tests/stubs/daylightui.lua")
+local Pages = dofile("tests/stubs/pages.lua")
+
+local PART = { level = "LevelUp", zone = "ZoneTitle", rep = "RepBanner" }
+local NAME = { level = "DaylightUILevelUp", zone = "DaylightUIZoneTitle", rep = "DaylightUIRepBanner" }
+local STYLES = { "scroll", "runes", "ribbon", "brush", "plate", "stars" }
+
+-- DaylightUI's Quality of Life with its three banners and its scenes, as far as we follow them.
+local function qualityOfLife(it)
+    local env, qol = it.env, {}
+    local function banner(id, keys)
+        local holder = env.CreateFrame("Frame", NAME[id] .. "Holder", env.UIParent)
+        local f = env.CreateFrame("Frame", NAME[id], holder)
+        for _, key in ipairs(keys) do
+            f[key] = f:CreateFontString()
+            f[key]:SetFont("Fonts\\Theirs.ttf", 20, "OUTLINE")
+        end
+        f:Hide()
+        env[NAME[id]], env[NAME[id] .. "Holder"] = f, holder
+        it[id], it[id .. "Holder"] = f, holder
+        return f
+    end
+    local level = banner("level", { "label", "new", "gains", "talents" })
+    local zone = banner("zone", { "name", "sub", "pvp" })
+    local rep = banner("rep", { "standing", "faction" })
+    rep.bar = env.CreateFrame("StatusBar", nil, rep)
+    rep.bar:SetMinMaxValues(0, 1)
+    rep.bar:SetValue(0)
+
+    qol.LevelUp = { HOLD = 6.6 }
+    function qol.LevelUp.Play(number, gains)
+        if type(number) ~= "number" or Harness.isSecret(number) then
+            return
+        end
+        level.gains:SetText(gains or "+18 Health")
+        level.talents:SetText("")
+        level:Show()
+    end
+    function qol.LevelUp.Preview()
+        qol.LevelUp.Play(20)
+    end
+    qol.ZoneTitle = { HOLD = 2.5, SUB_HOLD = 1.5 }
+    function qol.ZoneTitle.Play(name, sub, pvp)
+        zone.name:SetText("|cffffffff" .. name .. "|r")
+        zone.sub:SetText(sub or "")
+        zone.pvp:SetText(pvp or "")
+        zone:Show()
+    end
+    function qol.ZoneTitle.Sub(sub)
+        if not zone:IsShown() then
+            zone.name:SetText("")
+            zone:Show()
+        end
+        zone.sub:SetText(sub)
+    end
+    function qol.ZoneTitle.Stop() end
+    function qol.ZoneTitle.Preview()
+        qol.ZoneTitle.Play("Duskwood", "Darkshire", "Contested")
+    end
+    qol.RepBanner = { HOLD = 2.5 }
+    function qol.RepBanner.StandingName()
+        return "Honored"
+    end
+    function qol.RepBanner.Stop() end
+    function qol.RepBanner.Preview()
+        rep.standing:SetText(qol.RepBanner.StandingName(6))
+        rep.faction:SetText("Timbermaw Hold")
+        rep:Show()
+    end
+
+    -- The scenes: frames made when first needed.
+    local function scene(name)
+        if not env[name] then
+            env[name] = env.CreateFrame("Frame", name, env.UIParent)
+            env[name]:SetSize(1600, 900)
+            env[name]:SetFrameStrata("BACKGROUND")
+            env[name]:SetFrameLevel(0)
+        end
+        env[name]:Show()
+    end
+    local Scene, Campfire = { state = "idle" }, { state = "idle" }
+    function Scene.Cast()
+        Scene.state = "line"
+        scene("DaylightUIFishScene")
+    end
+    function Scene.Craft()
+        Scene.state = "line"
+        scene("DaylightUIFishScene")
+    end
+    function Scene.Wake(snap)
+        Scene.state = "idle"
+        if snap and env.DaylightUIFishScene then
+            env.DaylightUIFishScene:Hide()
+        end
+    end
+    function Scene.Preview()
+        Scene.Cast()
+    end
+    function Scene.PreviewCraft(name)
+        Scene.Craft(name)
+    end
+    function Campfire.Preview()
+        Campfire.state = "sitting"
+        scene("DaylightUICampfire")
+        it.dui.fake.fire("CampfireShown", true)
+    end
+    function Campfire.Wake()
+        Campfire.state = "idle"
+    end
+    qol.Fishing, qol.Campfire = { Scene = Scene }, Campfire
+    return qol
+end
+
+-- saved = settings of ours; change(qol, it) = another DaylightUI than we know. Answers { session, world, env, fake, ns,
+-- qol, seen } and its frames: level, levelHolder and so on.
+local function boot(saved, change)
+    local session = Harness.new({ skipFiles = { "/Animations/", "/Swatches%.lua$", "/InfoBar/", "/DayArc/" } })
+    local env, world = session.env, session.world
+    local it = { session = session, env = env, world = world, seen = {}, frames = {} }
+    world.now = 100
+    env.geterrorhandler = function()
+        return function(message)
+            it.seen[#it.seen + 1] = message
+        end
+    end
+    local dui = Daylight.install(session, { saved = { Lustre = saved } })
+    it.dui, it.fake = dui, dui.fake
+    it.qol = qualityOfLife(it)
+    dui.fake.addScope("QoL", { levelUp = true, zoneTitle = true, repBanner = true })
+    if not dui:GetModule("QoL") then
+        dui.fake.modules.QoL = { name = "QoL", options = { pages = {} } }
+    end
+    dui:GetModule("QoL").ns = it.qol
+    if change then
+        change(it.qol, it)
+    end
+    local create = env.CreateFrame
+    env.CreateFrame = function(...)
+        local frame = create(...)
+        it.frames[#it.frames + 1] = frame
+        return frame
+    end
+    it.ns = session:load("Lustre")
+    dui.fake.login()
+    session:flush()
+
+    -- Our banner on the screen, or nil.
+    function it.ours()
+        for _, frame in ipairs(it.frames) do
+            if frame:GetParent() == env.UIParent and frame:GetFrameStrata() == "HIGH" and frame:IsShown() then
+                return frame
+            end
+        end
+    end
+    function it.hooks()
+        local n = 0
+        for _, handle in ipairs(dui.fake.hooks) do
+            for _, tbl in ipairs({
+                it.qol.LevelUp,
+                it.qol.ZoneTitle,
+                it.qol.RepBanner,
+                it.qol.Fishing.Scene,
+                it.qol.Campfire,
+            }) do
+                n = n + (not handle.dead and handle.tbl == tbl and 1 or 0)
+            end
+        end
+        return n
+    end
+    return it
+end
+
+local function styled(id, style, more)
+    local set = { style = style or "scroll" }
+    for key, value in pairs(more or {}) do
+        set[key] = value
+    end
+    return { banners = { [id] = set } }
+end
+
+-- Each banner as DaylightUI plays it.
+local PLAY = {
+    level = function(it)
+        it.qol.LevelUp.Play(42)
+    end,
+    zone = function(it)
+        it.qol.ZoneTitle.Play("Duskwood", "Darkshire", "Contested")
+    end,
+    rep = function(it)
+        it.qol.RepBanner.Preview()
+        local timers = it.world.timers -- the one frame ours comes later
+        it.world.timers = {}
+        for _, fn in ipairs(timers) do
+            fn()
+        end
+    end,
+}
+
+-- The texts a frame of ours shows. The stubs keep a list of all.
+local function lines(it, id)
+    local out = {}
+    for key, text in pairs(it.shown[id].lines) do
+        if text.GetText and text:IsShown() then
+            out[key] = text:GetText()
+        end
+    end
+    return out
+end
+
+-- Remembers the banners the styles make.
+local function follow(it)
+    it.shown = {}
+    local new = it.ns.BannerStyles.New
+    it.ns.BannerStyles.New = function(parent, kind, style)
+        local o = new(parent, kind, style)
+        it.shown[kind] = o
+        return o
+    end
+    return it
+end
+
+describe("the banners", function()
+    it("are DaylightUI's own until a style is picked: no hook, no frame of ours", function()
+        local it = boot()
+        assert.equals(0, it.hooks())
+        for id, play in pairs(PLAY) do
+            play(it)
+            assert.equals(1, it[id .. "Holder"]:GetAlpha())
+        end
+        assert.is_nil(it.ours())
+        assert.equals(0, #it.seen)
+    end)
+
+    for id, play in pairs(PLAY) do
+        for _, style in ipairs(STYLES) do
+            it("plays " .. style .. " over DaylightUI's " .. id .. " and gives the place back", function()
+                local it = follow(boot(styled(id, style, { size = 1.2 })))
+                it[id .. "Holder"]:SetScale(1.5)
+                play(it)
+                local ours = it.ours()
+                assert.truthy(ours)
+                assert.equals(0, it[id .. "Holder"]:GetAlpha())
+                assert.near(1.8, ours:GetScale(), 0.001)
+                assert.equals(it[id .. "Holder"], select(2, ours:GetPoint(1)))
+                assert.falsy(ours:IsMouseEnabled())
+                it[id]:Hide() -- DaylightUI is done with it
+                assert.equals(1, it[id .. "Holder"]:GetAlpha())
+                it.shown[id].out:Finish()
+                assert.is_nil(it.ours())
+                assert.equals(0, #it.seen)
+            end)
+        end
+    end
+
+    it("says what DaylightUI's says", function()
+        local it = follow(boot(styled("zone")))
+        PLAY.zone(it)
+        assert.same({ name = "Duskwood", sub = "Darkshire", pvp = "Contested" }, lines(it, "zone"))
+        it.qol.ZoneTitle.Sub("Raven Hill")
+        assert.equals("Raven Hill", lines(it, "zone").sub)
+        it.zone:Hide()
+        it.qol.ZoneTitle.Sub("Tranquil Gardens")
+        assert.same({ name = "Tranquil Gardens" }, { name = lines(it, "zone").name })
+        assert.equals(0, #it.seen)
+
+        it = follow(boot(styled("level")))
+        PLAY.level(it)
+        assert.equals("42", lines(it, "level").number)
+        assert.equals("+18 Health", lines(it, "level").gains)
+        assert.is_nil(lines(it, "level").talents)
+    end)
+
+    it("follows the bar of a reputation, which may be secret", function()
+        local it = follow(boot(styled("rep")))
+        PLAY.rep(it)
+        local bar = it.shown.rep.lines.bar
+        for _, fn in ipairs(it.rep.bar._hooks.OnValueChanged) do
+            fn(it.rep.bar, 0.5)
+            assert.equals(0.5, bar:GetValue())
+            fn(it.rep.bar, Harness.secret(0.7))
+        end
+        assert.truthy(Harness.isSecret(bar:GetValue()))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("hands secret texts to the setters and does not look at them", function()
+        for _, style in ipairs(STYLES) do
+            local it = follow(boot(styled("zone", style)))
+            it.zone.sub.GetText = function()
+                return Harness.secret("Darkshire")
+            end
+            it.zone.pvp.GetTextColor = function()
+                return Harness.secret(1), Harness.secret(0), Harness.secret(0)
+            end
+            PLAY.zone(it)
+            assert.same({}, it.seen)
+            assert.truthy(it.ours())
+            assert.equals(0, #it.seen)
+        end
+    end)
+
+    it("leaves a secret level to DaylightUI", function()
+        local it = boot(styled("level"))
+        it.level:Show()
+        it.qol.LevelUp.Play(Harness.secret(42))
+        assert.is_nil(it.ours())
+        assert.equals(1, it.levelHolder:GetAlpha())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("keeps DaylightUI's when a piece or a function of it is missing", function()
+        local it = boot(styled("level"), function(_, self)
+            self.level.talents = { SetText = function() end } -- no text any more
+        end)
+        PLAY.level(it)
+        assert.is_nil(it.ours())
+        assert.equals(1, it.levelHolder:GetAlpha())
+        assert.truthy(it.ns.Banners.Missing("level"))
+
+        it = boot(styled("rep"), function(qol)
+            qol.RepBanner.StandingName = nil
+        end)
+        assert.falsy(it.ns.Banners.Works("rep"))
+        assert.equals(0, it.hooks())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("puts DaylightUI's back after an error, and tells the error handler", function()
+        local it = boot(styled("zone"))
+        it.ns.BannerKit.Enter = function()
+            error("boom")
+        end
+        PLAY.zone(it)
+        assert.equals(1, #it.seen)
+        assert.equals(1, it.zoneHolder:GetAlpha())
+        assert.equals(0, it.hooks())
+        PLAY.zone(it)
+        assert.equals(1, it.zoneHolder:GetAlpha())
+        assert.is_nil(it.ours())
+    end)
+
+    it("does not wait for ever for DaylightUI to end one", function()
+        local it = boot(styled("zone"))
+        PLAY.zone(it)
+        assert.equals(0, it.zoneHolder:GetAlpha())
+        it.session:flush()
+        assert.equals(1, it.zoneHolder:GetAlpha())
+        assert.is_nil(it.ours())
+    end)
+
+    it("goes at once when it is switched off while it shows", function()
+        local it = boot(styled("zone"))
+        PLAY.zone(it)
+        it.ns.Set("banners.zone.style", "daylight")
+        assert.equals(1, it.zoneHolder:GetAlpha())
+        assert.is_nil(it.ours())
+        assert.equals(0, it.hooks())
+        it.ns.Set("banners.zone.style", "ribbon")
+        it.zone:Hide()
+        PLAY.zone(it)
+        assert.truthy(it.ours())
+    end)
+
+    it("does nothing for the unlock mode's sample, or when only the interface is hidden", function()
+        local it = boot(styled("zone"))
+        it.zone:Show() -- not through Play
+        assert.is_nil(it.ours())
+        PLAY.zone(it)
+        it.env.UIParent:Hide()
+        it.env.UIParent:Show()
+        assert.equals(0, it.zoneHolder:GetAlpha()) -- theirs still plays
+        it.zone:Hide()
+        assert.equals(1, it.zoneHolder:GetAlpha())
+    end)
+
+    it("are there again, at rest, when the interface was hidden while they played", function()
+        for id, play in pairs(PLAY) do
+            local it = follow(boot(styled(id, "runes")))
+            play(it)
+            local o = it.shown[id]
+            it.env.UIParent:Hide()
+            assert.falsy(o.into.group:IsPlaying())
+            it.env.UIParent:Show()
+            assert.equals(0, it[id .. "Holder"]:GetAlpha()) -- theirs still plays, out of sight
+            assert.equals(o.frame, it.ours()) -- so ours has to be there
+            for piece, rest in pairs(o.rest) do
+                assert.equals(rest, piece:GetAlpha())
+            end
+            for _, set in ipairs(o.loops) do
+                assert.truthy(set.group:IsPlaying())
+            end
+            it[id]:Hide()
+            o.out:Finish()
+            assert.is_nil(it.ours())
+            assert.equals(0, #it.seen)
+        end
+    end)
+
+    it("stand still from the start when they begin while the interface is hidden", function()
+        local it = follow(boot(styled("zone")))
+        it.env.UIParent:Hide()
+        PLAY.zone(it)
+        it.env.UIParent:Show()
+        assert.truthy(it.ours())
+        assert.equals(1, it.shown.zone.words:GetAlpha())
+        -- Done while the interface is hidden: nothing of it is left.
+        it.env.UIParent:Hide()
+        it.zone:Hide()
+        it.env.UIParent:Show()
+        assert.is_nil(it.ours())
+        assert.equals(1, it.zoneHolder:GetAlpha())
+    end)
+
+    it("hurry when they show only shortly, however slow the player has them", function()
+        for _, style in ipairs(STYLES) do
+            local it = follow(boot(styled("zone", style, { speed = 0.5 })))
+            it.qol.ZoneTitle.Sub("Tranquil Gardens") -- 0.2 + 1.5 + 0.3 seconds
+            local o = it.shown.zone
+            assert.truthy(o.comes + o.goes <= 1.6001, style)
+            it = follow(boot(styled("level", style, { speed = 0.5 })))
+            PLAY.level(it)
+            assert.equals(0.5, it.shown.level.speed) -- there is time enough
+        end
+    end)
+
+    it("do not come up when a level takes the place in the one frame a reputation waits", function()
+        local it = boot(styled("rep"))
+        it.qol.RepBanner.Preview()
+        it.qol.RepBanner.Stop() -- theirs is fading now
+        local timers = it.world.timers
+        it.world.timers = {}
+        for _, fn in ipairs(timers) do
+            fn()
+        end
+        assert.is_nil(it.ours())
+        assert.equals(1, it.repHolder:GetAlpha())
+        it.rep:Hide()
+        PLAY.rep(it) -- and the next one does
+        assert.truthy(it.ours())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("follow each other in DaylightUI's order: one at a time, and all is given back", function()
+        local it = follow(boot({
+            banners = { level = { style = "stars" }, zone = { style = "ribbon" }, rep = { style = "plate" } },
+        }))
+        -- As DaylightUI does: a level sends the zone away, and when it ends a waiting reputation plays, then another
+        -- from within the end of the first.
+        local waiting = 2
+        local function nextRep()
+            if waiting > 0 then
+                waiting = waiting - 1
+                it.qol.RepBanner.Preview()
+            end
+        end
+        it.level:SetScript("OnHide", nextRep)
+        it.rep:SetScript("OnHide", nextRep)
+        PLAY.zone(it)
+        -- The scripts above were set before ours hook on to them.
+        it.qol.ZoneTitle.Stop()
+        PLAY.level(it)
+        assert.truthy(it.shown.zone.leaving)
+        it.zone:Hide()
+        it.shown.zone.out:Finish()
+        assert.equals(1, it.zoneHolder:GetAlpha())
+        assert.equals(it.shown.level.frame, it.ours())
+
+        local function oneFrame()
+            local timers = it.world.timers
+            it.world.timers = {}
+            for _, fn in ipairs(timers) do
+                fn()
+            end
+        end
+        it.level:Hide()
+        assert.equals(1, it.levelHolder:GetAlpha())
+        it.shown.level.out:Finish()
+        it.world.timers = { it.world.timers[#it.world.timers] }
+        oneFrame()
+        assert.equals(it.shown.rep.frame, it.ours())
+        it.rep:Hide() -- the second one shows from within this
+        assert.truthy(it.rep:IsShown())
+        assert.equals(0, it.repHolder:GetAlpha()) -- theirs does not peek out
+        it.world.timers = { it.world.timers[#it.world.timers] }
+        oneFrame()
+        assert.equals(it.shown.rep.frame, it.ours())
+        assert.falsy(it.shown.rep.leaving)
+        it.rep:Hide()
+        it.shown.rep.out:Finish()
+        assert.is_nil(it.ours())
+        assert.equals(1, it.repHolder:GetAlpha())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("keep a standing readable on a ribbon in the player's color", function()
+        local it = follow(boot(styled("rep", "ribbon")))
+        it.rep.standing:SetTextColor(0.35, 0.8, 0.45)
+        PLAY.rep(it)
+        local r, g, b = it.shown.rep.lines.standing:GetTextColor()
+        assert.truthy(0.299 * r + 0.587 * g + 0.114 * b > 0.75)
+        assert.truthy(g > r and g > b) -- still green
+    end)
+
+    it("stands still with motion effects off", function()
+        local it = follow(boot(styled("zone")))
+        it.dui.API.MotionOn = function()
+            return false
+        end
+        it.ns.API.MotionOn = it.dui.API.MotionOn
+        PLAY.zone(it)
+        assert.truthy(it.ours())
+        assert.falsy(it.shown.zone.into.group:IsPlaying())
+        it.zone:Hide()
+        assert.is_nil(it.ours())
+    end)
+
+    it("plays in a fight as well: nothing of it is protected", function()
+        local it = boot(styled("zone"))
+        it.world.combat = true
+        PLAY.zone(it)
+        assert.truthy(it.ours())
+        assert.falsy(it.ours():IsProtected())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("have an animation that brings in each piece that rests on the screen", function()
+        local it = boot()
+        for id in pairs(PART) do
+            for _, style in ipairs(STYLES) do
+                local o = it.ns.BannerStyles.New(it.env.UIParent, id, style)
+                for piece, rest in pairs(o.rest) do
+                    -- A light that only runs over waits beside the piece that masks it.
+                    local waits = rest == 0
+                        or piece ~= o.words and string.find(piece:GetTexture() or "", "sheen", 1, true)
+                    local comes, goes = waits, waits
+                    for _, one in ipairs(o.into.list) do
+                        comes = comes or one.anim._target == piece and one.anim._to == rest
+                    end
+                    for _, one in ipairs(o.away.list) do
+                        goes = goes or one.anim._target == piece and one.anim._to == 0
+                    end
+                    assert.truthy(comes, id .. " " .. style .. ": a piece never appears")
+                    assert.truthy(goes, id .. " " .. style .. ": a piece never goes")
+                end
+            end
+        end
+    end)
+end)
+
+describe("the scenes", function()
+    local function scenes(set)
+        return { scenes = set }
+    end
+
+    it("are DaylightUI's own until something is set", function()
+        local it = boot()
+        assert.equals(0, it.hooks())
+        it.qol.Fishing.Scene.Cast()
+        assert.equals("BACKGROUND", it.env.DaylightUIFishScene:GetFrameStrata())
+    end)
+
+    it("lie at the height and strength picked, and go back", function()
+        local it = boot(scenes({ height = "bars", strength = 0.5 }))
+        it.qol.Fishing.Scene.Cast()
+        local frame = it.env.DaylightUIFishScene
+        assert.equals("MEDIUM", frame:GetFrameStrata())
+        assert.equals(40, frame:GetFrameLevel())
+        assert.equals(0.5, frame:GetAlpha())
+        it.ns.Set("scenes.height", "windows")
+        assert.equals(400, frame:GetFrameLevel())
+        it.ns.Set("scenes.height", "back")
+        assert.equals("BACKGROUND", frame:GetFrameStrata())
+        it.ns.Set("scenes.strength", 1)
+        assert.equals(0, frame:GetFrameLevel())
+        assert.equals(1, frame:GetAlpha())
+        assert.equals(0, it.hooks())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("stay below a window that is open, and pass over frames that keep things secret", function()
+        local it = boot(scenes({ height = "windows" }))
+        local window = it.env.CreateFrame("Frame", nil, it.env.UIParent)
+        window:SetFrameStrata("MEDIUM")
+        window:SetToplevel(true)
+        window:SetFrameLevel(120)
+        local odd = it.env.CreateFrame("Frame", nil, it.env.UIParent)
+        odd.IsShown = function()
+            return Harness.secret(true)
+        end
+        local closed = it.env.CreateFrame("Frame", nil, it.env.UIParent)
+        closed._forbidden = true
+        it.env.UIParent.GetChildren = function()
+            return closed, odd, window
+        end
+        it.qol.Fishing.Scene.Craft("forge")
+        assert.equals(119, it.env.DaylightUIFishScene:GetFrameLevel())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("leave a frame alone that is protected, and never touch the shade at death", function()
+        local it = boot(scenes({ height = "windows" }), function(_, it)
+            local frame = it.env.CreateFrame("Frame", nil, it.env.UIParent)
+            frame:SetFrameStrata("BACKGROUND")
+            frame._protected = true
+            it.env.DaylightUIFishScene = frame
+            it.env.DaylightUILastLight = it.env.CreateFrame("Frame", nil, it.env.UIParent)
+            it.env.DaylightUILastLight:SetFrameStrata("BACKGROUND")
+        end)
+        it.qol.Fishing.Scene.Cast()
+        it.qol.Campfire.Preview()
+        assert.equals("BACKGROUND", it.env.DaylightUIFishScene:GetFrameStrata())
+        assert.equals("BACKGROUND", it.env.DaylightUILastLight:GetFrameStrata())
+        assert.equals("MEDIUM", it.env.DaylightUICampfire:GetFrameStrata())
+    end)
+
+    -- The layers of ours on a frame of theirs that show.
+    local function layers(it, name)
+        local out = {}
+        for _, frame in ipairs(it.frames) do
+            if frame:GetParent() == it.env[name] and frame:IsShown() then
+                out[#out + 1] = frame
+            end
+        end
+        return out
+    end
+
+    it("have layers of ours, each only in its own scene, that go with it", function()
+        local it = boot(scenes({ extras = { sparks = true, embers = true, mist = true } }))
+        it.qol.Fishing.Scene.Craft("brew")
+        assert.equals(0, #layers(it, "DaylightUIFishScene"))
+        it.qol.Fishing.Scene.Craft("forge")
+        local layer = layers(it, "DaylightUIFishScene")[1]
+        assert.truthy(layer)
+        assert.falsy(layer:IsMouseEnabled())
+        it.qol.Campfire.Preview()
+        assert.equals(1, #layers(it, "DaylightUICampfire"))
+        it.qol.Fishing.Scene.Wake(true) -- a fight
+        assert.equals(0, #layers(it, "DaylightUIFishScene"))
+        it.qol.Fishing.Scene.Craft("forge")
+        assert.equals(1, #layers(it, "DaylightUIFishScene"))
+        it.ns.Set("scenes.extras.sparks", false)
+        assert.equals(0, #layers(it, "DaylightUIFishScene"))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("show every layer, and none with motion effects off", function()
+        local extras = {}
+        for _, extra in ipairs(boot().ns.Scenes.EXTRAS) do
+            extras[extra.id] = true
+        end
+        local want = { water = 2, forge = 1, brew = 1, workshop = 1, sewing = 1 }
+        for id, count in pairs(want) do
+            local it = boot(scenes({ extras = extras }))
+            assert.truthy(it.ns.Scenes.Preview(id))
+            assert.equals(count, #layers(it, "DaylightUIFishScene"), id)
+            assert.equals(0, #it.seen)
+        end
+        local it = boot(scenes({ extras = extras }))
+        it.ns.API.MotionOn = function()
+            return false
+        end
+        it.ns.Scenes.Preview("forge")
+        assert.equals(0, #layers(it, "DaylightUIFishScene"))
+    end)
+
+    it("are as they were after an error", function()
+        local it = boot(scenes({ height = "bars", strength = 0.4, extras = { sparks = true } }))
+        it.qol.Fishing.Scene.Cast()
+        it.ns.API.MotionOn = function()
+            error("boom")
+        end
+        it.qol.Fishing.Scene.Craft("forge")
+        local frame = it.env.DaylightUIFishScene
+        assert.equals(1, #it.seen)
+        assert.equals("BACKGROUND", frame:GetFrameStrata())
+        assert.equals(1, frame:GetAlpha())
+        assert.equals(0, it.hooks())
+    end)
+
+    it("keep away from a DaylightUI without them", function()
+        local it = boot(scenes({ height = "bars" }), function(qol)
+            qol.Fishing.Scene = nil
+        end)
+        assert.falsy(it.ns.Scenes.Works())
+        assert.falsy(it.ns.Scenes.Preview("forge"))
+        assert.equals(0, #it.seen)
+    end)
+end)
+
+describe("the Banners and Scenes page", function()
+    local function open(saved, change)
+        local it = boot(saved, change)
+        return it, Pages.open(it.session, it.dui, "Lustre.banners")
+    end
+    local function has(list, label)
+        for _, one in ipairs(list) do
+            if one == label then
+                return true
+            end
+        end
+        return false
+    end
+
+    it("offers the styles of the banner it is about, and more once one is picked", function()
+        local it, page = open()
+        assert.equals("Level up", page.title())
+        assert.equals(7, #page.tiles("Style: level up"))
+        assert.equals("DaylightUI's own", page.checked("Style: level up"))
+        assert.falsy(has(page.shown(), "Speed"))
+        page.click("Style: level up", "Rune circle")
+        assert.equals("runes", it.ns.Get("banners.level.style"))
+        assert.truthy(has(page.shown(), "Speed"))
+        assert.truthy(string.find(page.files(page.stage), "banners", 1, true))
+        page.click("Level up on the screen")
+        assert.truthy(it.ours())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("shows every style of every banner without an error, and rests while it is closed", function()
+        for id in pairs(PART) do
+            for _, style in ipairs(STYLES) do
+                local saved = styled(id, style)
+                saved.banners.place = id
+                local it, page = open(saved)
+                page.close()
+                page.reopen()
+                assert.is_nil(it.ours())
+                assert.equals(0, #it.seen)
+            end
+        end
+    end)
+
+    it("has the scenes, without an example", function()
+        local it, page = open({ banners = { place = "scenes" } })
+        assert.equals(0, page.tall)
+        local shown = page.shown()
+        for _, label in ipairs({ "Strength", "Mist over the water", "Embers from the campfire", "Forge on the screen" }) do
+            assert.truthy(has(shown, label), label)
+        end
+        assert.falsy(has(shown, "Style: level up"))
+        page.click("Forge on the screen")
+        assert.truthy(it.env.DaylightUIFishScene:IsShown())
+    end)
+
+    it("names the plugin that shows a banner in place of DaylightUI", function()
+        local it, page = open({ banners = { place = "zone" } })
+        it.ns.API.GetSetting = function()
+            return false
+        end
+        it.ns.API.SettingInfo = function()
+            return { heldBy = "Presence" }
+        end
+        assert.truthy(string.find(page.why(), "Presence shows this banner", 1, true))
+        it.ns.API.SettingInfo = function()
+            return {}
+        end
+        assert.truthy(string.find(page.why(), "switched off", 1, true))
+    end)
+
+    it("puts all back with Reset page", function()
+        local it = open({
+            banners = { place = "rep", rep = { style = "plate", size = 1.4 } },
+            scenes = { height = "bars", extras = { mist = true } },
+        })
+        it.ns.ResetBanners()
+        assert.equals("daylight", it.ns.Get("banners.rep.style"))
+        assert.equals(1, it.ns.Get("banners.rep.size"))
+        assert.equals("back", it.ns.Get("scenes.height"))
+        assert.equals(false, it.ns.Get("scenes.extras.mist"))
+        assert.equals(0, it.hooks())
+    end)
+end)

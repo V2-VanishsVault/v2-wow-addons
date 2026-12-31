@@ -320,6 +320,9 @@ Methods.Region = {
         local _, b = Stubs.rectOf(self)
         return b
     end,
+    GetRect = function(self)
+        return Stubs.rectOf(self)
+    end,
     GetRight = function(self)
         local l, _, w = Stubs.rectOf(self)
         return l and l + w
@@ -1903,7 +1906,39 @@ function Stubs.install(env, world)
         SaveAddOns = function()
             table.insert(world.addonCalls, { "SaveAddOns" })
         end,
+        EnableAddOn = function(name, character)
+            table.insert(world.addonCalls, { "EnableAddOn", name, character })
+            world.disabledAddOns[name] = nil
+        end,
+        -- An AddOn that loads on demand: world.installed[name].onLoad() runs its files and may answer the table they
+        -- share, .loadError is the reason it does not load.
+        LoadAddOn = function(name)
+            table.insert(world.addonCalls, { "LoadAddOn", name })
+            local meta = world.installed[name]
+            if world.loaded[name] then
+                return true
+            elseif not meta then
+                return false, "MISSING"
+            elseif world.disabledAddOns[name] then
+                return false, "DISABLED"
+            elseif meta.loadError then
+                return false, meta.loadError
+            end
+            world.loaded[name], world.metadata[name] = true, meta
+            world.localTables[name] = meta.onLoad and meta.onLoad()
+            return true
+        end,
+        -- world.refuseTables = true: the game does not hand them out.
+        GetAddOnLocalTable = function(name)
+            if world.refuseTables then
+                error("stub: GetAddOnLocalTable is refused", 2)
+            end
+            local meta = world.metadata[name]
+            assert(meta and meta.AllowAddOnTableAccess == "1", "stub: the AddOn does not allow it")
+            return world.localTables[name]
+        end,
     }
+    world.localTables = {}
     -- world.reloadBlocked = "blocked" or "forbidden" makes C_UI.Reload do nothing but fire
     -- ADDON_ACTION_BLOCKED (or _FORBIDDEN) naming world.reloadCaller, as the game does when it
     -- refuses a protected call from AddOn code (research 10, section 9).

@@ -177,8 +177,10 @@ describe("a bar", function()
         assert.equals(before, #it.fake.rooms)
         local waiting = count(it.world.events.PLAYER_REGEN_ENABLED)
         it.session:setCombat(false)
+        it.session:flush()
         assert.equals(20, it.fake.bottomRoom)
-        assert.equals(waiting - 1, count(it.world.events.PLAYER_REGEN_ENABLED)) -- and then it listens no more
+        -- and then neither the bars nor the wait for DaylightUI's own listen any more
+        assert.equals(waiting - 2, count(it.world.events.PLAYER_REGEN_ENABLED))
     end)
 
     it("keeps its room when DaylightUI works out its own again", function()
@@ -228,6 +230,129 @@ describe("DaylightUI's own Data bar", function()
         assert.is_true(Info.frame(it, "a") ~= nil)
         assert.equals(24, it.fake.bottomRoom)
         assert.equals(0, #it.seen)
+    end)
+end)
+
+-- DaylightUI's modules hear of a changed setting after the fight, so its bar stays as the fight found it.
+describe("DaylightUI's own Data bar in a fight", function()
+    -- it.theirs = whether DaylightUI's bar is on the screen; it.both() = "ours", "theirs", "both" or "none".
+    local function fight(settings, enabled, inFight)
+        local it = Info.boot({
+            infoBar = settings,
+            before = function(IB, it)
+                local module = it.fake.modules.InfoPanel
+                module.db.databar.enabled = enabled ~= false
+                it.theirs = module.db.databar.enabled
+                local changed = module.OnSettingChanged
+                function module.OnSettingChanged(...)
+                    it.theirs = module.db.databar.enabled
+                    changed(...)
+                end
+                IB.Register(item("a"))
+                if inFight then
+                    it.session:setCombat(true)
+                end
+            end,
+        })
+        function it.see()
+            local ours = Info.frame(it, "a") ~= nil
+            return ours and it.theirs and "both" or ours and "ours" or it.theirs and "theirs" or "none"
+        end
+        function it.turn(on)
+            it.IB.Set("on", on)
+            it.session:flush()
+        end
+        function it.peace()
+            it.session:setCombat(false)
+            it.session:flush()
+        end
+        if not inFight then
+            it.session:setCombat(true)
+        end
+        return it
+    end
+    local function off()
+        return saved({ b1 = { s1 = { "a" } } }, { on = false })
+    end
+    local function on()
+        return saved({ b1 = { s1 = { "a" } } })
+    end
+
+    it("keeps ours away until DaylightUI's goes, and the page can say so", function()
+        local it = fight(off())
+        assert.equals("theirs", it.see())
+        local refreshes = it.fake.refreshes
+        it.turn(true)
+        assert.equals("theirs", it.see())
+        assert.equals("on", it.IB.AfterFight())
+        assert.is_true(it.fake.refreshes > refreshes)
+        it.IB.Set("bars.b1.height", 30) -- another change does not bring it early
+        it.session:flush()
+        assert.equals("theirs", it.see())
+        it.peace()
+        assert.equals("ours", it.see())
+        assert.equals(nil, it.IB.AfterFight())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("keeps ours until DaylightUI's comes back", function()
+        local it = fight(on())
+        assert.equals("ours", it.see())
+        it.turn(false)
+        assert.equals("ours", it.see())
+        assert.equals("off", it.IB.AfterFight())
+        it.peace()
+        assert.equals("theirs", it.see())
+        assert.equals(nil, it.IB.AfterFight())
+        assert.is_false(it.IB.IsLive("a"))
+        assert.is_false(it.IB.Get("dataBarKept"))
+        assert.equals(20, it.fake.bottomRoom)
+    end)
+
+    it("is forgotten when the player changes their mind in the same fight", function()
+        local it = fight(off())
+        it.turn(true)
+        it.turn(false)
+        assert.equals("theirs", it.see())
+        assert.equals(nil, it.IB.AfterFight())
+        assert.is_true(it.fake.modules.InfoPanel.db.databar.enabled) -- not held any more
+        it.peace()
+        assert.equals("theirs", it.see())
+
+        it = fight(on())
+        it.turn(false)
+        it.turn(true)
+        assert.equals("ours", it.see())
+        assert.equals(nil, it.IB.AfterFight())
+        it.peace()
+        assert.equals("ours", it.see())
+        assert.is_false(it.fake.modules.InfoPanel.db.databar.enabled)
+    end)
+
+    it("changes nothing for who does not use it: ours comes and goes at once", function()
+        local it = fight(off(), false)
+        it.turn(true)
+        assert.equals("ours", it.see())
+        it.turn(false)
+        assert.equals("none", it.see())
+        assert.equals(nil, it.IB.AfterFight())
+    end)
+
+    it("is still there when the player turned it off in this fight, and ours on", function()
+        local it = fight(off())
+        it.fake.playerSets("InfoPanel", "databar.enabled", false)
+        it.turn(true)
+        assert.equals("theirs", it.see())
+        it.peace()
+        assert.equals("ours", it.see())
+    end)
+
+    it("shows alone after a /reload in a fight, until it ends", function()
+        local it = fight(on(), true, true)
+        assert.equals("theirs", it.see())
+        assert.equals("on", it.IB.AfterFight())
+        it.peace()
+        assert.equals("ours", it.see())
     end)
 end)
 

@@ -8,17 +8,21 @@ Status: early development (0.x).
 
 | What | Where you find it in DaylightUI's options |
 | --- | --- |
-| 37 flat bar textures, named "Lustre Fire" and so on, each also with a 3D look: "Lustre Fire (Tube)" | Look, Appearance, Bar texture, and DaylightUI's other bar texture menus |
+| 51 flat bar textures, drawn or realistic, named "Lustre Fire", "Lustre Walnut" and so on, each also with a 3D look: "Lustre Fire (Tube)" | Look, Appearance, Bar texture, and DaylightUI's other bar texture menus |
 | 3D looks for your bars, with any bar texture: Tube, Glass, Bevel, Ingot, Satin and Velvet | Lustre's Textures page |
 | 30 vivid V2 gradients | Lustre's own Color page |
 | Border styles: Bezel, Neon tube, Double line, Jeweled, Glass and Brushed metal, for all borders or apart for windows, frames, nameplates, small icons, other addons, the minimap, action buttons and Day and Night, each with its own width | Lustre's Borders page. For all borders also Look, Appearance, Borders and shadows, Shell style |
 | Portrait rings: Bevel, Twin, Rope, Gem, Studs and Brushed metal | Lustre's Portraits page |
 | Images round portraits: Drake, Phoenix, Serpent, Thorned rose and Crystal crown, each drawn, realistic or in metal, for elites, rares and yourself; or DaylightUI's dragon in V2 colors | Lustre's Portraits page |
-| Twelve animated circles behind portraits. Any class can use any of them | Lustre's Portraits page |
+| Twelve animated circles behind portraits. Any class can use any of them. The optional AddOn Lustre Circles, not out yet, adds 17, so that each talent tree has one, and your portrait can follow your talents | Lustre's Portraits page |
 | Your own arrow on the minimap and the world map, and the arrows that show the way, of DaylightUI, Polestar, RestedXP, Zygor Guides, Guidelime and Azeroth Pilot Reloaded: three sets of seven shapes, with a metal and a gem in the color you pick | Lustre's Arrows page |
-| Up to four info bars with gold, bags, durability, the time and more, each item where you drag it. Each bar is horizontal or vertical, at any edge or free, with a name of your own | Lustre's Info Bar page |
+| Up to four info bars with gold, bags, durability, the time, your spec, your group's XP, what your guild and friends did, and more, each item where you drag it. Each bar is horizontal or vertical, at any edge or free, with a name of your own | Lustre's Info Bar page |
 | The time of day as a small scene in the border of your frames: the sun or moon on an arch, a low arc, a line, or a ring that can lie round the minimap | Lustre's Day and Night page |
 | Your mouse pointer, easy to find: ten animations around it with no ring needed, eight trails from soft light to smoke, and a ring with your global cooldown and casts. You choose the color, the size and how bright it is | Lustre's Cursor page |
+| Six looks for DaylightUI's banners of a new level, a new zone and reputation: Old scroll, Rune circle, Silk ribbon, Brush stroke, Engraved steel and Constellation. Its fishing, crafting and campfire scenes can lie above your bars, with moving mist, sparks and more | Lustre's Banners and Scenes page |
+| More on your cast bar: spell rank, target, who interrupted you, latency in milliseconds, and the spell icon where DaylightUI leaves it out. Between your frame and the target's, the bar can line up at the top or the bottom | Lustre's Cast Bar page |
+| The weather on your frames: snow settles and melts indoors, rain runs down, sand gathers | Lustre's Weather page |
+| Decorations for eight holidays, from Winter Veil to Hallow's End, by themselves on the day or whenever you like | Lustre's Festive page |
 | Gradient palettes for bars: V2 Colors, V2 Color Gradients, V2 Synthwave, V2 Pop and V2 Rare Earth | Lustre's Color page, and Look, Gradients, Gradient palette |
 | 20 font families, most in regular and bold, named "Lustre Outfit", "Lustre Outfit Bold" and so on: clean, condensed, for code, futuristic and fantasy | DaylightUI's font menus |
 | Window animations | Look, Appearance, in the Motion section |
@@ -28,7 +32,7 @@ Status: early development (0.x).
 
 ## The Color page
 
-**Overview** comes first: it says what Lustre does. **Color** is the first of the seven pages with settings. On all seven, the live example stays at the top while you scroll. On this one, below it, are the switch for the V2 swatches and a few lines that say where our other looks are. Below that are the gradients:
+**Overview** comes first: it says what Lustre does. **Color** is the first of the pages with settings. On each of them the live example stays at the top while you scroll. On this one, below it, are the switch for the V2 swatches and a few lines that say where our other looks are. Below that are the gradients:
 
 1. **Settings for**: pick what you want to color. The list has the accent color, the window borders (they take the accent's colors, so this changes the accent too), the border glow (it takes the gradient's first and last color), all bars at once, and each kind of bar and single frame. It leaves out what is switched off in DaylightUI's modules. Lustre remembers your last choice.
 2. **The live example** shows that place as it looks now, also after you change it in DaylightUI's own options. When you may not see the gradient in game, a line under it says why, for example "These frames keep their own color: Target." Where a setting can solve that, there is a button, such as "Use it on these frames too". Some colors DaylightUI does not tell a plugin, such as "By power type": then you see only an outline, and the words say so.
@@ -182,6 +186,8 @@ A gradient palette sets the two colors of every bar. Colors you changed yourself
 - New textures are only seen after you restart the game, not after `/reload`.
 - A bar in three or more colors follows a new bar texture through a part of DaylightUI that it does not promise to keep. If an update changes it, such a bar can show the old texture until its colors change.
 - The gradient palettes use a part of DaylightUI that it does not promise to keep. If an update changes it, the palettes are missing and everything else keeps working.
+- **What Lustre sends to other players:** with Party XP on a bar, your level and XP go to your group; "Share your XP with your group" turns that off. Activity sends nothing until you turn on sharing. Then your guild gets your rare loot and crafts, bosses, cleared dungeons and how many quests you finished that day, each with a switch of its own. Your "Say grats" goes out only when you click it.
+- The banners use parts of DaylightUI that it does not promise to keep. If an update changes them, you see DaylightUI's own banner, and the page says so.
 - Border styles, portrait rings, images and circles use such parts too. If an update changes one, you see DaylightUI's own look there, and the page says so.
 
 ## Licenses

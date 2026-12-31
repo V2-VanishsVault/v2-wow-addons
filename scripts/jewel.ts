@@ -1,5 +1,5 @@
 /**
- * The icons of Lustre and Guide Tandem (ADR-0130, ADR-0131): a photorealistic, colorless object, tinted from top to
+ * The icons of Lustre, Lustre Circles and Guide Tandem (ADR-0130, ADR-0131): a photorealistic, colorless object, tinted from top to
  * bottom with the orange, coral, purple and blue of DaylightUI's plugins, on the dark rounded tile
  * they share. The gem has a glint. Only the light and dark of the picture count; the colors are ours, so they match exactly.
  * scripts/icons.ts writes and checks the files.
@@ -30,6 +30,8 @@ interface Subject {
   down: number;
   /** Only the gem sparkles. */
   glint?: { x: number; y: number; arm: number };
+  /** A turning circle round the object. */
+  ring?: boolean;
 }
 /** The gem's tip is narrow, so its blue starts early. */
 const GEM: Subject = {
@@ -46,6 +48,8 @@ const ARROW: Subject = {
   scale: 0.88,
   down: 0,
 };
+/** Lustre's gem, small, in the middle of a circle with three stones: one for each talent tree. */
+const CIRCLE: Subject = { ...GEM, scale: 0.4, down: 6, glint: undefined, ring: true };
 const TILE: Color = [20, 20, 22];
 /** The tile's margin and the radius of its corners. */
 const MARGIN = 16;
@@ -85,6 +89,41 @@ function glint(at: NonNullable<Subject["glint"]>, x: number, y: number): number 
   const dy = Math.abs(y + 0.5 - at.y) / at.arm;
   const star = Math.max(0, Math.min(1, (1 - (Math.sqrt(dx) + Math.sqrt(dy))) * 5));
   return Math.max(star, 0.55 * Math.max(0, 1 - Math.hypot(dx, dy) * 1.5) ** 2);
+}
+
+/** The stones of the ring stand at these angles, clockwise from the top. */
+const STONES = [0, 120, 240].map((d) => (d * Math.PI) / 180);
+/** The ring at a point: how strong its line is and how strong its glow is, 0 to 1. Distances are in pixels of 400. */
+function ring(x: number, y: number): { line: number; glow: number; hot: number } {
+  const dx = x + 0.5 - SIZE / 2;
+  const dy = y + 0.5 - SIZE / 2;
+  const r = Math.hypot(dx, dy);
+  const turn = Math.atan2(dx, -dy);
+  const band = (at: number, half: number) =>
+    Math.max(0, Math.min(1, half + 0.5 - Math.abs(r - at)));
+  // How far, as a diamond, from the nearest stone.
+  let stone = 1e9;
+  let along = 1e9;
+  for (const angle of STONES) {
+    const u = dx * Math.cos(angle) + dy * Math.sin(angle);
+    const v = dx * Math.sin(angle) - dy * Math.cos(angle) - 140;
+    stone = Math.min(stone, Math.abs(u) * 1.3 + Math.abs(v));
+    let off = Math.abs(turn - angle) % (2 * Math.PI);
+    off = Math.min(off, 2 * Math.PI - off);
+    along = Math.min(along, off);
+  }
+  const gap = stone < 46 ? 0 : 1; // the lines stop short of a stone
+  const marks = 24;
+  const step = (((turn / (2 * Math.PI)) * marks) % 1) + 1;
+  const mark = Math.abs((step % 1) - 0.5) < 0.16 && along > 0.3 ? band(127, 7) : 0;
+  const line = Math.max(band(146, 5) * gap, band(108, 3) * gap, mark * gap);
+  const gem = Math.max(0, Math.min(1, 34.5 - stone));
+  const soft = Math.exp(-(((r - 142) / 17) ** 2)) * 0.34 + Math.exp(-((stone / 46) ** 2)) * 0.5;
+  return {
+    line: Math.max(line * 0.95, gem),
+    glow: Math.min(1, soft),
+    hot: gem * Math.max(0, 1 - stone / 26),
+  };
 }
 
 const made = new Map<Subject, Float64Array>();
@@ -145,6 +184,16 @@ function picture(subject: Subject): Float64Array {
         for (let k = 0; k < 3; k++) sum[k] = (sum[k] ?? 0) + (c[k] ?? 0) * w;
         sum[3] = (sum[3] ?? 0) + w;
       }
+      if (subject.ring) {
+        const { line, glow, hot } = ring(x, y);
+        const own = blend([0.12, 0.38, 0.62, 0.88], y / SIZE);
+        const strong = line + (1 - line) * glow;
+        for (let k = 0; k < 3; k++) {
+          const lit = ((own[k] ?? 0) / 255) * (1 - 0.35 * (1 - line));
+          color[k] =
+            (color[k] ?? 0) * (1 - strong) + (lit + (1 - lit) * (0.12 * line + 0.7 * hot)) * strong;
+        }
+      }
       const shine = subject.glint ? glint(subject.glint, x, y) : 0;
       const o = (y * SIZE + x) * 4;
       for (let k = 0; k < 3; k++) {
@@ -162,3 +211,5 @@ function picture(subject: Subject): Float64Array {
 export const jewel = (size: number): Uint8Array => shrink(picture(GEM), SIZE, size);
 /** Guide Tandem's icon at size x size as RGBA bytes. */
 export const arrow = (size: number): Uint8Array => shrink(picture(ARROW), SIZE, size);
+/** The icon of Lustre Circles at size x size as RGBA bytes. */
+export const circles = (size: number): Uint8Array => shrink(picture(CIRCLE), SIZE, size);

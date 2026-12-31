@@ -103,7 +103,7 @@ end
 describe("the texture manifest", function()
     it("lists files that exist", function()
         local ns = boot()
-        assert.equals(895, count(ns.TextureManifest))
+        assert.equals(913, count(ns.TextureManifest))
         for name, texture in pairs(ns.TextureManifest) do
             local file = io.open("addons/Lustre/Textures/" .. name .. "." .. texture.ext, "rb")
             assert.truthy(file, name)
@@ -153,7 +153,7 @@ local function ours(LSM)
     return names, total
 end
 
-local FLAT = 37
+local FLAT = 51
 local PATH = "Interface\\AddOns\\Lustre\\Textures\\"
 
 describe("the light pictures", function()
@@ -173,7 +173,7 @@ describe("the light pictures", function()
 end)
 
 describe("Media.lua", function()
-    it("registers the 37 flat textures, and nothing else", function()
+    it("registers the 51 flat textures, and nothing else", function()
         local ns, LSM = boot()
         local names, total = ours(LSM)
         assert.equals(FLAT, total)
@@ -187,6 +187,9 @@ describe("Media.lua", function()
         assert.truthy(names["Lustre Carbon"])
         assert.equals(PATH .. "bar-smoke.png", names["Lustre Smoke"])
         assert.equals(PATH .. "honeycomb.tga", names["Lustre Honeycomb"])
+        -- The realistic ones have a folder of their own, which the name leaves out.
+        assert.equals(PATH .. "bars\\walnut.png", names["Lustre Walnut"])
+        assert.equals(PATH .. "bars\\cracked-stone.png", names["Lustre Cracked Stone"])
         -- A soft texture and a sharp one of the same idea.
         for soft, sharp in pairs({
             Arcane = "Arcane Circle",

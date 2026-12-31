@@ -1,5 +1,6 @@
 -- Turning circles behind a portrait. CircleDesigns.lua holds the designs; each comes from a class. A player may
--- pick any of them (ADR-0119); other players get one of their own class.
+-- pick any of them (ADR-0119); other players get one of their own class. More designs come with a pack, Lustre Circles
+-- (Packs.lua, ADR-0152). While a picked one is not there, the class's first in Lustre stands in, and the pick stays.
 --
 -- The game blends two colors per texture, so the colors are a stack of plain slices, one for each pair of
 -- stops, and the art is a mask over them. The mask turns; the slices never do. So the colors hold still, the
@@ -42,7 +43,7 @@ local UNVEILED = 0.6 -- how strong a veiled layer is without its veil: what our 
 -- What the page needs
 ---------------------------------------------------------------------------------------------------
 
---- Every design, in the page's order: { id, label, class, gradient = { name, stops }, ... }.
+--- Every design, those of a loaded pack last: { id, label, class, gradient = { name, stops }, ... }.
 Circles.STYLES = ns.CircleDesigns
 --- Our gradients of two colors: { key, name, stops, line }. The saved word is "circle:<key>".
 Circles.GRADIENTS = ns.CircleGradients
@@ -76,7 +77,7 @@ Circles.DEFAULTS = {
     simple = false,
     reverse = false, -- everything turns the other way
     width = "full", -- or "narrow": the same hole, the outer edge closer (ns.NarrowCircle)
-    bySpec = false, -- the circle of the character's own specialization, once a design has one
+    followTalents = false, -- the player's own circle is that of the talent tree with the most points
 }
 -- count = how many a circle has, rest = the least and most seconds between two flares of one, size = how much larger
 -- than the design says. The designs' own sizes are for the rays; the bright middle is a fifth of that.
@@ -117,14 +118,23 @@ function Circles.StylesFor(class)
     return out
 end
 
---- Every design, those of a class first, and then the others in their order.
+--- Every design, by class: those of this class first. In a class, the talent trees in their order come before the rest.
 function Circles.AllFor(class)
-    local out = Circles.StylesFor(class)
-    for _, design in ipairs(Circles.STYLES) do
-        if design.class ~= class then
-            out[#out + 1] = design
+    local out, rank, count = {}, { [class or 0] = 0 }, 0
+    for i, design in ipairs(Circles.STYLES) do
+        if not rank[design.class] then
+            count = count + 1
+            rank[design.class] = count
         end
+        out[i] = design
     end
+    local place = {}
+    for i, design in ipairs(out) do
+        place[design] = rank[design.class] * 10000 + (design.tree or 9) * 1000 + i
+    end
+    table.sort(out, function(a, b)
+        return place[a] < place[b]
+    end)
     return out
 end
 
@@ -133,87 +143,89 @@ function Circles.ClassName(class)
     return NAMES[class]
 end
 
--- The design picked for a class, of whatever class it is itself.
-local function pickedStyle(class)
+-- The word saved for a class's design, or "none".
+local function pickedId(class)
     local id = NAMES[class] and get(NAMES[class] .. ".design")
-    for _, design in ipairs(id and Circles.STYLES or {}) do
+    return type(id) == "string" and id or NONE
+end
+
+local function byId(id)
+    for _, design in ipairs(Circles.STYLES) do
         if design.id == id then
             return design
         end
     end
 end
 
--- The design another player of a class gets: the picked one when it is of that class, else its first. Never one for a
--- specialization: the game tells us only our own.
+-- The design picked for a class, of whatever class it is itself, and whether another one stands in for it. nil for
+-- none.
+local function pickedStyle(class)
+    local id = pickedId(class)
+    if id == NONE then
+        return nil
+    end
+    local design = byId(id)
+    if design then
+        return design, false
+    end
+    return Circles.StylesFor(class)[1], true
+end
+
+-- The design another player of a class gets: the picked one when it is of that class, else its first. Their talents
+-- count for nothing: the game tells us only our own.
 local function othersStyle(class)
     local design = pickedStyle(class)
-    if design and design.class == class and not design.spec then
+    if design and design.class == class then
         return design
     end
-    for _, one in ipairs(Circles.StylesFor(class)) do
-        if not one.spec then
-            return one
+    return Circles.StylesFor(class)[1]
+end
+
+-- The player's own tree: read in refresh, so that painting a frame asks the game nothing. place is nil without one,
+-- and why then says why (TalentTree.Own).
+local ownTree = {}
+
+local function treeStyle(class, tree)
+    for _, design in ipairs(Circles.STYLES) do
+        if design.class == class and design.tree == tree then
+            return design
         end
     end
 end
 
---- Whether a class has a design for one of its specializations. The page offers "By specialization" only then.
-function Circles.HasSpecs(class)
-    for _, design in ipairs(Circles.StylesFor(class)) do
-        if design.spec then
-            return true
-        end
-    end
-    return false
+--- Whether "Follow my talents" is on, and what it found: the place of the tree, 1 to 3, or nil and why, as from
+--- TalentTree.Own.
+function Circles.Following()
+    return get("followTalents") == true, ownTree.place, ownTree.why
 end
 
---- The character's specialization: the number of the talent tree with the most points, 1 to 3, in the order of the
---- game's talent window. nil when no tree leads or the game does not say. This client has no call for it: these are
---- the calls its own talent window makes. It tells nothing of other players without inspecting them.
-function Circles.OwnSpec()
-    local spec, traits = C_SpecializationInfo, C_Traits
-    if not (spec and spec.GetCombatConfigIDForSpecGroup and spec.GetActiveSpecGroup and traits) then
-        return nil
-    end
-    local group = spec.GetActiveSpecGroup()
-    local config = plain(group) and spec.GetCombatConfigIDForSpecGroup(group)
-    local info = plain(config) and config and traits.GetConfigInfo(config)
-    local tree = info and info.treeIDs and info.treeIDs[1]
-    local trees = plain(tree) and traits.GetGroupDisplayInfoByTreeID(tree)
-    if not trees then
-        return nil
-    end
-    local ids, number = {}, {}
-    for i, one in ipairs(trees) do
-        ids[i], number[one.groupID] = one.groupID, i
-    end
-    local best, most = nil, 0
-    for _, one in ipairs(traits.GetGroupCurrencyInfo(config, ids) or {}) do
-        local points = one.currencyInfos and one.currencyInfos[1]
-        local spent = points and plain(points.spent) and points.spent or 0
-        if spent > most then
-            best, most = number[one.traitNodeGroupID], spent
-        elseif spent == most then
-            best = nil
-        end
-    end
-    return best
-end
-
---- The design on the player's own portrait: the picked one, or with "By specialization" the one of the character's
---- own. Picking none is still off.
+--- The design on the player's own portrait: the picked one, or with "Follow my talents" that of the talent tree with
+--- the most points. The second answer is true when it is the tree's. Picking none is off, whatever the talents.
 function Circles.OwnStyle(class)
     local design = pickedStyle(class)
-    if design and get("bySpec") == true and Circles.HasSpecs(class) then
-        local spec = Circles.OwnSpec()
-        for _, one in ipairs(spec and Circles.StylesFor(class) or {}) do
-            if one.spec == spec then
-                return one
-            end
+    if design and get("followTalents") == true and ownTree.place then
+        local tree = treeStyle(class, ownTree.place)
+        if tree then
+            return tree, true
         end
-        return othersStyle(class) or design
     end
-    return design
+    return design, false
+end
+
+--- What should be on the player's own portrait but is not there: a design's id. nil when all is. The second answer is
+--- true when it is the talents' and not the player's pick.
+function Circles.Missing(class)
+    local design, standsIn = pickedStyle(class)
+    if design and get("followTalents") == true and ownTree.place then
+        if treeStyle(class, ownTree.place) then
+            return nil
+        end
+        local one = ns.Packs.ForTree("circles", class, ownTree.place)
+        if one then
+            return one.id, true
+        end
+    end
+    return standsIn and pickedId(class) or nil, false
 end
 
 -- A design as wide as the player wants it.
@@ -226,10 +238,9 @@ local function version(design)
     return narrow[design]
 end
 
---- The id of the design picked for a class, or "none".
+--- The id of the design picked for a class, or "none". It may be one that is not there (Circles.Missing).
 function Circles.Picked(class)
-    local design = pickedStyle(class)
-    return design and design.id or NONE
+    return pickedId(class)
 end
 
 --- Saves the design of a class: an id or "none".
@@ -240,6 +251,20 @@ end
 --- The saved word for the colors of a class. "design" = the design's own.
 function Circles.GradientWord(class)
     return NAMES[class] and get(NAMES[class] .. ".gradient") or OWN_COLORS
+end
+
+-- The first tree's circle of a mage is blue like the third's: while it stands for the tree it is violet.
+local TREE_WORDS = { astral = "circle:violet" }
+
+--- The word for the colors on the player's own portrait. Colors the player picked win over those of a tree.
+function Circles.OwnWord(class)
+    local word = Circles.GradientWord(class)
+    local design, follows = Circles.OwnStyle(class)
+    local base, inverted = Tints.Split(word)
+    if follows and base == OWN_COLORS and TREE_WORDS[design.id] then
+        return TREE_WORDS[design.id] .. (inverted and ":invert" or "")
+    end
+    return word
 end
 
 --- Saves the colors of a class: "design", "circle:<key>" or one of the words of Tints.lua.
@@ -366,6 +391,9 @@ end
 ---------------------------------------------------------------------------------------------------
 
 local function picture(design, art)
+    if design.folder then -- a pack's
+        return design.folder .. design.id .. "-" .. art .. ".png"
+    end
     return (string.gsub(ns.Texture("circles/" .. design.id .. "-" .. art), "/", "\\"))
 end
 
@@ -1040,7 +1068,7 @@ local ownClass
 local looks = {} -- place -> class -> look or false; made anew after a setting
 local seen = {} -- frame -> { kind, unit, isPreview }, while on
 local handles, painters = {}, {}
-local talents -- the frame that hears of new talents, made when "By specialization" first needs it
+local talents -- the frame that hears of new talents, made when "Follow my talents" first needs it
 
 -- The class of the player a frame shows; nil for creatures, and when the game keeps it secret.
 local function classOf(frame, unit, isPreview)
@@ -1061,8 +1089,9 @@ end
 
 local function makeLook(place, class)
     local design
+    local word = Circles.GradientWord(class)
     if place == "player" then
-        design = Circles.OwnStyle(class)
+        design, word = Circles.OwnStyle(class), Circles.OwnWord(class)
     else
         design = othersStyle(class)
     end
@@ -1072,7 +1101,7 @@ local function makeLook(place, class)
     local sparks, speed, bright = SPARKS[get("sparks")] or SPARKS.none, get("speed"), get("bright")
     return {
         design = version(design),
-        gradient = Circles.Gradient(Circles.GradientWord(class), design),
+        gradient = Circles.Gradient(word, design),
         speed = type(speed) == "number" and speed > 0 and speed or 1,
         bright = type(bright) == "number" and bright or 1,
         sparks = (UNITS[place] or sparks.count == 0) and sparks or SPARKS.others,
@@ -1135,6 +1164,7 @@ local function stop()
     running = false
     if talents then
         talents:UnregisterAllEvents()
+        talents.hears = false
     end
     local oldHandles, oldPainters = handles, painters
     handles, painters, seen, looks = {}, {}, {}, {}
@@ -1186,18 +1216,61 @@ local function listen(wanted)
     end
 end
 
--- New talents may make it another specialization. Heard of only while a circle depends on it.
+-- New talents may mean another tree. Heard of only while a circle follows them. A change comes as several events at
+-- once, so they are answered together, in the next frame; in a fight, after it.
+local TALENT_EVENTS = {
+    "PLAYER_TALENT_UPDATE",
+    "ACTIVE_TALENT_GROUP_CHANGED",
+    "TRAIT_CONFIG_UPDATED",
+    "PLAYER_ENTERING_WORLD", -- at login the game may not know them yet
+}
 local function hearTalents(wanted, fn)
-    if wanted and not talents then
+    if not wanted then
+        if talents then
+            talents:UnregisterAllEvents()
+            talents.hears = false
+        end
+        return
+    elseif not talents then
         talents = CreateFrame("Frame")
-        talents:SetScript("OnEvent", fn)
-    elseif talents then
-        talents:UnregisterAllEvents()
+        talents:SetScript("OnEvent", function(self, event)
+            if event == "PLAYER_REGEN_ENABLED" then
+                self:UnregisterEvent(event)
+            end
+            if self.asked then
+                return
+            end
+            self.asked = true
+            C_Timer.After(0, function()
+                self.asked = false
+                if not self.hears then
+                    return
+                elseif InCombatLockdown() then
+                    self:RegisterEvent("PLAYER_REGEN_ENABLED")
+                else
+                    fn()
+                end
+            end)
+        end)
     end
-    if wanted then
-        for _, event in ipairs({ "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED" }) do
+    if not talents.hears then
+        talents.hears = true
+        for _, event in ipairs(TALENT_EVENTS) do
             talents:RegisterEvent(event)
         end
+    end
+end
+
+-- Loads the pack when a design of it is asked for: on the player's own portrait, or as the pick of a class while other
+-- players have circles. Lustre alone and a pack that did not load change nothing here.
+local function fetch(mine, others)
+    local wants = mine and Circles.Missing(ownClass) ~= nil
+    for _, class in ipairs(others and Circles.CLASSES or {}) do
+        local _, standsIn = pickedStyle(class.id)
+        wants = wants or standsIn
+    end
+    if wants and ns.Packs.State("circles") == "ready" then
+        ns.Packs.Load("circles")
     end
 end
 
@@ -1229,6 +1302,12 @@ refresh = guard(function()
     looks, ownClass = {}, Circles.OwnClass()
     local others = Looks.OthersShow()
     local mine = ownClass and pickedStyle(ownClass) ~= nil and Looks.Shows("circle")
+    local follows = mine and get("followTalents") == true
+    ownTree.place, ownTree.why = nil, nil
+    if follows then
+        local ok, tree, why = ns.Try(ns.TalentTree.Own, ownClass) -- an error there costs the tree, not the circle
+        ownTree.place, ownTree.why = ok and tree or nil, ok and why or "none"
+    end
     local wanted = {
         unit = mine or others and (get("target") == true or get("focus") == true),
         party = others and get("party") == true,
@@ -1240,8 +1319,9 @@ refresh = guard(function()
         end
         return
     end
+    fetch(mine, others and Circles.ForOthers()) -- when it loads, all of this runs again inside
     listen(wanted)
-    hearTalents(mine and get("bySpec") == true and Circles.HasSpecs(ownClass), refresh)
+    hearTalents(follows, refresh)
     if running then
         for frame, info in pairs(seen) do
             apply(frame, info.isPreview, lookFor(frame, info))
@@ -1337,6 +1417,16 @@ end
 Looks.Add("circle", function()
     local class = Circles.OwnClass()
     return class ~= nil and pickedStyle(class) ~= nil
+end)
+ns.Packs.OnLoaded("circles", function(designs)
+    for _, design in ipairs(designs) do
+        if byId(design.id) then
+            ns.Report("Lustre: there is a circle " .. design.id .. " already, so the one of the pack is left out.")
+        else
+            Circles.STYLES[#Circles.STYLES + 1] = design
+        end
+    end
+    refresh()
 end)
 me.On("Login", refresh)
 me.On("StyleChanged", function()

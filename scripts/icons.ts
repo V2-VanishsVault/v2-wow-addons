@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * The AddOn-list icons (".toc ## IconTexture"), our own work (ADR-0021): pictures of 64 by 64, and a larger
- * copy of each for CurseForge and Wago. Lustre and Guide Tandem are DaylightUI plugins, so they take the dark
+ * copy of each for CurseForge and Wago. Lustre, its pack and Guide Tandem are DaylightUI plugins, so they take the dark
  * rounded tile and the blue, purple and orange blend that family of icons shares (jewel.ts, ADR-0130,
  * ADR-0131). Lightning Bug is only the bug and its light, on nothing (firefly.ts, ADR-0129).
  *
@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { deflateSync } from "node:zlib";
 import { ART_SIZE, firefly, glow } from "./firefly.ts";
-import { arrow, jewel } from "./jewel.ts";
+import { arrow, circles, jewel } from "./jewel.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 /** An icon's width and height in pixels. */
@@ -34,6 +34,7 @@ export const ICONS: readonly Icon[] = [
   { addon: "!LightningBug", store: "docs/store/LightningBug-icon.png", draw: firefly },
   { addon: "Lustre", store: "docs/store/Lustre-icon.png", draw: jewel },
   { addon: "GuideTandem", store: "docs/store/GuideTandem-icon.png", draw: arrow },
+  { addon: "LustreCircles", store: "docs/store/LustreCircles-icon.png", draw: circles },
 ];
 
 export function iconPath(icon: Icon, root = ROOT): string {

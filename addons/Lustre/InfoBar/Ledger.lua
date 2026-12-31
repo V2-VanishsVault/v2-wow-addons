@@ -9,7 +9,8 @@
 --   L.Characters()            { { id, name, realm, class, money, seen, mine, from } }, the richest first, and the sum.
 --                             from = the AddOn that knew one we have not seen
 --   L.Mine()                  the saved record of this character, for what an item keeps for it (Mail.lua)
---   L.Shelf()                 the saved table for all characters: .tokens, .vendorCurrencies, .scan (Currency.lua)
+--   L.Shelf()                 the saved table for all characters: .tokens, .vendorCurrencies, .scan (Currency.lua),
+--                             .told = { [item's id] = true }, what is said in chat only once (PartyXP.lua)
 --   L.Forget(id)              takes a character out
 --   IB.MoneyText(copper, how) "2g 1s 45c". how = { short, plain, plus }
 --   IB.ItemFacts(id, who)     what an item is, or nil until the game has loaded it; then item who is drawn again
@@ -142,10 +143,10 @@ local function flow(saved)
     return { earned = amounts(saved.earned), spent = amounts(saved.spent) }
 end
 
-local function ids(saved)
+local function ids(saved, kind)
     local out = {}
     for id, on in each(saved) do
-        if type(id) == "number" and on == true then
+        if type(id) == (kind or "number") and on == true then
             out[id] = true
         end
     end
@@ -221,6 +222,7 @@ local function repaired(saved)
         tokens = ids(saved.tokens),
         vendorCurrencies = ids(saved.vendorCurrencies),
         scan = scan(saved.scan),
+        told = ids(saved.told, "string"),
     }
     for id, one in each(saved.characters) do
         out.characters[id] = type(id) == "string" and character(one) or nil

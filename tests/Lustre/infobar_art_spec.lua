@@ -135,7 +135,7 @@ describe("the Info Bar's pictures", function()
                 assert.truthy(asked[ns.Texture(name)], name)
             end
         end
-        assert.equals(167, seen)
+        assert.equals(171, seen)
     end)
 end)
 

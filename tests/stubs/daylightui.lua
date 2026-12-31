@@ -1092,6 +1092,14 @@ function Daylight.install(session, opts)
         local me = {}
         views[name] = me
 
+        -- fake.commands[word] = fn: what /dui <word> runs.
+        function me.RegisterCommand(word, fn, help)
+            fake.commands = fake.commands or {}
+            assert(isText(word) and type(fn) == "function" and isText(help))
+            fake.commands[word] = fn
+            return true
+        end
+
         local function record(method, key, spec)
             fake.calls[#fake.calls + 1] = { plugin = name, method = method, key = key, spec = spec }
         end

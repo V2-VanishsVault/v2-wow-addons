@@ -190,6 +190,35 @@ local function dayArcDefaults()
     }
 end
 
+-- Banners and Scenes (docs/plan/lustre.md, ADR-0142): DaylightUI's banners in a style of ours, and its scenes. The ids
+-- of styles are those of Banners/Styles.lua; "daylight" is DaylightUI's own look.
+local function bannersDefaults()
+    local function banner()
+        return { style = "daylight", speed = 1, size = 1, opacity = 1, color = "accent" }
+    end
+    return {
+        place = "level", -- what the page is about: "level", "zone", "rep" or "scenes"
+        level = banner(),
+        zone = banner(),
+        rep = banner(),
+    }
+end
+local function scenesDefaults()
+    return {
+        height = "back", -- "bars", "windows"
+        strength = 1,
+        extras = {
+            mist = false,
+            ripples = false,
+            sparks = false,
+            bubbles = false,
+            steam = false,
+            threads = false,
+            embers = false,
+        },
+    }
+end
+
 -- Cursor (docs/plan/cursor.md, ADR-0155): three parts round the mouse pointer. The ids of looks are those of
 -- Cursor/Around.lua and Cursor/Trail.lua, the colors are words Tints.lua reads, or "class".
 local function cursorDefaults()
@@ -233,6 +262,72 @@ local function cursorDefaults()
             flash = true,
             cast = true,
         },
+    }
+end
+
+-- Weather (docs/plan/lustre.md): on the frames. The ids of kinds are those of FrameArt/FrameArt.lua.
+local function weatherDefaults()
+    return {
+        on = false,
+        source = "real", -- or one kind of Weather/Art.lua, always
+        amount = 0.8,
+        strength = 1,
+        falling = true,
+        indoors = true, -- it melts and dries under a roof
+        combat = "less", -- "same", "none"
+        kinds = {
+            unit = true,
+            group = true,
+            action = true,
+            cast = true,
+            infobar = true,
+            panel = true,
+            xp = true,
+            chat = true,
+            window = true,
+            roll = true,
+            tooltip = false,
+            plate = false,
+            bag = false,
+        },
+    }
+end
+
+-- Festive decorations (docs/plan/lustre.md): on the frames. The ids of kinds are those of FrameArt/FrameArt.lua.
+local function festiveDefaults()
+    return {
+        mode = "never", -- "real": during each holiday; or one holiday of Festive/Art.lua, always
+        amount = 0.8,
+        strength = 1,
+        twinkle = true,
+        moves = true,
+        kinds = {
+            unit = true,
+            group = true,
+            action = true,
+            cast = true,
+            infobar = true,
+            panel = true,
+            xp = true,
+            chat = true,
+            window = true,
+            roll = true,
+            tooltip = false,
+            plate = false,
+            bag = false,
+        },
+    }
+end
+
+-- Cast Bar (docs/plan/cast-bar.md, ADR-0160): more on DaylightUI's own cast bar.
+local function castBarDefaults()
+    return {
+        align = "top", -- where it stands between the frames: DaylightUI's own place, or "bottom"
+        rank = "off", -- "full", "short"
+        target = false,
+        kicker = false, -- who interrupted you
+        icon = false,
+        latency = false,
     }
 end
 
@@ -303,13 +398,18 @@ local DEFAULTS = {
         simple = false,
         reverse = false,
         width = "full",
-        bySpec = false,
+        followTalents = false,
     },
     arrowPlace = "all", -- what the page is about
     arrows = arrowDefaults(),
     infoBar = infoBarDefaults(),
     dayArc = dayArcDefaults(),
     cursor = cursorDefaults(),
+    banners = bannersDefaults(),
+    scenes = scenesDefaults(),
+    weather = weatherDefaults(),
+    festive = festiveDefaults(),
+    castBar = castBarDefaults(),
 }
 
 -- The Overview page stands before our others. It is only words and a picture: without it all else works.
@@ -499,6 +599,80 @@ DUI:RegisterModule(MODULE, {
                     end, function()
                         return ns.cursorError ~= nil or ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
                     end, "nothing of it shows"),
+                },
+            },
+            {
+                id = "banners",
+                label = "Banners and Scenes",
+                resetAll = function()
+                    if ns.ResetBanners then
+                        ns.ResetBanners()
+                    end
+                end,
+                desc = "New styles for DaylightUI's banners of a level, a zone and a reputation, and more of its "
+                    .. "scenes. Everything is DaylightUI's own until you pick something.",
+                sample = sampleOf("banners"),
+                groups = {
+                    noneYet("Banners and Scenes does not work with this version of DaylightUI.", function()
+                        return ns.ResetBanners ~= nil
+                    end, function()
+                        return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end),
+                },
+            },
+            {
+                id = "weather",
+                label = "Weather",
+                resetAll = function()
+                    if ns.ResetWeather then
+                        ns.ResetWeather()
+                    end
+                end,
+                desc = "Snow, rain and sand on DaylightUI's frames and the Info Bar, as the weather is outside.",
+                sample = sampleOf("weather"),
+                groups = {
+                    noneYet("Weather does not work with this version of DaylightUI.", function()
+                        return ns.ResetWeather ~= nil
+                    end, function()
+                        return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end),
+                },
+            },
+            {
+                id = "festive",
+                label = "Festive",
+                resetAll = function()
+                    if ns.ResetFestive then
+                        ns.ResetFestive()
+                    end
+                end,
+                desc = "Garlands, lights and more on DaylightUI's frames and the Info Bar, for eight holidays.",
+                sample = sampleOf("festive"),
+                groups = {
+                    noneYet("Festive does not work with this version of DaylightUI.", function()
+                        return ns.ResetFestive ~= nil
+                    end, function()
+                        return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end),
+                },
+            },
+            {
+                id = "castbar",
+                label = "Cast Bar",
+                resetAll = function()
+                    if ns.ResetCastBar then
+                        ns.ResetCastBar()
+                    end
+                end,
+                desc = "Your cast bar at the top or the bottom of the frames, with the rank, the target and more. "
+                    .. "Everything is DaylightUI's own until you pick something.",
+                sample = sampleOf("castbar"),
+                groups = {
+                    noneYet("The Cast Bar page does not work with this version of DaylightUI.", function()
+                        return ns.ResetCastBar ~= nil
+                    end, function()
+                        return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end),
                 },
             },
         }),

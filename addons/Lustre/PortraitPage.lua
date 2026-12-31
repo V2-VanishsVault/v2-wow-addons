@@ -3,7 +3,8 @@
 -- choices as tiles, what else the pick offers, and its color. For the player's own portrait the example shows all of
 -- it: PortraitLooks.lua says which of ring, image and circle has its turn (ADR-0119). Core/Plugin.lua declares the
 -- page. New rings, images and circles need no change here: the tiles come from the STYLES lists of PortraitRings.lua,
--- Ornaments.lua and Circles.lua.
+-- Ornaments.lua and Circles.lua. Those of a pack (Packs.lua) come once it is loaded, and until then the card "More
+-- circles" says how to get it.
 local _, ns = ...
 if not ns.me or type(ns.me.AddOptionsGroup) ~= "function" then
     return
@@ -112,6 +113,39 @@ end
 local function circle()
     local class = Circles.OwnClass()
     return class and Circles.OwnStyle(class), class
+end
+
+-- What the pack of circles is like now, for the lines about it.
+local PACK = ns.Packs.About("circles")
+local PACK_IS = {
+    missing = PACK.out and "which is not installed" or "which is not out yet",
+    off = "which is switched off",
+    newer = "which needs a newer Lustre",
+    older = "which is too old for this Lustre",
+    error = "which could not be loaded",
+}
+
+-- The line for a circle that should show but is not there.
+local function missingReason()
+    local style, class = circle()
+    if not class then
+        return nil
+    end
+    local id, talents = Circles.Missing(class)
+    local stands = ns.Packs.State("circles")
+    local state = PACK_IS[stands]
+    if not (id and style and (state or stands == "loaded")) then
+        return nil
+    end
+    local known = ns.Packs.Known("circles", id) -- nil for one that came with a later version of the pack
+    local name = known and known.label
+    local start = "Your circle" .. (name and " " .. name or "")
+    if talents then
+        start = "The circle of your talents, " .. name .. ","
+    end
+    local ending = talents and " shows instead." or " shows until then."
+    local where = state and " is in " .. PACK.title .. ", " .. state or " is not in your version of " .. PACK.title
+    return { text = start .. where .. ". " .. style.label .. ending }
 end
 
 local function circleKey(name) -- "design" or "gradient"
@@ -226,7 +260,7 @@ local function circleReason()
     if not Circles.IsOn() then
         return nil
     end
-    local why = circle() and noPortrait("player")
+    local why = circle() and (noPortrait("player") or missingReason())
     if why then
         return why
     elseif API.GetSetting("general", "motion") == false then
@@ -365,7 +399,7 @@ local function nowWords(now)
         return name .. ", " .. Tints.Label(ns.Get(now.rank .. "Color"))
     end
     local style, class = circle()
-    return style and style.label .. ", " .. Circles.Gradient(Circles.GradientWord(class), style).name or "no circle"
+    return style and style.label .. ", " .. Circles.Gradient(Circles.OwnWord(class), style).name or "no circle"
 end
 
 -- The same for the player's own portrait: every look on it. With none, what the one on the page is then.
@@ -447,7 +481,7 @@ local function example(stage)
         if style then
             local one = picture("circle") -- it draws the player's face itself
             one.Size(size)
-            one.Set(style, Circles.GradientWord(class), true, dragon)
+            one.Set(style, Circles.OwnWord(class), true, dragon)
         else
             head:SetSize(wide * 0.79, wide * 0.79)
             SetPortraitTexture(head, "player")
@@ -488,7 +522,8 @@ ns.Samples.portraits = Kit.Sample({
 -- ---------------------------------------------------------------------------------------------
 
 -- Tiles with a picture. o: words, title, hidden, size, picture(button, size), tiles = { name, id, ... } (or a
--- function), current() -> an id, paint(picture, tile), pick(tile), width, columns
+-- function), current() -> an id, paint(picture, tile), pick(tile), width, columns. under: the tiles have a second line,
+-- tile.under
 local function pictureRow(o)
     local function list()
         local out = type(o.tiles) == "function" and o.tiles() or o.tiles
@@ -505,7 +540,7 @@ local function pictureRow(o)
         search = WORDS .. " " .. o.words,
         hidden = o.hidden,
         width = o.width or 110,
-        height = o.size + 30,
+        height = o.size + (o.under and 44 or 30),
         columns = o.columns or 6,
         tiles = type(o.tiles) == "function" and list or list(),
         state = function()
@@ -517,10 +552,21 @@ local function pictureRow(o)
             end
             return nil, true
         end,
-        paint = function(item, tile)
+        paint = function(item, tile, each)
             if not item.picture then
                 item.picture = o.picture(item.button, o.size)
                 item.picture:SetPoint("TOP", item.button, "TOP", 0, -5)
+                if o.under then
+                    item.under = Kit.Text(item.button, "small", "LABEL")
+                    item.under:SetWordWrap(false)
+                    item.under:SetJustifyH("LEFT")
+                    item.under:SetPoint("BOTTOMLEFT", item.button, "BOTTOMLEFT", 6, 5)
+                    item.name:SetPoint("BOTTOMLEFT", item.button, "BOTTOMLEFT", 6, 19)
+                end
+            end
+            if item.under then
+                item.under:SetWidth(each - 12)
+                item.under:SetText(tile.under or "")
             end
             o.paint(item.picture, tile)
         end,
@@ -812,6 +858,27 @@ local function circleOn()
 end
 
 local circleTiles, circleTilesFor
+-- The pack loads when its circles are looked at, and not while the page is being drawn.
+local packAsked = false
+local function askForPack()
+    if packAsked or ns.Packs.State("circles") ~= "ready" then
+        return
+    end
+    packAsked = true
+    C_Timer.After(0, function()
+        packAsked = false
+        ns.Packs.Load("circles")
+        -- Still "ready": it waits for the end of a fight. Drawing the page again would only ask again, without end.
+        if ns.Packs.State("circles") ~= "ready" then
+            API.RefreshOptions()
+        end
+    end)
+end
+ns.Packs.OnLoaded("circles", function()
+    circleTiles = nil
+    C_Timer.After(0, API.RefreshOptions) -- after Circles.lua has taken them, and once more when it loads after a fight
+end)
+
 add({
     {
         type = "text",
@@ -827,12 +894,15 @@ add({
         size = CIRCLE,
         width = 150,
         columns = 4,
+        under = true,
         picture = Circles.Picture,
         tiles = function()
             local class = Circles.OwnClass()
+            askForPack()
             if class ~= circleTilesFor or not circleTiles then
                 circleTiles, circleTilesFor = withNone("none", Circles.AllFor(class)), class
                 for _, tile in ipairs(circleTiles) do
+                    tile.under = tile.style and ns.TalentTree.Name(tile.style.class, tile.style.tree)
                     if tile.style and tile.style.class ~= class then
                         tile.name = tile.name .. " (" .. Circles.ClassName(tile.style.class) .. ")"
                     end
@@ -846,7 +916,7 @@ add({
         paint = function(picture, tile)
             -- The picked one in its colors now, the others in their own.
             local style, class = circle()
-            picture.Set(tile.style, tile.style and tile.style == style and Circles.GradientWord(class) or nil)
+            picture.Set(tile.style, tile.style and tile.style == style and Circles.OwnWord(class) or nil)
         end,
         pick = function(tile)
             pickLook("circle", tile, { { key = circleKey("design"), value = tile.id } })
@@ -854,11 +924,13 @@ add({
     }),
     {
         type = "text",
-        label = "You can use the circle of any class. The circles of your own class come first.",
+        label = "You can use the circle of any class. The circles of your own class come first. Under a circle is the "
+            .. "talent tree it was made for.",
         hidden = unless("circle", hasClass),
     },
 })
 
+-- note: words, or a function that gives them.
 local function circleSwitch(key, label, note, test)
     return Kit.SwitchRow({
         label = label,
@@ -866,7 +938,7 @@ local function circleSwitch(key, label, note, test)
         at = 150,
         hidden = unless("circle", test),
         state = function()
-            return ns.Get("circles." .. key) == true, true, note
+            return ns.Get("circles." .. key) == true, true, type(note) == "function" and note() or note
         end,
         click = function()
             page.Save({ { key = "circles." .. key, value = ns.Get("circles." .. key) ~= true } })
@@ -906,6 +978,21 @@ local function circleWords(o)
     })
 end
 
+-- What "Follow my talents" does now, beside its name.
+local function followNote()
+    local on, tree, why = Circles.Following()
+    if not on then
+        return "Your own circle is the one of your talent tree"
+    elseif tree then
+        return "Your talents: " .. ns.TalentTree.Name(Circles.OwnClass(), tree)
+    elseif why == "unknown" then
+        return "Your talent tree is not known, so your pick shows"
+    elseif why then
+        return "No talent tree leads, so your pick shows"
+    end
+    return "" -- the circle rests, and the line at the top says so
+end
+
 local classes, seen = {}, {}
 for _, one in ipairs(Circles.CLASSES) do
     if #Circles.StylesFor(one.id) > 0 and not seen[one.id] then
@@ -915,6 +1002,9 @@ for _, one in ipairs(Circles.CLASSES) do
 end
 
 add({
+    circleSwitch("followTalents", "Follow my talents", followNote, function()
+        return hasClass() and Looks.Picked("circle") and ns.TalentTree.Available()
+    end),
     circleSwitch("target", "Your target", "When it is a player"),
     circleSwitch("focus", "Your focus", "When it is a player"),
     circleSwitch("party", "Party frames", "Round everyone in your party"),
@@ -926,9 +1016,6 @@ add({
             .. ".",
         hidden = unless("circle"),
     },
-    circleSwitch("bySpec", "By specialization", "The circle made for your talents, when there is one", function()
-        return circleOn() and hasClass() and Circles.HasSpecs(Circles.OwnClass())
-    end),
     circleWords({
         key = "width",
         title = "Width",
@@ -985,7 +1072,10 @@ add(ns.LookColors.Rows({
                 word = "design",
                 colors = function()
                     local style, class = circle()
-                    return (style or Circles.AllFor(class)[1]).gradient.stops
+                    style = style or Circles.AllFor(class)[1]
+                    local own = Circles.OwnWord(class) -- another one while it stands for a talent tree
+                    local tree = Circles.GradientWord(class) == "design" and own ~= "design"
+                    return Circles.Gradient(tree and own or "design", style).stops
                 end,
             },
         }
@@ -1000,6 +1090,136 @@ add(ns.LookColors.Rows({
         end)
     end,
 }))
+
+-- ---------------------------------------------------------------------------------------------
+-- More circles: how to get the pack
+-- ---------------------------------------------------------------------------------------------
+
+local linkOpen = false
+
+local COPY = "Press %s+C to copy the link, then open it in your browser."
+    .. (PACK.out and " Restart the game after you install it." or "")
+
+-- The words of the card, and its button: { text, button, click }. nil: no card.
+local function packWords()
+    local state, why = ns.Packs.State("circles")
+    if state == "missing" then
+        local text = #PACK.designs .. " more circles, so that every talent tree has its own. "
+        if PACK.out then
+            text = text .. "They are an AddOn of their own, " .. PACK.title .. ". You can use Lustre without it."
+        else
+            text = text
+                .. PACK.title
+                .. " will be an AddOn of its own. It is not out yet. Once it is, the link leads to it."
+        end
+        return text, linkOpen and "Hide link" or "Show link", function()
+            linkOpen = not linkOpen
+        end
+    elseif state == "off" then
+        return PACK.title .. " is installed but switched off.",
+            "Switch on",
+            function()
+                ns.Packs.SwitchOn("circles")
+            end
+    elseif state == "newer" then
+        return PACK.title .. " needs a newer Lustre. Your version of Lustre cannot read it."
+    elseif state == "older" then
+        return "This Lustre needs a newer " .. PACK.title .. "."
+    elseif state == "error" then
+        return PACK.title .. " could not be loaded. " .. (why and why .. " " or "") .. "If it stays so, type /reload.",
+            "Try again",
+            function()
+                ns.Packs.Retry("circles")
+            end
+    end
+end
+
+-- The link to copy: selected as it opens, and whatever is typed gives way to it again. AddOns may not open a browser.
+local function linkBox(host)
+    local box = API.Input(host, {})
+    box:SetHeight(26)
+    box:HookScript("OnTextChanged", function(self, byPlayer)
+        if byPlayer then
+            self:SetText(ns.Packs.LINK)
+            self:HighlightText()
+        end
+    end)
+    box:HookScript("OnEditFocusGained", function(self)
+        self:HighlightText()
+    end)
+    box:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+    end)
+    return box
+end
+
+add({
+    Kit.Row(
+        "More circles",
+        WORDS .. " animated circle more circles pack download link talent tree " .. string.lower(PACK.title),
+        function(view, host)
+            Kit.Line(host)
+            local head = Kit.Text(host, "body", "TITLE")
+            head:SetPoint("TOPLEFT", host, "TOPLEFT", Kit.PAD, -8)
+            head:SetText("More circles")
+            local words = Kit.Text(host, "small", "TEXT")
+            words:SetWordWrap(true)
+            words:SetPoint("TOPLEFT", host, "TOPLEFT", Kit.PAD, -30)
+            local button = API.Button(host, "", 24)
+            button:SetPoint("TOPRIGHT", host, "TOPRIGHT", -Kit.PAD, -26)
+            local click
+            button:SetScript("OnClick", function()
+                if click then
+                    click()
+                    API.RefreshOptions()
+                end
+            end)
+            local box = linkBox(host)
+            local hint = Kit.Text(host, "small", "LABEL")
+            hint:SetWordWrap(true)
+            hint:SetText(string.format(COPY, IsMacClient() and "Command" or "Ctrl"))
+            local open = false
+
+            function view.Draw(width)
+                local text, label
+                text, label, click = packWords()
+                local side = 0
+                button:SetShown(label ~= nil)
+                if label then
+                    button.text:SetText(label)
+                    side = math.ceil(button.text:GetStringWidth()) + 24
+                    button:SetWidth(side)
+                end
+                local room = width - 2 * Kit.PAD
+                words:SetWidth(room - (side > 0 and side + 16 or 0))
+                words:SetText(text or "")
+                local tall = 30 + math.max(label and 22 or 12, math.ceil(words:GetStringHeight()))
+                local shown = linkOpen and ns.Packs.State("circles") == "missing"
+                box:SetShown(shown)
+                hint:SetShown(shown)
+                if shown then
+                    box:ClearAllPoints()
+                    box:SetPoint("TOPLEFT", host, "TOPLEFT", Kit.PAD, -(tall + 8))
+                    box:SetWidth(room)
+                    hint:ClearAllPoints()
+                    hint:SetPoint("TOPLEFT", host, "TOPLEFT", Kit.PAD, -(tall + 40))
+                    hint:SetWidth(room)
+                    if not open then
+                        box:SetText(ns.Packs.LINK)
+                        box:SetFocus()
+                        box:HighlightText()
+                    end
+                    tall = tall + 40 + math.max(12, math.ceil(hint:GetStringHeight()))
+                end
+                open = shown
+                return tall + 10
+            end
+        end,
+        unless("circle", function()
+            return packWords() ~= nil
+        end)
+    ),
+})
 
 --- DaylightUI's "Reset page" for this page (Core/Plugin.lua). "Settings for" stays where it is.
 function ns.ResetPortraits()

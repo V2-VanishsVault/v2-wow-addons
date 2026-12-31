@@ -26,6 +26,10 @@ globals = {
     "LightningBugDB",
     -- Lustre's gold by source and day, for each character (ADR-0137)
     "LustreLedgerDB",
+    -- and what guild members and friends did, by guild (InfoBar/Activity/)
+    "LustreActivityDB",
+    -- The list of Lustre Circles, for a client that does not hand out its table (ADR-0152)
+    "LustreCirclesPack",
     "SLASH_LIGHTNINGBUG1",
     "SLASH_LIGHTNINGBUG2",
     SlashCmdList = { other_fields = true },
@@ -80,6 +84,7 @@ read_globals = {
     "C_StringUtil",
     "C_Timer",
     "C_UI",
+    "C_Weather",
 
     -- UI
     "CreateFrame",
@@ -106,6 +111,10 @@ read_globals = {
     -- and the character's talents, asked as Blizzard's own talent window does; checked before use
     "C_SpecializationInfo",
     "C_Traits",
+    -- how many talent sets there are, and the game's names for them (the Info Bar's Spec.lua)
+    "GetNumSpecGroups",
+    "DUAL_SPEC_PRIMARY",
+    "DUAL_SPEC_SECONDARY",
     -- Lustre's arrows (MapArrows.lua): the two maps, and where the player is and looks; checked before use
     "Minimap",
     "WorldMapFrame",
@@ -130,6 +139,7 @@ read_globals = {
     "C_Container",
     "C_CurrencyInfo",
     "C_DateAndTime",
+    "C_EncounterJournal",
     "C_FriendList",
     "C_GuildInfo",
     "C_Item",
@@ -143,8 +153,11 @@ read_globals = {
     "C_TooltipInfo",
     "C_TradeSkillUI",
     "ChatFrameUtil",
+    "Constants",
+    "EJ_GetEncounterInfoByIndex",
     "GameRulesUtil",
     "GameTimeFrame",
+    "GetAchievementInfo",
     "GetAddOnMemoryUsage",
     "GetBindLocation",
     "GetFramerate",
@@ -153,6 +166,7 @@ read_globals = {
     "GetInboxHeaderInfo",
     "GetInboxInvoiceInfo",
     "GetInboxNumItems",
+    "GetInstanceInfo",
     "GetInventoryItemDurability",
     "GetInventoryItemID",
     "GetInventoryItemLink",
@@ -160,19 +174,24 @@ read_globals = {
     "GetInventoryItemTexture",
     "GetLatestThreeSenders",
     "GetLootThreshold",
+    "GetMaxPlayerLevel",
     "GetMerchantItemCostInfo",
     "GetMerchantItemCostItem",
     "GetMerchantNumItems",
     "GetMinimapZoneText",
     "GetMoney",
     "GetNetStats",
+    "GetNumGroupMembers",
     "GetNumGuildMembers",
+    "GetNumGuildNews",
+    "GetNumSubgroupMembers",
     "GetOptOutOfLoot",
     "GetPVPTimer",
     "GetPlayerInfoByGUID",
     "GetProfessionInfo",
     "GetProfessions",
     "GetQuestLogRewardXP",
+    "GetRealZoneText",
     "GetRepairAllCost",
     "GetServerTime",
     "GetShapeshiftForm",
@@ -183,15 +202,19 @@ read_globals = {
     "HasNewMail",
     "ITEM_QUALITY_COLORS",
     "IsInGroup",
+    "IsIndoors",
     "IsInGuild",
     "IsInInstance",
+    "IsInRaid",
     "IsMounted",
     "IsPVPTimerRunning",
     "IsResting",
     "IsSwimming",
     "IsXPUserDisabled",
+    "LE_PARTY_CATEGORY_INSTANCE",
     "MinimapCluster",
     "OpenProfessionUIToSkillLine",
+    "QueryGuildNews",
     "SetLootThreshold",
     "ToggleCharacter",
     "ToggleFriendsFrame",
@@ -203,6 +226,7 @@ read_globals = {
     "UnitAttackPower",
     "UnitDefenseSkill",
     "UnitHealthMax",
+    "UnitIsConnected",
     "UnitIsGroupLeader",
     "UnitIsPVP",
     "UnitIsPVPFreeForAll",
@@ -258,10 +282,29 @@ files["addons/Lustre/DayArc/Arc.lua"] = { read_globals = { "EventRegistry" } }
 -- A cast whose times the game keeps to itself, handed on to its own swipe (ADR-0155).
 files["addons/Lustre/Cursor/Ring.lua"] = { read_globals = { "UnitCastingDuration", "UnitChannelDuration" } }
 
+-- The game's own words and the name of who interrupted a cast (ADR-0160).
+files["addons/Lustre/CastBar/Words.lua"] =
+    { read_globals = { "CHANNELING", "INTERRUPTED", "SPELL_INTERRUPTED_BY", "UnitNameFromGUID" } }
+files["addons/Lustre/CastBar/Page.lua"] = { read_globals = { "SPELL_INTERRUPTED_BY" } }
+
 -- Runs the Cursor page's real Lua in plain LuaJIT, with stand-ins for the few game functions it calls.
 files["scripts/cursor-sheet.lua"] = {
     std = "luajit",
     globals = { "CreateFrame", "CreateColor", "GetTime", "UnitClass", "issecretvalue" },
+    self = false,
+}
+
+-- The same for the banners.
+files["scripts/banner-sheet.lua"] = {
+    std = "luajit",
+    globals = { "CreateFrame", "CreateColor", "GetTime", "UnitClass", "issecretvalue" },
+    self = false,
+}
+
+-- The same for the art on the frames.
+files["scripts/frame-art-sheet.lua"] = {
+    std = "luajit",
+    globals = { "CreateFrame", "C_Timer", "issecretvalue" },
     self = false,
 }
 

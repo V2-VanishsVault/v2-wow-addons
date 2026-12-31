@@ -1,0 +1,853 @@
+-- The Cast Bar page (CastBar/, ADR-0160): that nothing of ours is there while it is off, the bar at the bottom of the
+-- frames in every shape and size of them, that Top gives DaylightUI's place back, what the bar says from its parts,
+-- secret names, who interrupted, the icon, the number and the page. How it looks is judged in the game.
+local Daylight = dofile("tests/stubs/daylightui.lua")
+local Pages = dofile("tests/stubs/pages.lua")
+
+local BOLT, HEAL, FORM = 116, 2050, 768
+
+-- saved = the player's castBar settings. opts: at, enabled, target, flash, spell, y = DaylightUI's settings; no = the
+-- name of an internal that is missing; off = Unit Frames is off.
+local function boot(saved, opts)
+    opts = opts or {}
+    local session = Harness.new({ skipFiles = { "/Animations/", "/Swatches%.lua$", "/InfoBar/", "/DayArc/" } })
+    local env, world = session.env, session.world
+    local it = { session = session, env = env, world = world, seen = {}, laid = 0 }
+    env.geterrorhandler = function()
+        return function(message)
+            it.seen[#it.seen + 1] = message
+        end
+    end
+    env.CHANNELING, env.INTERRUPTED = "Channeling", "Interrupted"
+    env.SPELL_INTERRUPTED_BY = "Interrupted by %s"
+    env.C_Spell = {
+        GetSpellName = function(spell)
+            return ({ [BOLT] = "Frostbolt", [HEAL] = "Heal", [FORM] = "Cat Form" })[spell]
+        end,
+        GetSpellSubtext = function(spell)
+            return (it.subtext or { [BOLT] = "Rank 3", [HEAL] = "Rank 12", [FORM] = "Shapeshift" })[spell]
+        end,
+    }
+    env.UnitGUID = function()
+        return "me"
+    end
+    env.UnitNameFromGUID = function(guid)
+        return Harness.isSecret(guid) and Harness.secret("Hidden") or "Magician", nil
+    end
+    env.GetNetStats = function()
+        return 0, 0, 20, 48
+    end
+    local dui = Daylight.install(session, { saved = { Lustre = { castBar = saved } } })
+    it.dui, it.fake = dui, dui.fake
+    local db = {
+        playerCastbar = {
+            enabled = opts.enabled ~= false,
+            at = opts.at or "middle",
+            y = opts.y or 0,
+            width = 285,
+            height = 27,
+            spell = { show = opts.spell ~= false },
+        },
+        target = { enabled = opts.target ~= false },
+        casts = { flash = opts.flash ~= false, latency = false, channelTicks = false, instant = false },
+    }
+    it.db = db
+    if not opts.off then
+        dui.fake.addScope("UnitFrames", db)
+        dui.fake.addRow("UnitFrames", { path = "playerCastbar.enabled", type = "toggle" })
+        dui.fake.addRow("UnitFrames", {
+            path = "playerCastbar.at",
+            type = "dropdown",
+            choices = { "below", "above", "middle", "free" },
+        })
+        dui.fake.addRow("UnitFrames", { path = "playerCastbar.spell.show", type = "toggle" })
+        dui.fake.addRow("UnitFrames", { path = "casts.flash", type = "toggle" })
+        dui.fake.pages["UnitFrames.castbars"] = true
+    end
+
+    -- Unit Frames' own table, with the parts we use. A frame: { left, bottom, wide, tall, cut, flip }.
+    local function frame(spec)
+        local out = env.CreateFrame("Frame", nil, env.UIParent)
+        out:SetSize(spec.wide or 187, spec.tall or 43)
+        out:SetScale(spec.scale or 1)
+        out.cut, out.flip, out.foot = spec.cut or 9, spec.flip, spec.foot
+        out.lineSquare = spec.square
+        function out.GetLeft()
+            return spec.left
+        end
+        function out.GetRight()
+            return spec.left and spec.left + out:GetWidth()
+        end
+        function out.GetBottom()
+            return spec.bottom
+        end
+        return out
+    end
+    it.player = frame(opts.pf or { left = 100, bottom = 200 })
+    it.other = frame(opts.tf or { left = 500, bottom = 200 })
+    local bar = env.CreateFrame("Frame", nil, env.UIParent)
+    it.bar = bar
+    bar:SetScale(opts.pf and opts.pf.scale or 1)
+    bar.kind, bar.unit, bar.fillT = "player", "player", 1
+    bar.bar = env.CreateFrame("StatusBar", nil, bar)
+    bar.icon = bar:CreateTexture()
+    bar.icon:Hide()
+    for _, name in ipairs({ "text", "time" }) do
+        bar[name] = bar:CreateFontString()
+        bar[name]:SetFont("font", 12, "")
+        bar[name]:SetTextColor(1, 1, 1)
+    end
+    function bar.text.SetFormattedText(_, format, ...)
+        it.args = { ... }
+        local words = {}
+        for i = 1, select("#", ...) do
+            local part = select(i, ...)
+            words[i] = Harness.isSecret(part) and Harness.reveal(part) or part
+        end
+        bar.text:SetText(string.format(format, unpack(words)))
+    end
+
+    local CB = {}
+    function CB.EdgeInset(one, depth)
+        local tall = one:GetHeight()
+        local inset = one.cut / tall * (one.flip and tall - depth or depth)
+        return math.max(0, inset), math.max(0, inset)
+    end
+    function CB.Middle(h, cfg, _, tall)
+        local cut = 0.21 * tall
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", it.player, "TOPRIGHT", 6 - cut, cfg.y)
+        if db.target.enabled then
+            h:SetPoint("TOPRIGHT", it.other, "TOPLEFT", cut - 6, cfg.y)
+        else
+            h:SetWidth(cfg.width)
+        end
+        h:SetHeight(tall)
+        h.fanRate = 0.21
+        return cut
+    end
+    function CB.Refresh(h)
+        h.holding = nil
+        h.bar.duration = nil
+        if it.name then
+            h.text:SetText(it.name)
+        end
+        dui.fake.paint("castbar", h, { name = h.text }, { unit = h.unit })
+    end
+    function CB.Layout(h, cfg)
+        it.laid = it.laid + 1
+        h.middle = cfg.at == "middle" or nil
+        h.icon:Hide()
+        if h.middle then
+            CB.Middle(h, cfg, 1, cfg.height)
+        end
+        h.timeAt = { point = it.timeLeft and "LEFT" or "RIGHT" }
+        h.time:ClearAllPoints()
+        h.time:SetPoint(h.timeAt.point, h.bar, h.timeAt.point, 0, 0)
+        h.text:ClearAllPoints()
+        if it.noTime then -- the time is off, or at the same end: the name hangs on the bar alone
+            h.text:SetPoint("LEFT", h.bar, "LEFT", 8, 0)
+            h.text:SetPoint("RIGHT", h.bar, "RIGHT", -8, 0)
+        elseif it.timeLeft then
+            h.text:SetPoint("LEFT", h.time, "RIGHT", 4, 0)
+            h.text:SetPoint("RIGHT", h.bar, "RIGHT", -8, 0)
+        else
+            h.text:SetPoint("LEFT", h.bar, "LEFT", 8, 0)
+            h.text:SetPoint("RIGHT", h.time, "LEFT", -4, 0)
+        end
+        CB.Refresh(h)
+    end
+    if opts.no then
+        CB[opts.no] = nil
+    end
+    it.CB = CB
+    local function refresh(module)
+        if world.combat then
+            it.late = module
+        else
+            CB.Layout(bar, module.db.playerCastbar)
+        end
+    end
+    local module = dui:GetModule("UnitFrames")
+    if module then
+        module.db = db
+        module.ns = {
+            CastBar = CB,
+            frames = { player = it.player, target = it.other },
+            playerCastbar = bar,
+            Refresh = refresh,
+        }
+    end
+    if not opts.no and not opts.off then
+        CB.Layout(bar, db.playerCastbar)
+    end
+    it.laid = 0
+    it.ns = session:load("Lustre")
+    dui.fake.login()
+    session:flush()
+
+    function it.set(key, value)
+        it.ns.Set("castBar." .. key, value)
+        session:flush()
+    end
+    function it.endFight()
+        session:setCombat(false)
+        if it.late then
+            local late = it.late
+            it.late = nil
+            refresh(late)
+        end
+    end
+    -- What DaylightUI does when a cast starts: it writes the name and paints. first = it hears the event before us.
+    function it.cast(spell, target, guid, first)
+        guid = guid or "cast-" .. spell
+        session:fire("UNIT_SPELLCAST_SENT", "player", target, guid, spell)
+        local name = env.C_Spell.GetSpellName(spell)
+        world.casting = { name, name, 1, 0, 2000, false, guid, false, spell }
+        it.name, bar.spellID, bar.duration = name, spell, {}
+        local function theirs()
+            CB.Refresh(bar)
+        end
+        if first then
+            theirs()
+        end
+        session:fire("UNIT_SPELLCAST_START", "player", guid, spell)
+        if not first then
+            theirs()
+        end
+        return bar.text:GetText()
+    end
+    function it.interrupt(by, first)
+        world.casting = nil
+        local function theirs()
+            bar.holding, bar.duration = true, nil
+            bar.text:SetText("Interrupted")
+            dui.fake.paint("castbar", bar, { name = bar.text }, { unit = "player", interrupted = true })
+        end
+        if first then
+            theirs()
+        end
+        session:fire("UNIT_SPELLCAST_INTERRUPTED", "player", "cast-116", BOLT, by)
+        if not first then
+            theirs()
+        end
+        return bar.text:GetText()
+    end
+    function it.points()
+        local out = {}
+        for i = 1, bar:GetNumPoints() do
+            local point, to, toPoint, x, y = bar:GetPoint(i)
+            local name = to == it.player and "player" or to == it.other and "target" or "?"
+            out[i] = string.format("%s %s %s %.2f %.2f", point, name, toPoint, x, y)
+        end
+        return out
+    end
+    function it.live(list)
+        local count = 0
+        for _, one in ipairs(list) do
+            count = count + (one.dead and 0 or 1)
+        end
+        return count
+    end
+    function it.ours()
+        local count = 0
+        for _, hook in ipairs(dui.fake.hooks) do
+            count = count + (hook.tbl == CB and not hook.dead and 1 or 0)
+        end
+        for _, painter in ipairs(dui.fake.painters) do
+            count = count + (painter.kind == "castbar" and not painter.dead and 1 or 0)
+        end
+        return count
+    end
+    return it
+end
+
+-- Whether a frame hears one of the player's cast events.
+local function hears(at, event)
+    return next(at.world.events[event] or {}) ~= nil
+end
+
+local TOP = { "TOPLEFT player TOPRIGHT 0.33 0.00", "TOPRIGHT target TOPLEFT -0.33 0.00" }
+
+describe("The cast bar, off", function()
+    it("has no hook, no painter, no event and no layout of ours", function()
+        local at = boot()
+        assert.equals(0, at.ours())
+        assert.equals(0, at.laid)
+        assert.equals(false, hears(at, "UNIT_SPELLCAST_SENT"))
+        assert.equals(false, hears(at, "SPELL_TEXT_UPDATE"))
+        assert.equals("Frostbolt", at.cast(BOLT, "Wolf"))
+        assert.same({}, at.seen)
+    end)
+
+    it("lets go of all of it again when each is switched off", function()
+        local at = boot({ align = "bottom", rank = "full", target = true, kicker = true, icon = true, latency = true })
+        assert.equals(3, at.ours())
+        for key, value in pairs(at.ns.Default("castBar")) do
+            at.set(key, value)
+        end
+        assert.equals(0, at.ours())
+        for _, event in ipairs({ "SENT", "START", "CHANNEL_START", "SUCCEEDED", "INTERRUPTED", "CHANNEL_STOP" }) do
+            assert.equals(false, hears(at, "UNIT_SPELLCAST_" .. event))
+        end
+        assert.same(TOP, at.points())
+        assert.equals(false, at.bar.icon:IsShown())
+        assert.same({}, at.seen)
+    end)
+
+    it("does nothing without Unit Frames, or without what we need of it", function()
+        for _, opts in ipairs({ { off = true }, { no = "EdgeInset" }, { no = "Middle" } }) do
+            local at = boot({ align = "bottom", icon = true }, opts)
+            assert.equals(false, at.ns.CastBar.Works())
+            assert.equals(0, at.ours())
+            assert.same({}, at.seen)
+        end
+    end)
+end)
+
+describe("The cast bar at the bottom", function()
+    it("stands on the lower edge of both frames, 6 from their ends", function()
+        local at = boot({ align = "bottom" })
+        -- The frame's end is 9 in at the bottom and 3.35 in at the bar's top, where the bar's own is 5.67 in.
+        assert.same(
+            { "BOTTOMLEFT player BOTTOMRIGHT -3.00 0.00", "BOTTOMRIGHT target BOTTOMLEFT 3.00 0.00" },
+            at.points()
+        )
+        assert.same({}, at.seen)
+    end)
+
+    it("gives back exactly DaylightUI's place at Top", function()
+        local at = boot()
+        local before = at.points()
+        assert.same(TOP, before)
+        at.set("align", "bottom")
+        assert.truthy(at.points()[1] ~= before[1])
+        at.set("align", "top")
+        assert.same(before, at.points())
+        assert.equals(0, at.ours())
+    end)
+
+    it("keeps 6 with straight and with flipped ends", function()
+        local straight = boot({ align = "bottom" }, {
+            pf = { left = 100, bottom = 200, cut = 0 },
+            tf = { left = 500, bottom = 200, cut = 0 },
+        })
+        assert.equals("BOTTOMLEFT player BOTTOMRIGHT 6.00 0.00", straight.points()[1])
+        -- Flipped, the frame's lower corner is out: the bar's is beside it.
+        local flipped = boot({ align = "bottom" }, {
+            pf = { left = 100, bottom = 200, flip = true },
+            tf = { left = 500, bottom = 200 },
+        })
+        assert.same({
+            "BOTTOMLEFT player BOTTOMRIGHT 6.00 0.00",
+            "BOTTOMRIGHT target BOTTOMLEFT 3.00 0.00",
+        }, flipped.points())
+    end)
+
+    it("keeps DaylightUI's slider, and counts the power line under a frame", function()
+        local at = boot({ align = "bottom" }, {
+            y = 5,
+            pf = { left = 100, bottom = 200, foot = 4, cut = 0 },
+            tf = { left = 500, bottom = 200, foot = 4, cut = 0 },
+        })
+        assert.same(
+            { "BOTTOMLEFT player BOTTOMRIGHT 6.00 1.00", "BOTTOMRIGHT target BOTTOMLEFT -6.00 1.00" },
+            at.points()
+        )
+    end)
+
+    it("keeps 6 beside a power line, which leans on, folds back or is straight", function()
+        local function gap(more)
+            local pf = { left = 100, bottom = 200, foot = 8 }
+            for key, value in pairs(more) do
+                pf[key] = value
+            end
+            return boot({ align = "bottom" }, { pf = pf }).points()[1]
+        end
+        assert.equals("BOTTOMLEFT player BOTTOMRIGHT -4.67 -8.00", gap({}))
+        assert.equals("BOTTOMLEFT player BOTTOMRIGHT 4.33 -8.00", gap({ flip = true }))
+        assert.equals("BOTTOMLEFT player BOTTOMRIGHT 6.00 -8.00", gap({ square = true }))
+    end)
+
+    it("keeps 6 from the upper corner of a frame that is lower than the bar", function()
+        local at = boot({ align = "bottom" }, { pf = { left = 100, bottom = 200, tall = 20, cut = 15 } })
+        -- There the bar's own end is 5.67 * 20 / 27 in, not all of its 5.67.
+        assert.equals("BOTTOMLEFT player BOTTOMRIGHT 1.80 0.00", at.points()[1])
+    end)
+
+    it("goes by the player's frame when the two end at different heights", function()
+        local at = boot({ align = "bottom" }, {
+            pf = { left = 100, bottom = 200, cut = 0 },
+            tf = { left = 500, bottom = 180, cut = 0 },
+        })
+        assert.same({ "BOTTOMLEFT player BOTTOMRIGHT 6.00 0.00" }, at.points())
+        assert.equals(500 - 287 - 12, at.bar:GetWidth())
+    end)
+
+    it("works that width out again when a frame was moved, but never in a fight", function()
+        local tf = { left = 500, bottom = 180, cut = 0 }
+        local at = boot({ align = "bottom" }, { pf = { left = 100, bottom = 200, cut = 0 }, tf = tf })
+        tf.left = 600
+        at.fake.fire("FramePlaced", "unitframes.focus")
+        assert.equals(201, at.bar:GetWidth())
+        at.world.combat = true
+        at.fake.fire("FramePlaced", "unitframes.target")
+        assert.equals(201, at.bar:GetWidth())
+        at.world.combat = false
+        at.fake.fire("FramePlaced", "unitframes.target")
+        assert.equals(301, at.bar:GetWidth())
+        tf.left = 550
+        at.fake.fire("UnlockChanged", false)
+        assert.equals(251, at.bar:GetWidth())
+    end)
+
+    it("stays where DaylightUI put it when there is no room", function()
+        local at = boot({ align = "bottom" }, {
+            pf = { left = 100, bottom = 200, cut = 0 },
+            tf = { left = 300, bottom = 180, cut = 0 },
+        })
+        assert.same(TOP, at.points())
+    end)
+
+    it("goes back to DaylightUI's place when a moved frame leaves no room", function()
+        local tf = { left = 500, bottom = 180, cut = 0 }
+        local at = boot({ align = "bottom" }, { pf = { left = 100, bottom = 200, cut = 0 }, tf = tf })
+        assert.equals(1, #at.points())
+        tf.left = 300
+        at.fake.fire("FramePlaced", "unitframes.target")
+        assert.same(TOP, at.points())
+        tf.left = 500
+        at.fake.fire("FramePlaced", "unitframes.target")
+        assert.same({ "BOTTOMLEFT player BOTTOMRIGHT 6.00 0.00" }, at.points())
+        assert.same({}, at.seen)
+    end)
+
+    it("follows another profile, which tells of no setting that changed", function()
+        local at = boot()
+        local saved = at.fake.saved.Lustre.castBar
+        saved.align, saved.rank = "bottom", "full"
+        at.fake.fire("StyleChanged")
+        at.session:flush()
+        assert.equals("BOTTOMLEFT player BOTTOMRIGHT -3.00 0.00", at.points()[1])
+        assert.equals("Frostbolt (Rank 3)", at.cast(BOLT))
+        saved.align, saved.rank = "top", "off"
+        at.fake.fire("StyleChanged")
+        at.session:flush()
+        assert.same(TOP, at.points())
+        assert.equals(0, at.ours())
+    end)
+
+    it("keeps DaylightUI's width without a target frame", function()
+        local at = boot({ align = "bottom" }, { target = false })
+        assert.same({ "BOTTOMLEFT player BOTTOMRIGHT -3.00 0.00" }, at.points())
+        assert.equals(285, at.bar:GetWidth())
+    end)
+
+    it("measures frames of another scale in the bar's units", function()
+        local at = boot({ align = "bottom" }, {
+            pf = { left = 100, bottom = 200, scale = 1 },
+            tf = { left = 250, bottom = 100, scale = 2 },
+        })
+        -- The target's is twice as large, so its end is 18 in at the bottom.
+        assert.same(
+            { "BOTTOMLEFT player BOTTOMRIGHT -3.00 0.00", "BOTTOMRIGHT target BOTTOMLEFT 12.00 0.00" },
+            at.points()
+        )
+    end)
+
+    it("leaves the bar alone at any other place", function()
+        local at = boot({ align = "bottom" }, { at = "below" })
+        assert.equals(0, #at.points())
+        assert.same({}, at.seen)
+    end)
+
+    it("waits for the end of a fight", function()
+        local at = boot()
+        at.world.combat = true
+        at.set("align", "bottom")
+        assert.same(TOP, at.points())
+        at.endFight()
+        assert.equals("BOTTOMLEFT player BOTTOMRIGHT -3.00 0.00", at.points()[1])
+    end)
+
+    it("is back at DaylightUI's place after an error, which is reported once", function()
+        local at = boot({ align = "bottom" })
+        at.CB.EdgeInset = function()
+            error("no inset")
+        end
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.same(TOP, at.points())
+        assert.equals(0, at.ours())
+        assert.equals(1, #at.seen)
+        assert.truthy(at.ns.castBarError)
+    end)
+end)
+
+describe("What the cast bar says", function()
+    it("shows the rank in full or short, and none where there is none", function()
+        local at = boot({ rank = "full" })
+        assert.equals("Frostbolt (Rank 3)", at.cast(BOLT, "Wolf"))
+        assert.equals("Cat Form", at.cast(FORM))
+        at.set("rank", "short")
+        assert.equals("Heal R12", at.cast(HEAL, "Friend"))
+        assert.same({}, at.seen)
+    end)
+
+    it("shows who it goes to, whoever hears the event first", function()
+        local at = boot({ target = true })
+        assert.equals("Heal > Friend", at.cast(HEAL, "Friend"))
+        assert.equals("Heal > Other", at.cast(HEAL, "Other", "b", true))
+        assert.equals("Heal", at.cast(HEAL, "", "c"))
+        assert.equals("Frostbolt", at.cast(BOLT, nil, "d"))
+        assert.same({}, at.seen)
+    end)
+
+    it("builds the text anew at each paint and never adds to it", function()
+        local at = boot({ rank = "full", target = true })
+        at.cast(BOLT, "Wolf")
+        for _ = 1, 3 do
+            at.fake.paint("castbar", at.bar, { name = at.bar.text }, { unit = "player" })
+        end
+        assert.equals("Frostbolt (Rank 3) > Wolf", at.bar.text:GetText())
+    end)
+
+    it("keeps the target of a cast when the next spell is sent during it", function()
+        local at = boot({ target = true })
+        at.cast(HEAL, "Friend")
+        at.session:fire("UNIT_SPELLCAST_SENT", "player", "Wolf", "next", BOLT)
+        at.fake.paint("castbar", at.bar, {}, {})
+        assert.equals("Heal > Friend", at.bar.text:GetText())
+    end)
+
+    it("finds the target of a channel without an id, and its name", function()
+        local at = boot({ target = true, rank = "short" })
+        at.session:fire("UNIT_SPELLCAST_SENT", "player", "Wolf", "x", BOLT)
+        at.world.channeling = { "Frostbolt", "Channeling", 1, 0, 2000, false, false, BOLT }
+        at.session:fire("UNIT_SPELLCAST_CHANNEL_START", "player", nil, BOLT)
+        at.fake.paint("castbar", at.bar, {}, {})
+        assert.equals("Frostbolt R3 > Wolf", at.bar.text:GetText())
+    end)
+
+    it("writes an instant with its target", function()
+        local at = boot({ target = true })
+        at.bar.spellID, at.bar.instant = FORM, {}
+        at.session:fire("UNIT_SPELLCAST_SENT", "player", "Wolf", "i", FORM)
+        at.session:fire("UNIT_SPELLCAST_SUCCEEDED", "player", "i", FORM)
+        assert.equals("Cat Form > Wolf", at.bar.text:GetText())
+    end)
+
+    it("keeps the target of an instant when another spell goes off that is not on the bar", function()
+        local at = boot({ target = true })
+        at.bar:Show()
+        at.bar.spellID, at.bar.instant = FORM, {}
+        at.session:fire("UNIT_SPELLCAST_SENT", "player", "Wolf", "i", FORM)
+        at.session:fire("UNIT_SPELLCAST_SUCCEEDED", "player", "i", FORM)
+        at.session:fire("UNIT_SPELLCAST_SUCCEEDED", "player", "proc", BOLT) -- never sent by you
+        assert.equals("Cat Form > Wolf", at.bar.text:GetText())
+        at.session:fire("UNIT_SPELLCAST_SENT", "player", "Friend", "j", HEAL)
+        at.session:fire("UNIT_SPELLCAST_SUCCEEDED", "player", "j", HEAL)
+        assert.equals("Cat Form > Wolf", at.bar.text:GetText())
+        assert.same({}, at.seen)
+    end)
+
+    it("takes the spell's own name for a channel whose shown name is secret", function()
+        local at = boot({ rank = "short" })
+        at.world.channeling = { "Frostbolt", Harness.secret("Channeling"), 1, 0, 2000, false, false, BOLT }
+        at.fake.paint("castbar", at.bar, {}, {})
+        assert.equals("Frostbolt R3", at.bar.text:GetText())
+    end)
+
+    it("hands a secret name to the text and does nothing else with it", function()
+        local at = boot({ target = true, rank = "full" })
+        assert.equals("Frostbolt (Rank 3) > Wolf", at.cast(BOLT, Harness.secret("Wolf")))
+        assert.equals(true, Harness.isSecret(at.args[3]))
+        assert.same({}, at.seen)
+    end)
+
+    it("shows only the name of a spell whose id is secret", function()
+        local at = boot({ target = true, rank = "full" })
+        local id = Harness.secret(BOLT)
+        at.world.casting = { "Frostbolt", "Frostbolt", 1, 0, 2000, false, "s", false, id }
+        at.session:fire("UNIT_SPELLCAST_SENT", "player", "Wolf", "s", id)
+        at.session:fire("UNIT_SPELLCAST_START", "player", "s", id)
+        at.fake.paint("castbar", at.bar, {}, {})
+        assert.equals("Frostbolt", at.bar.text:GetText())
+        assert.same({}, at.seen)
+    end)
+
+    it("writes the rank when the game tells it later", function()
+        local at = boot({ rank = "full" })
+        at.subtext = {}
+        assert.equals("Frostbolt", at.cast(BOLT))
+        at.subtext = nil
+        at.session:fire("SPELL_TEXT_UPDATE", BOLT)
+        assert.equals("Frostbolt (Rank 3)", at.bar.text:GetText())
+    end)
+
+    it("leaves crafts, samples and a hidden name to DaylightUI", function()
+        local at = boot({ rank = "full", target = true })
+        for _, field in ipairs({ "batch", "test" }) do
+            at.bar[field] = {}
+            assert.equals("Frostbolt", at.cast(BOLT, "Wolf"))
+            at.bar[field] = nil
+        end
+        at.world.casting = { "Bandage", "Bandage", 1, 0, 2000, true, "x", false, BOLT }
+        at.name = "Bandage 1/5"
+        at.CB.Refresh(at.bar)
+        assert.equals("Bandage 1/5", at.bar.text:GetText())
+        at.db.playerCastbar.spell.show = false
+        at.name = ""
+        at.cast(BOLT, "Wolf")
+        at.bar.text:SetText("")
+        at.fake.paint("castbar", at.bar, {}, {})
+        assert.equals("", at.bar.text:GetText())
+    end)
+
+    it("leaves the other cast bars alone", function()
+        local at = boot({ rank = "full" })
+        at.cast(BOLT)
+        local other = at.env.CreateFrame("Frame")
+        other.text = other:CreateFontString()
+        other.text:SetFont("font", 12, "")
+        other.text:SetText("Shadow Bolt")
+        at.fake.paint("castbar", other, {}, { unit = "target" })
+        assert.equals("Shadow Bolt", other.text:GetText())
+    end)
+
+    it("takes a part away at once when it is switched off during a cast", function()
+        local at = boot({ rank = "full", target = true })
+        at.cast(BOLT, "Wolf")
+        at.set("rank", "off")
+        assert.equals("Frostbolt > Wolf", at.bar.text:GetText())
+        at.set("target", false)
+        assert.equals("Frostbolt", at.bar.text:GetText())
+    end)
+end)
+
+describe("Who interrupted you", function()
+    it("is named, whoever hears the event first", function()
+        local at = boot({ kicker = true })
+        at.cast(BOLT)
+        assert.equals("Interrupted by Magician", at.interrupt("mob"))
+        assert.equals("Frostbolt", at.cast(BOLT))
+        assert.equals("Interrupted by Magician", at.interrupt("mob", true))
+    end)
+
+    it("is nobody when you moved or stopped it, also after a real one", function()
+        local at = boot({ kicker = true })
+        at.cast(BOLT)
+        at.interrupt("mob")
+        for _, by in ipairs({ false, "me", "" }) do
+            at.cast(BOLT)
+            assert.equals("Interrupted", at.interrupt(by or nil))
+        end
+        assert.same({}, at.seen)
+    end)
+
+    it("may be a secret", function()
+        local at = boot({ kicker = true })
+        at.cast(BOLT)
+        assert.equals("Interrupted by Hidden", at.interrupt(Harness.secret("mob")))
+        assert.equals(true, Harness.isSecret(at.args[1]))
+        assert.same({}, at.seen)
+    end)
+
+    it("stays while the bar fades and the next spell is sent", function()
+        local at = boot({ kicker = true, target = true })
+        at.cast(BOLT, "Wolf")
+        at.interrupt("mob")
+        at.bar.holding = nil -- the hold is over; DaylightUI fades the bar and leaves its words
+        at.session:fire("UNIT_SPELLCAST_SENT", "player", "Wolf", "next", HEAL)
+        at.session:fire("UNIT_SPELLCAST_SUCCEEDED", "player", "next", HEAL)
+        assert.equals("Interrupted by Magician", at.bar.text:GetText())
+    end)
+
+    it("is nobody when the game has no name for it", function()
+        local at = boot({ kicker = true })
+        at.env.UnitNameFromGUID = function()
+            return ""
+        end
+        at.cast(BOLT)
+        assert.equals("Interrupted", at.interrupt("mob"))
+    end)
+
+    it("is not told while that is off", function()
+        local at = boot({ rank = "full" })
+        at.cast(BOLT)
+        assert.equals("Interrupted", at.interrupt("mob"))
+    end)
+end)
+
+describe("The icon and the number on the cast bar", function()
+    it("shows DaylightUI's own icon past the leaning end, and moves the name", function()
+        local at = boot({ icon = true })
+        assert.equals(true, at.bar.icon:IsShown())
+        assert.equals(25, at.bar.icon:GetWidth())
+        local point, to, _, x = at.bar.icon:GetPoint(1)
+        assert.equals("TOPLEFT", point)
+        assert.equals(at.bar, to)
+        assert.equals("6.67", string.format("%.2f", x))
+        assert.equals(8 + 25, (select(4, at.bar.text:GetPoint(1))))
+        at.CB.Layout(at.bar, at.db.playerCastbar) -- laid out again, it moves once
+        assert.equals(8 + 25, (select(4, at.bar.text:GetPoint(1))))
+        at.set("icon", false)
+        assert.equals(false, at.bar.icon:IsShown())
+        assert.equals(8, (select(4, at.bar.text:GetPoint(1))))
+    end)
+
+    it("stands at the other end when the time is at the left", function()
+        local at = boot({ icon = true })
+        at.timeLeft = true
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.equals("TOPRIGHT", (at.bar.icon:GetPoint(1)))
+        assert.equals(-8 - 25, (select(4, at.bar.text:GetPoint(2))))
+    end)
+
+    it("shows no icon of ours at another place, where DaylightUI has its own switch", function()
+        assert.equals(false, boot({ icon = true }, { at = "above" }).bar.icon:IsShown())
+    end)
+
+    it("keeps the name off the number when the time is not beside it", function()
+        local at = boot({ latency = true })
+        at.noTime = true
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.equals(8, (select(4, at.bar.text:GetPoint(1))))
+        assert.equals(-8 - 38, (select(4, at.bar.text:GetPoint(2))))
+        at.timeLeft = true
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.equals(8 + 38, (select(4, at.bar.text:GetPoint(1))))
+        assert.equals(-8, (select(4, at.bar.text:GetPoint(2))))
+    end)
+
+    it("counts the larger of the measured delay and the world latency, during a cast only", function()
+        local at = boot({ latency = true })
+        local number = at.fake.texts[#at.fake.texts].text
+        assert.equals(false, number:IsShown())
+        at.cast(BOLT)
+        assert.equals(true, number:IsShown())
+        assert.equals("48 ms", number:GetText())
+        at.bar.lag = 0.1234
+        at.cast(BOLT)
+        assert.equals("123 ms", number:GetText())
+        assert.equals(-4 - 38, (select(4, at.bar.text:GetPoint(2))))
+        at.interrupt("mob")
+        assert.equals(false, number:IsShown())
+        at.cast(BOLT)
+        at.set("latency", false)
+        assert.equals(false, number:IsShown())
+        assert.equals(-4, (select(4, at.bar.text:GetPoint(2))))
+        assert.same({}, at.seen)
+    end)
+end)
+
+describe("The Cast Bar page", function()
+    local function open(saved, opts)
+        local at = boot(saved, opts)
+        return Pages.open(at.session, at.dui, "Lustre.castbar"), at
+    end
+
+    it("picks the place and the rank, with Undo", function()
+        local page, at = open()
+        assert.equals("Top, as DaylightUI has it", page.checked("Between the frames"))
+        assert.equals("The bar starts where the frames start.", page.now())
+        assert.equals(nil, page.why())
+        page.click("Between the frames", "Bottom")
+        assert.equals("The bar ends where the frames end.", page.now())
+        at.session:flush()
+        assert.equals("BOTTOMLEFT player BOTTOMRIGHT -3.00 0.00", at.points()[1])
+        page.click("Undo the last change")
+        assert.equals("top", at.ns.Get("castBar.align"))
+        page.click("Spell rank", "Frostbolt R3")
+        assert.equals("short", at.ns.Get("castBar.rank"))
+        assert.same({}, at.seen)
+    end)
+
+    it("shows each part in the example", function()
+        local page, at = open()
+        local function words()
+            page.refresh()
+            local out = {}
+            for _, text in ipairs(page.stage.testTexts) do
+                if text:IsShown() then
+                    out[text:GetText() or ""] = true
+                end
+            end
+            return out
+        end
+        assert.equals(true, words()["Frostbolt"])
+        assert.equals(nil, words()["48 ms"])
+        local tall = page.tall
+        page.click("Spell rank", "Frostbolt (Rank 3)")
+        for _, label in ipairs({
+            "Target of your cast",
+            "Who interrupted you",
+            "Latency as a number",
+            "Spell icon between the frames",
+        }) do
+            page.click(label)
+        end
+        local now = words()
+        assert.equals(true, now["Frostbolt (Rank 3) > Defias Pillager"])
+        assert.equals(true, now["Interrupted by Defias Magician"])
+        assert.equals(true, now["48 ms"])
+        assert.truthy(string.find(page.files(page.stage), "FrostBolt", 1, true))
+        assert.truthy(page.tall > tall)
+        assert.same({}, at.seen)
+    end)
+
+    it("grays out the place and the icon elsewhere, and sets it with a click", function()
+        local page, at = open(nil, { at = "below" })
+        assert.truthy(string.find(page.why(), "not between the frames", 1, true))
+        assert.equals(false, page.tile("Between the frames", "Bottom"):IsEnabled())
+        assert.equals(true, page.tile("Spell rank", "Off"):IsEnabled())
+        page.click("Your cast bar is not between the frames")
+        assert.equals("middle", at.db.playerCastbar.at)
+        assert.equals(nil, page.why())
+        assert.equals(true, page.tile("Between the frames", "Bottom"):IsEnabled())
+        assert.equals(nil, page.row("Your cast bar is not between the frames"))
+    end)
+
+    it("grays out everything while DaylightUI's cast bar is off", function()
+        local page, at = open(nil, { enabled = false, at = "below" })
+        assert.equals(false, page.tile("Spell rank", "Off"):IsEnabled())
+        assert.equals(nil, page.row("Your cast bar is not between the frames")) -- one thing at a time
+        page.fix()
+        assert.equals(true, at.db.playerCastbar.enabled)
+        assert.truthy(page.row("Your cast bar is not between the frames"))
+    end)
+
+    it("says when the spell name or Show interrupts keeps something away", function()
+        local page, at = open(nil, { spell = false, flash = false })
+        assert.equals(false, page.tile("Spell rank", "Off"):IsEnabled())
+        page.click("The spell name is off in DaylightUI")
+        assert.equals(true, at.db.playerCastbar.spell.show)
+        page.click("Show interrupts is off in DaylightUI")
+        assert.equals(true, at.db.casts.flash)
+    end)
+
+    it("says so without Unit Frames, without our internals and after an error", function()
+        assert.truthy(string.find(open(nil, { off = true }).why(), "Unit Frames is off", 1, true))
+        assert.truthy(string.find(open(nil, { no = "Middle" }).why(), "not one we know", 1, true))
+        local page, at = open()
+        at.ns.castBarError = "x"
+        assert.truthy(string.find(page.why(), "An error in Lustre", 1, true))
+        assert.equals(nil, page.row("Latency zone"))
+    end)
+
+    it("opens DaylightUI's own switches", function()
+        local page, at = open()
+        page.click("Channel ticks")
+        assert.equals("UnitFrames.castbars", at.fake.opened.page)
+        assert.equals("casts.channelTicks", at.fake.opened.setting)
+    end)
+
+    it("resets to DaylightUI's own", function()
+        local page, at = open({ align = "bottom", rank = "full", latency = true })
+        at.ns.ResetCastBar()
+        at.session:flush()
+        page.refresh()
+        assert.equals("top", at.ns.Get("castBar.align"))
+        assert.equals(0, at.ours())
+        assert.same(TOP, at.points())
+    end)
+end)

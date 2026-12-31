@@ -1011,6 +1011,51 @@ export const GLYPHS: readonly Glyph[] = [
     name: "xp",
     solid: (x, y) => star(x, y, 12, 12.8, 10.4, 5, 0.5) - 0.5,
   },
+  // Talents: a small tree with a talent at the end of each branch.
+  {
+    name: "spec",
+    solid: (x, y) =>
+      union(
+        line(x, y, 12, 5, 12, 19, 2),
+        path(
+          x,
+          y,
+          [
+            [4.8, 9],
+            [12, 15.4],
+            [19.2, 9],
+          ],
+          2,
+        ),
+        circle(x, y, 12, 4.8, 3.1),
+        circle(x, y, 4.8, 8.8, 3.1),
+        circle(x, y, 19.2, 8.8, 3.1),
+        circle(x, y, 12, 19, 3.3),
+      ),
+  },
+  // What others did: a bell.
+  {
+    name: "activity",
+    solid: (x, y) =>
+      union(
+        circle(x, y, 12, 3.4, 1.9),
+        both(circle(x, y, 12, 10.4, 6.6), y - 11),
+        poly(
+          x,
+          y,
+          [
+            [6, 10.4],
+            [18, 10.4],
+            [18.8, 15],
+            [21, 17.6],
+            [3, 17.6],
+            [5.2, 15],
+          ],
+          0.6,
+        ),
+        both(circle(x, y, 12, 19.6, 2.7), 19.4 - y),
+      ),
+  },
   // Other people.
   {
     name: "friends",

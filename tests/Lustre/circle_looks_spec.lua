@@ -32,7 +32,7 @@ local function linesOf(design)
             for i, layer in ipairs(value) do
                 out[#out + 1] = design.id .. ".layers." .. i .. " " .. text(layer)
             end
-        elseif key ~= "id" then
+        elseif key ~= "id" and key ~= "tree" then -- tree says whom a circle is for, not how it looks
             out[#out + 1] = design.id .. "." .. key .. " " .. text(value)
         end
     end

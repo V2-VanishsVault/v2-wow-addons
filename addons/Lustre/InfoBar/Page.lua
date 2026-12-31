@@ -1288,6 +1288,20 @@ local function addCards()
                 default = false,
             },
             {
+                type = "text",
+                label = "Your bars show after the fight: DaylightUI puts its own bar away only then.",
+                hidden = function()
+                    return IB.AfterFight() ~= "on"
+                end,
+            },
+            {
+                type = "text",
+                label = "Your bars go after the fight: DaylightUI brings its own bar back only then.",
+                hidden = function()
+                    return IB.AfterFight() ~= "off"
+                end,
+            },
+            {
                 type = "toggle",
                 key = "infoBar.locked",
                 label = "Lock positions",

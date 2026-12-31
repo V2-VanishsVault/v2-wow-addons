@@ -16,7 +16,7 @@
       },
       {
         "title": "Bars with texture",
-        "text": "37 bar textures, from runes to marble. Add a 3D look such as Glass, Tube or Bevel to any of them.",
+        "text": "51 bar textures, from runes to marble. Add a 3D look such as Glass, Tube or Bevel to any of them.",
         "picture": "lustre-bars"
       },
       {
@@ -107,6 +107,33 @@
         "title": "A report the author can use",
         "text": "One click selects it, ready to copy. Your character and realm names are taken out.",
         "picture": "lbug-report"
+      }
+    ]
+  },
+  {
+    "addon": "LustreCircles",
+    "title": "Lustre Circles",
+    "game": false,
+    "page": false,
+    "headline": "A circle for every talent tree.",
+    "line": "17 more turning circles behind your portrait, for Lustre.",
+    "needs": "Needs DaylightUI and Lustre.",
+    "mascot": "mascot-jeweler",
+    "features": [
+      {
+        "title": "One for each talent tree",
+        "text": "Flames for Fire, ice for Frost, a shield for Protection. With Lustre's own circles, all 27 trees have one.",
+        "picture": "circles-trees"
+      },
+      {
+        "title": "Follows your talents",
+        "text": "One switch, and your circle is the one of the tree with the most points. Change your talents, and it changes too.",
+        "picture": "circles-follow"
+      },
+      {
+        "title": "Yours to pick",
+        "text": "Any class can use any circle, in its own colors or in your gradient.",
+        "picture": "circles-pick"
       }
     ]
   }

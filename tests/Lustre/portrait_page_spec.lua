@@ -40,6 +40,9 @@ local function boot(opts)
     dui.fake.modules.UnitFrames.ns = {
         UF = { RING_FILE = "daylight-ring", RING_COLOR = { 0.3, 0.3, 0.4 }, DRAGON_FILE = "daylight-dragon" },
     }
+    if opts.prepare then
+        opts.prepare(session.env, session.world)
+    end
     local ns = session:load("Lustre")
     if opts.noCircles then -- every class has designs, so a class without any is made up
         local styles = ns.Circles.STYLES
@@ -57,6 +60,7 @@ local function boot(opts)
         dui.fake.menu.pick(id)
         page.refresh()
     end
+    page.session = session
     return page, ns, dui, world
 end
 
@@ -220,10 +224,7 @@ describe("the Portraits page", function()
         assert.equals("full", ns.Get("circles.width"))
         page.click("Reverse direction")
         assert.equals(true, ns.Get("circles.reverse"))
-        assert.equals(nil, page.row("By specialization")) -- no design has one yet
-        ns.Circles.STYLES[1].spec = 3
-        assert.truthy(page.row("By specialization"))
-        ns.Circles.STYLES[1].spec = nil
+        assert.equals(nil, page.row("Follow my talents")) -- a client without the calls
         page.click("Your target")
         page.click("Circle on your own portrait", "None")
         assert.equals(false, ns.Circles.IsOn())
@@ -597,5 +598,225 @@ describe("the Portraits page", function()
         end
         assert.equals(false, ns.Circles.IsOn())
         assert.equals(true, page.row("Undo the last change").item.disabled())
+    end)
+end)
+
+describe("the Portraits page: more circles", function()
+    local ROW, OWN = "More circles", "Circle on your own portrait"
+    local GUID = "Player-1-000A"
+    local LINK = "https://github.com/V2-VanishsVault/v2-wow-addons/releases"
+
+    -- Lustre Circles is installed. meta = more of its .toc; first = what else to prepare.
+    local function installed(meta, first)
+        return function(env, world)
+            env.UnitGUID = function()
+                return GUID
+            end
+            local data = {}
+            assert(loadfile("addons/Lustre/CircleDesigns.lua"))("Lustre", data)
+            local glacier = data.CircleDesigns[1]
+            glacier.id, glacier.label, glacier.tree = "glacier", "Glacier", 3
+            world.installed.LustreCircles = {
+                AllowAddOnTableAccess = "1",
+                ["X-Lustre-Pack-Api"] = "1",
+                onLoad = function()
+                    return { api = 1, kind = "circles", folder = "Pack\\", designs = { glacier } }
+                end,
+            }
+            for key, value in pairs(meta or {}) do
+                world.installed.LustreCircles[key] = value
+            end
+            env.C_AddOns.GetAddOnMetadata = function(name, field)
+                return (world.installed[name] or world.metadata[name] or {})[field]
+            end
+            if first then
+                first(env, world)
+            end
+        end
+    end
+    local function words(page)
+        page.refresh()
+        local out = {}
+        for i, text in ipairs(page.row(ROW).texts) do
+            out[i] = text:IsShown() and text:GetText() or ""
+        end
+        return list(out)
+    end
+
+    it("says truthfully that the pack is not out, on the circles alone, and shows the link", function()
+        local page, _, dui = boot()
+        assert.equals(nil, page.row(ROW))
+        page.pick("circle")
+        assert.truthy(words(page):find("17 more circles", 1, true))
+        assert.truthy(words(page):find("not out yet", 1, true))
+        local box = dui.fake.inputs[#dui.fake.inputs]
+        assert.is_false(box:IsShown())
+        page.click(ROW)
+        assert.is_true(box:IsShown())
+        assert.equals(LINK, box:GetText())
+        assert.truthy(words(page):find("Press Ctrl+C", 1, true))
+        box:SetText("typed over")
+        page.session:script(box, "OnTextChanged", true)
+        assert.equals(LINK, box:GetText())
+        page.click(ROW)
+        assert.is_false(box:IsShown())
+    end)
+
+    it("loads the pack when its circles are looked at, and lists them by talent tree", function()
+        local page, ns = boot({ prepare = installed() })
+        page.session:flush()
+        assert.equals("ready", ns.Packs.State("circles"))
+        page.pick("circle")
+        page.session:flush()
+        assert.equals("loaded", ns.Packs.State("circles"))
+        page.refresh()
+        assert.equals(nil, page.row(ROW))
+        assert.equals(1, (list(page.tiles(OWN)):find("None, Astral, Glacier, Summoner, Moonscript, Fumes", 1, true)))
+        assert.equals("Frost", page.tile(OWN, "Glacier").testTexts[2]:GetText())
+        assert.equals("", page.tile(OWN, "Summoner").testTexts[2]:GetText())
+        page.click(OWN, "Glacier")
+        assert.equals("glacier", ns.Get("circles.Mage.design"))
+        assert.equals("Now: Glacier, Ice blue", page.now())
+        assert.equals(nil, page.why())
+    end)
+
+    it("waits for the end of a fight without drawing the page again and again", function()
+        local page, ns, dui = boot({ prepare = installed() })
+        local count = 0
+        dui.API.RefreshOptions = function() -- as in the game: it draws the open page
+            count = count + 1
+            page.refresh()
+        end
+        page.session:setCombat(true)
+        page.pick("circle")
+        page.session:flush(20)
+        assert.equals("ready", ns.Packs.State("circles"))
+        assert.equals(true, count < 3, "drawn " .. count .. " times") -- each drawing would ask for the next, without end
+        page.session:setCombat(false)
+        page.session:flush()
+        page.refresh()
+        assert.equals("loaded", ns.Packs.State("circles"))
+        assert.truthy(page.tile(OWN, "Glacier"))
+    end)
+
+    it("says so when the pack is there but the picked circle is not in it", function()
+        local page, ns = boot({
+            saved = { Lustre = { circles = { Mage = { design = "pyre" } } } },
+            prepare = installed(),
+        })
+        page.pick("circle")
+        page.session:flush()
+        assert.equals("loaded", ns.Packs.State("circles"))
+        assert.equals("Your circle Pyre is not in your version of Lustre Circles. Astral shows until then.", page.why())
+        assert.equals("pyre", ns.Get("circles.Mage.design"))
+    end)
+
+    it("switches on a pack that is off", function()
+        local page, ns = boot({
+            prepare = installed(nil, function(_, world)
+                world.disabledAddOns.LustreCircles = { [GUID] = true }
+            end),
+        })
+        page.pick("circle")
+        assert.truthy(words(page):find("installed but switched off", 1, true))
+        page.click(ROW)
+        assert.equals("loaded", ns.Packs.State("circles"))
+        assert.equals(nil, page.row(ROW))
+    end)
+
+    it("says which side is too old, and offers no button then", function()
+        for api, want in pairs({ ["2"] = "needs a newer Lustre", ["0"] = "This Lustre needs a newer Lustre Circles" }) do
+            local page = boot({ prepare = installed({ ["X-Lustre-Pack-Api"] = api }) })
+            page.pick("circle")
+            assert.truthy(words(page):find(want, 1, true), words(page))
+            assert.is_false(page.row(ROW).control:IsShown())
+        end
+    end)
+
+    it("says why a pack did not load, and tries again", function()
+        local page, ns, _, world = boot({ prepare = installed({ loadError = "CORRUPT" }) })
+        page.pick("circle")
+        page.session:flush()
+        assert.truthy(words(page):find("could not be loaded", 1, true))
+        page.session.world.installed.LustreCircles.loadError = nil
+        page.click(ROW)
+        assert.equals("loaded", ns.Packs.State("circles"))
+        assert.truthy(world)
+    end)
+
+    it("names a picked circle that is not there, and what shows meanwhile", function()
+        local page, ns = boot({ saved = { Lustre = { circles = { Mage = { design = "glacier" } } } } })
+        page.pick("circle")
+        assert.equals(
+            "Your circle Glacier is in Lustre Circles, which is not out yet. Astral shows until then.",
+            page.why()
+        )
+        assert.equals(nil, page.checked(OWN))
+        page.click(OWN, "None")
+        assert.equals("none", ns.Get("circles.Mage.design"))
+        assert.is_false(ns.Circles.IsOn())
+    end)
+
+    it("offers to follow the talents, and says what it found", function()
+        local points, names = { 0, 0, 5 }, { "Arcane", "Fire", "Frost" }
+        local page, ns = boot({
+            prepare = function(env)
+                env.C_SpecializationInfo = {
+                    GetActiveSpecGroup = function()
+                        return 1
+                    end,
+                    GetCombatConfigIDForSpecGroup = function()
+                        return 77
+                    end,
+                }
+                env.C_Traits = {
+                    GetConfigInfo = function()
+                        return { treeIDs = { 9 } }
+                    end,
+                    GetGroupDisplayInfoByTreeID = function()
+                        local out = {}
+                        for i, name in ipairs(names) do
+                            out[i] = { groupID = i, displayName = name }
+                        end
+                        return out
+                    end,
+                    GetGroupCurrencyInfo = function()
+                        local out = {}
+                        for i, spent in ipairs(points) do
+                            out[i] = { traitNodeGroupID = i, currencyInfos = { { spent = spent } } }
+                        end
+                        return out
+                    end,
+                }
+            end,
+        })
+        local FOLLOW = "Follow my talents"
+        page.pick("circle")
+        assert.equals(nil, page.row(FOLLOW)) -- nothing to follow with while there is no circle
+        page.click(OWN, "Summoner")
+        assert.truthy(page.row(FOLLOW))
+        page.click(FOLLOW)
+        assert.equals(true, ns.Get("circles.followTalents"))
+        assert.truthy(list({ page.row(FOLLOW).texts[2]:GetText() }):find("Frost", 1, true))
+        assert.equals(
+            "The circle of your talents, Glacier, is in Lustre Circles, which is not out yet. Summoner shows instead.",
+            page.why()
+        )
+        points[1] = 20
+        page.session:fire("TRAIT_CONFIG_UPDATED", 77)
+        page.session:flush()
+        assert.equals("Now: Astral, Violet to pink", page.now())
+        assert.equals("Summoner", page.checked(OWN)) -- the pick stays
+        points[1] = 5
+        page.session:fire("TRAIT_CONFIG_UPDATED", 77)
+        page.session:flush()
+        page.refresh()
+        assert.truthy(page.row(FOLLOW).texts[2]:GetText():find("No talent tree leads", 1, true))
+        points[1], names[1] = 20, "Arkan"
+        page.session:fire("TRAIT_CONFIG_UPDATED", 77)
+        page.session:flush()
+        page.refresh()
+        assert.truthy(page.row(FOLLOW).texts[2]:GetText():find("not known", 1, true))
+        assert.equals("Now: Summoner, Ice blue", page.now())
     end)
 end)

@@ -22,7 +22,8 @@
  *     they ship as PNG, a fifth of the TGA's size or less. DaylightUI, which Lustre needs, draws its own
  *     frames from PNG files on this client.
  *   - Pinned pictures are not drawn here: the file in Textures/ is the source, and pinned-textures.json
- *     holds its SHA-256. They are the realistic portrait images, the class circles and the arrows (see
+ *     holds its SHA-256. They are the realistic portrait images, the class circles, the arrows
+ *     and the realistic bar textures (see
  *     pinned-textures.ts). A build never changes or removes one.
  *
  * Textures/metal/ holds colors of a V2 gradient pack, so it has its own license and NOTICE.md.
@@ -58,6 +59,7 @@ import { ARCANE_CIRCLE_PICTURE } from "./arcane-circle.ts";
 import { LIGHT_PICTURES } from "./bar-lights.ts";
 import { BAR_H, BAR_W, LIGHTS, STRIP_PICTURES } from "./bar-textures.ts";
 import { BORDER_PICTURES } from "./border-textures.ts";
+import { packProblems } from "./circles/pack.ts";
 import { ARC_PICTURES } from "./day-arc-textures.ts";
 import { RUNES_PICTURE } from "./futhark-runes.ts";
 import { GLASS_PICTURES } from "./glass-textures.ts";
@@ -93,11 +95,11 @@ export const MANIFEST_FILE = "Manifest.lua";
  * the 3D looks were 177 copies of the bar textures. Six pictures of light do that now (ADR-0116),
  * which made it 5.95 until the five soft bar textures came back (three of them are TGA files and take most of
  * the room): 5.98. The Info Bar's icons and its frame took it to 6.2 (ADR-0141); the shapes of
- * Day and Night fit in (ADR-0143), and the narrow circles took it to 7.07 (ADR-0148). The realistic looks of
- * the Info Bar and the scenes of Day and Night have budgets of their own (info-bar-art.test.ts,
- * day-arc.test.ts). The game loads a file only when it is shown.
+ * Day and Night fit in (ADR-0143), and the narrow circles took it to 7.07 (ADR-0148). The 14 realistic bar
+ * textures take 0.74, which made it 7.73. The realistic looks of the Info Bar and the scenes of Day and Night
+ * have budgets of their own (info-bar-art.test.ts, day-arc.test.ts). The game loads a file only when it is shown.
  */
-const BUDGET_MIB = 7.07;
+const BUDGET_MIB = 7.73;
 /** The budget in bytes. */
 export const BUDGET = Math.floor(BUDGET_MIB * 1024 * 1024);
 
@@ -1393,7 +1395,7 @@ if (import.meta.main) {
       break;
     }
     case "check": {
-      const problems = check();
+      const problems = [...check(), ...packProblems()];
       for (const problem of problems) console.error(problem);
       if (problems.length > 0) process.exit(1);
       console.log("textures check: OK");

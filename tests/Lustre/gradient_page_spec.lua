@@ -13,6 +13,10 @@ local CORE = {
         "/InfoBar/Page%.lua$",
         "/DayArc/Page%.lua$",
         "/Cursor/Page%.lua$",
+        "/Banners/Page%.lua$",
+        "/Weather/Page%.lua$",
+        "/Festive/Page%.lua$",
+        "/CastBar/Page%.lua$",
     },
 }
 

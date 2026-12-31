@@ -5,7 +5,8 @@ local World = {}
 
 --- file = "Clock" for InfoBar/Items/Clock.lua; id, or a list of them, goes on the bar. opts.game = { Name = value },
 --- laid over the game's globals, tables one level deep; opts.set = { [id] = { key = value } }, saved settings.
---- opts.off = true: placed, but the Info Bar is off. Answers what Info.boot does, with:
+--- opts.off = true: placed, but the Info Bar is off. opts.with = { "Ledger" }: files of InfoBar/ the item needs, loaded
+--- before it. Answers what Info.boot does, with:
 ---   show(id)        what the item's cells say, joined by " | "; a dimmed one in brackets
 ---   cells(id)       them
 ---   tip(id)         the tooltip as text, after hovering the item
@@ -35,9 +36,13 @@ function World.boot(file, id, opts)
                     env[name] = value
                 end
             end
-            local chunk = assert(loadfile("addons/Lustre/InfoBar/Items/" .. file .. ".lua"))
-            setfenv(chunk, env)
-            chunk("Lustre", it.ns)
+            local files = { unpack(opts.with or {}) }
+            files[#files + 1] = "Items/" .. file
+            for _, one in ipairs(files) do
+                local chunk = assert(loadfile("addons/Lustre/InfoBar/" .. one .. ".lua"))
+                setfenv(chunk, env)
+                chunk("Lustre", it.ns)
+            end
             it.item = IB.Item
         end,
     })

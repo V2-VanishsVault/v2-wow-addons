@@ -1,5 +1,189 @@
 [
   {
+    "name": "aegis-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "7bb1839d889737d5cf36c94de8079944560b365b6e7a922ef811154c20176f0a"
+  },
+  {
+    "name": "aegis-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "446214d6310a85e08a23092786caa62699c5b60072ebc0449f3c31071cfbc2b6"
+  },
+  {
+    "name": "aegis-narrow-plates",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "1d05fdfe05022024d98dca66f47a17bdeff20ff8a1e001826c676c2b5d5cb58d"
+  },
+  {
+    "name": "aegis-narrow-plates-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "f6cf8e256dd6e97069843d497cb03b32a0fa31a903c0e645fa3ea53b033de523"
+  },
+  {
+    "name": "aegis-narrow-plates-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "014d68a46deb04626f93bba6f5f65012dda29302473e6fcb4e1f3b70426f5c93"
+  },
+  {
+    "name": "aegis-narrow-plates-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "66e6dd29b52b6ecd239dda460ca19829f355931bb1253d3a1e59ba9c5b03cc90"
+  },
+  {
+    "name": "aegis-narrow-plates-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "3096d3b64bd7d3b58b4334d1b5de86c275b8b3fe2b18146404f6ea38abf6f872"
+  },
+  {
+    "name": "aegis-narrow-rays",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "a2535e407d9a2f570f62d73b5c6c13f6377569a18db1d27b71ad695b55d05d74"
+  },
+  {
+    "name": "aegis-narrow-seams",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "4c1709ce2aa1bdc1568906282414bdbd9e952837ad016113b2eb9be6b68cc7c9"
+  },
+  {
+    "name": "aegis-narrow-seams-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "7841d39fa76ce5c2328a18ba98d4ad3df04560d5d071dea9b6b67f8104ab241c"
+  },
+  {
+    "name": "aegis-narrow-seams-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "7249991e397706ca0cf9ea7621800873908cc39a547ce64eed9fea983f0c6c17"
+  },
+  {
+    "name": "aegis-plates",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "9a962365532c6584b8ab66efdae931f62b8940d229357b46125d882bab911199"
+  },
+  {
+    "name": "aegis-plates-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "9e9274e5d5aface443e4206a7a4f07b674b9eeac8f0bef9bec44e1af3161f1b3"
+  },
+  {
+    "name": "aegis-plates-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "8229092ab69b36479fac9d1bcb907a050753539bf4421fc7aecb12f3de0ab658"
+  },
+  {
+    "name": "aegis-plates-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "fd23e33ac8bc5bf860131e8f7d2172c26de41857587456b4b7f193022a0f4dd3"
+  },
+  {
+    "name": "aegis-plates-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "41cc07274c0da1aa6bc25d2518b2567bc62cf6bd9bf0aecd33a7468e1e4c6f69"
+  },
+  {
+    "name": "aegis-plates-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "87735750cfdfdd2217d5e658fe4b69e4a87184f6f2d41f46e1080e1fd4424dce"
+  },
+  {
+    "name": "aegis-rays",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "b0d64575317b3c912de1a9a22097b8138217a8898976c4194de329fec8f086af"
+  },
+  {
+    "name": "aegis-seams",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "f3ecd77161cdfd7a9920ed81d55b2c5d7f74d606d315d963e9eb61460c862938"
+  },
+  {
+    "name": "aegis-seams-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "f44e93db04ccc9ad1a44658495e11bbdd7308bf0cf502f9e4128c6c9f401335b"
+  },
+  {
+    "name": "aegis-seams-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "478b5a95469b26ff2e170aeefe6f9b82cd6184c20d571fec011d723af8851b8b"
+  },
+  {
+    "name": "aegis-spark",
+    "set": "pack-circles",
+    "width": 48,
+    "height": 48,
+    "kind": "light",
+    "sha256": "ac35798d2bbb930543e7fe08290ef1f0147ce624eb9da585b42c85ec6b34dd5d"
+  },
+  {
+    "name": "aegis-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "79dbafbad2b90e54f778a71b9715140f056a33a1201466945b84909bb7d9431b"
+  },
+  {
     "name": "arrows/clear",
     "set": "arrows",
     "width": 8,
@@ -350,6 +534,710 @@
     "height": 256,
     "kind": "tinted",
     "sha256": "78dc49f79b28a8b5da069c644688732088b06f2616a6464916deb40812b9f6bd"
+  },
+  {
+    "name": "bars/battered-steel",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "6c260b3b17461180ec813a226f8899c2cda2b1eefb06f45426bffd61e533c269"
+  },
+  {
+    "name": "bars/blown-glass",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "5b49ecb5f457852eedc88ea1a661b70e56c56804ccd8fbaf81a783998c487e95"
+  },
+  {
+    "name": "bars/chiffon",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "ca52b47b547435c1985b9d78630b852c13c187ff18c87ffde2667b9ff98659c3"
+  },
+  {
+    "name": "bars/cracked-stone",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "1f1c3d2602fe89b98d44cd3a119aeeb33aaff3384ba27692fd33c8e69d66656d"
+  },
+  {
+    "name": "bars/crocodile",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "546a97fc1747457ced99b1a6f3a6c2d3f6d9c6c9adcbdc27fe890c64326c9fac"
+  },
+  {
+    "name": "bars/granite",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "17b29419f42bc3e156e4626be6f0cb3b7d1c943b05352519d4c64f140cf90190"
+  },
+  {
+    "name": "bars/gunmetal",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "570e8629972945f1854a39daa2e54f2b0ea564baf19fa16147b5fa4f1b474bbc"
+  },
+  {
+    "name": "bars/leather",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "6e72e9b0653af776f1f42d7dde61016744e17cf7a6683ed907d620f34e5b7163"
+  },
+  {
+    "name": "bars/scales",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "238a875e742b4d2a87a03a03d2d7bd43ff7e363e88e681fbb8354bc066f3b5f1"
+  },
+  {
+    "name": "bars/silk",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "c3809b393fe316eea5b2f6423fb1c77d7989e56f9c58758c459bc29eac1e4563"
+  },
+  {
+    "name": "bars/slate",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "dd377f0dcb941c8594d5273b4477ad59c4900dba725df0266697c46c8756dd76"
+  },
+  {
+    "name": "bars/veined-marble",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "a50e281b17ef083c2953ab0833d7feae80aac10a170eadfc60d32eace8072592"
+  },
+  {
+    "name": "bars/walnut",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "9e3e0dae36dfab2411158f6a7c577563916a8858bf41b474b9d198f9f1021406"
+  },
+  {
+    "name": "bars/wolf-fur",
+    "set": "bars",
+    "width": 1024,
+    "height": 64,
+    "kind": "bar",
+    "sha256": "424b7c3e2f6d1a1d7eee85f04e78f95ffb7f587aa3a5a41f1971fbf07723b11c"
+  },
+  {
+    "name": "bloodrage-axes",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "5e82166d9e69621f82365662d69f685147ab6d02b2497bd0be2679fc2fd390fe"
+  },
+  {
+    "name": "bloodrage-axes-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "ca6ef0277259df0a61881aa05e314bbae96a41368aba86aab024ec494b81f944"
+  },
+  {
+    "name": "bloodrage-axes-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "7590fead9c2ad6d7e08397f858864ea8146c21a3305c8d490155463ee50590ce"
+  },
+  {
+    "name": "bloodrage-axes-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "59ca9037c73e965577a1588704a4167d50d474d5d7e01bae9a1ff3ce1224b2c9"
+  },
+  {
+    "name": "bloodrage-axes-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "66a696796d5bf1fb2c57e8b15bb8cd63fdde115db42670933be3509e1f50c856"
+  },
+  {
+    "name": "bloodrage-axes-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "abb747d180dd3162fc94dbc86c18b0010e0962be2dc858680a22d2921db24003"
+  },
+  {
+    "name": "bloodrage-narrow-axes",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "dac20c227db30606e701fbee2f2590c236aaed9c3ac453ba1ef35df532fae412"
+  },
+  {
+    "name": "bloodrage-narrow-axes-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "2eb0fe5f8404f19fb74c7007fd1a6306187a0a23279880004cc1b5c989d8336d"
+  },
+  {
+    "name": "bloodrage-narrow-axes-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "602916dc2a4eedbc612ed67a0d53c9fde135fae7838302e59eac9e48d6ce6fc9"
+  },
+  {
+    "name": "bloodrage-narrow-axes-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "73c2a4e37f7db3d9145ca1e598bcc301faa23dd5e843629fbcf0766e4320038f"
+  },
+  {
+    "name": "bloodrage-narrow-axes-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "1f6ec424a9abc039932e0c4e99b37cf6705f9d376b6b44c15c4e9969e39043e6"
+  },
+  {
+    "name": "bloodrage-narrow-pulse",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "27dd61201dadb9571dc0dceb71a265a691e29c972f06b89e1de8814c56f1c27d"
+  },
+  {
+    "name": "bloodrage-narrow-slashes",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "135938b64d7fdc1762c65666abc1cea9d6743e969d4da2b05c277383d4bbccc3"
+  },
+  {
+    "name": "bloodrage-narrow-slashes-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "2e1b5eda229ab539db1896366ed179a07a36eb7d6a67b5fc8c9308c74798bd58"
+  },
+  {
+    "name": "bloodrage-narrow-slashes-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "cb1df13a45ff96fe9691fa33f6cadae1ac032a4689954f13d899a544e6e765f6"
+  },
+  {
+    "name": "bloodrage-narrow-slashes-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "dddc12e9dfbcee798f061f5c187db30e5816ea5093691e66ad1a8f9a419ac843"
+  },
+  {
+    "name": "bloodrage-narrow-slashes-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "25483ec19db7b235d172c3cd0a79242e64ec08dc560c3a2ab483d92868117873"
+  },
+  {
+    "name": "bloodrage-pulse",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "cc892eab6fab9ffa964805ecc365285f095447d8aa43dbf8e8131a06613784b8"
+  },
+  {
+    "name": "bloodrage-slashes",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "c6c9273054b08a80567d7aa0a4089732553e496e19e127b79c8dae2084540c25"
+  },
+  {
+    "name": "bloodrage-slashes-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "afbcb781b9d6cb7b659d93c655fc85ce2917656a77d3b021b1cc2203ee6f19c9"
+  },
+  {
+    "name": "bloodrage-slashes-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "c9a912535891592b9a29b3932229082d667c525d5aab1afabb1588a7e2ba0ca6"
+  },
+  {
+    "name": "bloodrage-slashes-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "220cd9b5f708b160a47f1535a211ce7c418fbc17d6c82c3d2b2a74be756b98dd"
+  },
+  {
+    "name": "bloodrage-slashes-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "47160cbb9fd66e0bce877a2c0e58be8f81e72dc0dbccc51e64371b0a821e3959"
+  },
+  {
+    "name": "bloodrage-slashes-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "d9ce152350a2c677284161c6ecf29fc8ef6a13d641f2f9f28bfd4f5e549291d1"
+  },
+  {
+    "name": "bloodrage-spark",
+    "set": "pack-circles",
+    "width": 56,
+    "height": 56,
+    "kind": "light",
+    "sha256": "b7d4e6d4abe8412e5ebc5f441a98b3c0acc90e1f1693bb1835918b1e93e024ad"
+  },
+  {
+    "name": "bloodrage-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "09a2d69ace2bb3c4b6371fe4fa241299da7ee2bd07ee56f26fd7e1309b4e8edc"
+  },
+  {
+    "name": "bulwark-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "7ec217cca7ff5b34a77aba7d4ac6f8e27c9f1fe84d78c6ed217048f86f6def39"
+  },
+  {
+    "name": "bulwark-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "ed381cfc2919e33532e72ca7c99ae3ec5a2232e4e7265659251e9d33db7b6476"
+  },
+  {
+    "name": "bulwark-narrow-shield",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "d09960df6fe1d16e6409620ee153bfb2ee5812cb04caa6472be7df8c9b4177e8"
+  },
+  {
+    "name": "bulwark-narrow-shield-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "9a236b478e2707adab205995f5989247f0ca3413a2f2e3ce2a8a883ac992bb89"
+  },
+  {
+    "name": "bulwark-narrow-shield-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "01501b2aebaa6eafc9b1155c5ff03d3de8297a197a40135ea5f66ce3d7ba8d28"
+  },
+  {
+    "name": "bulwark-narrow-shield-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "6f48d5bbe55acd1542bcd27da89e33531b787bea8cd05b1cb51ce82307b9edb4"
+  },
+  {
+    "name": "bulwark-narrow-shield-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "155c3c97fd2c27dddbf5d135caa3735c8db10a81dd67c5c31d7d09a0a5237696"
+  },
+  {
+    "name": "bulwark-narrow-ward",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "3ac2df8264541719c449af3f7b723a50da10219973837536eb70750df6dca71e"
+  },
+  {
+    "name": "bulwark-shield",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "6a3662465bd98289f4481ebd63860d45451035639da2771c76b2b23ba99b2b1c"
+  },
+  {
+    "name": "bulwark-shield-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "9ffce3cfae9e07fb824006174f58ace3e7e783d49011ed83750a1f1e79de8887"
+  },
+  {
+    "name": "bulwark-shield-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "929386d15f2cbcf33edb7a02e860a8db0b4d268bb8b9b8d3d3510180a0813a25"
+  },
+  {
+    "name": "bulwark-shield-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "3338b8ad4a5c648faeb5c3f2c35083ccd19850304e187540320c1468793ea088"
+  },
+  {
+    "name": "bulwark-shield-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "54e58e854f046f3ae25bb021a4cd5400d8858795ce7185ebc747d57284f4b52e"
+  },
+  {
+    "name": "bulwark-shield-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "43ff88ece2953c18611209b1c876578e7f5e5286a547fab9cce89d7293008fd4"
+  },
+  {
+    "name": "bulwark-spark",
+    "set": "pack-circles",
+    "width": 48,
+    "height": 48,
+    "kind": "light",
+    "sha256": "f72ef847867261a7e9b76e3ba02d222793330f450505cb160d65c9d8f1e78e12"
+  },
+  {
+    "name": "bulwark-ward",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "e9c12f99fa12786cff0d2e47f9ad5df966200222f0fb99c0c6dad1deac7ce2e9"
+  },
+  {
+    "name": "bulwark-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "febb700f2a5365f2cbe0cdb6b5f1b892bd641c11829789c0f4c5878d268f200b"
+  },
+  {
+    "name": "cinderfall-ash",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "7472e8ebb8e7575c9c305eba06d477c00585756db22ada82ea723ea67e6c36ae"
+  },
+  {
+    "name": "cinderfall-claws",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "111bc0a075a67bd9d8c8590e8f0b2b7ee6074b49c791fb9e6b9aa5ade8789568"
+  },
+  {
+    "name": "cinderfall-claws-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "158acdf2a553c1a82ddf3e629168f1fd922ce63bccc995ad96e269f9ff885036"
+  },
+  {
+    "name": "cinderfall-claws-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "9ec6a32381484a61954fe24ea7e585fa2be3b937607de43401c39260a4ee0b3c"
+  },
+  {
+    "name": "cinderfall-claws-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "0669b79e9c62071c14abd099fdccc0ecda1978d90cba24696c42e0a5c55a2821"
+  },
+  {
+    "name": "cinderfall-claws-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "cc9e2c0b5bb3afbdca477311bb6f5156379b0a325a02f46d7419808b31f7a6e5"
+  },
+  {
+    "name": "cinderfall-cracks",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "84e26e576995babcd083c32f6ff603fef474226d7806046a6af7c863bf47afb5"
+  },
+  {
+    "name": "cinderfall-cracks-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "0c59088c2487d9d6b6e09d0cb8292b0a3ec4b2ac93bb82812e3072e525222fb1"
+  },
+  {
+    "name": "cinderfall-cracks-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "68ce2b7412b7317774ad6dd179b3e35baf23eb2c3de57666a24a7465cdb383a0"
+  },
+  {
+    "name": "cinderfall-cracks-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "d2204fcc7c33cc9348aee5f016cced9efb8883456a17023595f64e3198c45e0b"
+  },
+  {
+    "name": "cinderfall-disk",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "ee17210c72b34ffa7cc653209f7e7d92f9aad567b075f0ed29e26faf31c314d7"
+  },
+  {
+    "name": "cinderfall-disk-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "c9d97bd132b6db2050d57b2766e1a1d04738c564197cd066f293efcfc203ecd4"
+  },
+  {
+    "name": "cinderfall-disk-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "c8ef9205f1ef6527c3057d89843fa098093636cffe60af3a42f86681e7f02818"
+  },
+  {
+    "name": "cinderfall-disk-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "a3eb3953a922d5f7fdaad261f66c27c7b06cee78b91c8694929227b065132f1b"
+  },
+  {
+    "name": "cinderfall-ember",
+    "set": "pack-circles",
+    "width": 48,
+    "height": 48,
+    "kind": "light",
+    "sha256": "c001d6ec02ba292c01fa3dca20837480c4d6729b2ae6f51dfe057b477ba3d09d"
+  },
+  {
+    "name": "cinderfall-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "9360bbb01507d2e1b5831b61f6c716a0eda22187773f4e59cb7394215cfd9910"
+  },
+  {
+    "name": "cinderfall-narrow-ash",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "1d29366893137fea177da5cbe6fffdb7027c0099ccfc5a35f9dc7d54c63e4274"
+  },
+  {
+    "name": "cinderfall-narrow-claws",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "f852c6b305619a7bb0f9549c5337df720bcebbf3764bcb29468f9c6f267f66b4"
+  },
+  {
+    "name": "cinderfall-narrow-claws-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "646221f4e202e036b59db28232427a042594acb37c51a5ecc4fb21bc3585dd9c"
+  },
+  {
+    "name": "cinderfall-narrow-claws-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "7d40508ae63557908774d8f26a1e84c622cc0ba451277e24b9d257cff3916ea3"
+  },
+  {
+    "name": "cinderfall-narrow-claws-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "d8a42aa95f1d2ea2f5b447bf5ba0a3e26de3eb4aaddbf0fa38d0005cf930c4ba"
+  },
+  {
+    "name": "cinderfall-narrow-cracks",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "094a137cdb572c975ebf7b01aece504418a0d900b685e6ba54091bf49ee32197"
+  },
+  {
+    "name": "cinderfall-narrow-cracks-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "e3e9730899ed6a2648dabb8d4f646cf07db7fe5d3af890d88c68ec73cb5b627d"
+  },
+  {
+    "name": "cinderfall-narrow-cracks-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "afa5215f77568d4ce1b5b621e802e21d46e761c32e36481d8beb6bd4b7a3a0f0"
+  },
+  {
+    "name": "cinderfall-narrow-disk",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "91510289ece0dffebb99a58f4fd4522dfc69affe16d5d9bb0fc991c71b9f0f7b"
+  },
+  {
+    "name": "cinderfall-narrow-disk-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "33725043d6d744c64c11d23d1d2991bb71026dfb43cadd206f3611a09f06f268"
+  },
+  {
+    "name": "cinderfall-narrow-disk-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "32c1c9a063ca3db9855079430a6751776822abf8ca184d252ecc5d63bdb655c4"
+  },
+  {
+    "name": "cinderfall-narrow-disk-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "a36dbb9afd38bdf5218a79c052ea5ec21857a7e3e686c9c6d89aa07f1a82c37a"
+  },
+  {
+    "name": "cinderfall-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "b8a569c2cf13d2875378a00a11d3dea4272ad02033402cb1594bdb91b4c1b17f"
+  },
+  {
+    "name": "cinderfall-veil",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "77528be5375433155208227c320aef92fb228b5705c765c7e37c2f31cc6db95b"
+  },
+  {
+    "name": "cinderfall-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "d7787cf53f153c59bba0de75d28b1860fbe45c938238a8fd3665560534772f86"
   },
   {
     "name": "circles/astral-glow",
@@ -2848,6 +3736,1174 @@
     "sha256": "dc7669f8a1dfc4780e65d4855677d5f70260b91f768e2336fa74fe8eb1f415f1"
   },
   {
+    "name": "concord-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "5d2ca15fe066e3c83a202aaa7c53901790beba3c36ca9a61fd106e636ed3f6fa"
+  },
+  {
+    "name": "concord-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "a85aa94f2afda3b6718fea46569ea74f2abc364c21a5bfb8d975a7e4e106e733"
+  },
+  {
+    "name": "concord-narrow-orbit",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "3bb31a291795565037793920ca8babdf5d4f84b8920a57593beacebb6b2999a6"
+  },
+  {
+    "name": "concord-narrow-quills",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "c067a3fa9b040a978bc6fed1f9d65fc6cb1101e3cb1b15aa88f6dcd99af2b3b4"
+  },
+  {
+    "name": "concord-narrow-quills-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "59f850486ae98b8aa9de5dd5b528806062f4f183a40ea1e51fb9b749942270bd"
+  },
+  {
+    "name": "concord-narrow-quills-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "ff3199d3ee11212555fb0b24ffe05fb35be4d666d676851a097608c8191ba303"
+  },
+  {
+    "name": "concord-narrow-quills-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "8c3a3513d625489e3a756ed9ac69532f867381c72819d5490b1d9ee89f7e1548"
+  },
+  {
+    "name": "concord-narrow-quills-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "066cb85c211b8ca48644e69d1cd947c099b7451b950bb1c945fd742dd28016dd"
+  },
+  {
+    "name": "concord-narrow-rings",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "922ed5149c4deee59635b7a1969acc3fe8fe75c52771538a6247c340a5c36a93"
+  },
+  {
+    "name": "concord-narrow-rings-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "cb92ebd56b68770a85fbbfb43182c30d55e2a7068617b552666f4d67e0305eac"
+  },
+  {
+    "name": "concord-narrow-rings-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "36477a1bbccc23dd528eb989560fd08ba76cd7028ce446c19213103455b825b0"
+  },
+  {
+    "name": "concord-narrow-rings-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "6e4747ed5563fa274c3fd9fd7534e19abddbad62bc81a607e8b92eee54940eff"
+  },
+  {
+    "name": "concord-narrow-rings-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "207ad5089df103fa3616de7c1726a50c73fc1d6942667e18f02e36a6dbc7d5e2"
+  },
+  {
+    "name": "concord-orbit",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "24187e96e3d25190c5fef7cf164b2aa359b2f1490e93ff82dc30dfa77c2638ab"
+  },
+  {
+    "name": "concord-quills",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "4a2d6de975c704715a4aa6226db44687244a96fca298c77023ae7cdeba59a71f"
+  },
+  {
+    "name": "concord-quills-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "ca1a84ae151e9497abd7ea30ecfa86d909900286d5d78fbec9627763559be461"
+  },
+  {
+    "name": "concord-quills-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "e5d1b0af2d5494da98e796359e858925f831efd79bc10c0bb595aa034c35be63"
+  },
+  {
+    "name": "concord-quills-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "4ee4fda0064d7136e13c507d0c1d2aa6bba5aabdd2785f7dad033e7bc029ced1"
+  },
+  {
+    "name": "concord-quills-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "6a78008b3f13dc0a8878f270109234896ccf4de38baad0100324b6c4d04444b4"
+  },
+  {
+    "name": "concord-quills-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "242e160a7584178922951bd29100a2796e7850e04ab7257c881d589d6b95f9c1"
+  },
+  {
+    "name": "concord-rings",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "469e7364c562a5dd966683a364659c70988ace6d164e80519ffa6c2b68772a74"
+  },
+  {
+    "name": "concord-rings-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "22f33cc7bd17ec8fd87b666f9106bd2e6ecb26aeb135fe4711a93e81c4041228"
+  },
+  {
+    "name": "concord-rings-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "a61016a406fa5e93a9a87ebfdfcd16a61d7b64eae101184e3231566536cadc8c"
+  },
+  {
+    "name": "concord-rings-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "803e222f202b3e56fed268afd074cd11f3fdc46fd7d34e5b877409a388635f92"
+  },
+  {
+    "name": "concord-rings-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "2c0d32621d00cfd248babc107aa56c555be22b3592feefaa574e354e0c15306f"
+  },
+  {
+    "name": "concord-rings-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "7c80bee83d57f807c07b429065be081a3b6b54d82200f551a03e6bdc58f7d9d1"
+  },
+  {
+    "name": "concord-spark",
+    "set": "pack-circles",
+    "width": 48,
+    "height": 48,
+    "kind": "light",
+    "sha256": "2d9c078b7f6f9d8049f1bb59e81014ecbb1d15d5fb71064a75f873fcb6e63370"
+  },
+  {
+    "name": "concord-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "247619ccec011624a11aa035920e0200196c8f88d58e6fcdf5899c1167a5c1e3"
+  },
+  {
+    "name": "deadeye-arrow",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "9e6b2a3becaed3e94e205c1fd6b543b93b0c5a3795cec87e12972c56d7442af3"
+  },
+  {
+    "name": "deadeye-arrow-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "22bb0f4223420bf459ad11ce4c91f6283e9fb0be358ea7bf4cd3ba32404dc965"
+  },
+  {
+    "name": "deadeye-arrow-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "ed7699fef61811168fcfdfbd4d4c6c9a34f112a343f29118f6cbefb9c7437c0f"
+  },
+  {
+    "name": "deadeye-arrow-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "75fb458954eb4a731adfd8c23bb818d5f6e9cb3282e3b3f2db1f6920ca7d003b"
+  },
+  {
+    "name": "deadeye-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "6a7f138a53e24dad5a932eea6c0c342ef8e21a78abfa94fbba45b6c139d104a6"
+  },
+  {
+    "name": "deadeye-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "80c98b9a17a4db6b12005d9023e7e52f2c7722c0c66369ab8e8aae77f8e774d1"
+  },
+  {
+    "name": "deadeye-lens",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "5e6e2c2297793e5d6f9c014db61c21df36bd29a28339a0fc9dadda8d6e37efcc"
+  },
+  {
+    "name": "deadeye-lens-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "02c670f24661de3b3bed4054403584ed2b46cd9bac500254868b3d458dbdc9a7"
+  },
+  {
+    "name": "deadeye-narrow-arrow",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "b734085bcc5796e6a9ec805c5524872e81e06ef6f515536845ba2209954d1b78"
+  },
+  {
+    "name": "deadeye-narrow-arrow-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "c8c6b067004c805a924b82a4f369dfb345e39deab16f9be96910312caaef0514"
+  },
+  {
+    "name": "deadeye-narrow-arrow-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "23397d38ba95c0b54a9862230f7b2aedb5034f005d3cfc5ac8edace58c19f755"
+  },
+  {
+    "name": "deadeye-narrow-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "72fd08b61cf16b14cc4de4439c9f34b3602792bf02238a9b7bd4b1d78ccc74dd"
+  },
+  {
+    "name": "deadeye-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "2ad7bd663a2f9893c33a5cb26a45dbd83823362544bf2a8dad82e240857a5f70"
+  },
+  {
+    "name": "deadeye-narrow-lens",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "34d604740c8299b99abfa49e0a444357626fbcd9fd526b22cbdb4113698fe4f9"
+  },
+  {
+    "name": "deadeye-narrow-lens-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "c9e31803599dade7e8c7e9d26c74e425bcd7878270df7cdd4fa9daeb482ba667"
+  },
+  {
+    "name": "deadeye-narrow-scale",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "79c252d0278f56621e190cc3093991535a84f0d40c48681cb4112906b4a7e9d4"
+  },
+  {
+    "name": "deadeye-narrow-scale-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "8b58a4907dd3ecae16da8fd23aa899362c52f6d26c9276e016f55e6d6bec6a24"
+  },
+  {
+    "name": "deadeye-scale",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "30bcc62b5c7a682a160808fea208d48790034ec76a68e21d8323e6d44c53faa1"
+  },
+  {
+    "name": "deadeye-scale-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "0c656d05af7417ccfdc177c57d16f4095c31cb3ed07500bd2e74b3907f631c49"
+  },
+  {
+    "name": "deadeye-scale-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "7638af7167e37e1b71e3667551910aeddbc34a58f6ffd1cbdfbf95bb963e3c36"
+  },
+  {
+    "name": "deadeye-spark",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "c5030d7303f3188ff0b4122a90241273554fe691b7a4d27c385d18cfe07fe3ef"
+  },
+  {
+    "name": "deadeye-veil",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "0457626be5f4de7c390978f16e89ad1269f7d23ae8c5ee0c4c301d0ca5c70367"
+  },
+  {
+    "name": "deadeye-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "a61b3e3f67c5c62cf309f56356d209f33cfba7b80c812274e5df3e8cf6c6113a"
+  },
+  {
+    "name": "fangandclaw-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "584a92e442ed83393b51100c45242c75966d2ac7601b71a56d054657416c0d33"
+  },
+  {
+    "name": "fangandclaw-claws",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "8a24748c52d040ef88ac93963b3ba30b18cff8e9df2205cf6da37c7320984f8f"
+  },
+  {
+    "name": "fangandclaw-claws-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "820cdd4089d978df01c0e99e1e7a346ed235cb678939e6c70cfea909e45bb969"
+  },
+  {
+    "name": "fangandclaw-claws-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "79f91d8e0159e8f79a4ac91fd0f8a792f7bb1522c1ed55a25d34f24fd56c1119"
+  },
+  {
+    "name": "fangandclaw-claws-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "78039da2aabd1424fb4ba1aebbc78b94afac5785ad03f04479373d48cec9fdc4"
+  },
+  {
+    "name": "fangandclaw-claws-tiny",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "2f9e9c5c83bc53af6109225fb37f1733c4a2adc652dbbe39d2b717a4d12fbb6c"
+  },
+  {
+    "name": "fangandclaw-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "81cdf5f145404be9edbd907c6cb7ae193692f091375a0de4267ff37be6234896"
+  },
+  {
+    "name": "fangandclaw-narrow-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "7f911b2a6741f2790a71f5a90b9749b52f235993737e2ab42e3faaaf665342f5"
+  },
+  {
+    "name": "fangandclaw-narrow-claws",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "d4cff21f4034b10a6bd1f4663f87da0d7f518e19ca678d6d21d24696ae5ee9df"
+  },
+  {
+    "name": "fangandclaw-narrow-claws-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "0096ed4654c0e6667f8e08f01c0f94812f46ef5734bdcc2c52ecbc69f41faa85"
+  },
+  {
+    "name": "fangandclaw-narrow-claws-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "10e47b8b0152a7e72b766f779f30aafd5d7669867f130ef02c236d0f039a37d3"
+  },
+  {
+    "name": "fangandclaw-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "6e73de2045f662d88d2d4b73837e68c15acfeda1200517a729a139745750e8c9"
+  },
+  {
+    "name": "fangandclaw-narrow-teeth",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "6d028317867e0d373ed33d3fc7d77e7c227de826074b180dcae110c6ce1dc0de"
+  },
+  {
+    "name": "fangandclaw-narrow-teeth-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "cbeb54643411757b3901aeaac3522b58e568687875e0606015260ae87f1b0995"
+  },
+  {
+    "name": "fangandclaw-spark",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "c5030d7303f3188ff0b4122a90241273554fe691b7a4d27c385d18cfe07fe3ef"
+  },
+  {
+    "name": "fangandclaw-teeth",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "8fdaf9e2e79c78895fb0d56feb17e26f0d4485be16b8619fb37225441adcaf72"
+  },
+  {
+    "name": "fangandclaw-teeth-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "cc179c4cbe91789e84301e75c4267257e0d87fdbdb5eb060836110e6d7011daa"
+  },
+  {
+    "name": "fangandclaw-teeth-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "8c1887c51b91c405b258582bf85e99c0c8b661b74cbcad28311135c087cb0225"
+  },
+  {
+    "name": "fangandclaw-veil",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "ca1899ebfbd068039916e769c116d1407ecdb368e5d54d58c2ed845a7482216b"
+  },
+  {
+    "name": "fangandclaw-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "a61b3e3f67c5c62cf309f56356d209f33cfba7b80c812274e5df3e8cf6c6113a"
+  },
+  {
+    "name": "glacier-crystal",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "42cd4835e868a9f7334f1769839db5e14eb79f68e07a17edd2cbc7111432876f"
+  },
+  {
+    "name": "glacier-crystal-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "d13de339f63c6e043f0e2871b20641e4af464cbe0780a95178fce11bf1790f8c"
+  },
+  {
+    "name": "glacier-crystal-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "f85fef9436d7158393e0801cd1f9436095a0467c53330d43e6b3ef8945829d28"
+  },
+  {
+    "name": "glacier-crystal-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "39691436a6acb9d25c9c09e47287d224b834d9e518101fbfa21f939bff47fcbf"
+  },
+  {
+    "name": "glacier-crystal-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "7f9ebddb3aff2e028ecce26e665e00e737f6744d440dc621ddaf4c1db529432e"
+  },
+  {
+    "name": "glacier-crystal-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "0d4265162c4bb797be70ab2f0e64b5909cd0648e76593c5d7a1d19358791575f"
+  },
+  {
+    "name": "glacier-flakes",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "b4d5213ebdf9c49b52d6eca40ac9c50abaeb0b1b5bbd6d5906fdbef8ee04ff6a"
+  },
+  {
+    "name": "glacier-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "e4bdd2d94238967c5c66562b45c0f3b045c13ed3f018d8f20609d02a72f4eaf7"
+  },
+  {
+    "name": "glacier-narrow-crystal",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "a6d3cb568cd421020424f44733dd81b869604f9be559f953506d78836034a33f"
+  },
+  {
+    "name": "glacier-narrow-crystal-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "024e89cac544f4bc227b02e95a78166797edad7a7fa5a6f8ae05e0ff70662547"
+  },
+  {
+    "name": "glacier-narrow-crystal-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "90dc16f6eee493892f6473e97619b52275e805e10140a8b87f24bdc91a089845"
+  },
+  {
+    "name": "glacier-narrow-crystal-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "d74be1d3b7b3ae81e33442c961695947f3029af603c7cd1621cec14dae21f544"
+  },
+  {
+    "name": "glacier-narrow-crystal-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "7881d1e007708df258d4372b9728db11205f614a91d196f7fa89580f23c6004b"
+  },
+  {
+    "name": "glacier-narrow-flakes",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "1baad13fffeb257628ced3ec8946bbc2e499f60822d7da1f6390e1a06f9c381f"
+  },
+  {
+    "name": "glacier-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "2c345b24370cdd56757ba28f70d0a717aeee12f1b4c22e85250740620f7c029c"
+  },
+  {
+    "name": "glacier-narrow-splinters",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "a2d183c3f4118ebcb60dc1411cec278ca063396c702a2db680b9d1ac96d3f22f"
+  },
+  {
+    "name": "glacier-narrow-splinters-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "691d5f6067cb73df6ad000f6c469ead12b153613b8889fac1828ee400b6787ef"
+  },
+  {
+    "name": "glacier-narrow-splinters-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "18a12a79d4793ab81cf008c5b5f3d3b8c3f8a26bb90bc3d68ff195f903ecf098"
+  },
+  {
+    "name": "glacier-narrow-splinters-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "f85e1a29923abdab60d75e6f219b319ce1d6a639e295d7a9771acb0a17a37b0c"
+  },
+  {
+    "name": "glacier-spark",
+    "set": "pack-circles",
+    "width": 48,
+    "height": 48,
+    "kind": "light",
+    "sha256": "a1e2c6478802ff160cb0e1ef02c2a5bdafca587ba82225b8eab5c376def9e9ba"
+  },
+  {
+    "name": "glacier-splinters",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "15974e005c45f08d67590704ba711f5f0553204d4290ae8ae98cf4e405bbe87d"
+  },
+  {
+    "name": "glacier-splinters-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "3c28fca38cc08faf65f12b76f96a14e59c472aa9bbd0a5cf0740d1b5a592ffad"
+  },
+  {
+    "name": "glacier-splinters-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "141c0f5670d7aa705989a95766c40a947e44f168b1b822a91cf8c5eea531e4ba"
+  },
+  {
+    "name": "glacier-splinters-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "0a5418c16252037cf411363c203969a097d6da56ac567961b73e0aaab736d26d"
+  },
+  {
+    "name": "glacier-splinters-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "188f573d49612c25d3672cc3553af9322d0f7de25bf17f025f57f646880f21df"
+  },
+  {
+    "name": "glacier-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "45f385027b0588acdd14a21dee4b88096c04f5ef35684d1702be03c09b97738d"
+  },
+  {
+    "name": "moonwheel-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "711239fc52e3cae10bc1908fae074b58c9e5382793d2d69d34f7bbfb4583ac09"
+  },
+  {
+    "name": "moonwheel-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "e06f41da1af1e0c410b538d8a39d35005c201000c5bc367bb3ea1262e55bb837"
+  },
+  {
+    "name": "moonwheel-moons",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "4b65b183f86c0f434b1908b94ce66d9dea0c9fab09f10b71c3c678a56570f626"
+  },
+  {
+    "name": "moonwheel-moons-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "bd76677739076d25aaec755740e8f5e2a6d187f0f8e0de4786f82be0a39a829e"
+  },
+  {
+    "name": "moonwheel-moons-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "834c576d250ad4f35108a380ab6f55c0940dc64e369a09677dea66b4a43fdc1c"
+  },
+  {
+    "name": "moonwheel-moons-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "e141f0e8afbb7ce7c44cf0c224b673c29a669822b27e4facea72643d4ec76a15"
+  },
+  {
+    "name": "moonwheel-narrow-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "6b8d6fe7b0ded045f943aa04044d0ba1c48fd1c5f8c375b211d1aac349193b1f"
+  },
+  {
+    "name": "moonwheel-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "1329e5af0389f7314b1015943378e00b42cbb3e0cd4b573e81d890b24d6fe917"
+  },
+  {
+    "name": "moonwheel-narrow-moons",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "31e1eddf3d8d4ed455fc06545bc8fe931a1349772a85d49cb691c6508da0624a"
+  },
+  {
+    "name": "moonwheel-narrow-moons-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "d38de68e163415a90e4793bb9f917012a4a9c28d5959d4c7290a6744a283cc5d"
+  },
+  {
+    "name": "moonwheel-narrow-moons-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "d89e7340f9073c75b9546403f4264a6dc040b0f0e8ccea78076dccddc66203d7"
+  },
+  {
+    "name": "moonwheel-narrow-stars",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "d74302a0967d512fbba071e0a851f0f7398408529ad7125f8f9279e91cff8743"
+  },
+  {
+    "name": "moonwheel-narrow-sun",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "fa5f14510e02ec33a2cdac568d2e29a2e8948066b4f27a111e3e18378915cd21"
+  },
+  {
+    "name": "moonwheel-narrow-sun-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "54ec98c986ec7c60f10ac196dca6403aff5a9c040fe8534f6974fe749c0931ce"
+  },
+  {
+    "name": "moonwheel-spark",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "c5030d7303f3188ff0b4122a90241273554fe691b7a4d27c385d18cfe07fe3ef"
+  },
+  {
+    "name": "moonwheel-stars",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "4fc0ccfaf9b19576a122cd2c440f94ffe663d2df6c7fbbcb61c99f1cff9c3d87"
+  },
+  {
+    "name": "moonwheel-sun",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "e4259280a4caccbab7e625c89f2149895a935016b27e90d77d6f060666beb629"
+  },
+  {
+    "name": "moonwheel-sun-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "07f2eaa8152dfc47be6b4c7f67b12516b3a3d8d03eea24cfda37b4658ea45779"
+  },
+  {
+    "name": "moonwheel-sun-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "4f23b0a819403a5f2e87e7bb8652f39902e70ed5a16a22349a4c4c35350270cb"
+  },
+  {
+    "name": "moonwheel-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "a61b3e3f67c5c62cf309f56356d209f33cfba7b80c812274e5df3e8cf6c6113a"
+  },
+  {
+    "name": "nightfall-hood",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "fe16380e22d2c04a7df06bd9361413290b1254718ad46224170cede3102ccbb7"
+  },
+  {
+    "name": "nightfall-hood-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "a9b47814fc72e99c2dc79f7a1037e859d6f5dd20ae576c2b8bcde5ec9cbced5a"
+  },
+  {
+    "name": "nightfall-hood-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "22221916a8044f7fdf844d225b0f56565839f4d6c7d36f90cdb828489cb1564d"
+  },
+  {
+    "name": "nightfall-hood-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "b963dcea96a095b381570038b77c95ac1c7dc8a0ed2989352088f67d497aa19a"
+  },
+  {
+    "name": "nightfall-hood-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "d420a6da0dd9ad6b149047108363d07351445ef95f59b09841fe629e8261ccf4"
+  },
+  {
+    "name": "nightfall-hood-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "27ee1e73e3f8c5331ba575117c89e079d24597bd7c2083b078ab8927ff16d4d2"
+  },
+  {
+    "name": "nightfall-knives",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "136d0cada994b1bd7b36f8318003bae53050ccef4f04994fbc2ddaa45a9da4dd"
+  },
+  {
+    "name": "nightfall-knives-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "b0bb9e5b1f2f8eda706d9092b27c561203dddf55ab5904195a385d7040e13f3c"
+  },
+  {
+    "name": "nightfall-knives-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "11632389bed1c2e766cc74ebde0ba26a29a10478b601f1a09a1b32326cf317a3"
+  },
+  {
+    "name": "nightfall-knives-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "5185185d2c3e295c109a6b0af34888de8ae3ae117c94599eec12fdd38bff2f9d"
+  },
+  {
+    "name": "nightfall-knives-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "4985edf0b0f50e0622beaaafd0e42635a982e135421563e29caa04c87e7b89e8"
+  },
+  {
+    "name": "nightfall-knives-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "ad826c795a852308e135a4b5acde3601e91b81725f23cad04ab3245f0312c8bb"
+  },
+  {
+    "name": "nightfall-narrow-hood",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "81e8e17332f4aa603794419eeb05c2dc3c7081cf759e1800bea0a9283cb37c26"
+  },
+  {
+    "name": "nightfall-narrow-hood-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "4e5d0199e1a459e16429a56b51947390fa25f60f5021ea01054392d732501fbd"
+  },
+  {
+    "name": "nightfall-narrow-hood-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "8df28006a259a102bee27884fa9d27ffcbff9e0829b36503d28bf81fd146cd74"
+  },
+  {
+    "name": "nightfall-narrow-hood-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "d5e9bedddac26562653532ff52e79e690837a0dea6e6721a4576f0505fae010a"
+  },
+  {
+    "name": "nightfall-narrow-hood-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "495ce48374cb89a3adaaa448bd9d86ca12f9bdea960b2288c031604b22cd29e3"
+  },
+  {
+    "name": "nightfall-narrow-knives",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "b6c61f074e59201a145855233224ac7123f01aed18412a740c9956571c7e51f4"
+  },
+  {
+    "name": "nightfall-narrow-knives-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "a33dc18d7407d10181dd172751e2e60f7b468c823d31e89feab166ec85f6ea89"
+  },
+  {
+    "name": "nightfall-narrow-knives-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "44d7e6836844b4daaaaeae1ff4f15d5c88000c6af012ea513f5d607faa3380ff"
+  },
+  {
+    "name": "nightfall-narrow-knives-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "8e345f13daa657f22269efa9c6d6e4bcd8a7ec622f6e0f8959a23787da19cc6a"
+  },
+  {
+    "name": "nightfall-narrow-knives-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "09aa4fba8dab494b07bc1a993569b0828fbc7dfe6589302dbc30680203e374a1"
+  },
+  {
+    "name": "nightfall-narrow-prints",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "0d0416d1205f277e39a7eb7d01224effe462f4e08b555ae4458d003f068fbc0d"
+  },
+  {
+    "name": "nightfall-narrow-smoke",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "0a2aafdec00f8176bd27bcfd7b34099206f1fd0d4a5347dee6643d1822f6440a"
+  },
+  {
+    "name": "nightfall-prints",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "0816aa98902c341001fe5f0d0b0f996fbbdb6704f0f9278d85f3040524c704c9"
+  },
+  {
+    "name": "nightfall-smoke",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "c5a4ac47c302b6cd84d88b5821e17a315befe532772de90858d48144f524d412"
+  },
+  {
+    "name": "nightfall-spark",
+    "set": "pack-circles",
+    "width": 48,
+    "height": 48,
+    "kind": "light",
+    "sha256": "aa39668b45ec0d58ec45731dd52961f39cec4fb3048b3a00a8de11ef395b016d"
+  },
+  {
+    "name": "nightfall-veil",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "72cdcd9d2ded565f08bf08e41702c43021f97a949bb025fab565008915ff511b"
+  },
+  {
+    "name": "nightfall-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "fe72369c13f5cff436e273925a62da648c3a52f5995d6c365553e7a8eb544cff"
+  },
+  {
     "name": "ornament-briar-angled-real",
     "set": "real",
     "width": 256,
@@ -2966,5 +5022,1413 @@
     "height": 256,
     "kind": "art",
     "sha256": "d27c92990546b231be3cd8d8697f75ea3024e90f3d654346a007e0a3696ff97f"
+  },
+  {
+    "name": "pyre-beast",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "9a3b93aef0da338acf839810b96fbe127c3e54ccb1dad5d68a352ff00e6f69bb"
+  },
+  {
+    "name": "pyre-beast-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "b0271eb23298401b43ad04323b56e188c5693a993a295600f7b8b5e8ea739100"
+  },
+  {
+    "name": "pyre-beast-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "08454886782a6a20810ec9b01959359fc5587cad8a71268871777fc8ac43fcde"
+  },
+  {
+    "name": "pyre-beast-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "f9dea04b7f4805f018fa5aa06410637c39d08a29c21d28d7b12776968f113c44"
+  },
+  {
+    "name": "pyre-beast-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "643368e45993e52992fcaa58c9767c05b5d292ccf02a4269e1c4894cc1d806d2"
+  },
+  {
+    "name": "pyre-ember",
+    "set": "pack-circles",
+    "width": 48,
+    "height": 48,
+    "kind": "light",
+    "sha256": "9076a74d71cce8cfec9b545bfe49754fe7667d633503387abafabaaa6afc41f8"
+  },
+  {
+    "name": "pyre-embers",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "3436278dccb6156426bb0ef2d0ca0c351b103cce7a0472cb2391af8bda99eb77"
+  },
+  {
+    "name": "pyre-flames",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "d081d4ad1523141b969f91033eedb7ee17b199af2bf6c4abf4ee01f798d9b1e2"
+  },
+  {
+    "name": "pyre-flames-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "13bb3f4ff54bda38f7dde64e07ed9e209c91a6113a3d910750ea9580ddb76ede"
+  },
+  {
+    "name": "pyre-flames-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "9b255950dc5e497670cd7668eae737370dd98696247f86e02602e3ec2bb783d0"
+  },
+  {
+    "name": "pyre-flames-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "dc413352d9739253bd2e2bd730c65e9db692ae301f09f6ad76bb86deeac174bf"
+  },
+  {
+    "name": "pyre-flames-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "b5802792b9e63e3b4d0b137e33f342a1dd5270e9403acf1d0a240bd9c60538f0"
+  },
+  {
+    "name": "pyre-flames-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "0698ecf5fa8a9cdc9aa50dd28c32c00f7b1a085575df4c2928ed31c5a3df495e"
+  },
+  {
+    "name": "pyre-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "9dde978e3d55737c364bbaac11192a62c329f326cc963c4600506e1187e22106"
+  },
+  {
+    "name": "pyre-narrow-beast",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "08233c3cf6b2b7d2439e8c888dd9dbf1a2cc9a8af2897b9737e8316639d0be5c"
+  },
+  {
+    "name": "pyre-narrow-beast-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "aa9036132ddc5557b7337a872c35b655ebde3b5b8149303fc2acaca2c00245cc"
+  },
+  {
+    "name": "pyre-narrow-beast-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "b8198f07282fa0173b4e81868e19cd434588e2dda6a9c8cb8343ff0e726e19d9"
+  },
+  {
+    "name": "pyre-narrow-beast-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "5dc0c0c8ef2aba38a351f1a903f7f25dc6a3dac09ed20dc442b092b3162583f5"
+  },
+  {
+    "name": "pyre-narrow-embers",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "652e7dc7e04817c9abd8ede8d98cf907f8d1300b2de2a803b09752150a9faf6f"
+  },
+  {
+    "name": "pyre-narrow-flames",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "af725085f2339b8b1cabaab6e7116bfd2ec8c19ef56c3641312cdd4790b255f0"
+  },
+  {
+    "name": "pyre-narrow-flames-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "642e1d96e1933bf7928d8406cbb4156229dfede812b8e0186be0a416bd740fed"
+  },
+  {
+    "name": "pyre-narrow-flames-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "852960cd722f73df8c8e603157d52a1d053aea2fabf541074bc53f3d51a064c2"
+  },
+  {
+    "name": "pyre-narrow-flames-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "b950e32eb06ed7d3cac0b9fc4b2832ee4f7ad6061ccc1b39b3c09693ac40bf7f"
+  },
+  {
+    "name": "pyre-narrow-flames-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "06883a87183c5435e7aafbb7bdd69757fd5c758d2a3d4ad1d3b6372e2c083a6f"
+  },
+  {
+    "name": "pyre-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "6030e49d23f3be461683d071b4d2c9ec24bd3beeea635ea35162f8de4a8ee9de"
+  },
+  {
+    "name": "pyre-veil",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "9089808b5cae18c5a27dc8be1d2af32d9b6ff7c6b1c0cb0ac0dfd213583b47c8"
+  },
+  {
+    "name": "pyre-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "2cbb85b0d2b3c2831f10aac06a708a7159074d52c7bf2bb92f75d4432b276272"
+  },
+  {
+    "name": "riposte-coin",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "4681aa888f8c1a8e3f44c605055dec14389d351baed16319725d043fa3b099b7"
+  },
+  {
+    "name": "riposte-coin-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "a2ce3dca331022f9fde2338c0b677a6c13805245042b1f01e535587524415196"
+  },
+  {
+    "name": "riposte-coin-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "c96d76fb6be7927e1e6c073b6bfbb930e900859acb600053a280de74a6d8cd25"
+  },
+  {
+    "name": "riposte-coin-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "179b76e4e38a839cf7430f5458606be6776cf7d149f6663ee64383938c7de157"
+  },
+  {
+    "name": "riposte-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "16f2101e618daa0d7e42c8e5dd37302fc8740880766bafd688e185fc67e870c1"
+  },
+  {
+    "name": "riposte-narrow-coin",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "03e9d317706e7ed8b85372659cb0c04be49d6a97e6d142f0e9b465697846c807"
+  },
+  {
+    "name": "riposte-narrow-coin-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "460e7a8458c9989d2a721b98e98de26a6cea964766cf435549380e9d55f9a0f5"
+  },
+  {
+    "name": "riposte-narrow-coin-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "25f22e7402bb3451a78c2ac8b72e8436583cdc57bc298a67bd0ebefe9e872b3e"
+  },
+  {
+    "name": "riposte-narrow-coin-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "379feb3849fd03a789ea29cfc04c17a162b7aa345817afa9aad1892edf44ae79"
+  },
+  {
+    "name": "riposte-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "d4503c9707f0d14334855404d4c57f778bf04c756b855feb1a1fc939cab2cb80"
+  },
+  {
+    "name": "riposte-narrow-parry",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "477958d318938c71c2df195a5773dcc8e0eb45a99967834e28687ad9af36284f"
+  },
+  {
+    "name": "riposte-narrow-parry-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "56a12df961e14fedbd1a3c0364b8dc30b5782c7ac6660e0872ff9dc287aaf540"
+  },
+  {
+    "name": "riposte-narrow-parry-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "9a0b504032cefd2d7e062eefcd3abc90eeb5811c4cb91a218bf31e494ecb46bf"
+  },
+  {
+    "name": "riposte-narrow-parry-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "3933dde61ffb987a4de13ee328f0d348788577921fc173e7730d008fa135e47e"
+  },
+  {
+    "name": "riposte-narrow-sabre",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "e500560eaaa1ec81d8d90e88e09d36ddd05dae2f0023d0af84e07bf7d5b0ef27"
+  },
+  {
+    "name": "riposte-narrow-sabre-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "9e1dff66a1fa6d80ed8892850942ba1a94f20b074f56bf8f9cedc1e573625bf2"
+  },
+  {
+    "name": "riposte-narrow-sabre-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "e3adc79846404f3a7845822fca508ff3722659abe9648e5ae6ddf6d5898e17b0"
+  },
+  {
+    "name": "riposte-narrow-sabre-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "e9720af108a9afc6484c7a2b3b7a47a3f24f7e8d3358f38841de192613654f5a"
+  },
+  {
+    "name": "riposte-parry",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "d89d80824a936cb371c1c2b56628a31d54edd3d1e531e3138bb1330b5f1e6f26"
+  },
+  {
+    "name": "riposte-parry-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "e5044d524bafeef5ef84ae90b97c4350252e1a80b9835fbd5f9a7396aa35666b"
+  },
+  {
+    "name": "riposte-parry-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "71b8e0102194327b81a9c031c6e2af9b087655963e44ef5edecc0032c99df1d0"
+  },
+  {
+    "name": "riposte-parry-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "bb7c12d30e3ac184fe4fa0251ac7c5adc29d8569b2b303d1a4f39244f164db30"
+  },
+  {
+    "name": "riposte-parry-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "7f54a9c9c6e37b6e57dd58f1cb67650b0eb8b99253a2db201575098095f608e5"
+  },
+  {
+    "name": "riposte-sabre",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "ed60cdc93386e98673bf1e7572a4fe21a243fc56809cbe06dcf334f68efd9e24"
+  },
+  {
+    "name": "riposte-sabre-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "a94044a8ffe93c7f06b63069b8b8758dff9165dc15d76c33d0bb155c6fc84c18"
+  },
+  {
+    "name": "riposte-sabre-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "4cd47df761e0e76ea29ef836356aed347a7659e1392672afd4d7dbe8c35d3bd8"
+  },
+  {
+    "name": "riposte-sabre-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "b20c1c5e8e7ced534fb9f7e372a80684e9b83b2b8cfa9372695017bd1fa52642"
+  },
+  {
+    "name": "riposte-sabre-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "dbc61cd49b722966e551e7a963302044dfb37805e96c21a6bc11dbb3a08ee1db"
+  },
+  {
+    "name": "riposte-spark",
+    "set": "pack-circles",
+    "width": 56,
+    "height": 56,
+    "kind": "light",
+    "sha256": "f4ae8e3e4364e8e7bb981d31f4026bad6c2664a7bbec95df4c38671d3854b877"
+  },
+  {
+    "name": "riposte-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "1c0b65488121d1fb6e975585a9370cac7730802d8a00ebe166b19099ef8cc7cf"
+  },
+  {
+    "name": "snare-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "88e51e6e4b06ff879eb9e71a12bc2cfc199d9164140ebfa99f62415640aa5b35"
+  },
+  {
+    "name": "snare-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "1ad2b1775cfd4b3c320c6085e009f23f17721b4a42de5ba775560615ef35ec1b"
+  },
+  {
+    "name": "snare-narrow-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "09afb29fe5dc6ffedd8c6db4c413964d0b5029623fc0fb4314b9becb86d804ff"
+  },
+  {
+    "name": "snare-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "98e13b66e10c65459dad06b152125c5e41420e8b4a5b88f27a31a34fd1cac02d"
+  },
+  {
+    "name": "snare-narrow-rope",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "3f0a8af2396f412a12a42c5260db0d1f6b0f7dbe81d04e55ed2e030877237cc4"
+  },
+  {
+    "name": "snare-narrow-rope-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "e48e455043244741242175eb6c23d1a2a2b4757f4df7e0b48f4e6450e8121e6e"
+  },
+  {
+    "name": "snare-narrow-trap",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "6685b283dc30bd82af152a7e429a97d514b0589a3e3ae369b5c83dcff8e5f11e"
+  },
+  {
+    "name": "snare-narrow-trap-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "c71fcf65297a033df0a40d372e17be96e3d03a53ef2649dd31d3657ba1d8a1b1"
+  },
+  {
+    "name": "snare-narrow-trap-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "63514d9fe92815ba863f8e56f713cbf6c5be8c732cced3dc7ca19818ee2edd6d"
+  },
+  {
+    "name": "snare-rope",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "7cdad560770804a9269ee9cba5cb1685e2279facf6db7a6d2a0d47cb3ae6a856"
+  },
+  {
+    "name": "snare-rope-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "90b824e5991dd222c17287a1678e4ce3454bad5dd25c66bacefb7ca856a8dad7"
+  },
+  {
+    "name": "snare-rope-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "3e714d5324bda65f6ce1b6938577a44ffc2db586e56723c847d3f1018dceab5b"
+  },
+  {
+    "name": "snare-spark",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "c5030d7303f3188ff0b4122a90241273554fe691b7a4d27c385d18cfe07fe3ef"
+  },
+  {
+    "name": "snare-trap",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "01f717cf908cc6569b30a6cbf8c96bcf80a3c84db9d188a1bc6a928236e75e9f"
+  },
+  {
+    "name": "snare-trap-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "1c89c2f76563cb0f7c07f7e7d7aed320baf38c1c8a8f2989724f4a909fbb6e7d"
+  },
+  {
+    "name": "snare-trap-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "d2117b627b70da4c81c10895fc0a05342cbc5c8e2d27d7e95469b072bac6d122"
+  },
+  {
+    "name": "snare-trap-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "1479792f20d4caae4f7df580a790e3b4b63e1ae183a2c90ba1e757a165787c67"
+  },
+  {
+    "name": "snare-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "b072f17cb6ca21dd3649e4a153f1e6d7561eb85331866f416f9b0f14d99ba018"
+  },
+  {
+    "name": "tidecaller-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "fc2dad4abc8414f0a0c72a1648d0b0b156bd0d15433b3c0fdb5c58064d0d9e7b"
+  },
+  {
+    "name": "tidecaller-drop",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "cbe2b9dd5d3091f1274fb0c9464dff678f7707085261ace478969ee9240383a3"
+  },
+  {
+    "name": "tidecaller-drops",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "dd53e6a286e8c7fd2ead55b021791dda038a28b8bc178a8ba16f4bf9797c12a8"
+  },
+  {
+    "name": "tidecaller-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "7bfb7391299c5d27eb1944adaf0598b1ba4a7ff5df423fbec2833bb228cc7f51"
+  },
+  {
+    "name": "tidecaller-narrow-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "56fddff9a5b03e62db36e83d0f868d990bed14a34e277806c047da606541abea"
+  },
+  {
+    "name": "tidecaller-narrow-drops",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "14c91f19649af7aa81ff6e1a2503887792a341f48a63d8d9fcc69d4497895216"
+  },
+  {
+    "name": "tidecaller-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "3159463df53259b2bfce8da05033a03e74259fd1dccc9edab36c3254095beeae"
+  },
+  {
+    "name": "tidecaller-narrow-net",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "216793bef4347578dd2ececa1cbf9f3e2f0fe754c1842c9bfed0f632a97bf926"
+  },
+  {
+    "name": "tidecaller-narrow-net-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "02f2af4e441e4f885355b6fd35ebb439539368a631c96b14c526e69862460d14"
+  },
+  {
+    "name": "tidecaller-narrow-shells",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "2336ab14acc86d6d6a03723cab7d3f8c408cb16c4484a3d29fc1d7c238a44cb5"
+  },
+  {
+    "name": "tidecaller-narrow-shells-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "0ccc7bf4e4d5a3a34fd2d012022e86d14690b2e42c9e1c915edd2eb46ced1b25"
+  },
+  {
+    "name": "tidecaller-narrow-water-body",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "aa19da29b0db6dd74566f606dcda92a5db77f382b1277fac37ddd1a85355a18c"
+  },
+  {
+    "name": "tidecaller-narrow-waves",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "8d803b9e611a1932b120bee0f6557aa8f45a02b53f9f60572ca7a3e3ccd0e5b7"
+  },
+  {
+    "name": "tidecaller-narrow-waves-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "241ba9f2fbd4f03bac67f7afdd1146f8f90120d05b1af80f5ccb3aef6faa9620"
+  },
+  {
+    "name": "tidecaller-net",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "051352018ed6d8856f83ac8edb41ac33d6698d9155a1b72b3dd98dcc1118998f"
+  },
+  {
+    "name": "tidecaller-net-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "0f09ef66a130387e52e64a11969518ce6456a4c857c0f0e3509da93161fbe596"
+  },
+  {
+    "name": "tidecaller-shells",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "ea997e14ac8a8e96af2023df16232e517d98a741c2804a9672e67f54f4123e30"
+  },
+  {
+    "name": "tidecaller-shells-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "3468d5335c5eb40fdc07ca63e377a14b20ee760cfadc164a7a3cb7a638d6f142"
+  },
+  {
+    "name": "tidecaller-shells-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "619336eba9381ef6079fdaae7b7e67fb189831e4e12e5d6aa7db27f784f5a8df"
+  },
+  {
+    "name": "tidecaller-veil",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "a854f916612b301fad00ba95cd677cd88c7fa4d38efd4743c47271eef6772ea3"
+  },
+  {
+    "name": "tidecaller-water-body",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "39aa0f7dae6095484d47b138c4b1465c72d796dea8a95510f57b915974c5cd0d"
+  },
+  {
+    "name": "tidecaller-waves",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "3151bc525e32f4ff898b921dc2c3b1595c2a736361f7311de5812554aaf6a807"
+  },
+  {
+    "name": "tidecaller-waves-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "f0351da9326f15dfa1765c060475f8d3ceae0274f787aba1e19727ed1f6bafbe"
+  },
+  {
+    "name": "tidecaller-waves-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "a49e74f2c6368dcbfc2f50cc62ab73585895b3bca5390d77f507a9fc7c8fdb0a"
+  },
+  {
+    "name": "tidecaller-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "a61b3e3f67c5c62cf309f56356d209f33cfba7b80c812274e5df3e8cf6c6113a"
+  },
+  {
+    "name": "umbra-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "3294cb2fa4be9f1a39b6b4476213c78fbf235fa2482a2943f017c99170ea8f67"
+  },
+  {
+    "name": "umbra-corona",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "f8fa5368b9b3d9866e01466061775ac41b8bf651d82439b4f598be1789dd1899"
+  },
+  {
+    "name": "umbra-corona-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "d8d32db53b0ece1ee930c5eecdfe40c7c073a622d07a00154e1631b6f32bece8"
+  },
+  {
+    "name": "umbra-corona-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "6339f613807308dfd1483ffcb2ea6a7c47d9e6e103e42ded2d3ce49ab9f71473"
+  },
+  {
+    "name": "umbra-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "5ed5d5f53afc0ccd1e84b88a1eb39d78854b08ba4f3828db3244930be5091d82"
+  },
+  {
+    "name": "umbra-narrow-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "47fa570bcd5a23f20fd31a4140d6a3d57bb5ad41d9a6f7d4f9a814c0295da8af"
+  },
+  {
+    "name": "umbra-narrow-corona",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "fad6cea45bcc478d23745adceef2a50e83cc8b0bf2f0275e8c8b3f2ba2ca573e"
+  },
+  {
+    "name": "umbra-narrow-corona-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "eed5c1838c638d0d884b47b4120dde087db38d088d6d61618324778c2e72df4e"
+  },
+  {
+    "name": "umbra-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "833bc5e7e2702327886cb3bb8042c7345093ba5be0e9f27ea832ccbb62e7ee41"
+  },
+  {
+    "name": "umbra-narrow-rims",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "e88f17810556ddc616faca613b350b79903b6de9893ad4521b692fbf2d587f46"
+  },
+  {
+    "name": "umbra-narrow-rims-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "6cd9bc6ad3be180d8807cac4d775de3fceecddf90cdfe6348f2478fc56293e09"
+  },
+  {
+    "name": "umbra-narrow-tendrils",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "1c80fd1a8de6db7a35cdee831c88b60ae2da605db30da77db11e438fce6fb77e"
+  },
+  {
+    "name": "umbra-narrow-tendrils-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "6933baa8a4ebfbd88a9ada918fed6e9883fc724677f0031bbaa5ca90e7bbbc39"
+  },
+  {
+    "name": "umbra-rims",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "2a65c0d14d6c9c2b128de7c11f8a8b988d444b5d74589c77ea3360d8da1e51b3"
+  },
+  {
+    "name": "umbra-rims-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "91e678b1c5290a16374451b4a137aafd9735f868d75e7d86d2f700502c012618"
+  },
+  {
+    "name": "umbra-rims-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "c64cdaa1808f352ebe0f7f5a3677ece36460ac1719390776aafa56b75474f9db"
+  },
+  {
+    "name": "umbra-spark",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "c5030d7303f3188ff0b4122a90241273554fe691b7a4d27c385d18cfe07fe3ef"
+  },
+  {
+    "name": "umbra-tendrils",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "cfc8317edd93ef966c65fcd2514c86ced7679c9822a5108512421a2f0cef4cbd"
+  },
+  {
+    "name": "umbra-tendrils-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "f5d1f40855cf256084d6472a2686f9568d448ff5b63870492c4f4babd1396e90"
+  },
+  {
+    "name": "umbra-tendrils-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "3db9c5dcc70bb4a544368f6a62e6684f6db5f742260fce42767ea3b77cbe0ed1"
+  },
+  {
+    "name": "umbra-veil",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "d801a1075e2f4967d474ae92c510d8213a83266d91f276c3cc7b8be8611ef9d5"
+  },
+  {
+    "name": "umbra-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "a61b3e3f67c5c62cf309f56356d209f33cfba7b80c812274e5df3e8cf6c6113a"
+  },
+  {
+    "name": "verdict-balance",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "5db5227d48a0153267b27a21a9bcb39f424ce4e7beb1a74302921c93f26578a4"
+  },
+  {
+    "name": "verdict-balance-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "ff05e97c86ed57a8798a40fa4840c67c797494c7b964b0f0784076a8700e85e0"
+  },
+  {
+    "name": "verdict-balance-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "a1681f24746852d1baa4768338ac0c847c0748ba2776d4431a27405c306a28b8"
+  },
+  {
+    "name": "verdict-balance-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "a18c3c4e754a734f7ac806bc7799976e7314c8787dd2c0e1ad86229dd98f9f85"
+  },
+  {
+    "name": "verdict-balance-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "f0bc2da2b95ba805c29c45dc92b4dc7c0a3fc6d93606d5c8b8705b652d15cfed"
+  },
+  {
+    "name": "verdict-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "b4310e68666b8e200aaf383c03bf656f6a753b4ec099aea2780b4e06e8073174"
+  },
+  {
+    "name": "verdict-hammers",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "8a3d52a32fc6d9620fb5d4e9f321853b3fdd73d3142749bf68019a0ff7e01076"
+  },
+  {
+    "name": "verdict-hammers-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "62cea300c606a3e22bf21407eb77b29089289166d2f91941f84866a63d80e264"
+  },
+  {
+    "name": "verdict-hammers-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "94a5d96688d4b0774857644ebe682bbac27a357fc58ee34dd0f13db802db125e"
+  },
+  {
+    "name": "verdict-hammers-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "b1253dffabc749a9b2501b38c4509628bba4a4a9b3c39001001009e11379a7ce"
+  },
+  {
+    "name": "verdict-hammers-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "139c4c486c3bd7ea58a9c543eac6a7e1f2dcbccaf1655f3e25867fbd6a462abc"
+  },
+  {
+    "name": "verdict-hammers-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "305c9dbd1a43c90d75464b1294dce8c1c74d0de26c7f7fd5644383046258115c"
+  },
+  {
+    "name": "verdict-narrow-balance",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "c2a8fa09d9f9de9310d39d6998ab48cd4b5eaefdf41f754f1bdec108549729ef"
+  },
+  {
+    "name": "verdict-narrow-balance-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "2a5575e43c4321c4e2300b1e8dbd0ee9b14d4c690d97680c8f5b3339afa2689f"
+  },
+  {
+    "name": "verdict-narrow-balance-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "c1e6ec9e66609e8aa987a14ff1cc6d4e8059be39f246c09006004441f8ed69f5"
+  },
+  {
+    "name": "verdict-narrow-balance-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "5570e3c57bfb1c6b1d89221b1bfa9ac97094550ee9c171182613208fe420e809"
+  },
+  {
+    "name": "verdict-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "43a2098a2a444dbf6d1ccd176238451a65ff9c68c7a419bad80871b133730d7d"
+  },
+  {
+    "name": "verdict-narrow-hammers",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "2bfd7770d3c1aededc0706b79667f3248715e799010619baedc809cba83b6e02"
+  },
+  {
+    "name": "verdict-narrow-hammers-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "49c92766843d6e8a1a219a66885352b0a67eb99d2a36a51b4de15f2694c478e3"
+  },
+  {
+    "name": "verdict-narrow-hammers-body-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "c0947085bc17d53172b49114a8ffce1eb29ddb7e625c95ed346cb089f298a217"
+  },
+  {
+    "name": "verdict-narrow-hammers-glow",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "e37a00c0eeadef11c1622e044c2d95f1311505be3255b15136adf53997539c40"
+  },
+  {
+    "name": "verdict-narrow-hammers-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "7276f46d3426f7cfe0edc4d22c2a2331b8ca7a7f2a69f371fef73ca3a2b9c58c"
+  },
+  {
+    "name": "verdict-narrow-rays",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "8d3a365a3f5b8a6a431a3b459431da6478a75a5c847727abcaf254f7913ad0c1"
+  },
+  {
+    "name": "verdict-rays",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "8af14ec57edac27148e837cd88d299d3e1562d663bbc10bb4442a65f69b2bd83"
+  },
+  {
+    "name": "verdict-spark",
+    "set": "pack-circles",
+    "width": 56,
+    "height": 56,
+    "kind": "light",
+    "sha256": "a53884fa4ca2c6d0637f4d2cade29b5199dfa2bf1f7ef4d2d8fbf5fa8a0935a7"
+  },
+  {
+    "name": "verdict-strike",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "627ead136f5455244a21c9296650ba6f5fab59bb2ef5cf3cb65c14999c19243b"
+  },
+  {
+    "name": "verdict-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "dd1c8e69e01dedaffedf38be61e779d08993e9d946e0a2d055d58902a392994a"
+  },
+  {
+    "name": "windfury-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "61fb2a708a8fe6e64f272452bdb0cffe4c65b57cdf75ed92fdaf99024a4c89e1"
+  },
+  {
+    "name": "windfury-bolts",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "32243203618603e8a1f222c8fa24a5fdc47dc0f2933796d2906cb3e212671c8a"
+  },
+  {
+    "name": "windfury-bolts-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "cb47835b76ce56a32b644cce4417346c05ad2118ff227c865aaac0ace08051e8"
+  },
+  {
+    "name": "windfury-bolts-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "43c0dc962a5ccc415772d1581dc93e9d49b34f97ef8530b9628ff255738ee8e3"
+  },
+  {
+    "name": "windfury-bursts",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "75a720cbc9c876faaf4d2948ad1be7642ca6b08ccd468565f9247026f43eb7ac"
+  },
+  {
+    "name": "windfury-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "4e282de974bf74500480dedf7139001e4a506262c2fde0a72b5bfc627f530cff"
+  },
+  {
+    "name": "windfury-maces",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "29d572eb2d3eb57d97ea2876156033f2c7a7906bad2e3f466eadf7fceb2c63ac"
+  },
+  {
+    "name": "windfury-maces-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "452e01284c8fb526bb5d376db8f9da52b75fb3ca767f5bfb7fb3fa3a953a637d"
+  },
+  {
+    "name": "windfury-maces-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "97f384a30cf81cfe69020b4e62047debb352d0b5c92c526a30a50f20829ddb25"
+  },
+  {
+    "name": "windfury-maces-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "30c21b8fd61473e47f0a54d13cfed597227db8254d6f35656492914b93d5157e"
+  },
+  {
+    "name": "windfury-narrow-body",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "58642fa163df3d2347d5fdc082c3278815943fbc933f24d37e9924290d163ec1"
+  },
+  {
+    "name": "windfury-narrow-bolts",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "1b4387f183d80fbe388df4d574eda0de2e7dbeded8067af6b7c4e93893dc12ee"
+  },
+  {
+    "name": "windfury-narrow-bolts-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "5c8325a83db92ae4c13e129710a2a530862d8fe99c40affa9862c814759e1a9c"
+  },
+  {
+    "name": "windfury-narrow-bolts-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "a262e60e6943dcc5eb6dd012494401faf77ec030d2cbc9ed0d9f4720257b93aa"
+  },
+  {
+    "name": "windfury-narrow-bursts",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "52b581dd165aff0d1f8c532843bdbda94943779006694f19077e11fb79374612"
+  },
+  {
+    "name": "windfury-narrow-halo",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "82b7358733b9e98f517b65c2635918397451105a04ab959b0ef6db7c0814bb0c"
+  },
+  {
+    "name": "windfury-narrow-maces",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "77ea97e5cb8f73e4e4f7d858cfabeda455b5027fb9334e42c87fb879071492f8"
+  },
+  {
+    "name": "windfury-narrow-maces-bloom",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "409a9a0fd17c853de1a9aaa5102bae4ea5ef2185cdc545b50b362f9adb297bea"
+  },
+  {
+    "name": "windfury-narrow-maces-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "26a52cec9028b60656c504570466eb5dda5dafac1c9c8f9eabcd7a8f271113d5"
+  },
+  {
+    "name": "windfury-narrow-wind",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "12ee9519aee7ef24d8f74a557277968ec5580a55a8747cf49f59d66797c06657"
+  },
+  {
+    "name": "windfury-narrow-wind-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "bf223684310171e4ef09bc75d5ff1d9e0c7095e16af9db411fe4474b45668dbd"
+  },
+  {
+    "name": "windfury-spark",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "c5030d7303f3188ff0b4122a90241273554fe691b7a4d27c385d18cfe07fe3ef"
+  },
+  {
+    "name": "windfury-veil",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "light",
+    "sha256": "a2d000cea9efe24156ceb1754cb7c0a7d0708e270ebedc7bc02ef2dfdd6ff0f6"
+  },
+  {
+    "name": "windfury-wedge",
+    "set": "pack-circles",
+    "width": 64,
+    "height": 64,
+    "kind": "mask",
+    "sha256": "a61b3e3f67c5c62cf309f56356d209f33cfba7b80c812274e5df3e8cf6c6113a"
+  },
+  {
+    "name": "windfury-wind",
+    "set": "pack-circles",
+    "width": 512,
+    "height": 512,
+    "kind": "light",
+    "sha256": "1874723ff48fac20a4f1db37c357ef2941ab3adfa423a408189238c9f3ad12e0"
+  },
+  {
+    "name": "windfury-wind-mid",
+    "set": "pack-circles",
+    "width": 256,
+    "height": 256,
+    "kind": "light",
+    "sha256": "1efc98465b580bbff99fb6108c8e52d73bc811352b5416a7f7b7d3c27736439e"
+  },
+  {
+    "name": "windfury-wind-small",
+    "set": "pack-circles",
+    "width": 128,
+    "height": 128,
+    "kind": "light",
+    "sha256": "94c64bae7fad4b2a76e5f4a3e084682c949903769b3d8f8f0910260e59a7b329"
   }
 ]

@@ -5,8 +5,9 @@
 -- id, label, class (the game's word: "MAGE"), gradient = { key, name, stops, line }: the design's own colors, the
 -- first on top, two to five of them. line = the color of the lines at each stop; without it they are worked out.
 -- A class's first design is the one its players get when they have not picked: its place in the list matters.
--- spec: for a design made for one specialization, the number of its talent tree in the game's window (a mage's 1 is
---   Arcane, 2 Fire, 3 Frost). "By specialization" picks it. No design has one yet. It is never the class's own.
+-- tree: the talent tree it stands for, 1 to 3 in the order of TalentTree.lua (a mage's 1 is Arcane, 2 Fire, 3 Frost).
+--   "Follow my talents" picks by it. A design without one is an extra.
+-- folder: only on a design of a pack (Packs.lua sets it): where its pictures are, instead of Textures/circles/.
 -- size = the canvas's width in portrait radii. turn = seconds a turn by name, minus for counter-clockwise.
 -- layers, bottom first, at most eight:
 --   { art, turn or nil, color, alpha, small = alpha when small, over = drawn over instead of added, veil }
@@ -56,6 +57,7 @@ ns.CircleDesigns = {
         id = "astral",
         label = "Astral",
         class = "MAGE",
+        tree = 1,
         gradient = ICE,
         size = 4.5,
         turn = { star = -80, script = 48, orbit = 120 },
@@ -178,6 +180,7 @@ ns.CircleDesigns = {
         id = "warlock-smoke",
         label = "Fumes",
         class = "WARLOCK",
+        tree = 1,
         size = 4.8,
         turn = { star = 80, script = -105, haze = -160 },
         layers = {
@@ -218,6 +221,7 @@ ns.CircleDesigns = {
         id = "warlock-hex",
         label = "Hex",
         class = "WARLOCK",
+        tree = 2,
         size = 4.8,
         turn = { star = 75, script = -110 },
         layers = {
@@ -257,6 +261,7 @@ ns.CircleDesigns = {
         id = "oathbound",
         label = "Oathbound",
         class = "PALADIN",
+        tree = 1,
         size = 4.6,
         turn = { sun = 140, knot = -75, script = 54 },
         layers = {
@@ -309,6 +314,7 @@ ns.CircleDesigns = {
         id = "vesper",
         label = "Vesper",
         class = "PRIEST",
+        tree = 2,
         size = 5,
         turn = { wings = 150, rose = -96, script = 70, eclipse = -210 },
         layers = {
@@ -364,6 +370,7 @@ ns.CircleDesigns = {
         id = "warrior",
         label = "Battle-forged",
         class = "WARRIOR",
+        tree = 1,
         size = 4.4,
         turn = { blades = 80, braid = 150, slash = -46, cracks = -320 },
         layers = {
@@ -419,6 +426,7 @@ ns.CircleDesigns = {
         id = "rogue",
         label = "Venom and Shadow",
         class = "ROGUE",
+        tree = 1,
         size = 4.4,
         turn = { iris = -56, knives = 95, venom = -170, cipher = 140 },
         layers = {
@@ -465,6 +473,7 @@ ns.CircleDesigns = {
         id = "wildgrove",
         label = "Wildgrove",
         class = "DRUID",
+        tree = 3,
         size = 4.5,
         turn = { knot = 75, antler = -110, seeds = -160 },
         layers = {
@@ -511,6 +520,7 @@ ns.CircleDesigns = {
         id = "wildhunt",
         label = "Wild Hunt",
         class = "HUNTER",
+        tree = 1,
         size = 4.5,
         turn = { beasts = 90, bows = -120, arrows = 55, sky = 240 },
         layers = {
@@ -557,6 +567,7 @@ ns.CircleDesigns = {
         id = "stormcall",
         label = "Stormcall",
         class = "SHAMAN",
+        tree = 1,
         size = 4.5,
         turn = { bolts = -70, water = 60, air = 130 },
         layers = {

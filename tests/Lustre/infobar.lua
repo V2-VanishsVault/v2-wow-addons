@@ -12,6 +12,7 @@ local SKIP = {
     "/InfoBar/Items/",
     "/DayArc/Page%.lua$",
     "/Cursor/Page%.lua$",
+    "/Banners/Page%.lua$",
     "/InfoBar/Page%.lua$",
     "/InfoBar/Icons%.lua$",
     "/InfoBar/Looks%.lua$",

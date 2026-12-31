@@ -24,7 +24,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { extname, join, resolve } from "node:path";
 import { metalTexts } from "./metal-textures.ts";
-import { PINNED, pinnedProblem } from "./pinned-textures.ts";
+import { PACK_DIR, PACK_PINNED, PINNED, pinnedProblem } from "./pinned-textures.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 export const ADDONS_DIR = join(ROOT, "addons");
@@ -148,12 +148,12 @@ export function checkOrigins(textures: string = join(ADDONS_DIR, "Lustre", "Text
 
 if (import.meta.main) {
   const { problems, notes, skipped, shipped } = checkProvenance();
-  problems.push(...checkOrigins());
+  problems.push(...checkOrigins(), ...PACK_PINNED.flatMap((p) => pinnedProblem(p, PACK_DIR) ?? []));
   for (const dir of skipped) console.log(`provenance: ${dir} not found; skipped`);
   for (const note of notes) console.log(note);
   for (const problem of problems) console.error(problem);
   if (problems.length > 0) process.exit(1);
   console.log(
-    `provenance check: OK (${shipped} fonts and textures, ${PINNED.length} of them pinned files)`,
+    `provenance check: OK (${shipped} fonts and textures, ${PINNED.length + PACK_PINNED.length} of them pinned files)`,
   );
 }

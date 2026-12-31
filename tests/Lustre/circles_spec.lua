@@ -468,9 +468,10 @@ describe("Circles: direction and width", function()
     end)
 end)
 
-describe("Circles: by specialization", function()
+describe("Circles: Follow my talents", function()
+    local NAMES = { "Arcane", "Fire", "Frost" }
     -- Talents as the client's own talent window reads them. points = what is spent in each tree.
-    local function talents(session, points)
+    local function talents(session, points, names)
         local env = session.env
         env.C_SpecializationInfo = {
             GetActiveSpecGroup = function()
@@ -485,7 +486,11 @@ describe("Circles: by specialization", function()
                 return config == 77 and { treeIDs = { 9 } } or nil
             end,
             GetGroupDisplayInfoByTreeID = function(tree)
-                return tree == 9 and { { groupID = 31 }, { groupID = 32 }, { groupID = 33 } } or {}
+                local out = {}
+                for i, name in ipairs(tree == 9 and (names or NAMES) or {}) do
+                    out[i] = { groupID = 30 + i, displayName = name }
+                end
+                return out
             end,
             GetGroupCurrencyInfo = function(_, ids)
                 local out = {}
@@ -501,57 +506,128 @@ describe("Circles: by specialization", function()
         for key, value in pairs(ns.Circles.STYLES[2]) do
             frost[key] = value
         end
-        frost.spec, frost.label = 3, "Frost"
-        table.insert(ns.Circles.STYLES, 1, frost) -- first, and still never the class's own
+        frost.tree, frost.label, frost.id = 3, "Frost", "frost"
+        table.insert(ns.Circles.STYLES, frost)
         return frost
     end
+    local function hears(session)
+        return next(session.world.events.TRAIT_CONFIG_UPDATED or {}) ~= nil
+    end
 
-    it("reads the tree with the most points", function()
-        local ns, _, _, session = start()
-        assert.is_nil(ns.Circles.OwnSpec()) -- a client without the calls
-        local points = { 3, 11, 5 }
-        talents(session, points)
-        assert.equals(2, ns.Circles.OwnSpec())
-        points[3] = 11
-        assert.is_nil(ns.Circles.OwnSpec())
-        points[1], points[2], points[3] = 0, 0, 0
-        assert.is_nil(ns.Circles.OwnSpec())
-        points[3] = 1
-        assert.equals(3, ns.Circles.OwnSpec())
-        talents(session, nil)
-        assert.is_nil(ns.Circles.OwnSpec())
-    end)
-
-    it("ships no design for a specialization yet, so nothing listens for talents", function()
-        local ns, _, dui, session = start()
-        for _, class in ipairs(ns.Circles.CLASSES) do
-            assert.is_false(ns.Circles.HasSpecs(class.id))
-        end
+    it("asks nothing and hears of no talents while it is off", function()
+        local ns, world, _, session = start()
         talents(session, { 0, 0, 5 })
-        set(dui, "bySpec", true)
-        assert.equals("astral", ns.Circles.OwnStyle("MAGE").id)
+        session.env.C_Traits.GetConfigInfo = function()
+            error("asked")
+        end
+        world.frame("unit", "player")
+        ns.Circles.OwnStyle("MAGE")
+        assert.is_false((ns.Circles.Following()))
+        assert.is_false(hears(session))
     end)
 
-    it("shows the circle of the player's own, the class's when there is none, and off stays off", function()
-        local ns, world, dui, session = start({ target = true })
+    it("shows the circle of the tree with the most points, for the player alone, and keeps the pick", function()
+        local ns, world, dui, session = start({ target = true, Mage = { design = "moonscript" } })
         local frost = addFrost(ns)
         local points = { 0, 0, 5 }
         talents(session, points)
         local mine, other = world.frame("unit", "player"), world.frame("unit", "target")
         local r = ns.Circles.rings[mine]
-        assert.equals("astral", r.set.design.id)
-        set(dui, "bySpec", true)
+        assert.equals("moonscript", r.set.design.id)
+        set(dui, "followTalents", true)
         assert.equals(frost, r.set.design)
-        assert.equals("astral", ns.Circles.rings[other].set.design.id) -- what others have is not known
-        points[1] = 9
+        assert.equals("moonscript", ns.Circles.rings[other].set.design.id) -- what others have is not known
+        assert.equals("moonscript", ns.Circles.Picked("MAGE"))
+        points[3] = 0
         session:fire("PLAYER_TALENT_UPDATE")
-        assert.equals("astral", r.set.design.id)
+        session:fire("TRAIT_CONFIG_UPDATED", 77)
+        assert.equals(frost, r.set.design) -- both are answered together, a frame later
+        session:flush()
+        assert.equals("moonscript", r.set.design.id) -- no tree leads
         points[3] = 12
         session:fire("TRAIT_CONFIG_UPDATED", 77)
+        session:flush()
         assert.equals(frost, r.set.design)
+        set(dui, "followTalents", false)
+        assert.equals("moonscript", r.set.design.id)
+        assert.is_false(hears(session))
+        set(dui, "followTalents", true)
         set(dui, "Mage.design", "none")
         assert.is_false(r.root:IsShown())
         assert.is_nil(ns.circlesError)
+    end)
+
+    it("answers a change in a fight after it", function()
+        local ns, world, dui, session = start()
+        local frost = addFrost(ns)
+        local points = { 5, 0, 0 }
+        talents(session, points)
+        local r = ns.Circles.rings[world.frame("unit", "player")]
+        set(dui, "followTalents", true)
+        session:setCombat(true)
+        points[3] = 9
+        session:fire("PLAYER_TALENT_UPDATE")
+        session:flush()
+        assert.equals("astral", r.set.design.id)
+        session:setCombat(false)
+        session:flush()
+        assert.equals(frost, r.set.design)
+    end)
+
+    it("gives Astral violet while it stands for Arcane, unless the player picked colors", function()
+        local ns, world, dui, session = start({ Mage = { design = "summoner" } })
+        talents(session, { 5, 0, 0 })
+        local r = ns.Circles.rings[world.frame("unit", "player")]
+        set(dui, "followTalents", true)
+        assert.equals("astral", r.set.design.id)
+        assert.equals("Violet to pink", r.gradient.name)
+        set(dui, "Mage.gradient", "design:invert")
+        assert.equals("Violet to pink, inverted", r.gradient.name)
+        set(dui, "Mage.gradient", "circle:lime")
+        assert.equals("Lime to azure", r.gradient.name)
+        set(dui, "Mage.gradient", "design")
+        set(dui, "followTalents", false)
+        set(dui, "Mage.design", "astral")
+        assert.equals("Ice blue", r.gradient.name)
+    end)
+
+    it("names the tree's circle when it is not there, and shows the pick", function()
+        local ns, world, dui, session = start({ Mage = { design = "summoner" } })
+        talents(session, { 0, 5, 0 })
+        local r = ns.Circles.rings[world.frame("unit", "player")]
+        set(dui, "followTalents", true)
+        assert.equals("summoner", r.set.design.id)
+        local id, byTalents = ns.Circles.Missing("MAGE")
+        assert.equals("pyre", id)
+        assert.is_true(byTalents)
+    end)
+
+    it("follows no tree it cannot tell", function()
+        local ns, world, dui, session = start({ Mage = { design = "summoner" } })
+        addFrost(ns)
+        talents(session, { 0, 0, 5 }, { "Arkan", "Feuer", "Frost?" })
+        local r = ns.Circles.rings[world.frame("unit", "player")]
+        set(dui, "followTalents", true)
+        assert.equals("summoner", r.set.design.id)
+        local on, tree, why = ns.Circles.Following()
+        assert.is_true(on)
+        assert.is_nil(tree)
+        assert.equals("unknown", why)
+        assert.is_nil(ns.Circles.Missing("MAGE"))
+    end)
+
+    it("has a circle of ours or of the pack for every tree, each once", function()
+        local ns = start()
+        for _, class in ipairs(ns.Circles.CLASSES) do
+            for tree = 1, 3 do
+                local count = ns.Packs.ForTree("circles", class.id, tree) and 1 or 0
+                for _, design in ipairs(ns.Circles.StylesFor(class.id)) do
+                    count = count + (design.tree == tree and 1 or 0)
+                end
+                assert.equals(1, count, class.id .. " " .. tree)
+                assert.truthy(ns.TalentTree.Name(class.id, tree))
+            end
+        end
     end)
 end)
 
@@ -820,10 +896,12 @@ describe("Circles: classes", function()
         assert.is_true(r.root:IsShown())
         assert.equals("astral", r.set.design.id)
         assert.equals(ns.Circles.Gradient(nil, r.set.design).stops, r.gradient.stops)
-        -- A word we do not know shows nothing, and stays saved.
+        -- A circle that is not there keeps its place in the settings, and the first of the class stands in (ADR-0152).
         set(dui, "Warlock.design", "future")
-        assert.is_false(r.root:IsShown())
-        assert.is_false(ns.Circles.IsOn())
+        assert.is_true(r.root:IsShown())
+        assert.equals("WARLOCK", r.set.design.class)
+        assert.equals("future", ns.Circles.Picked("WARLOCK"))
+        assert.equals("future", (ns.Circles.Missing("WARLOCK")))
         assert.equals("future", ns.Get("circles.Warlock.design"))
     end)
 

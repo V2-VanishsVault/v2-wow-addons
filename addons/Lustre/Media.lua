@@ -23,10 +23,11 @@ ns.Media = Media
 
 local GENERAL = { "barTexture", "barBack", "windowBar", "windowBack" }
 
--- "Futhark Runes" for futhark-runes, and "Smoke" for bar-smoke: the plain smoke is a cloud of the animations.
+-- "Futhark Runes" for futhark-runes, "Walnut" for bars/walnut (the realistic ones have a folder), and "Smoke" for
+-- bar-smoke: the plain smoke is a cloud of the animations.
 local function words(file)
     local out = {}
-    for word in string.gmatch((string.gsub(file, "^bar%-", "")), "[^-]+") do
+    for word in string.gmatch((string.gsub(file, "^bars?[-/]", "")), "[^-]+") do
         out[#out + 1] = string.upper(string.sub(word, 1, 1)) .. string.sub(word, 2)
     end
     return table.concat(out, " ")

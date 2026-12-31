@@ -18,7 +18,7 @@ local Overview = {
         },
         {
             title = "Bars with texture",
-            text = "37 bar textures, from runes to marble. Add a 3D look such as Glass, Tube or Bevel to any of them.",
+            text = "51 bar textures, from runes to marble. Add a 3D look such as Glass, Tube or Bevel to any of them.",
         },
         {
             title = "Borders where you want them",

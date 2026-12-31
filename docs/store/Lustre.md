@@ -12,7 +12,7 @@
 
 ## Bars with texture
 
-37 bar textures, from runes to marble. Add a 3D look such as Glass, Tube or Bevel to any of them.
+51 bar textures, from runes to marble. Add a 3D look such as Glass, Tube or Bevel to any of them.
 
 ## Borders where you want them
 

@@ -67,6 +67,7 @@ local ICONS = {
     xp = { file = "Interface\\Icons\\XP_Icon", coords = RIMMED },
 
     friends = { atlas = "friends-icon-addFriend", tint = { 0.45, 0.75, 1 } },
+    activity = { tint = { 1, 0.82, 0.35 } }, -- the game has no bell we know of
     guild = { atlas = "UI-HUD-MicroMenu-GuildCommunities-Up", tint = { 0.9, 0.4, 0.4 } },
     die = { file = "Interface\\Buttons\\UI-GroupLoot-Dice-Up" },
     pin = { atlas = "waypoint-mappin-minimap-untracked", tint = { 1, 0.45, 0.35 } },
@@ -78,6 +79,7 @@ local ICONS = {
     sun = { painted = true },
     moon = { painted = true },
     firefly = { painted = true },
+    spec = { atlas = "UI-HUD-MicroMenu-SpecTalents-Up", tint = { 0.75, 0.6, 1 } },
 }
 
 local ALIASES = {
