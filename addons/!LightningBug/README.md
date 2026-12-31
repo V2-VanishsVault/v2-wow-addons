@@ -64,6 +64,8 @@ Untick "Show minimap button" in the bug's menu, or type `/lbug minimap hide`, to
 
 Click the bug, or type `/lbug`, to open the window. Close it with the X at the top right (hover it for a "Close" tooltip), or with `/lbug` again. At the bottom right, Copy puts a finished report in the box and selects it, so you can press Command+C on a Mac or Ctrl+C elsewhere (the hint under the report says which). See "Copy a report" below. Press Escape to close the window; during combat, Escape closes it only while the report box has the cursor (after Copy, say), and otherwise goes to the game. Full / short switches the report between its full and short forms. At the bottom left, Session / all switches between this session's errors and every stored one, and Clear all forgets every stored error and hides the bug button until the next one (unless you set `/lbug button always`).
 
+**The tiles.** Across the top you see since when the session runs, how many problems there are, how often they were seen, how many are errors, blocked actions and warnings, and whether Lightning Bug is catching. Point at a tile to read more. Click Errors, Blocked or Warnings to see only that kind; click again to see all. The line under the list says how many the filter hides, and how many of those are new. Five more tiles tell about the problem you picked: the AddOn, the file and line, how often, and when first and last.
+
 **Copy a report.** The row "Copy as" picks what you copy, and copies at once. Lightning Bug remembers the last one ([ADR-0146](../../docs/decisions/ADR-0146-lightning-bug-sounds-again-and-copies-finished-reports.md)).
 
 - **GitHub:** Markdown for an issue, with a table, the message, the folded stack and a place for what you were doing.

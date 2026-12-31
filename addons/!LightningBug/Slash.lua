@@ -294,6 +294,7 @@ SlashCmdList.LIGHTNINGBUG = function(input)
     if TOGGLES[command] then
         if ON[arg] or OFF[arg] then
             ns.Store.Set(command, ON[arg] == true)
+            ns.Window.Refresh() -- an empty list says when a kind is not recorded
         end
         say(string.format("%s (%s): %s.", command, TOGGLES[command], ns.Store.Get(command) and "on" or "off"))
         return

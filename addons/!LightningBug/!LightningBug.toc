@@ -29,6 +29,7 @@ Store.lua
 Replace.lua
 Button.lua
 Overview.lua
+Tiles.lua
 Window.lua
 Broker.lua
 MinimapButton.lua

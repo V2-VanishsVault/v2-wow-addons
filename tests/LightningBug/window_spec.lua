@@ -41,23 +41,16 @@ local function checkOwnClose(session, ns)
 end
 
 describe("the plain window's close button", function()
-    it("leaves room for itself and About at the end of the status line on the plain window", function()
+    it("stands above the tiles, with About beside it", function()
         local session = Harness.new()
         session:boot({ ADDON })
         local ns = session.ns[ADDON]
         ns.Window.Show()
         session:flush()
-        local status = ns.Window.Status()
-        local found = false
-        for i = 1, status:GetNumPoints() do
-            local point, _, relativePoint, x = status:GetPoint(i)
-            if point == "RIGHT" then
-                found = true
-                assert.are.equal("RIGHT", relativePoint)
-                assert.are.equal(-(PAD + 26 + 8 + 96 + 8), x)
-            end
-        end
-        assert.is_true(found)
+        local tiles = ns.Window.Tiles()
+        local point, to, relativePoint, x, y = tiles.frame:GetPoint(1)
+        assert.are.same({ "TOPLEFT", ns.Window.Frame(), "TOPLEFT", PAD }, { point, to, relativePoint, x })
+        assert.is_true(y < -20 - 12) -- the X and About are 24 high, their centre 20 below the edge
     end)
     it("is Lightning Bug's own X in the plain window", function()
         local session = Harness.new()

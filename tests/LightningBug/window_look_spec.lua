@@ -208,26 +208,20 @@ describe("the window in DaylightUI's look", function()
     it("moves the report box below the texts above it when a larger text scale needs the room", function()
         local _, ns, dui = open(true)
         local edit = ns.Window.ReportBox()
-        local box, meaning, info = edit:GetParent(), nil, nil
-        for _, entry in ipairs(dui.texts) do
-            if entry.size == "head" then
-                meaning = entry.text
-            elseif string.find(entry.text:GetText() or "", "^AddOn: ") then
-                info = entry.text
-            end
-        end
+        local box, meaning = edit:GetParent(), ns.Window.Details()
+        local _, facts = ns.Window.Tiles()
         local function top()
             local point, _, _, _, y = box:GetPoint(1)
             assert.are.equal("TOPLEFT", point)
             return -y
         end
         local function needed()
-            return meaning:GetStringHeight() + 8 + info:GetStringHeight()
+            return meaning:GetStringHeight() + 8 + facts.height
         end
-        assert.are.equal(124, top())
+        assert.are.equal(104, top())
         dui.scale = 1.6
         dui.fire("StyleChanged")
-        assert.is_true(needed() > 124)
+        assert.is_true(needed() > 104)
         assert.is_true(top() >= needed())
         -- Reopened: the same place. The box keeps some height however tall the texts get.
         ns.Window.Hide()
@@ -235,10 +229,10 @@ describe("the window in DaylightUI's look", function()
         assert.is_true(top() >= needed())
         dui.scale = 4
         dui.fire("StyleChanged")
-        assert.are.equal(486 - 72 - 72 - 100, top())
+        assert.are.equal(414 - 72 - 100, top())
         dui.scale = 1
         dui.fire("StyleChanged")
-        assert.are.equal(124, top())
+        assert.are.equal(104, top())
         assert.is_nil(ns.Window.styleError)
     end)
 

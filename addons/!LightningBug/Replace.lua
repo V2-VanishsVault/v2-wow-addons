@@ -154,8 +154,8 @@ function Replace.Explain()
 end
 
 --- Another AddOn holding the error handler slot, in plain words (ADR-0038). Returns a full
---- sentence or two for /lbug status and the tooltip, and a short lower-case form for the window's
---- status line. Nil in "native" and "blocked" mode. No warning colour: in "chained" mode errors
+--- sentence or two for /lbug status and the tooltip, and a short lower-case form for the line
+--- under the window's tiles. Nil in "native" and "blocked" mode. No warning colour: in "chained" mode errors
 --- still arrive, and in "displaced" mode they most likely do.
 function Replace.Slot()
     local Capture = ns.Capture

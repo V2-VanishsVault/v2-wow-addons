@@ -67,6 +67,9 @@ function Daylight.install(session, opts)
         rawset(text, "GetStringHeight", function()
             return textHeight(entry)
         end)
+        rawset(text, "GetUnboundedStringWidth", function()
+            return #(text:GetText() or "") * entry.points * 0.55
+        end)
         dui.texts[#dui.texts + 1] = entry
         return text
     end

@@ -16,8 +16,15 @@
 -- DaylightUI. It is called while the window is built (once a session), when the style changes,
 -- when the blocked notice comes or goes, and when the player hovers or scrolls.
 --
+-- Across the top: a row of tiles with the counts of the list (Tiles.lua). A click on Errors, Blocked or
+-- Warnings shows only that kind, a second click shows all again. The filter only changes the list: Copy
+-- takes the selected problem, "Clear all" clears all. A line under the list says how many the filter hides,
+-- and how many of them are new. It is off again each time the window opens. When there is more to say (records
+-- lost, another AddOn's error handler, a pause), a line under the tiles says it, and the window grows for it.
+-- When Tiles.lua is missing or fails, that line and the details say in words what the tiles did.
+--
 -- Left: the problems, newest first (this session, or all). Right: the selected problem in plain
--- words (what it means, which AddOn, where, how often), then the full report in a read-only
+-- words (what it means), its facts as tiles, then the full report in a read-only
 -- EditBox. "Copy" puts a copy of the selected problem in that box, in the format picked last (GitHub,
 -- Discord or plain text: Formats.lua, ADR-0146), selects all of it, focuses the box and asks for
 -- Command+C on a Mac client (IsMacClient) and Ctrl+C elsewhere. The row above the buttons picks a
@@ -54,18 +61,21 @@ local addonName, ns = ...
 local Window = {}
 ns.Window = Window
 
-local WIDTH, HEIGHT = 780, 470
+local WIDTH = 780
 local LIST_WIDTH = 270
 local ROWS, ROW_HEIGHT = 15, 24
 local TEXT_GAP = 8 -- between the details' two texts, and below them
-local REPORT_TOP = 124 -- the report box starts here, or lower when the texts above it need more
+local REPORT_TOP = 104 -- the report box starts here, or lower when the texts above it need more
 local REPORT_MIN = 100 -- the box never gets shorter than this
 local PAD = 12
 local CHIP_HEIGHT, CHIP_PAD, CHIP_GAP = 20, 10, 6 -- the row that picks a copy's format
 local CHIPS_BOTTOM = PAD + 24 + 8 -- above the buttons
 local REPORT_BOTTOM = CHIPS_BOTTOM + CHIP_HEIGHT + 8 -- the report box ends above that row
 local COPIED_SECONDS = 0.3 -- after the copy keys, until the report comes back: the game copies first
-local PLAIN_TOP = -PAD - 44 -- below the title and the status line
+local PLAIN_TOP = -PAD - 28 -- the tiles start here, below the title
+local TILE_HEIGHT = 46 -- one row of tiles; with more rows, or taller ones, the window grows
+local TILE_GAP = 8 -- below the tiles, and below the note
+local ROOM = 414 -- for the list, the details and the buttons
 local NOTICE_HEIGHT = 72 -- the notice and the gap below it
 local FIX_LABEL = "Turn off BugGrabber and reload"
 local FIX_WIDTH = 220
@@ -77,8 +87,7 @@ local GOLD = { 1, 0.83, 0.35 }
 -- DaylightUI's look.
 local API_MAJOR, API_MINOR = 1, 18 -- 1.18 added Light, PaintAccent, CardColors, Scroll and Rule
 local HEADER_HEIGHT = 40
-local STYLED_TOP = -(HEADER_HEIGHT + 32) -- below the header and the status line
-local STYLED_HEIGHT = HEIGHT + (PLAIN_TOP - STYLED_TOP) -- the same room for the list and details
+local STYLED_TOP = -(HEADER_HEIGHT + 8) -- below the header
 local WHITE_TEXTURE = "Interface\\Buttons\\WHITE8X8" -- a plain fill the accent can tint
 local BUG_TEXTURE = "Interface\\AddOns\\" .. addonName .. "\\Media\\icon.png"
 local BUG_SIZE, PLAIN_BUG_SIZE, BUG_GAP = 30, 22, 6 -- beside the title
@@ -97,17 +106,31 @@ local WHEEL_ROWS, WHEEL_UNITS = 3, 40 -- one wheel notch in the list, and in the
 local TEXT_CONTRAST = 4.5 -- WCAG AA, for the report's text on its own background
 local WHITE, BLACK = { 1, 1, 1 }, { 0, 0, 0 }
 -- Font sizes by our three size names: the plain look's units, and API.Text's names.
-local SIZES = { sm = 11, base = 12, lg = 13 }
-local STYLED_SIZES = { sm = "small", base = "body", lg = "head" }
+local SIZES = { sm = 11, base = 12, lg = 13, xl = 18 }
+local STYLED_SIZES = { sm = "small", base = "body", lg = "head", xl = "title" }
+-- The plain window's tiles. In DaylightUI's look paint() makes these from its colors.
+local PLAIN_TILES = {
+    value = { 1, 0.95, 0.85 },
+    quiet = { 0.5, 0.48, 0.44 },
+    good = { 0.55, 0.85, 0.5 },
+    warn = GOLD,
+    bad = { 1, 0.45, 0.4 },
+    edge = GOLD,
+    fill = { 1, 1, 1, 0.04 },
+    button = { 1, 1, 1, 0.09 },
+}
 
 local main -- holds all but the title, the close button and the Overview: hidden while that shows
 local overview, overviewButton, drawOverview
-local frame, status, closeButton, rows, meaning, info, scroll, edit, hint
+local frame, closeButton, rows, meaning, info, scroll, edit, hint
 local copyButton, reportButton, detailButton
 local body -- the list and the details hang from it, below the notice when it shows
 local notice, noticeText, fixButton
 local confirming, confirmTimer
+local tiles, facts -- the strips of Tiles.lua; nil when they could not be made, or failed
+local note, hiddenLine -- under the tiles, and under the list
 local filter = "session"
+local onlyKind -- the only kind of problem the list shows (a key of Tiles.KINDS), or nil for all
 local full = false
 local offset = 0
 local shown = {} -- the problems the list shows
@@ -118,7 +141,8 @@ local copyText -- what the box holds to be copied, while it does
 local withLocals = false -- the player wants the locals in the copies of `selected`
 local chipRow, formatChips, localsChip -- picks the copy's format
 local codeColors = ns.Highlight.DARK -- the colors in the report; paint() fits them to the style
-local listTop, baseHeight = PLAIN_TOP, HEIGHT
+local tilesTop, listTop, baseHeight -- set by buildFrame(), for one row of tiles and no note
+local layout
 -- DaylightUI's look; nil when plain: { API, texts, accents, chips, stale, extra, colors, window } and the
 -- parts the specs read (bug, title, version, listBar, reportBar, reportBack, noticeBack).
 local look
@@ -296,7 +320,7 @@ end
 local function paint()
     local ink, cards = need("Colors"), need("CardColors")
     local colors = {}
-    for _, key in ipairs({ "TITLE", "VALUE", "TEXT", "LABEL", "WARN", "BAD" }) do
+    for _, key in ipairs({ "TITLE", "VALUE", "TEXT", "LABEL", "WARN", "BAD", "GOOD", "OFF" }) do
         colors[key] = pick("Colors", ink, key)
     end
     local card, window = pick("CardColors", cards, "card"), pick("CardColors", cards, "window")
@@ -304,6 +328,20 @@ local function paint()
     for _, entry in ipairs(look.texts) do
         local c = colors[entry.key]
         entry.region:SetTextColor(c[1], c[2], c[3], 1)
+    end
+    for _, strip in ipairs({ tiles or false, facts or false }) do
+        if strip then
+            strip.Paint({
+                value = colors.VALUE,
+                quiet = colors.OFF,
+                good = colors.GOOD,
+                warn = colors.WARN,
+                bad = colors.BAD,
+                edge = colors.LABEL,
+                fill = { card[1], card[2], card[3], 1 },
+                button = { card[1], card[2], card[3], 1 },
+            })
+        end
     end
     local bad = colors.BAD
     look.noticeBack:SetVertexColor(bad[1], bad[2], bad[3], NOTICE_ALPHA)
@@ -326,11 +364,28 @@ local function paint()
     end
 end
 
--- Moves the report box below the two texts above it. DaylightUI's "Text scale" can make them much
--- taller, and the box is solid, so it would hide their last lines.
+-- Runs one call into Tiles.lua. When it fails the tiles go for good, the filter with them, and the texts take
+-- over: the failure is a new problem, so the window is drawn again. Returns the call's result, or nil.
+local function tiled(fn, ...)
+    local ok, result = Capture.Try("the window's tiles", fn, ...)
+    if ok then
+        return result
+    end
+    for _, strip in ipairs({ tiles or false, facts or false }) do
+        if strip then
+            Capture.Try("the window's tiles", strip.frame.Hide, strip.frame)
+        end
+    end
+    tiles, facts, onlyKind = nil, nil, nil
+    return nil
+end
+
+-- Moves the report box below the text and the facts above it. DaylightUI's "Text scale" can make them
+-- much taller, and the box is solid, so it would hide their last lines.
 local function placeReport()
-    local texts = meaning:GetStringHeight() + TEXT_GAP + info:GetStringHeight() + TEXT_GAP
-    local lowest = baseHeight + listTop - REPORT_BOTTOM - REPORT_MIN
+    local high = facts and facts.frame:IsShown() and tiled(facts.Layout, WIDTH - LIST_WIDTH - 3 * PAD)
+    local texts = meaning:GetStringHeight() + TEXT_GAP + (high or info:GetStringHeight()) + TEXT_GAP
+    local lowest = ROOM - REPORT_BOTTOM - REPORT_MIN
     local top = math.max(REPORT_TOP, math.min(math.ceil(texts), lowest))
     scroll:SetPoint("TOPLEFT", body, "TOPLEFT", PAD + LIST_WIDTH + PAD, -top)
 end
@@ -348,7 +403,7 @@ end
 -- Lays the Overview out. With very large texts it shrinks, so that its last line stays inside the window.
 local function fitOverview()
     local high = drawOverview(WIDTH - 4 * PAD)
-    overview:SetScale(math.min(1, (baseHeight - PAD) / (high - listTop)))
+    overview:SetScale(math.min(1, (baseHeight - PAD) / (high - tilesTop)))
 end
 
 local function onStyleChanged()
@@ -357,6 +412,7 @@ local function onStyleChanged()
     end
     if frame:IsShown() then
         repaint()
+        layout() -- the tiles may need more room, or less
         if overview and overview:IsShown() then
             fitOverview()
         end
@@ -416,7 +472,7 @@ local function styledShell()
     look.bug, look.title, look.version = bug, title, version
 end
 
--- The plain window: our own dark background with a gold edge, the bug and a gold title. Returns the title.
+-- The plain window: our own dark background with a gold edge, the bug and a gold title.
 local function plainShell()
     texture(frame, "BACKGROUND", BACKGROUND[1], BACKGROUND[2], BACKGROUND[3], BACKGROUND[4]):SetAllPoints()
     local edges = {
@@ -440,7 +496,6 @@ local function plainShell()
     title:SetPoint("TOPLEFT", PAD + PLAIN_BUG_SIZE + BUG_GAP, -PAD)
     title:SetText("Lightning Bug")
     titleBug(PLAIN_BUG_SIZE):SetPoint("RIGHT", title, "LEFT", -BUG_GAP, 0)
-    return title
 end
 
 -- A font string: DaylightUI's text in its `key` color, else a plain one in the `plain` color.
@@ -797,28 +852,89 @@ local function endCopy()
     end
 end
 
-local function statusLine()
+-- What the tiles have no room for, or "". Without the tiles, their counts too.
+local function noteText()
     local stats = Store.Stats()
-    local parts = { string.format("Session %d: %d errors, %d new kinds", stats.id, stats.errors, stats.newProblems) }
+    local parts = {}
+    if not tiles then
+        parts[1] = string.format("Session %d: %d errors, %d new kinds", stats.id, stats.errors, stats.newProblems)
+        if Capture.mode == "blocked" then
+            parts[2] = "|cffff6060not catching Lua errors|r"
+        end
+    end
     if stats.dropped > 0 then
         parts[#parts + 1] = string.format("%d not kept (too many new kinds this session)", stats.dropped)
     end
     if Capture.dropped > 0 then
         parts[#parts + 1] = string.format("%d lost in a flood", Capture.dropped)
     end
-    if Capture.mode == "blocked" then
-        parts[#parts + 1] = "|cffff6060not catching Lua errors|r"
-    else
-        -- "displaced" and "chained" (ADR-0038): plain text, no warning colour.
-        local _, short = ns.Replace.Slot()
-        if short then
-            parts[#parts + 1] = short
-        end
+    -- "displaced" and "chained" (ADR-0038): plain text, no warning colour. The notice says it when blocked.
+    local _, short = ns.Replace.Slot()
+    if short then
+        parts[#parts + 1] = short
     end
     if Capture.maybePaused then
         parts[#parts + 1] = "|cffff6060the game may have paused error reporting: /reload|r"
     end
     return table.concat(parts, "  ·  ")
+end
+
+-- The line under the list, while a filter hides problems: `hidden` is the list of them.
+local function drawHidden(hidden)
+    local new = 0
+    for _, problem in ipairs(hidden) do
+        if Store.IsUnread(problem) then
+            new = new + 1
+        end
+    end
+    local text = ""
+    if #hidden > 0 then
+        -- The new ones before the rest: the largest texts are cut at the end.
+        text = string.format("%d hidden%s by the filter", #hidden, new > 0 and " (" .. new .. " new)" or "")
+    end
+    hiddenLine:SetText(text)
+end
+
+-- The details of an empty list: why it is empty, and the way out of a filter.
+local function drawEmpty()
+    local when = filter == "session" and " this session." or "."
+    if not onlyKind then
+        meaning:SetText("No problems" .. when)
+        info:SetText("")
+        return
+    end
+    meaning:SetText("No " .. ns.Tiles.NOUNS[onlyKind] .. when)
+    local lines = { ns.Tiles.Unrecorded(onlyKind) }
+    lines[#lines + 1] = "Click the lit tile again to show every kind."
+    info:SetText(table.concat(lines, "\n"))
+end
+
+-- The facts of a problem as text, for when its tiles are gone.
+local function factsText(problem)
+    local place, line = Text.Place(problem.message, problem.stack)
+    local who = problem.addon and (problem.addon .. (problem.sure and "" or " (likely)")) or "unknown"
+    return Text.Display(
+        string.format(
+            "AddOn: %s\nWhere: %s\nSeen %d times (%d this session). First %s, last %s.%s",
+            who,
+            place and (place .. ", line " .. tostring(line)) or "unknown",
+            problem.count or 1,
+            problem.session == Store.Session() and problem.sessionCount or 0,
+            Text.Date(problem.first),
+            Text.Date(problem.last),
+            problem.source == "blizzard" and ("\n" .. Text.FROM_BLIZZARD) or ""
+        )
+    )
+end
+
+local function drawFacts(problem)
+    if facts then
+        tiled(function()
+            facts.Set(ns.Tiles.Facts(problem))
+            facts.frame:Show()
+        end)
+    end
+    info:SetText(facts and "" or factsText(problem))
 end
 
 --- "Full / short" sits left of Report when Report shows, else left of Copy; the copy hint stops
@@ -854,30 +970,17 @@ local function selectProblem(problem)
         placeDetail()
     end
     if not problem then
-        meaning:SetText("No problems" .. (filter == "session" and " this session." or "."))
-        info:SetText("")
+        if facts then
+            facts.frame:Hide()
+        end
+        drawEmpty()
         placeReport()
         reportText = ""
         showReport()
         return
     end
     meaning:SetText(Text.Display(Text.Meaning(problem.message) or "No plain-words explanation for this one yet."))
-    local place, line = Text.Place(problem.message, problem.stack)
-    local who = problem.addon and (problem.addon .. (problem.sure and "" or " (likely)")) or "unknown"
-    info:SetText(
-        Text.Display(
-            string.format(
-                "AddOn: %s\nWhere: %s\nSeen %d times (%d this session). First %s, last %s.%s",
-                who,
-                place and (place .. ", line " .. tostring(line)) or "unknown",
-                problem.count or 1,
-                problem.session == Store.Session() and problem.sessionCount or 0,
-                Text.Date(problem.first),
-                Text.Date(problem.last),
-                problem.source == "blizzard" and ("\n" .. Text.FROM_BLIZZARD) or ""
-            )
-        )
-    )
+    drawFacts(problem)
     placeReport()
     reportText = Text.Display(Text.Report(problem, full, reportInfo(problem)))
     if copyText then
@@ -921,7 +1024,9 @@ end
 local function buildFrame()
     frame = CreateFrame("Frame", nil, UIParent)
     frame:Hide()
-    listTop, baseHeight = look and STYLED_TOP or PLAIN_TOP, look and STYLED_HEIGHT or HEIGHT
+    tilesTop = look and STYLED_TOP or PLAIN_TOP
+    listTop = tilesTop - TILE_HEIGHT - TILE_GAP
+    baseHeight = ROOM - listTop
     frame:SetSize(WIDTH, baseHeight)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("DIALOG")
@@ -938,29 +1043,20 @@ local function buildFrame()
 
     if look then
         styledShell()
-        status = newText(main, "sm", "LABEL")
         closeButton = need("Close", frame, function()
             Window.Hide()
         end)
         closeButton:SetPoint("CENTER", frame, "TOPRIGHT", -21, -(HEADER_HEIGHT / 2) - 1)
-        status:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + 4, -(HEADER_HEIGHT + 10))
-        status:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
     else
-        local title = plainShell()
-        status = newText(main, "sm", "LABEL", { 0.6, 0.58, 0.52 })
+        plainShell()
         closeButton = makeOwnCloseButton(frame)
         closeButton:SetPoint("CENTER", frame, "TOPRIGHT", -21, -20) -- its centre on the title line
-        status:SetPoint("TOPLEFT", title, "BOTTOMLEFT", -(PLAIN_BUG_SIZE + BUG_GAP), -4) -- below the bug
-        status:SetPoint("RIGHT", frame, "RIGHT", -(PAD + 26 + 8 + 96 + 8), 0) -- short of the two buttons
     end
-    status:SetJustifyH("LEFT")
 end
 
 local function buildNotice()
-    -- The notice for blocked mode (ADR-0022). layout() shows it and moves the body down.
+    -- The notice for blocked mode (ADR-0022). layout() shows it, places it and moves the body down.
     notice = CreateFrame("Frame", nil, main)
-    notice:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, listTop)
-    notice:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
     notice:SetHeight(NOTICE_HEIGHT - 8)
     if look then
         look.noticeBack = whiteFill(notice, "BACKGROUND")
@@ -974,6 +1070,67 @@ local function buildNotice()
     fixButton = makeButton(notice, FIX_LABEL, Window.Fix, "danger", FIX_WIDTH)
     fixButton:SetPoint("RIGHT", notice, "RIGHT", -8, 0)
     notice:Hide()
+end
+
+-- The faint light under the mouse for a row or a tile. Returns it and light(on).
+local function makeHover(owner)
+    local hover = texture(owner, "BORDER", 1, 1, 1, 0.06)
+    hover:SetAllPoints()
+    hover:Hide()
+    if look then
+        call("Light", hover, false, true)
+    end
+    return hover,
+        function(on)
+            if not try("Light", hover, on) then
+                hover:SetShown(on)
+            end
+        end
+end
+
+-- The tiles, and the note under them. DaylightUI's failures go on to build(), which then makes the plain
+-- window. Any other failure leaves the window without tiles.
+local function buildTiles()
+    note = newText(main, "sm", "LABEL", { 0.6, 0.58, 0.52 })
+    note:SetWidth(WIDTH - 2 * PAD - 4)
+    note:SetJustifyH("LEFT")
+    if not ns.Tiles then
+        return
+    end
+    local kit = {
+        text = function(parent, size, key)
+            return newText(parent, size, key, key == "LABEL" and { 0.75, 0.73, 0.68 } or PLAIN_TILES.value)
+        end,
+        accent = function(tile, layer, alpha)
+            if look then
+                return accentFill(tile, layer, alpha)
+            end
+            return texture(tile, layer, GOLD[1], GOLD[2], GOLD[3], alpha)
+        end,
+        hover = makeHover,
+    }
+    local top, below
+    local ok, err = pcall(function()
+        top = ns.Tiles.Make(main, kit, ns.Tiles.TOP, Window.Filter)
+        below = ns.Tiles.Make(main, kit, ns.Tiles.PROBLEM)
+        if not look then -- else paint() does it
+            top.Paint(PLAIN_TILES)
+            below.Paint(PLAIN_TILES)
+        end
+    end)
+    if ok then
+        tiles, facts = top, below
+        tiles.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, tilesTop)
+        facts.frame:SetPoint("TOPLEFT", meaning, "BOTTOMLEFT", 0, -TEXT_GAP)
+        return
+    end
+    if look and not Capture.IsSecret(err) and type(err) == "table" and err.call then
+        error(err, 0)
+    end
+    Capture.Fault("the window's tiles", err)
+    if top then
+        top.frame:Hide()
+    end
 end
 
 local function buildList()
@@ -990,15 +1147,8 @@ local function buildList()
         row:SetPoint("TOPLEFT", body, "TOPLEFT", PAD, -(i - 1) * ROW_HEIGHT)
         if look then
             row.selectedBg = accentFill(row, "BACKGROUND", PICKED_ALPHA)
-            row.hover = texture(row, "BORDER", 1, 1, 1, 0.06)
-            row.hover:SetAllPoints()
-            row.hover:Hide()
-            call("Light", row.hover, false, true)
-            local function light(on)
-                if not try("Light", row.hover, on) then
-                    row.hover:SetShown(on)
-                end
-            end
+            local light
+            row.hover, light = makeHover(row)
             row:SetScript("OnEnter", function()
                 light(true)
             end)
@@ -1020,6 +1170,11 @@ local function buildList()
         end)
         rows[i] = row
     end
+    hiddenLine = newText(main, "sm", "WARN", GOLD)
+    hiddenLine:SetPoint("TOPLEFT", body, "TOPLEFT", PAD + 4, -ROWS * ROW_HEIGHT - 2)
+    hiddenLine:SetWidth(LIST_WIDTH - 4)
+    hiddenLine:SetJustifyH("LEFT")
+    hiddenLine:SetWordWrap(false)
     if look then
         -- The list reuses its rows instead of scrolling a frame, so the pill counts in rows.
         local area = CreateFrame("Frame", nil, main)
@@ -1052,12 +1207,12 @@ local function buildDetails()
     local left = PAD + LIST_WIDTH + PAD
     meaning = newText(main, "lg", "VALUE", { 1, 0.95, 0.85 })
     meaning:SetPoint("TOPLEFT", body, "TOPLEFT", left, 0)
-    meaning:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
+    meaning:SetWidth(WIDTH - left - PAD)
     meaning:SetJustifyH("LEFT")
 
     info = newText(main, "base", "LABEL", { 0.75, 0.73, 0.68 })
     info:SetPoint("TOPLEFT", meaning, "BOTTOMLEFT", 0, -TEXT_GAP)
-    info:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
+    info:SetWidth(WIDTH - left - PAD)
     info:SetJustifyH("LEFT")
 
     -- The report box.
@@ -1178,10 +1333,19 @@ local function buildButtons()
     clear:SetPoint("LEFT", which, "RIGHT", 8, 0)
 end
 
+-- The player has the list before them. While a filter hides some of it, all stay unread: the line under the
+-- list counts the new ones among them.
+local function markRead()
+    if not onlyKind then
+        Store.MarkRead()
+    end
+    ns.Button.Update(0)
+end
+
 -- What Lightning Bug does, with our mascot, in the place of the errors.
 local function buildOverview()
     overview = CreateFrame("Frame", nil, frame)
-    overview:SetPoint("TOPLEFT", frame, "TOPLEFT", 2 * PAD, listTop)
+    overview:SetPoint("TOPLEFT", frame, "TOPLEFT", 2 * PAD, tilesTop)
     overview:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2 * PAD, PAD)
     overview:Hide()
     drawOverview = ns.Overview.Make(overview, function(parent, kind)
@@ -1196,8 +1360,8 @@ local function buildOverview()
     overviewButton = makeButton(frame, "About", function()
         Window.ShowOverview(not overview:IsShown())
         if main:IsShown() then
-            Store.MarkRead()
-            ns.Button.Update(0)
+            Window.Refresh() -- its texts are measured again, now that they show
+            markRead()
         end
     end)
     overviewButton:SetPoint("RIGHT", closeButton, "LEFT", -8, 0)
@@ -1206,11 +1370,13 @@ end
 -- Builds the whole window. With `API` it is in DaylightUI's look and raises when a call fails;
 -- create() then hides what was built and builds the plain one.
 local function build(API)
+    tiles, facts, onlyKind = nil, nil, nil
     look = API and { API = API, texts = {}, accents = {}, chips = {}, extra = 0 } or nil
     buildFrame()
     buildNotice()
     buildList()
     buildDetails()
+    buildTiles()
     buildChips()
     buildButtons()
     if ns.Overview then
@@ -1256,11 +1422,25 @@ local function resetConfirm()
     end
 end
 
---- Shows the notice when another AddOn blocks the error handler, and makes room for it.
-local function layout()
+--- Places the tiles, the note and the notice (when another AddOn blocks the error handler), and makes room
+--- for what stands above the list.
+function layout()
     local problem, advice = ns.Replace.Explain()
     local blocked = problem ~= nil
-    local extra = blocked and NOTICE_HEIGHT or 0
+    local above = tiles and tiled(tiles.Layout, WIDTH - 2 * PAD) or 0
+    local words = noteText()
+    note:SetText(words)
+    if words ~= "" then
+        local top = above > 0 and above + TILE_GAP or 0
+        note:ClearAllPoints()
+        note:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + 4, tilesTop - top)
+        above = top + math.ceil(note:GetStringHeight())
+    end
+    above = math.max(TILE_HEIGHT, above) - TILE_HEIGHT
+    notice:ClearAllPoints()
+    notice:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, listTop - above)
+    notice:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, listTop - above)
+    local extra = above + (blocked and NOTICE_HEIGHT or 0)
     frame:SetHeight(baseHeight + extra)
     if look and look.extra ~= extra then
         look.extra = extra
@@ -1307,9 +1487,23 @@ function Window.Refresh()
     if not frame or not frame:IsShown() then
         return
     end
+    local problems = Store.Problems(filter)
+    if tiles then
+        tiled(function()
+            tiles.Set(ns.Tiles.Summary(problems, filter, onlyKind))
+        end)
+    end
     layout()
-    status:SetText(statusLine())
-    shown = Store.Problems(filter)
+    shown = onlyKind and ns.Tiles.Only(problems, onlyKind) or problems
+    local hidden = {}
+    if onlyKind then
+        for _, problem in ipairs(problems) do
+            if ns.Tiles.Kind(problem) ~= onlyKind then
+                hidden[#hidden + 1] = problem
+            end
+        end
+    end
+    drawHidden(hidden)
     offset = math.min(offset, math.max(0, #shown - ROWS))
     local keep
     for _, problem in ipairs(shown) do
@@ -1322,6 +1516,16 @@ function Window.Refresh()
         selectProblem(keep or shown[1])
     end
     drawList()
+end
+
+--- Shows only one kind of problem (a key of Tiles.KINDS); the same kind again shows all.
+function Window.Filter(which)
+    if not tiles then
+        return
+    end
+    onlyKind = onlyKind ~= which and which or nil
+    offset = 0
+    Window.Refresh()
 end
 
 --- Swaps the errors for the Overview (on), or back.
@@ -1348,6 +1552,9 @@ function Window.Show(onOverview)
         ns.Announce()
     end
     Window.ShowOverview(onOverview == true)
+    if not frame:IsShown() then
+        onlyKind = nil -- a filter from before must not hide what is new
+    end
     frame:Show()
     if look and look.stale then
         repaint()
@@ -1355,8 +1562,7 @@ function Window.Show(onOverview)
     hint:SetText("")
     Window.Refresh()
     if main:IsShown() then
-        Store.MarkRead()
-        ns.Button.Update(0)
+        markRead()
     end
 end
 
@@ -1445,6 +1651,9 @@ function Window.Report()
     edit:SetCursorPosition(0)
     scroll:SetVerticalScroll(0)
     meaning:SetText(ns.Report.HEADING)
+    if facts then
+        facts.frame:Hide()
+    end
     info:SetText(ns.Report.ClientHint())
     placeReport()
     edit:SetFocus()
@@ -1490,9 +1699,19 @@ function Window.Notice()
     return notice, noticeText, fixButton
 end
 
---- The status line under the title, for the specs. Nil until the window first opens.
-function Window.Status()
-    return status
+--- The note under the tiles and the line under the list, for the specs. Nil until the window first opens.
+function Window.Note()
+    return note, hiddenLine
+end
+
+--- The two strips of tiles, for the specs. Nil until the window first opens, and when they failed.
+function Window.Tiles()
+    return tiles, facts
+end
+
+--- The text above the report box and the one that stands in for its tiles, for the specs.
+function Window.Details()
+    return meaning, info
 end
 
 --- The list's rows, for the specs. Nil until the window first opens.
