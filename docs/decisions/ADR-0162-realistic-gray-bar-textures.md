@@ -1,6 +1,6 @@
 # ADR-0162: Fourteen realistic gray bar textures
 
-- **Status:** Accepted
+- **Status:** Accepted; the texture budget is amended by [ADR-0170](ADR-0170-gems-set-into-the-tilted-arrow.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (realistic textures for bars too); agent (which, how cut, budget; reversible, open to the owner's veto)
 - **Related:** [ADR-0110](ADR-0110-flat-and-3d-bar-textures.md), [ADR-0141](ADR-0141-realistic-looks-for-the-info-bar.md) (the pictures they are cut from), [ADR-0116](ADR-0116-3d-looks-as-light-over-the-bars.md)

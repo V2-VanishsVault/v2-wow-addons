@@ -1,6 +1,6 @@
 # ADR-0151: Polestar's target list and step mark in our look, and one switch for who shows the way
 
-- **Status:** Accepted
+- **Status:** Accepted; sparks round the mark are added by [ADR-0173](ADR-0173-moving-sparks-round-the-current-step.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (the target list gets the look; the mark must be easy to see; Shortest Path Forever stays only if it can be made clean); agent (how each is done, the choices of the mark and the default; reversible, open to the owner's veto)
 - **Related:** adds to [ADR-0121](ADR-0121-tandem-polestar-and-the-quest-list-in-one-window.md) and [ADR-0123](ADR-0123-guide-tandem-one-guide-and-shortest-path-forever-apart.md); [ADR-0117](ADR-0117-errors-always-reach-the-error-handler.md), [ADR-0122](ADR-0122-tandem-locked-in-a-fight-and-alone-on-the-windows.md); [research note 39](../research/39-polestar-and-shortest-path.md)

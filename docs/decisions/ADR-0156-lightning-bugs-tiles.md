@@ -1,6 +1,6 @@
 # ADR-0156: Lightning Bug shows its numbers and the picked problem as tiles
 
-- **Status:** Accepted
+- **Status:** Accepted; the look of the three filter tiles is amended by [ADR-0172](ADR-0172-lightning-bug-tiles-in-the-color-of-their-kind.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (tiles across the top, for the numbers and for the picked problem); agent for the details below (reversible, open to the owner's veto)
 - **Related:** [Lightning Bug plan](../plan/lightning-bug.md), [ADR-0096](ADR-0096-lightning-bugs-copy-selects-all-escape-closes.md) and [ADR-0105](ADR-0105-lightning-bugs-window-takes-daylightuis-look.md) (the window this changes), [ADR-0038](ADR-0038-lightning-bug-trusts-wrappers-that-pass-errors-on.md) (its status line moves)

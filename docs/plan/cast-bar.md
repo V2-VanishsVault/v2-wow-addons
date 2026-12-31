@@ -4,7 +4,7 @@ Owner, 2026-12-30: features of Quartz for DaylightUI's cast bar, and a choice of
 
 ## First version
 
-**Built on 2026-12-30, not seen in the game.** A page "Cast Bar" with a live example. Everything is off, or as DaylightUI has it, until the player picks something.
+**Built on 2026-12-30, not seen in the game.** A page "Cast Bar" with a live example: DaylightUI's own copies of your frame, the target's frame and your cast bar, in your settings, playing a cast ([ADR-0169](../decisions/ADR-0169-the-cast-bar-example-is-daylightuis-preview.md)). Everything is off, or as DaylightUI has it, until the player picks something.
 
 | Part | What the player sees |
 | --- | --- |

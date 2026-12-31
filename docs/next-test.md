@@ -1,6 +1,6 @@
 # What to test next
 
-Only what is new since your 13 points: 115 steps, about 150 minutes. Each part stands alone, so stop whenever you like. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+First what changed after your last 13 points: 33 steps, about 50 minutes. Then what is left of the list before: 114 steps, about 150 minutes. Each part stands alone, so stop whenever you like. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
 
 ## Before you start
 
@@ -24,7 +24,47 @@ Only what is new since your 13 points: 115 steps, about 150 minutes. Each part s
 
 4. If something breaks, type `/lbug`, press Copy and paste the report in our chat. If something only looks wrong, take a screenshot.
 
-**If you have only ten minutes:** 690, 691, 695, 699, 701, 705, 709, 713, 715, 721, 729, 732, 742, 744, 749, 753, 757, 764, 770, 774 and 779.
+**If you have only ten minutes:** 805, 806, 810, 813, 817, 822, 824, 827, 830, 834, 835 and 836. **Ten more:** 690, 695, 699, 701, 705, 709, 715, 721, 742, 753, 757, 764 and 774.
+
+## The changes from your 13 points
+
+Turn Motion effects on in DaylightUI first. Most of these steps need it.
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 805 | Lustre, Day and Night: look at the shape tiles, then show the arch, the low arc and the ring for a moment each. | Real curves, on the tiles too. The border you picked for your frames follows each curve, without gaps and with clean corners at the foot. No sky sticks out. | |
+| 806 | Borders page, Settings for Day and Night: with the arch on, click Bezel, Neon tube, Double line, Jeweled, Glass and Brushed metal. Add a gradient. | Each style is the one you know from frames, bent to the arch. Jeweled has four gems. Through Glass you see the world. | |
+| 807 | Drag Border width up and down slowly. Then turn on the shine and wait for it. | The border gets thicker and thinner without gaps. The light runs along the curve. Tell me if the game stutters while you drag. | |
+| 808 | Pick the ring and turn on Round the minimap. Turn the sky off and on. Then /reload. | The border lies on both edges of the ring. Without the sky there is no border. All is the same after the reload. | |
+| 809 | Lustre, Cursor: click through all looks of Around the cursor. Drag the distance and the size to the left end. | All are smaller than before, unless you had set your own numbers. They can now get much smaller than you could make them. | |
+| 810 | Pick Crossing orbits and watch it for ten seconds. | Two orbs with tails and no slanted rings. The one in front is large and bright, the one behind small and dim. | |
+| 811 | Pick Orbs, Runes and Turning stars, and move the mouse over snow and over something dark. | They circle in space, and runes stay readable. Tell me if the middle of the circle is not the middle of your pointer, and which way it is off. | |
+| 812 | Info Bar: look for Spec, and for Stats and XP if you had it on a bar. Point at Spec. | One item is left, where one of the two stood. It shows only your spec. Its tooltip has talents, a line, Character Stats, Experience and two buttons. | |
+| 813 | Stand so that a creature is behind the tooltip. Move the pointer onto the tooltip and click Talents, then again Character. | The tooltip stays open and does not change to the creature. Each button lights up and opens its window. No "action blocked". | |
+| 814 | Hold Shift over the tooltip. Compare the numbers with the character window. Let go of Shift, then kill something and hand in a quest. | With Shift it tells what each stat does and which gear gives it. The numbers are the same. Without it, "Earned this session" is right. | |
+| 815 | Attack an easy mob and point at Spec in the fight. | A line instead of the buttons: they open after the fight. No error. | |
+| 816 | Lustre, Banners and Scenes: pick Silk ribbon, Engraved steel and Brush stroke. Press Preview three times for each, and watch the example too. | The gradient stays in color each time. Nothing turns gray. | |
+| 817 | Settings for: Scenes. Look says Photoreal. Preview all six scenes, best once over snow or sand and once at night. | Moving pictures that look real: water, forge, brewing, workshop, sewing, campfire. No thin lines, and no scene ends in a straight cut or a gray band. Each gear has its stand. Tell me for each: keep, change or drop. | |
+| 818 | Go fishing and catch something. | The bobber floats in the water, the water closes in to a small pool with a ragged shore as time runs out, and the catch makes a splash. | |
+| 819 | Craft five of something at a forge. Then sit at a campfire until you are rested. | The forge gets brighter from the middle outward, and the count can be read. It ends with the last one. The fire flares up when you are rested. | |
+| 820 | Start a preview and press Alt+Z twice. Start one more and attack an easy mob. | The scene is right again after Alt+Z. In the fight it goes at once, with no error. | |
+| 821 | Set Look to DaylightUI's own and preview one, then back to Photoreal. Press Ctrl+R and compare the frame rate without a scene, while fishing and at a campfire. | DaylightUI's picture is unchanged. Tell me the three frame rates. | |
+| 822 | Lustre, Festive: Always Winter Veil. Look at one garland for twenty seconds. | Single lamps go dark and come back, each at its own time. Stars flash. It is easy to see. | |
+| 823 | Turn Motion effects off in DaylightUI, look at the garland, and turn it on again. | All lamps are lit and stand still. Then they twinkle again. | |
+| 824 | Weather: Always snow, with Festive still on. Look at the damage and threat meters, the arch or low arc of Day and Night, and Polestar's window. | All wear snow and garland, once each. On Day and Night they follow the curve. Polestar's text can still be read. | |
+| 825 | Open Mage's Table or another plugin with its own window. Cast from it, then attack an easy mob and cast in the fight. | It has snow and garland. Every spell still works. No "action blocked". | |
+| 826 | Turn on Quest tracker background in DaylightUI's options for quests. Then turn single kinds off and on, on the Weather and the Festive page. | The box gets snow and garland; without it the bare list has none. Each switch changes only its kind. | |
+| 827 | Lustre, Cast Bar: look at the example, then change a bar texture or border on another page and come back. | It looks like your own frames, and a Frostbolt fills again and again. It shows the change. | |
+| 828 | Switch between Top and Bottom, rank, target, latency and icon. Turn on Who interrupted you. | The example follows each switch. Every second cast is interrupted, and it says by whom. | |
+| 829 | Make the options window as narrow as it goes. | The example gets smaller and stays whole. Nothing overlaps. | |
+| 830 | Lustre, Arrows: a tilted arrow with a gem. Follow a waypoint and turn round on the spot. | The gem sits in a metal ring sunk into the arrow. It turns and gets flatter with the arrow, and the light on the ring stays at the upper left. | |
+| 831 | Try the other gem shapes and the sets Modern, Gilded and Flat. Then View: From above. | Each gem is set into the metal. From above the arrow looks as it did before. | |
+| 832 | Needs Lustre Circles, so do rows 786 and 787 first. Portraits, Animated circle: pick Bulwark and watch it for ten seconds, large and small. | The shield clearly turns, and the ring of light goes the other way. | |
+| 833 | The same for Glacier, Aegis, Verdict, Concord, Moonwheel and Snare for ten seconds each. | Each clearly turns and none feels hurried. Verdict's hammers and balance stay upright. | |
+| 834 | Make the options window as narrow as it goes. Look at the switches named Invert gradient on Cursor, Arrows, Banners and Scenes, and Gradients. | No name lies over the words beside it. Where there is no room, the words stand below. | |
+| 835 | /lbug test, then /lbug. Point at Errors, Blocked and Warnings, then click each twice. | Red, orange and gold edges. Brighter under the mouse; picked, a thicker edge and a light wash in the same color. The second click takes it away. | |
+| 836 | Guide Tandem, with Polestar: turn on Moving sparks. Try all four marks, and finish a step. | Two lights run round the current step, as on DaylightUI's main buttons, and move on to the next step. The text can still be read. | |
+| 837 | Turn Motion effects off in DaylightUI, look at the page, and turn it on again. | The lights rest, and the page says so. Then they run again. | |
 
 ## 1. Lightning Bug: the buzz, the colors and Copy
 
@@ -63,7 +103,6 @@ Only what is new since your 13 points: 115 steps, about 150 minutes. Each part s
 | 710 | Cast a spell and look at the cast bar with its icon. | No gap between icon, bar and border. This bar keeps its width whatever the slider says. | |
 | 711 | Settings for Nameplates: set Border width to 50%, then switch between Daylight Default and a style. | The border gets thinner and the health bar always fills it. | |
 | 712 | Change a unit frame's border thickness in DaylightUI, then set Borders back to Daylight Default. | The thickness you set is still there. | |
-| 713 | Day and Night: look at the arch, the low arc, the line and the ring. | No rims. Each has the border of your frames; the ring has its color. | |
 | 714 | Borders page, Settings for Day and Night: pick another style, then Same as Frames. | Only Day and Night changes, then it follows the frames again. | |
 | 715 | Portraits page, your circle: set sparks to Few, then More. | Bright sparks flash on the example and on your own portrait within a few seconds. | |
 | 716 | Turn on Reverse direction. | Every layer turns the other way, sparks too. | |
@@ -113,7 +152,7 @@ The status line is gone. Seven tiles stand across the top instead.
 | --- | --- | --- | --- |
 | 742 | With DaylightUI on, type /lbug test, then /lbug. | One row of seven tiles under the title, no text cut off or overlapping, and five tiles above the report. | |
 | 743 | Point at every tile of the top row. Drag the window by the Problems tile. | Each has a tooltip. Only Errors, Blocked and Warnings light up. The window moves. | |
-| 744 | Click Errors, then click it again. | The tile fills with your accent and the list shows only errors. The second click brings all back. | |
+| 744 | Click Errors, then click it again. | The tile gets a thicker red edge and a light red wash, and the list shows only errors. The second click brings all back. | |
 | 745 | Click Blocked, leave the window open and type /lbug test. Go to About and back. Then close and open the window. | Under the list it says how many are hidden and "(1 new)", also after About. After opening again the test error is at the top. | |
 | 746 | Click Warnings. Then type /lbug warnings on, and /lbug warnings off to go back. | "No warnings this session" and how to record them. The hint goes at once when you turn it on. | |
 | 747 | Set DaylightUI's Text scale to 1.6 with the window open, then back to 1. | The tiles grow or take a second row and nothing is cut off. At 1 all is as before. | |
@@ -123,7 +162,7 @@ The status line is gone. Seven tiles stand across the top instead.
 
 | # | Do | You should see | Result |
 | --- | --- | --- | --- |
-| 749 | Info Bar page: add Spec to a bar. Compare its tooltip with the talent window. | The round class icon and the name of the tree with the most points. The numbers are the same. | |
+| 749 | Info Bar page: add Spec and character to a bar. Compare its tooltip with the talent window. | The round class icon and the name of the tree with the most points. The numbers of the talents are the same. | |
 | 750 | Left-click Spec. Then attack an easy mob and click it in the fight. | The talents open. In the fight only a line in the chat, no error. | |
 | 751 | With two sets of talents: right-click, pick the other one and stand still. On the page, give both sets a name. | The bar follows after the cast. The names are in the tooltip and the menu, also after a /reload. | |
 | 752 | Have DaylightUI's Data bar on and the Info Bar off. Attack an easy mob and turn the Info Bar on in the fight. The next fight, turn it off. | Always one bar. A line under the switch says which one waits for the end of the fight. | |
@@ -155,7 +194,7 @@ Needs a guild or friends. Sharing, the chat line and the card are off until you 
 
 ## 10. Lustre: Banners and Scenes
 
-A new page after Cursor. All of it is off until you pick something.
+A new page after Cursor. The banners are DaylightUI's own until you pick a style. The scenes are Photoreal from the start (rows 817 to 821).
 
 | # | Do | You should see | Result |
 | --- | --- | --- | --- |
@@ -166,7 +205,7 @@ A new page after Cursor. All of it is off until you pick something.
 | 768 | Press Alt+Z during a banner and again two seconds later. Once more, but wait until it must be over. | The banner is still there and goes in time. The second time nothing is left behind. | |
 | 769 | Set the speed to 0.5 with Constellation for New zone, and walk between small areas. | You can still read the small banner. | |
 | 770 | Scenes: preview the forge at Behind everything, Above the bars, and Above all but windows, with your bags open. | It moves in front of the bars, then in front of the frames, but never in front of the bags. Buttons still take clicks. | |
-| 771 | Turn on each moving layer and preview its scene. | Nobody has seen these yet. Tell me for each: keep, change or drop. | |
+| 771 | Turn on each moving layer and preview its scene. | These lie over the scene, also over the photoreal ones. Nobody has seen them yet. Tell me for each: keep, change or drop. | |
 | 772 | Preview a raised scene and attack an easy mob. | The scene goes at once. No error and no "action blocked" message. | |
 | 773 | Set a banner back to DaylightUI's own and preview it. Turn off Motion effects and preview one of ours. | DaylightUI's banner is whole again. With Motion effects off, ours stands still. | |
 

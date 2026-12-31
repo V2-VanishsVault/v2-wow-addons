@@ -28,7 +28,6 @@ A part of Lustre with one switch ([ADR-0112](../decisions/ADR-0112-the-info-bar-
 | Professions | Only those the player has and wants to see; progress bar |
 | Skills | Staves, Daggers, Swords and so on; progress bar |
 | Performance | FPS, ping, memory: each on or off, each with an icon |
-| Character stats and XP | Chosen stats and an XP bar; each part on or off (ours) |
 | Friends, Guild | Online |
 | Party loot | The loot rule |
 | Location | Zone and subzone, levels, PvP status |
@@ -38,7 +37,7 @@ A part of Lustre with one switch ([ADR-0112](../decisions/ADR-0112-the-info-bar-
 | Mail | New mail |
 | Lightning Bug | The number of errors; offered when Lightning Bug is on |
 | Clock | 12 or 24 hours, local or realm; sun or moon. The line through the day became [Day and Night](day-arc.md), a part of its own |
-| Spec | The class icon and the talent tree with the most points ([ADR-0157](../decisions/ADR-0157-the-spec-item-and-one-bar-at-a-time.md)) |
+| Spec and character | The class icon and the talent tree with the most points ([ADR-0157](../decisions/ADR-0157-the-spec-item-and-one-bar-at-a-time.md)). Stats and XP was an item of its own until 2026-12-30 ([ADR-0166](../decisions/ADR-0166-spec-and-character-in-one-item.md)) |
 | Party XP | An XP icon and "Party XP" ([ADR-0158](../decisions/ADR-0158-what-players-share-party-xp-and-activity.md)) |
 | Activity | A bell and how many entries are new (ADR-0158) |
 
@@ -55,8 +54,6 @@ All share one form: name and main value at the top, then sections with a heading
 | Skills | Each weapon skill with its bar against the cap of the level; what the equipped weapon uses, first; Defense |
 | Currency | Every currency there can be, each with its icon, name and amount, also those the player has none of, and the marks and tokens that are items (the owner's wish, 2026-12-29); then gold: this session, today, this week: earned, spent, net; by source; the other characters and the total |
 | Durability | Each worn piece with icon, quality color and percent, worst first; the repair cost where the game tells it |
-| XP | Current, needed, rested; this session: earned, per hour, time to the level; XP waiting in finished quests; what the colors of the bar mean |
-| Stats | For each: base and bonus, what it does, which worn pieces give it, the change this session |
 | Friends, Guild | Who is online: level, class color, zone; the guild's message; click to whisper or invite |
 | Location | Zone, subzone, coordinates, levels, PvP status in its color. No dungeons nearby: the game does not list them |
 | Performance | FPS now, lowest and average; both pings; the AddOns that use the most memory |
@@ -66,7 +63,7 @@ All share one form: name and main value at the top, then sections with a heading
 | Speed | Now, running, mounted, swimming. The game does not tell the walking speed |
 | Lightning Bug | What Lightning Bug tells displays: errors, unread, whether it is blocked; click opens its window, right-click its menu |
 | Clock | Local and realm time, daily and weekly reset |
-| Spec | The points in each tree, what is left to spend, the second set |
+| Spec and character | The points in each tree, what is left to spend, the second set. A line, then Character Stats: the level and ten stats with what gear and effects add. Experience: current, needed, rested, finished quests, and earned, per hour and time left this session. Two buttons: Talents and Character. While Shift is held: what each stat does, which worn pieces give it, and its change this session |
 | Party XP | A row for each member: name, level, percent done or left, a bar, and where the number comes from |
 | Activity | The last entries with their age; a click opens the window with the history |
 
@@ -92,14 +89,14 @@ Files in `addons/Lustre/InfoBar/`, loaded in this order. Every file starts with 
 | `Layout.lua` | Arithmetic only: where sections and items go, overflow, which place a pointer is over |
 | `Icons.lua` | Icon name to our one-color texture, our color texture or the game's |
 | `Looks.lua` | The background and border of a bar |
-| `Tip.lua` | The tooltip builder |
+| `Tip.lua` | The tooltip builder. A tooltip with buttons stays open while the pointer is on it |
 | `Items.lua` | The list of items; events, timers and redraws, only for items on a bar that is shown |
 | `Bars.lua` | The frames, movers, fades, room at the bottom, DaylightUI's bar held off |
 | `Drag.lua` | Dragging on the bars |
 | `Helpers.lua` | Written already. The ordered lists of helper AddOns (ADR-0140): `IB.AddHelper`, `IB.Helper`, `IB.Ask`, `IB.Helpers`. Its `.toc` line stands before all other files of the Info Bar; whoever finds it missing adds it |
 | `Recipes.lua` | The only file that names Glowey's Recipes |
 | `Ledger.lua` | Gold by source and day, in the saved variable `LustreLedgerDB` |
-| `Items/*.lua` | One file for each item or pair of items |
+| `Items/*.lua` | One file for each item or pair of items. `Stats.lua` is no item: it supplies the character part of Spec's tooltip |
 | `Share.lua` | The one channel for messages between players with Lustre. Nothing else sends |
 | `PolestarXP.lua` | Listens to the XP Polestar shares. The only file that knows its message |
 | `Activity/*.lua` | The history (`Record`), what the game tells (`Sources`), what players share (`Sharing`), the window and the card |
@@ -138,7 +135,7 @@ IB.Register({
 
 ### The tooltip
 
-`tip:Title(name, value)`, `tip:Head(text)`, `tip:Row({ icon, left, right, color, rightColor, dim })`, `tip:Bar(value, max, text, color)`, `tip:Text(text)`, `tip:More(n)`, `tip:Click(words)`. Rows of a list go through `tip:List(rows, max)`, which adds the "and 12 more" line.
+`tip:Title(name, value)`, `tip:Head(text)`, `tip:Row({ icon, left, right, color, rightColor, dim })`, `tip:Bar(value, max, text, color)`, `tip:Text(text)`, `tip:More(n)`, `tip:Click(words)`, `tip:Rule()` for a line across, `tip:Buttons({ one, two })` for real buttons at the bottom. Rows of a list go through `tip:List(rows, max)`, which adds the "and 12 more" line.
 
 ### Settings
 

@@ -1,6 +1,6 @@
 # ADR-0160: A Cast Bar page that fills the gaps, and a cast bar at the bottom of the frames
 
-- **Status:** Accepted
+- **Status:** Accepted; the example is amended by [ADR-0169](ADR-0169-the-cast-bar-example-is-daylightuis-preview.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (features in the manner of Quartz, the choice of top or bottom); agent for the details below (reversible, open to the owner's veto)
 - **Related:** [Cast Bar plan](../plan/cast-bar.md), [note 41](../research/41-cast-bars-and-quartz.md), [ADR-0103](ADR-0103-lustre-a-daylightui-plugin.md) (a plugin of DaylightUI), [ADR-0016](ADR-0016-combat-taint-and-secret-value-rules.md) (combat and secret values)

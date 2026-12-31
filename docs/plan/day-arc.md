@@ -15,7 +15,7 @@ The sky fades from night to dawn, day, dusk and night. The light on the landscap
 
 ## Its border
 
-It wears the border the player has for frames, or the one the Borders page has for "Day and Night" ([ADR-0150](../decisions/ADR-0150-day-and-night-wears-the-border-of-frames.md)). The arch, the low arc and the line stand in a rectangular border of DaylightUI's. The ring gets two thin round borders in the same color. Without the sky there is no border.
+It wears the border the player has for frames, or the one the Borders page has for "Day and Night" ([ADR-0150](../decisions/ADR-0150-day-and-night-wears-the-border-of-frames.md)). On the arch, the low arc and both edges of the ring it runs along the curve, with its light, metal, gems, glow and shine ([ADR-0164](../decisions/ADR-0164-day-and-night-borders-follow-its-shape.md)). The line stands in DaylightUI's own rectangular border. Without the sky there is no border.
 
 ## Settings
 
@@ -42,18 +42,20 @@ All under `dayArc` in Lustre's settings; the defaults are in `Core/Plugin.lua`.
 | --- | --- |
 | `DayArc/Time.lua` | `ns.DayTime`: the time, its words, where in the day it is, the tooltip. The Info Bar's Clock uses it too |
 | `DayArc/Scene.lua` | `ns.DayScene`: draws a scene at any width. The screen, the example and the tiles are made of it |
+| `DayArc/Rim.lua` | `ns.DayRim`: draws the border along a curve |
 | `DayArc/Arc.lua` | `ns.DayArc`: the frame on the screen, DaylightUI's mover and fade, the timer, the ring round the minimap |
 | `DayArc/Page.lua` | The page |
-| `Textures/dayarc/` | The ring's mask, the disc and hole of its borders, and the sun, from `scripts/day-arc-textures.ts` |
+| `Textures/dayarc/` | The disc and the hole that cut the sky, the sun, and the strips of the bent borders, from `scripts/day-arc-textures.ts` |
 | `Textures/scenes/` | Skies, landscapes and the moon, from `tools/day-arc-art/` |
 
-`bun scripts/day-arc-sheet.ts` draws all shapes at several hours outside the game. Its numbers are those of `Scene.lua`: change both.
+`bun scripts/day-arc-sheet.ts` runs the AddOn's own Lua outside the game and draws every border style on the arch, the low arc and the ring: `day-arc.png` and `day-arc-2.png` at real size on dark, snow and grass, `day-arc-tiles.png` as small as the page's tiles, `day-arc-large.png` three times as large.
 
 ## Not certain until seen in the game
 
 - Whether the game loads our BLP files.
 - Whether the round minimap of DaylightUI fits into the ring's hole (`HOLE` in `Scene.lua`), and what lies round the map that the ring covers.
-- Whether the ring's two round borders look clean at small sizes.
+- Whether thin gaps show between the pieces of a bent border at some UI scales.
+- Whether the shine follows the curve, and whether dragging the width slider stutters.
 - Whether the sun behind the landscape and the masks look as in our drawing.
 
 ## Ideas for later

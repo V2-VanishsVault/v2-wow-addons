@@ -1,6 +1,6 @@
 # ADR-0157: The Spec item shows the talent tree with the most points, and only one data bar shows at a time
 
-- **Status:** Accepted
+- **Status:** Accepted; the tooltip and the clicks are amended by [ADR-0166](ADR-0166-spec-and-character-in-one-item.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (the item, the class icon with the spec); agent for the details below (reversible, open to the owner's veto)
 - **Related:** [Info Bar plan](../plan/info-bar.md), [ADR-0137](ADR-0137-how-the-info-bar-is-laid-out.md) (the Info Bar takes the place of DaylightUI's Data bar), [ADR-0016](ADR-0016-combat-taint-and-secret-value-rules.md) (combat and taint)

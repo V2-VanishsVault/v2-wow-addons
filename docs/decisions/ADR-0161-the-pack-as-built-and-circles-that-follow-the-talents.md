@@ -1,6 +1,6 @@
 # ADR-0161: The pack as built, and circles that follow the talents
 
-- **Status:** Accepted
+- **Status:** Accepted; the speed of the circles is amended by [ADR-0171](ADR-0171-every-circle-is-seen-to-turn.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (a circle for each talent tree, by choice of the player); agent (how; reversible, open to the owner's veto)
 - **Amends:** [ADR-0152](ADR-0152-one-optional-pack-for-the-circles-of-the-talent-trees.md) (the global, when the page speaks of the pack), [ADR-0148](ADR-0148-circles-with-new-sparks-a-direction-and-a-narrow-version.md) (circles by specialization), [ADR-0008](ADR-0008-actions-are-functions-and-named-commands.md) (one exception)

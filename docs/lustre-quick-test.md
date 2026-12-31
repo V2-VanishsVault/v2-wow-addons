@@ -75,7 +75,7 @@ A look in a texture's name goes before the look on the Textures page. If you fin
 | 21 | Turn the minimap arrow on and turn your character | Your arrow points the way you face. If the game's own arrow shows from under it, make yours larger | |
 | 22 | Turn the world map arrow on and open the map | Your arrow is where you are and points the right way | |
 | 23 | Try other sets, shapes, Body color and Inset color | Both parts change color on their own | |
-| 24 | Turn on the arrow of the guide you use (Polestar, RestedXP, Zygor, Guidelime or Azeroth Pilot) and follow a waypoint, turning on the spot | Our arrow lies tilted and points the same way as theirs did. The body is domed and the inset stands up. No thin line shows where its four sides meet | |
+| 24 | Turn on the arrow of the guide you use (Polestar, RestedXP, Zygor, Guidelime or Azeroth Pilot) and follow a waypoint, turning on the spot | Our arrow lies tilted and points the same way as theirs did. The body is domed and the gem sits in a metal ring sunk into it. No thin line shows where its four sides meet | |
 | 24a | View: From above, then Tilted | The arrow stands flat, then lies down again | |
 
 ## 7. A short fight

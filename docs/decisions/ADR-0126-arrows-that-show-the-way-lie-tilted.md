@@ -1,6 +1,6 @@
 # ADR-0126: Arrows that show the way lie tilted, and three more guides
 
-- **Status:** Accepted
+- **Status:** Accepted; the raised inset is amended by [ADR-0170](ADR-0170-gems-set-into-the-tilted-arrow.md)
 - **Date:** 2026-12-28
 - **Decided by:** Owner (seen from the side, a domed body, a raised inset, Zygor's arrow too); agent (drawn live from the flat pictures, tilted as the default, Guidelime and Azeroth Pilot Reloaded, how each is read; reversible)
 - **Related:** adds to [ADR-0113](ADR-0113-arrows-in-lustre.md); [research 31](../research/31-navigation-arrows.md)

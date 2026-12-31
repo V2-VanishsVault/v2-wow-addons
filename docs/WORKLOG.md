@@ -14,7 +14,20 @@ A running record of where the work stands, newest first, so a paused session (hu
 - **Built after that:** the pack Lustre Circles with 17 circles and "Follow my talents" ([ADR-0161](decisions/ADR-0161-the-pack-as-built-and-circles-that-follow-the-talents.md)), 14 realistic bar textures ([ADR-0162](decisions/ADR-0162-realistic-gray-bar-textures.md)), weather and festive decorations ([ADR-0163](decisions/ADR-0163-weather-and-festive-decorations-on-one-layer.md)). Two reviews fixed 19 faults. Rows 786 to 804.
 - **Least certain:** the scale of the weather's intensity, the calendar's holidays on Forever, the marker talents, and the frame rate with many decorated frames.
 - **Open for the owner:** the look of the 17 circles, the bar textures, the weather and the decorations. Party XP shares with the group from the start, while the item is on a bar, and says so once. Which larger Quartz feature comes next, if any ([cast-bar.md](plan/cast-bar.md), "Later").
-- Next: the owner tests. Then tooltips with class pictures (probes first), combat text, unit frame shapes and presets.
+- **The owner played and sent 13 points.** All are built, and other agents read the changes again. What he said, the cause, and what was done:
+  - **Day and Night is no real arch, and its border is not the picked one:** it stood in DaylightUI's rectangular border, which cannot bend. The border is now laid along the curve ([ADR-0164](decisions/ADR-0164-day-and-night-borders-follow-its-shape.md)).
+  - **Cursor animations are too large and show slanted rings:** the sliders stopped too early, and the paths were drawn. Now they are smaller, and four looks circle in space ([ADR-0165](decisions/ADR-0165-cursor-looks-that-circle-in-space.md)).
+  - **Spec and the stats belong together, with buttons:** one item now. The game's tooltip takes no mouse, so ours keeps it open and lays real buttons on it ([ADR-0166](decisions/ADR-0166-spec-and-character-in-one-item.md)).
+  - **Banners turn gray when they play again:** we faded textures that have a gradient. **The scenes do not look real:** our layers lay on flat pictures. Now only frames are faded, and six photoreal scenes are the default ([ADR-0167](decisions/ADR-0167-photoreal-scenes-and-the-gradient-rule.md)).
+  - **The lamps do not twinkle:** they were painted lit. **Meters, plugins, the guide and Day and Night have no snow:** we dressed only what DaylightUI tells plugins of. Now lamps go dark, and frames are found by their border ([ADR-0168](decisions/ADR-0168-weather-and-festive-find-frames-by-their-border.md)).
+  - **The Cast Bar example does not look like his frames:** it was drawn from colored boxes. DaylightUI draws it now ([ADR-0169](decisions/ADR-0169-the-cast-bar-example-is-daylightuis-preview.md)).
+  - **The gem looks stuck on the arrow:** it was a body on top. It now lies in a setting cut into the metal ([ADR-0170](decisions/ADR-0170-gems-set-into-the-tilted-arrow.md)).
+  - **Bulwark does not turn:** one turn took twenty minutes. In every circle something bright now goes round in 100 seconds or less ([ADR-0171](decisions/ADR-0171-every-circle-is-seen-to-turn.md)).
+  - **Words overlap on the options pages:** they started at a fixed place behind the name. `Kit.SwitchRow` measures the name now, and a spec opens every page at four widths.
+  - **Lightning Bug's tiles need the color of their kind** ([ADR-0172](decisions/ADR-0172-lightning-bug-tiles-in-the-color-of-their-kind.md)), and **Polestar's current step gets moving sparks** as an option ([ADR-0173](decisions/ADR-0173-moving-sparks-round-the-current-step.md)).
+- **Not proven, because nothing of it was seen in the game:** rows 805 to 837 in [the test run](agents/in-game-test-run.md). Least certain: gaps in the bent borders at some UI scales, the buttons in Spec's tooltip, our art on frames with spell buttons, what the scenes cost in frame rate, and that the gradient was the cause of the gray banners.
+- **Left as it is:** DaylightUI's quest list has no snow while its box is off, as it is at first. Single buff buttons stay bare. The moving sparks are off at first.
+- Next: the owner tests, rows 805 to 837 first ([next-test.md](next-test.md)). Then tooltips with class pictures (probes first), combat text, unit frame shapes and presets.
 
 ## 2026-12-29
 

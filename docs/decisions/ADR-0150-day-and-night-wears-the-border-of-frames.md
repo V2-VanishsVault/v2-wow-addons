@@ -1,6 +1,6 @@
 # ADR-0150: Day and Night wears the border of the player's frames
 
-- **Status:** Accepted
+- **Status:** Accepted; how the arch, the low arc and the ring wear the border is amended by [ADR-0164](ADR-0164-day-and-night-borders-follow-its-shape.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (the borders of frames instead of the rims, or a place on the Borders page); agent (what each shape does, the ring; reversible, open to the owner's veto)
 - **Related:** amends [ADR-0143](ADR-0143-day-and-night-is-a-part-of-its-own.md) (the rims, the masks); [ADR-0147](ADR-0147-borders-as-wide-as-their-box-allows-and-on-action-buttons.md); [the plan](../plan/day-arc.md)

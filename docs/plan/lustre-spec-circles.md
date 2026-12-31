@@ -6,6 +6,7 @@
 
 - **The shape tells the tree, not only the color.** In one gray, at 40 pixels, the three of a class must still differ.
 - The build is that of the twelve: drawn by `scripts/circles/`, white masks over slices of color, at most 8 layers and 3 masks, small cuts for small portraits, a "simple" form.
+- Something bright goes round in 100 seconds or less, or the circle seems to stand still ([ADR-0171](../decisions/ADR-0171-every-circle-is-seen-to-turn.md)).
 - The middle stays clear for the face. Nothing bright lies over eyes and mouth.
 - Colors come from V2 families. Where a gradient exists already it is named by its key.
 - No sign of the game or of another AddOn. Runes and writing are our own.
@@ -32,7 +33,7 @@ The names of the trees are the classic ones. In the game the text comes from the
 | Priest | Shadow | **Umbra**, new. A black sun: a thick rim whose light is on the outside, thin tendrils that curl inward and withdraw | Violet, purple, almost black |
 | Warrior | Arms | **Battle-forged**, exists | Its own, forge |
 | Warrior | Fury | **Bloodrage**, new. Two axes that chase each other round the rim, torn slashes as the ring, a beat like a heart | Crimson, strawberry, rose |
-| Warrior | Protection | **Bulwark**, new. A round shield seen from the front: a studded iron band, eight bosses, a dented edge. It turns hardly at all | Slate, cobalt, gold |
+| Warrior | Protection | **Bulwark**, new. A round shield seen from the front: a studded iron band, eight bosses, a dented edge. The whole shield turns once in 64 seconds | Slate, cobalt, gold |
 | Rogue | Assassination | **Venom and Shadow**, exists | Its own, venom |
 | Rogue | Combat | **Riposte**, new. Two curved swords that cross and part, arcs of steel left in the air, a coin edge as the rim | Amber, wheat, scarlet |
 | Rogue | Subtlety | **Nightfall**, new. A hood of smoke that opens at the bottom, a crescent of small blades, footprints that fade round the rim | Slate, royal, violet |

@@ -1,6 +1,6 @@
 # ADR-0155: The Cursor page has three parts, and its ring stands in for DaylightUI's
 
-- **Status:** Accepted
+- **Status:** Accepted; the sizes and four looks are amended by [ADR-0165](ADR-0165-cursor-looks-that-circle-in-space.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (that Lustre gets a replacement for DaylightUI's cursor ring, with animations that need no ring, more trails, and opacity sliders); agent for the details below (reversible, open to the owner's veto)
 - **Related:** [Cursor plan](../plan/cursor.md), [ADR-0117](ADR-0117-errors-always-reach-the-error-handler.md) (errors are passed on), [ADR-0143](ADR-0143-day-and-night-is-a-part-of-its-own.md) (a part with a page of its own)

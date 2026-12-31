@@ -267,7 +267,7 @@ Lights and holly for Winter Veil, and the like for the other holidays of the yea
 
 ### Banners and scenes
 
-**Built on 2026-12-30** in `addons/Lustre/Banners/` ([ADR-0159](../decisions/ADR-0159-banners-and-scenes.md)): six styles, three heights, seven moving layers. What follows is the plan it was built from.
+**Built on 2026-12-30** in `addons/Lustre/Banners/` ([ADR-0159](../decisions/ADR-0159-banners-and-scenes.md)): six styles, three heights, seven moving layers. The scenes are photoreal at first, from pictures of ours in `tools/scene-art/`, with DaylightUI's own look as the other choice ([ADR-0167](../decisions/ADR-0167-photoreal-scenes-and-the-gradient-rule.md)). What follows is the plan it was built from.
 
 Both are features of DaylightUI (owner, 2026-12-29). The owner wants new styles and animations for them, and the scenes raised, because they show behind everything. Read in DaylightUI 3.5's Quality of Life module; nothing tried in the game.
 
@@ -290,4 +290,6 @@ Asked for by the owner on 2026-12-29: an icon at each number for what caused it,
 
 ### What weather and festive decorations share
 
-One layer that hangs art on frames (edges, top, corners, behind), knows each frame's size and shape, and takes it off again. Build that first, once, then both are art and rules on top of it. Banners and scenes do not need it, so they can come before or after. The realistic pictures are made as those of the Info Bar were (`tools/info-bar-art/`).
+One layer that hangs art on frames (edges, top, corners, behind), knows each frame's size and shape, and takes it off again. Build that first, once, then both are art and rules on top of it. Banners and scenes do not need it, so they can come before or after.
+
+**Which frames, since 2026-12-30** ([ADR-0168](../decisions/ADR-0168-weather-and-festive-find-frames-by-their-border.md)): the kinds DaylightUI tells of, and everything else that wears its border: damage and threat meters, Day and Night, the guide's window, plugins such as Mage's Table, the quest tracker with its box, buffs and reminders, the Cooldown Manager, timers. Each kind has a switch on both pages. The realistic pictures are made as those of the Info Bar were (`tools/info-bar-art/`).

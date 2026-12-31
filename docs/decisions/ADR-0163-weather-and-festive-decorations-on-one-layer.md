@@ -1,6 +1,6 @@
 # ADR-0163: Weather and festive decorations on one layer over the frames
 
-- **Status:** Accepted
+- **Status:** Accepted; which frames, and how lights are drawn, is amended by [ADR-0168](ADR-0168-weather-and-festive-find-frames-by-their-border.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (both features); agent (which frames, defaults, dates; reversible, open to the owner's veto)
 - **Related:** [the plan](../plan/lustre.md), [ADR-0016](ADR-0016-combat-taint-and-secret-value-rules.md) (combat and secret values), [ADR-0051](ADR-0051-sources-policy-rows-for-the-media-references.md)

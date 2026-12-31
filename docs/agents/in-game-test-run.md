@@ -562,7 +562,7 @@ Turn on one guide AddOn at a time. The arrows are on Lustre's Arrows page.
 
 | # | Do | You should see | Checks | Result |
 | --- | --- | --- | --- | --- |
-| 619 | Turn on the arrow of the guide you use, View on Tilted, and turn all the way round on the spot, at Size 1 and at the largest | Our arrow lies in front of you, domed, with the inset standing up. It turns smoothly and points where the guide's own did. Write it down if you see thin lines where its four sides meet | ADR-0126 | |
+| 619 | Turn on the arrow of the guide you use, View on Tilted, and turn all the way round on the spot, at Size 1 and at the largest | Our arrow lies in front of you, domed, with its gem set into the metal. It turns smoothly and points where the guide's own did. Write it down if you see thin lines where its four sides meet | ADR-0126, ADR-0170 | |
 | 620 | Go through all sets and shapes; click View From above and Tilted | Each lies tilted with its inset in its place; Plain has none. From above it stands flat | ADR-0126 | |
 | 621 | Settings for: Minimap arrow, with Its own look on | There is no View. The arrows on both maps are seen from above | ADR-0126 | |
 | 622 | Zygor: turn its arrow on, follow a step, arrive, take stairs or a flight if one comes up; pick another arrow skin in Zygor; start a fight with an easy hostile mob | Ours shows on the way, Zygor's own signs at the other times. With another skin ours is back within two seconds. No "Interface action failed" | ADR-0126 | |
@@ -638,7 +638,7 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | 661 | Point at Professions before you open any profession window. Open and close one, then point again | First it asks you to open the window once. Then the recipes that can still give a point, in the game's colors | ADR-0138 | |
 | 662 | The same with Glowey's Recipes on, with Mining or Herbalism | What you can gather for points, and what comes next. Without that AddOn, one line names it | ADR-0138, ADR-0140 | |
 | 663 | Skills: change your weapon and hit easy hostile mobs until a point is gained | The bars follow the weapon in your hand, and the number rises | ADR-0137 | |
-| 664 | Stats and XP: compare with the character window, then kill something and hand in a quest | The same numbers. The XP of this session is right | ADR-0137 | |
+| 664 | Spec and character: compare its tooltip with the character window, then kill something and hand in a quest | The same numbers. The XP of this session is right | ADR-0137, ADR-0166 | |
 | 665 | Performance, Friends, Guild, Party Loot, Speed and Mail: point at each and click each | Numbers match the game's own windows. The windows open. No "action blocked" | ADR-0137 | |
 | 666 | Location: walk between two zones and past a border of a subzone; click it | Name, levels and PvP color change. The world map opens | ADR-0137 | |
 | 667 | Clock: try 12 and 24 hours, realm time, and the sun or moon | The time is right. The sun shows by day, the moon by night | ADR-0137 | |
@@ -653,7 +653,7 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | 671 | Start to drag an item, then get into a fight | The drag ends and the item stays where it was | ADR-0137 | |
 | 672 | Turn the Info Bar off during a fight, then end the fight | No "action blocked". After the fight DaylightUI's Data bar and action bars are back in their places | ADR-0137 | |
 | 673 | Turn it on again, `/reload`, then restart the game | Bars, items, looks and places are kept. **Write down** the frame rate with four bars on and with none | ADR-0137 | |
-| 674 | In a dungeon or a battleground, when you next go: point at Guild, Stats and Speed | No Lua error. Values the game hides are dimmed or say so | ADR-0137 | |
+| 674 | In a dungeon or a battleground, when you next go: point at Guild, Spec and Speed | No Lua error. Values the game hides are dimmed or say so | ADR-0137 | |
 | 675 | Bid on something at the Auction House and get outbid; take the gold from the mail; point at Currency | The returned bid stands under the Auction House, not under Mail | ADR-0137 | |
 | 676 | Settings for Currency: pick a character you no longer have, then "Take it out of the list" | It asks for a second click, then the character is gone from the list | ADR-0137 | |
 | 677 | An upright bar with Currency and Location | Gold, silver and copper stand below each other. Long names wrap between words and are not cut | ADR-0137 | |
@@ -663,7 +663,7 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | # | Do | You should see | Checks | Result |
 | --- | --- | --- | --- | --- |
 | 678 | After a full restart: Lustre, Day and Night. Look at the example, then click Turn it on | In the example a day passes in half a minute: the sun rises behind the hills, sets, and the moon follows. Then the scene stands at the top of the screen, with the time. **Write down** any green or black area (a file the game does not load) | ADR-0143 | |
-| 679 | Click each shape and each landscape, then each Rim | Each one shows at once, cut cleanly to its shape. Nothing sticks out over the rim but the sun or moon on the ring and the line | ADR-0143 | |
+| 679 | Click each shape and each landscape, then each border style for it on the Borders page | Each one shows at once, cut cleanly to its shape. Nothing sticks out over the border but the sun or moon on the ring and the line | ADR-0143 | |
 | 680 | Compare the scene with the world and the game's clock. Set Sunrise and Sunset so that they fit | The time is the realm's. **Write down** when it gets light and dark in the game | ADR-0143 | |
 | 681 | Wait for the next minute, then look again after a quarter of an hour | The time changes with the minute, and the sun or moon has moved | ADR-0143 | |
 | 682 | Point at the scene. Then hold the right mouse button on it and turn the camera | The tooltip has your time, the realm's and the resets. The camera turns | ADR-0143 | |
@@ -697,7 +697,7 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | 710 | Cast a spell and look at the cast bar with its icon. | No gap between icon, bar and border. This bar keeps its width whatever the slider says. | ADR-0147, ADR-0148, ADR-0150 | |
 | 711 | Settings for Nameplates: set Border width to 50%, then switch between Daylight Default and a style. | The border gets thinner and the health bar always fills it. | ADR-0147, ADR-0148, ADR-0150 | |
 | 712 | Change a unit frame's border thickness in DaylightUI, then set Borders back to Daylight Default. | The thickness you set is still there. | ADR-0147, ADR-0148, ADR-0150 | |
-| 713 | Day and Night: look at the arch, the low arc, the line and the ring. | No rims. Each has the border of your frames; the ring has its color. | ADR-0147, ADR-0148, ADR-0150 | |
+| 713 | Day and Night: look at the arch, the low arc, the line and the ring. | No rims. Each has the border of your frames, bent to its shape (rows 805 to 808). | ADR-0150, ADR-0164 | |
 | 714 | Borders page, Settings for Day and Night: pick another style, then Same as Frames. | Only Day and Night changes, then it follows the frames again. | ADR-0147, ADR-0148, ADR-0150 | |
 | 715 | Portraits page, your circle: set sparks to Few, then More. | Bright sparks flash on the example and on your own portrait within a few seconds. | ADR-0147, ADR-0148, ADR-0150 | |
 | 716 | Turn on Reverse direction. | Every layer turns the other way, sparks too. | ADR-0147, ADR-0148, ADR-0150 | |
@@ -733,12 +733,12 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | --- | --- | --- | --- | --- |
 | 742 | With DaylightUI on, type /lbug test, then /lbug. | One row of seven tiles under the title, no text cut off or overlapping, and five tiles above the report. | ADR-0156 | |
 | 743 | Point at every tile of the top row. Drag the window by the Problems tile. | Each has a tooltip. Only Errors, Blocked and Warnings light up. The window moves. | ADR-0156 | |
-| 744 | Click Errors, then click it again. | The tile fills with your accent and the list shows only errors. The second click brings all back. | ADR-0156 | |
+| 744 | Click Errors, then click it again. | The tile gets a thicker red edge and a light red wash, and the list shows only errors. The second click brings all back. | ADR-0156 | |
 | 745 | Click Blocked, leave the window open and type /lbug test. Go to About and back. Then close and open the window. | Under the list it says how many are hidden and "(1 new)", also after About. After opening again the test error is at the top. | ADR-0156 | |
 | 746 | Click Warnings. Then type /lbug warnings on, and /lbug warnings off to go back. | "No warnings this session" and how to record them. The hint goes at once when you turn it on. | ADR-0156 | |
 | 747 | Set DaylightUI's Text scale to 1.6 with the window open, then back to 1. | The tiles grow or take a second row and nothing is cut off. At 1 all is as before. | ADR-0156 | |
 | 748 | Turn DaylightUI off, /reload, and look at the window once more. Turn it on again. | The plain window has the same tiles. | ADR-0156 | |
-| 749 | Info Bar page: add Spec to a bar. Compare its tooltip with the talent window. | The round class icon and the name of the tree with the most points. The numbers are the same. | ADR-0157 | |
+| 749 | Info Bar page: add Spec and character to a bar. Compare its tooltip with the talent window. | The round class icon and the name of the tree with the most points. The numbers of the talents are the same. | ADR-0157 | |
 | 750 | Left-click Spec. Then attack an easy mob and click it in the fight. | The talents open. In the fight only a line in the chat, no error. | ADR-0157 | |
 | 751 | With two sets of talents: right-click, pick the other one and stand still. On the page, give both sets a name. | The bar follows after the cast. The names are in the tooltip and the menu, also after a /reload. | ADR-0157 | |
 | 752 | Have DaylightUI's Data bar on and the Info Bar off. Attack an easy mob and turn the Info Bar on in the fight. The next fight, turn it off. | Always one bar. A line under the switch says which one waits for the end of the fight. | ADR-0157 | |
@@ -760,7 +760,7 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | 768 | Press Alt+Z during a banner and again two seconds later. Once more, but wait until it must be over. | The banner is still there and goes in time. The second time nothing is left behind. | ADR-0159 | |
 | 769 | Set the speed to 0.5 with Constellation for New zone, and walk between small areas. | You can still read the small banner. | ADR-0159 | |
 | 770 | Scenes: preview the forge at Behind everything, Above the bars, and Above all but windows, with your bags open. | It moves in front of the bars, then in front of the frames, but never in front of the bags. Buttons still take clicks. | ADR-0159 | |
-| 771 | Turn on each moving layer and preview its scene. | Nobody has seen these yet. Tell me for each: keep, change or drop. | ADR-0159 | |
+| 771 | Turn on each moving layer and preview its scene. | These lie over the scene, also over the photoreal ones. Nobody has seen them yet. Tell me for each: keep, change or drop. | ADR-0159 | |
 | 772 | Preview a raised scene and attack an easy mob. | The scene goes at once. No error and no "action blocked" message. | ADR-0159 | |
 | 773 | Set a banner back to DaylightUI's own and preview it. Turn off Motion effects and preview one of ours. | DaylightUI's banner is whole again. With Motion effects off, ours stands still. | ADR-0159 | |
 
@@ -819,6 +819,46 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | 802 | Type /dui festive outdoors, and again a few seconds later. | A list with number, title and dates. Send me the lines. | ADR-0163 | |
 | 803 | Turn on Always snow with Winter Veil, change targets and fight an easy mob. In a group, compare the frame rate with both off. | Snow lies behind the garland, nothing flickers, no error. Tell me the two frame rates. | ADR-0163 | |
 | 804 | Turn Motion effects off in DaylightUI. Then turn weather and decorations off. | First all stands still. Then nothing is left on any frame. | ADR-0163 | |
+
+#### The owner's 13 points, second round (2026-12-30)
+
+Restart the game first: there are new files. Motion effects must be on in DaylightUI.
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 805 | Lustre, Day and Night: look at the shape tiles, then show the arch, the low arc and the ring for a moment each. | Real curves, on the tiles too. The border you picked for your frames follows each curve, without gaps and with clean corners at the foot. No sky sticks out. | ADR-0164 | |
+| 806 | Borders page, Settings for Day and Night: with the arch on, click Bezel, Neon tube, Double line, Jeweled, Glass and Brushed metal. Add a gradient. | Each style is the one you know from frames, bent to the arch. Jeweled has four gems. Through Glass you see the world. | ADR-0164 | |
+| 807 | Drag Border width up and down slowly. Then turn on the shine and wait for it. | The border gets thicker and thinner without gaps. The light runs along the curve. Tell me if the game stutters while you drag. | ADR-0164 | |
+| 808 | Pick the ring and turn on Round the minimap. Turn the sky off and on. Then /reload. | The border lies on both edges of the ring. Without the sky there is no border. All is the same after the reload. | ADR-0164 | |
+| 809 | Lustre, Cursor: click through all looks of Around the cursor. Drag the distance and the size to the left end. | All are smaller than before, unless you had set your own numbers. They can now get much smaller than you could make them. | ADR-0165 | |
+| 810 | Pick Crossing orbits and watch it for ten seconds. | Two orbs with tails and no slanted rings. The one in front is large and bright, the one behind small and dim. | ADR-0165 | |
+| 811 | Pick Orbs, Runes and Turning stars, and move the mouse over snow and over something dark. | They circle in space, and runes stay readable. Tell me if the middle of the circle is not the middle of your pointer, and which way it is off. | ADR-0165 | |
+| 812 | Info Bar: look for Spec, and for Stats and XP if you had it on a bar. Point at Spec. | One item is left, where one of the two stood. It shows only your spec. Its tooltip has talents, a line, Character Stats, Experience and two buttons. | ADR-0166 | |
+| 813 | Stand so that a creature is behind the tooltip. Move the pointer onto the tooltip and click Talents, then again Character. | The tooltip stays open and does not change to the creature. Each button lights up and opens its window. No "action blocked". | ADR-0166 | |
+| 814 | Hold Shift over the tooltip. Compare the numbers with the character window. Let go of Shift, then kill something and hand in a quest. | With Shift it tells what each stat does and which gear gives it. The numbers are the same. Without it, "Earned this session" is right. | ADR-0166 | |
+| 815 | Attack an easy mob and point at Spec in the fight. | A line instead of the buttons: they open after the fight. No error. | ADR-0166 | |
+| 816 | Lustre, Banners and Scenes: pick Silk ribbon, Engraved steel and Brush stroke. Press Preview three times for each, and watch the example too. | The gradient stays in color each time. Nothing turns gray. | ADR-0167 | |
+| 817 | Settings for: Scenes. Look says Photoreal. Preview all six scenes, best once over snow or sand and once at night. | Moving pictures that look real: water, forge, brewing, workshop, sewing, campfire. No thin lines, and no scene ends in a straight cut or a gray band. Each gear has its stand. Tell me for each: keep, change or drop. | ADR-0167 | |
+| 818 | Go fishing and catch something. | The bobber floats in the water, the water closes in to a small pool with a ragged shore as time runs out, and the catch makes a splash. | ADR-0167 | |
+| 819 | Craft five of something at a forge. Then sit at a campfire until you are rested. | The forge gets brighter from the middle outward, and the count can be read. It ends with the last one. The fire flares up when you are rested. | ADR-0167 | |
+| 820 | Start a preview and press Alt+Z twice. Start one more and attack an easy mob. | The scene is right again after Alt+Z. In the fight it goes at once, with no error. | ADR-0167 | |
+| 821 | Set Look to DaylightUI's own and preview one, then back to Photoreal. Press Ctrl+R and compare the frame rate without a scene, while fishing and at a campfire. | DaylightUI's picture is unchanged. Tell me the three frame rates. | ADR-0167 | |
+| 822 | Lustre, Festive: Always Winter Veil. Look at one garland for twenty seconds. | Single lamps go dark and come back, each at its own time. Stars flash. It is easy to see. | ADR-0168 | |
+| 823 | Turn Motion effects off in DaylightUI, look at the garland, and turn it on again. | All lamps are lit and stand still. Then they twinkle again. | ADR-0168 | |
+| 824 | Weather: Always snow, with Festive still on. Look at the damage and threat meters, the arch or low arc of Day and Night, and Polestar's window. | All wear snow and garland, once each. On Day and Night they follow the curve. Polestar's text can still be read. | ADR-0168 | |
+| 825 | Open Mage's Table or another plugin with its own window. Cast from it, then attack an easy mob and cast in the fight. | It has snow and garland. Every spell still works. No "action blocked". | ADR-0168 | |
+| 826 | Turn on Quest tracker background in DaylightUI's options for quests. Then turn single kinds off and on, on the Weather and the Festive page. | The box gets snow and garland; without it the bare list has none. Each switch changes only its kind. | ADR-0168 | |
+| 827 | Lustre, Cast Bar: look at the example, then change a bar texture or border on another page and come back. | It looks like your own frames, and a Frostbolt fills again and again. It shows the change. | ADR-0169 | |
+| 828 | Switch between Top and Bottom, rank, target, latency and icon. Turn on Who interrupted you. | The example follows each switch. Every second cast is interrupted, and it says by whom. | ADR-0169 | |
+| 829 | Make the options window as narrow as it goes. | The example gets smaller and stays whole. Nothing overlaps. | ADR-0169 | |
+| 830 | Lustre, Arrows: a tilted arrow with a gem. Follow a waypoint and turn round on the spot. | The gem sits in a metal ring sunk into the arrow. It turns and gets flatter with the arrow, and the light on the ring stays at the upper left. | ADR-0170 | |
+| 831 | Try the other gem shapes and the sets Modern, Gilded and Flat. Then View: From above. | Each gem is set into the metal. From above the arrow looks as it did before. | ADR-0170 | |
+| 832 | Needs Lustre Circles, so do rows 786 and 787 first. Portraits, Animated circle: pick Bulwark and watch it for ten seconds, large and small. | The shield clearly turns, and the ring of light goes the other way. | ADR-0171 | |
+| 833 | The same for Glacier, Aegis, Verdict, Concord, Moonwheel and Snare for ten seconds each. | Each clearly turns and none feels hurried. Verdict's hammers and balance stay upright. | ADR-0171 | |
+| 834 | Make the options window as narrow as it goes. Look at the switches named Invert gradient on Cursor, Arrows, Banners and Scenes, and Gradients. | No name lies over the words beside it. Where there is no room, the words stand below. | none | |
+| 835 | /lbug test, then /lbug. Point at Errors, Blocked and Warnings, then click each twice. | Red, orange and gold edges. Brighter under the mouse; picked, a thicker edge and a light wash in the same color. The second click takes it away. | ADR-0172 | |
+| 836 | Guide Tandem, with Polestar: turn on Moving sparks. Try all four marks, and finish a step. | Two lights run round the current step, as on DaylightUI's main buttons, and move on to the next step. The text can still be read. | ADR-0173 | |
+| 837 | Turn Motion effects off in DaylightUI, look at the page, and turn it on again. | The lights rest, and the page says so. Then they run again. | ADR-0173 | |
 
 ## Session 19: Finish
 

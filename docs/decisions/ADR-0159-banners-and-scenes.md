@@ -1,6 +1,6 @@
 # ADR-0159: Banners and Scenes gives DaylightUI's banners other looks and raises its scenes
 
-- **Status:** Accepted
+- **Status:** Accepted; the look of the scenes is amended by [ADR-0167](ADR-0167-photoreal-scenes-and-the-gradient-rule.md)
 - **Date:** 2026-12-30
 - **Decided by:** Owner (new styles and animations for the banners and scenes, the scenes above the bars); agent for the details below (reversible, open to the owner's veto)
 - **Related:** [Lustre plan](../plan/lustre.md), [ADR-0142](ADR-0142-the-announcer-is-lustres-banners.md) (why this is no AddOn of its own), [ADR-0103](ADR-0103-lustre-a-daylightui-plugin.md) (a plugin of DaylightUI)

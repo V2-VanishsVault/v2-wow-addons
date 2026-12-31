@@ -1,6 +1,6 @@
 # ADR-0113: Our own arrows in Lustre
 
-- **Status:** Accepted
+- **Status:** Accepted; the pictures are amended by [ADR-0170](ADR-0170-gems-set-into-the-tilted-arrow.md)
 - **Date:** 2026-12-28
 - **Decided by:** Owner (Dream Arrows Classic comes into Lustre and also changes the navigation arrows; the art is the owner's own, so all three sets ship); agent (everything else here; reversible)
 - **Related:** ADR-0024, ADR-0103, ADR-0109, ADR-0111, [research 31](../research/31-navigation-arrows.md)

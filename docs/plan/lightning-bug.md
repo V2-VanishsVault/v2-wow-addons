@@ -5,7 +5,7 @@ What the owner asked for on 2026-12-29: the useful features of two other error v
 ## The layout (proposal)
 
 - **Top:** search, "This session / All", settings.
-- **A row of tiles across the top** (owner, 2026-12-30: this is what they liked in 0xgle Bugs, because a row of text is hard to take in). Each tile has a small label and a large value: Session, Problems, Times seen, Errors, Blocked, Warnings, Catching (on, or paused by the game). A click on Errors, Blocked or Warnings shows only that kind. The status line under the title goes away. **Built.**
+- **A row of tiles across the top** (owner, 2026-12-30: this is what they liked in 0xgle Bugs, because a row of text is hard to take in). Each tile has a small label and a large value: Session, Problems, Times seen, Errors, Blocked, Warnings, Catching (on, or paused by the game). A click on Errors, Blocked or Warnings shows only that kind. The status line under the title goes away. **Built.** Those three have a red, an orange and a gold edge ([ADR-0172](../decisions/ADR-0172-lightning-bug-tiles-in-the-color-of-their-kind.md)).
 - **The facts of the picked problem are tiles too:** AddOn, Where, Seen, First, Last, in place of the three lines of text.
 - **Left:** the problems, by AddOn, with counts. Pinned ones first.
 - **Right:** the problem. Its title, AddOn and version, count, first and last time, the meaning in plain words, then the tabs below. At the bottom Copy, Report, Pin, Ignore.

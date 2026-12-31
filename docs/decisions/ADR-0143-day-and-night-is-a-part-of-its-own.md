@@ -1,6 +1,6 @@
 # ADR-0143: Day and Night is a part of Lustre of its own, with the sun on an arc
 
-- **Status:** Accepted; its rims are superseded by [ADR-0150](ADR-0150-day-and-night-wears-the-border-of-frames.md)
+- **Status:** Accepted; its rims are superseded by [ADR-0150](ADR-0150-day-and-night-wears-the-border-of-frames.md), its masks amended by [ADR-0164](ADR-0164-day-and-night-borders-follow-its-shape.md)
 - **Date:** 2026-12-29
 - **Decided by:** Owner (a part of its own, other shapes, the sun moves in an arc); agent (the four shapes, the art, the settings; reversible, open to the owner's veto)
 - **Related:** amends [ADR-0137](ADR-0137-how-the-info-bar-is-laid-out.md) (the Clock's line), [ADR-0139](ADR-0139-the-info-bars-art-and-its-budget.md) (the drawn sky), [ADR-0141](ADR-0141-realistic-looks-for-the-info-bar.md) and [ADR-0048](ADR-0048-texture-budgets-and-a-bar-kind.md) (the budget); [the plan](../plan/day-arc.md)
