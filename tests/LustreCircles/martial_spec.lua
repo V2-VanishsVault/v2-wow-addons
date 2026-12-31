@@ -95,7 +95,9 @@ describe("LustreCircles: the martial circles", function()
         local all = byId()
         assert.is_true(all.pyre.spark.rise > 0) -- embers rise
         assert.is_true(all.glacier.spark.rise < 0) -- flakes fall
-        assert.is_true(all.bulwark.turn.shield >= 600) -- hardly at all
+        for _, layer in ipairs(all.bulwark.layers) do -- the whole shield, in every layer but the light behind it
+            assert.is_true(layer[1][1] == "halo" or math.abs(all.bulwark.turn[layer[2]]) <= 75)
+        end
         assert.equals(0, all.riposte.turn.sabre + all.riposte.turn.parry) -- they cross and part
         for id, art in pairs({ nightfall = "hood", verdict = "balance" }) do
             local found = false

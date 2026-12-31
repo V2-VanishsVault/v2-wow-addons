@@ -65,6 +65,31 @@ local function start(circles, class)
     return ns, seen, places, dui
 end
 
+describe("Every circle", function()
+    -- Slower than this a circle seems to stand still. A layer counts when it is bright at every size; the light behind it
+    -- and the shine do not.
+    local SLOWEST, BRIGHT = 100, 0.45
+    it("is seen to turn, Lustre's own and the pack's, narrow ones too", function()
+        local lustre, seen = {}, 0
+        assert(loadfile("addons/Lustre/CircleDesigns.lua"))("Lustre", lustre)
+        for _, designs in ipairs({ lustre.CircleDesigns, load().designs }) do
+            for _, wide in ipairs(designs) do
+                for _, design in ipairs({ wide, lustre.NarrowCircle(wide) }) do
+                    local fastest = math.huge
+                    for _, layer in ipairs(design.layers) do
+                        if layer[2] and math.min(layer[4], layer.small or 1) >= BRIGHT then
+                            fastest = math.min(fastest, math.abs(design.turn[layer[2]]))
+                        end
+                    end
+                    assert.is_true(fastest <= SLOWEST, design.id .. " takes " .. fastest .. " seconds")
+                    seen = seen + 1
+                end
+            end
+        end
+        assert.equals(2 * (12 + 17), seen)
+    end)
+end)
+
 describe("Lustre Circles", function()
     it("loads on demand, after Lustre, and only holds a list", function()
         assert.equals("1", toc("LoadOnDemand"))

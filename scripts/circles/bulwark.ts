@@ -1,4 +1,5 @@
 // Protection warrior: a round shield seen from the front, with a studded iron band, eight bosses and a dented edge.
+// The whole shield turns, so its light comes from outside all round and not from the top.
 import { D, type Drawn, type P, pol, rnd, ss } from "./light.ts";
 import { type Cut, fbm, flare, noise, px, wedge } from "./martial-kit.ts";
 import { around, band, bevel, done, frame, poly, Relief, round, thing } from "./relief-kit.ts";
@@ -18,7 +19,7 @@ const edge = (deg: number) =>
 const angle = (x: number, y: number) => Math.atan2(x, y) / D;
 
 function shield(c: Cut) {
-  const f = new Relief(c, "top");
+  const f = new Relief(c);
   const S = c.lvl === 2;
   const g = rnd(12);
   // The face: planks of dark wood under a steel frame.

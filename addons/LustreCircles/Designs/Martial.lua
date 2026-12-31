@@ -4,6 +4,9 @@
 --
 -- Most things here are two layers that turn together: "<art>-body", the thing itself in a deep color, and "<art>", the
 -- light on it in a pale one. Both are laid over what is behind them, so they show on snow as well as at night.
+--
+-- turn: something bright that shows at every size goes round in 100 seconds or less. Slower than that, a circle seems
+-- to stand still, as Bulwark did at 1200. The spec holds every circle to it.
 local _, ns = ...
 local designs = ns.designs
 
@@ -83,7 +86,7 @@ designs[#designs + 1] = {
     class = "MAGE",
     tree = 3,
     size = 4.4,
-    turn = { crystal = 150, splinters = -210, flakes = 95 },
+    turn = { crystal = 90, splinters = -140, flakes = 70 },
     layers = {
         { same("halo"), nil, "glow", 0.4 },
         { same("crystal-glow"), "crystal", "glow", 0.6, small = 0.45 },
@@ -202,14 +205,14 @@ designs[#designs + 1] = {
     ),
 }
 
--- A round shield seen from the front. It turns hardly at all: once in twenty minutes.
+-- A round shield seen from the front. The whole shield turns, and the ward and the shine go round over it.
 designs[#designs + 1] = {
     id = "bulwark",
     label = "Bulwark",
     class = "WARRIOR",
     tree = 3,
     size = 4.4,
-    turn = { shield = 1200, ward = -60 },
+    turn = { shield = 64, ward = -44 },
     layers = {
         { same("halo"), nil, "warm", 0.45 },
         { same("shield-glow"), "shield", "glow", 0.35 },
@@ -333,7 +336,7 @@ designs[#designs + 1] = {
     class = "PALADIN",
     tree = 2,
     size = 4.4,
-    turn = { plates = 160, rays = -110 },
+    turn = { plates = 90, rays = -70 },
     layers = {
         { same("halo"), "plates", "warm", 0.4 },
         { same("rays"), "rays", "line", 0.7, small = 0.4 },
@@ -377,7 +380,7 @@ designs[#designs + 1] = {
     class = "PALADIN",
     tree = 3,
     size = 4.4,
-    turn = { rays = 140 },
+    turn = { rays = 80 },
     layers = {
         { same("halo"), nil, "glow", 0.4 },
         { same("rays"), "rays", "warm", 1, veil = { "strike", 1, 9 } },
@@ -420,7 +423,7 @@ designs[#designs + 1] = {
     class = "PRIEST",
     tree = 1,
     size = 4.4,
-    turn = { rings = 120, orbit = -160 },
+    turn = { rings = 80, orbit = -110 },
     layers = {
         { same("halo"), nil, "glow", 0.4 },
         { same("orbit"), "orbit", "line", 0.65, small = 0, over = true },

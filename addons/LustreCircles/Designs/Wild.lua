@@ -78,7 +78,7 @@ designs[#designs + 1] = {
     class = "DRUID",
     tree = 1,
     size = 4.5,
-    turn = { moons = 120, sun = -170, stars = -280 },
+    turn = { moons = 85, sun = -130, stars = -220 },
     layers = {
         { one("halo"), nil, "warm", 0.3 },
         { cuts("sun", true), "sun", "orbit", 0.8, small = 0.7, over = true },
@@ -213,7 +213,7 @@ designs[#designs + 1] = {
     class = "HUNTER",
     tree = 3,
     size = 4.5,
-    turn = { trap = 180, rope = -110 },
+    turn = { trap = 130, rope = -80 },
     layers = {
         { one("halo"), nil, "warm", 0.26 },
         { cuts("rope", true), "rope", "orbit", 0.85, small = 0.7, over = true },
