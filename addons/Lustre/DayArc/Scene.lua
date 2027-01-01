@@ -72,6 +72,8 @@ local HOURS = {
     { 0.81, "night", NIGHT },
     { 1, "night", NIGHT },
 }
+--- When which sky begins, { phase, sky }. The flight window goes by the same hours, with a light of its own.
+Scene.HOURS = HOURS
 -- From the lowest to the top one.
 local SKIES = { "night", "dawn", "day", "dusk" }
 local RANK = { night = 1, dawn = 2, day = 3, dusk = 4 }

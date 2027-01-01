@@ -2,12 +2,20 @@
 -- its own, one click long. A click may save several settings, ours and DaylightUI's; when DaylightUI refuses one
 -- of them, all go back to what they were and the chat says so. DaylightUI's own settings are written from a
 -- click only, never by themselves.
+--
+-- Two ways to take a click back: the page's own row "Undo the last change", and DaylightUI's Undo button with Ctrl+Z.
+-- Both must tell the truth after the other one. So:
+--   * Save and Around run as one action of DaylightUI's (Kit.Record), so its Undo knows the click.
+--   * Ours does not. DaylightUI drops a step as soon as its settings hold something else, so after our Undo that click
+--     is gone from its list too, and its next step is the click before. Recorded, Ctrl+Z would bring the click back.
+--   * After DaylightUI's Undo the settings no longer hold what the click wrote, so CanUndo is false: our row is gray.
+--   * A list of steps writes each setting once: DaylightUI keeps no step for one that is written twice.
 local _, ns = ...
-if not ns.me then
+if not ns.me or not ns.PageKit then
     return
 end
 
-local API, me = ns.API, ns.me
+local API, me, Kit = ns.API, ns.me, ns.PageKit
 local Edits = {}
 ns.LookEdits = Edits
 
@@ -52,7 +60,7 @@ function Edits.New(waits, hidden)
             waiting[page] = true
             fight:RegisterEvent("PLAYER_REGEN_ENABLED")
         end
-        API.RefreshOptions()
+        Kit.Refresh()
     end
 
     -- Saves every step, or none. Returns what each setting held before, or nil.
@@ -66,7 +74,7 @@ function Edits.New(waits, hidden)
                     write(steps[k], before[k].value)
                 end
                 ns.Say("DaylightUI did not take that change" .. (why and " (" .. why .. ")." or "."))
-                API.RefreshOptions()
+                Kit.Refresh()
                 return nil
             end
         end
@@ -87,7 +95,12 @@ function Edits.New(waits, hidden)
         for _, step in ipairs(steps) do
             new = new or step.value == nil or read(step) ~= step.value
         end
-        local before = new and run(steps)
+        local before
+        if new then
+            Kit.Record(function()
+                before = run(steps)
+            end)
+        end
         if before then
             keep(steps, before)
             changed()
@@ -98,7 +111,7 @@ function Edits.New(waits, hidden)
     function page.Around(key, fn)
         local step = { key = key }
         local was = read(step)
-        fn()
+        Kit.Record(fn)
         if read(step) ~= was then
             keep({ step }, { { value = was } })
             changed()
@@ -126,7 +139,40 @@ function Edits.New(waits, hidden)
         if run(steps) then
             last = nil
             changed()
+            Kit.UndoChanged()
         end
+    end
+
+    --- Gives a row of the kit its reset arrow: changed and reset for settings of ours that hold a plain value (no list
+    --- or color). key, ... = a setting, or a function that gives one (or nil) for the thing picked now. Returns o.
+    --- Use: Kit.MenuRow(page.Resets({ label = ... }, "cursor.trail"))
+    function page.Resets(o, ...)
+        local keys = { ... }
+        local function each(visit)
+            for _, key in ipairs(keys) do
+                if type(key) == "function" then
+                    key = key()
+                end
+                if key and ns.Get(key) ~= ns.Default(key) then
+                    visit(key)
+                end
+            end
+        end
+        function o.changed()
+            local any = false
+            each(function()
+                any = true
+            end)
+            return any
+        end
+        function o.reset()
+            local steps = {}
+            each(function(key)
+                steps[#steps + 1] = { key = key, value = ns.Default(key) }
+            end)
+            page.Save(steps)
+        end
+        return o
     end
 
     --- DaylightUI's "Reset page": puts our settings back to their defaults, and saves the steps (DaylightUI's
@@ -146,7 +192,7 @@ function Edits.New(waits, hidden)
         if #all > 0 and run(all) then
             changed()
         else
-            API.RefreshOptions()
+            Kit.Refresh()
         end
     end
 

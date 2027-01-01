@@ -739,4 +739,40 @@ describe("the Weather page", function()
         assert.equals("real", at.ns.Get("weather.source"))
         assert.same({}, at.seen)
     end)
+
+    it("has DaylightUI's own rows for every setting, and its Undo takes each back", function()
+        local at = boot()
+        local page = Pages.open(at.session, at.dui, "Lustre.weather")
+        local shown = at.fake.openPage("Lustre.weather")
+        local items = {}
+        for _, row in ipairs(page.rows) do
+            assert.is_true(row.item.type ~= "custom")
+            items[row.item.key or ""] = row.item
+        end
+        for key, type in pairs({ ["weather.source"] = "dropdown", ["weather.combat"] = "dropdown" }) do
+            assert.equals(type, items[key].type)
+            assert.equals(at.ns.Default(key), items[key].default)
+            assert.truthy(items[key].desc ~= "")
+        end
+        assert.same({ "real", "snow", "rain", "sand" }, items["weather.source"].order)
+        at.dui.Options.Set(shown, items["weather.source"], "sand")
+        assert.equals("sand", at.ns.Get("weather.source"))
+        assert.truthy(at.dui.Options.Undo.Back())
+        assert.equals("real", at.ns.Get("weather.source"))
+        assert.same({}, at.seen)
+    end)
+
+    it("leaves the preview's picture when a weather is picked, the same one too", function()
+        local at = boot({ source = "rain" })
+        local page = Pages.open(at.session, at.dui, "Lustre.weather")
+        local shown = at.fake.openPage("Lustre.weather")
+        local source
+        for _, row in ipairs(page.rows) do
+            source = row.item.key == "weather.source" and row.item or source
+        end
+        page.click("Preview sand")
+        assert.equals("Sand", page.title())
+        at.dui.Options.Set(shown, source, "rain")
+        assert.equals("Rain", page.title())
+    end)
 end)

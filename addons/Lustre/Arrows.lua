@@ -9,6 +9,8 @@
 --       label = "Minimap arrow",    in the menu and beside the switch
 --       height = 22,                how tall the arrow is there at size 1; also the page's small example
 --       tilts = true,               it shows the way, so it can be seen from the side. Left out: from above
+--       pill = function() end,      with tilts: whether it can have the Pill, which needs the words of the other AddOn
+--                                   (ArrowLayout.lua). Left out: it has neither Pill nor Ring
 --       available = function() end, true, or false and a sentence that says why not. Asked at login, at every
 --                                   change and by the page, so it only looks. Left out: always there
 --       on = function(look) end,    draw ours over or instead of theirs
@@ -37,7 +39,7 @@ local Arrows = {}
 ns.Arrows = Arrows
 
 --- What makes a look, and the id that stands for the look all arrows share.
-Arrows.PARTS = { "set", "shape", "metal", "gem", "size", "view" }
+Arrows.PARTS = { "set", "shape", "metal", "gem", "size", "view", "layout" }
 Arrows.ALL = "all"
 --- Every target, in the order they were registered.
 Arrows.TARGETS = {}
@@ -65,6 +67,19 @@ function Arrows.Tilts(id)
     return id == Arrows.ALL or states[id] ~= nil and states[id].target.tilts == true
 end
 
+--- Whether an arrow has a choice of layouts, and whether the Pill is among them.
+function Arrows.Layouts(id)
+    if id == Arrows.ALL then
+        return true, true
+    end
+    local target = states[id] and states[id].target
+    if not target or not target.tilts or not target.pill then
+        return false, false
+    end
+    local ran, pill = ns.Try(target.pill)
+    return true, ran and pill == true
+end
+
 --- The look an arrow has now: its own, or the one of all arrows. A new table.
 function Arrows.Look(id)
     local from, look = Arrows.HasOwn(id) and id or Arrows.ALL, {}
@@ -73,8 +88,14 @@ function Arrows.Look(id)
     end
     local size = type(look.size) == "number" and look.size or 1
     look.size = math.max(MIN_SIZE, math.min(MAX_SIZE, size))
-    if not Arrows.Tilts(id) then
-        look.view = "above"
+    local laid, pill = Arrows.Layouts(id)
+    if not laid then
+        look.layout = "arrow"
+    elseif look.layout == "pill" and not pill then
+        look.layout = "ring"
+    end
+    if not Arrows.Tilts(id) or look.layout == "pill" then
+        look.view = "above" -- tilted it is too small to read in the Pill
     end
     return look
 end

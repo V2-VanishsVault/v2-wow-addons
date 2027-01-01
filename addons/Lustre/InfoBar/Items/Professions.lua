@@ -269,12 +269,8 @@ local function tooltip(tip, get)
     elseif hint then
         tip:Hint(hint, "what still gives a point, also when gathering")
     end
-    if InCombatLockdown() then
-        tip:Click("The professions window opens after the fight")
-    else
-        tip:Click("Click: open a profession")
-        tip:Click("Right-click: open the overview")
-    end
+    tip:Click("Click: open a profession", true)
+    tip:Click("Right-click: open the overview", true)
 end
 
 -- ---------------------------------------------------------------------------------------------

@@ -5,7 +5,8 @@
 --   rim.Draw(shape, wide, tall, border, scale, hole)
 --          shape = "arch" (a half ellipse on a straight foot, its corners rounded) or "ring"; border = Borders.Round's;
 --          scale = how large the picture is beside the one on the screen; hole = the ring's inner edge, a part of its
---          width. Answers how far in from the outer edge the sky begins, and how thick the border is
+--          width, or 0 for a full disc (ArrowLayout.lua). Answers
+--          how far in from the outer edge the sky begins, and how thick the border is
 --   rim.Hide()
 --
 -- How: an outline is a row of points, each with the way it faces. Between two points stands one texture, whose corners
@@ -465,10 +466,10 @@ function Rim.New(view)
             if shape == "ring" then
                 -- Half over the sky and half over its edge, which it covers.
                 self.outer = 0.49 * wide + px / 2 * one
-                self.paths = {
-                    Rim.Circle(wide / 2, tall / 2, self.outer, false, one),
-                    Rim.Circle(wide / 2, tall / 2, hole / 2 * wide - px / 2 * one, true, one),
-                }
+                self.paths = { Rim.Circle(wide / 2, tall / 2, self.outer, false, one) }
+                if hole > 0 then
+                    self.paths[2] = Rim.Circle(wide / 2, tall / 2, hole / 2 * wide - px / 2 * one, true, one)
+                end
             else
                 local corner = math.min((px + 2) * one, 3.2 * inset)
                 local path, middle = Rim.Arch(wide, tall, corner, one)

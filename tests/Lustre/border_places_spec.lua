@@ -25,6 +25,7 @@ end
 
 local function set(t, place, name, value)
     t.ns.Set("borderFor." .. place .. "." .. name, value)
+    t.session:flush() -- the light follows in the next frame
 end
 
 -- A shell of each place, laid out.
@@ -387,6 +388,7 @@ describe("the light of shells on aura buttons, which no repaint of DaylightUI re
             end
         end
         t.session:setCombat(false)
+        t.session:flush()
         assert.truthy(s.lit)
         assert.equals(1, #seen)
         assert.truthy(seen[1]:find("locked", 1, true))

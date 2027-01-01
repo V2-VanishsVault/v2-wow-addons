@@ -267,9 +267,7 @@ IB.Register({
         elseif online == 0 then
             tip:Text("Nobody is online.")
         end
-        if not InCombatLockdown() then
-            tip:Click("Click: open your friends")
-        end
+        tip:Click("Click: open your friends", true)
         if online and online > 0 then
             tip:Click("Right-click: whisper or invite")
         end
@@ -508,9 +506,7 @@ IB.Register({
                 tip:Text("The game is still loading the list.", "OFF")
             end
         end
-        if not InCombatLockdown() then
-            tip:Click("Click: open your guild")
-        end
+        tip:Click("Click: open your guild", true)
         if roster.members and roster.members[1] then
             tip:Click("Right-click: whisper or invite")
         end

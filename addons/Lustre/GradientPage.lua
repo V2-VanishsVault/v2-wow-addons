@@ -126,10 +126,12 @@ local invertRow = Kit.SwitchRow({
     search = "invert reverse flip gradient colors",
     state = function()
         local place = Places.Chosen()
-        local none = place == nil or Places.Current(place) == "none"
-        return place ~= nil and Places.Inverted(place),
-            place ~= nil and Places.Takes(place),
-            none and "For the next gradient you click" or "Runs the colors the other way round"
+        return place ~= nil and Places.Inverted(place), place ~= nil and Places.Takes(place)
+    end,
+    desc = function()
+        local place = Places.Chosen()
+        return (place == nil or Places.Current(place) == "none") and "Turns the next gradient you click the other way."
+            or "Runs the colors the other way."
     end,
     click = function()
         local place = Places.Chosen()
@@ -137,11 +139,23 @@ local invertRow = Kit.SwitchRow({
             Places.SetInverted(place, not Places.Inverted(place))
         end
     end,
+    changed = function()
+        local place = Places.Chosen()
+        return place ~= nil and Places.Inverted(place)
+    end,
+    reset = function()
+        Places.SetInverted(Places.Chosen(), false)
+    end,
+    spread = true,
 })
 
--- Tiles with a strip. tiles: a list of { name, pieces, click }, see Kit.Strips and Kit.TileRow.
-local function tileRow(words, search, tiles, state, title)
+-- Tiles with a strip. tiles: a list of { name, pieces, click }, see Kit.Strips and Kit.TileRow. changed() = the row
+-- counts in the line about changed settings; without a title it has no arrow for it.
+local function tileRow(words, search, tiles, state, title, changed, reset)
     return Kit.TileRow({
+        changed = changed,
+        reset = reset,
+        spread = true,
         label = words,
         search = search,
         tiles = tiles,
@@ -201,6 +215,7 @@ if not Places.ready then
 end
 
 local items = {
+    Kit.ChangedRow(PAGE),
     placeRow,
     invertRow,
     {
@@ -226,7 +241,13 @@ local items = {
                 return nil, false
             end
             return Places.Current(place) == "none" and 1 or nil, Places.Takes(place)
-        end
+        end,
+        nil,
+        function()
+            local place = Places.Chosen()
+            return place ~= nil and Places.Current(place) ~= "none"
+        end,
+        pick(nil)
     ),
 }
 local packs, byPack = {}, {}

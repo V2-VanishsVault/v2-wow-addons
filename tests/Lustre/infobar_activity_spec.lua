@@ -531,6 +531,82 @@ describe("the Activity item's window", function()
         assert.equals(0, #it.seen)
     end)
 
+    it("fades in and out, and counts as closed as soon as it goes", function()
+        local it = booted()
+        local tween
+        it.ns.me.Tween = function(_, from, to, _, step, done)
+            tween = { from = from, to = to, step = step, done = done }
+            step(from)
+        end
+        it.A.Window.Open()
+        local window
+        for _, one in ipairs(it.world.frames) do
+            window = one.tabs and one.person and one or window
+        end
+        assert.same({ 0, 1, 0 }, { tween.from, tween.to, window:GetAlpha() })
+        tween.step(1)
+        it.A.Window.Hide()
+        assert.is_false(it.A.Window.IsShown())
+        assert.is_true(window:IsShown())
+        assert.is_true(it.session:key(window, "ESCAPE")) -- the key is the game's again
+        tween.step(0.4)
+        it.A.Window.Open() -- turns round where it is
+        assert.same({ 0.4, 1 }, { tween.from, tween.to })
+        assert.is_true(it.A.Window.IsShown())
+        it.A.Window.Hide()
+        tween.step(0)
+        tween.done()
+        assert.is_false(window:IsShown())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("is there at once, and gone at once, when DaylightUI cannot fade it", function()
+        for _, case in ipairs({ "refuses", "breaks" }) do
+            local it = booted()
+            it.ns.me.Tween = function()
+                if case == "breaks" then
+                    error("no fading today", 0)
+                end
+                return false
+            end
+            it.A.Window.Open()
+            local window
+            for _, one in ipairs(it.world.frames) do
+                window = one.tabs and one.person and one or window
+            end
+            assert.is_true(window:IsShown(), case)
+            assert.equals(1, window:GetAlpha(), case)
+            it.A.Window.Hide()
+            assert.is_false(window:IsShown(), case)
+            it.A.Window.Open()
+            assert.is_true(it.A.Window.IsShown(), case)
+            assert.equals(1, window:GetAlpha(), case)
+            assert.equals(case == "breaks", #it.seen > 0) -- the error is told
+        end
+    end)
+
+    it("goes back to its first place with a right-click on its head, which says so", function()
+        local it = booted()
+        it.A.Shelf().window = { x = 40, y = -30 }
+        it.A.Window.Open()
+        local window
+        for _, one in ipairs(it.world.frames) do
+            window = one.tabs and one.person and one or window
+        end
+        local words
+        it.env.GameTooltip.AddLine = function(_, text)
+            words = text
+        end
+        it.session:script(window.head, "OnEnter")
+        has(words, "Right-click puts it back")
+        it.session:script(window.head, "OnMouseUp", "LeftButton")
+        assert.same({ x = 40, y = -30 }, it.A.Shelf().window)
+        it.session:script(window.head, "OnMouseUp", "RightButton")
+        assert.is_nil(it.A.Shelf().window)
+        local _, _, _, x, y = window:GetPoint(1)
+        assert.same({ 0, 60 }, { x, y })
+    end)
+
     it("goes when the item leaves the bar", function()
         local it = booted()
         it.A.Window.Open()
@@ -610,7 +686,7 @@ describe("the Activity item's card and chat line", function()
         local it = booted({ card = true }, function(it)
             it.session:setCombat(true)
         end)
-        assert.is_nil(card(it))
+        assert.is_false(card(it):IsShown())
         it.session:setCombat(false)
         assert.is_true(card(it):IsShown())
         it.session:setCombat(true)
@@ -625,6 +701,75 @@ describe("the Activity item's card and chat line", function()
         it.session:script(card(it).button, "OnClick")
         assert.equals(0, #it.state.said)
         assert.is_true(card(it).button:IsShown())
+    end)
+
+    it("has DaylightUI's main button, and its handle leads to the page", function()
+        local main
+        local it = T.boot({ set = { card = true } })
+        it.ns.API.MainButton = function(button, on)
+            main = { button, on }
+            return true
+        end
+        assert.equals("infoBar.on", it.fake.movers["plugin.Lustre.activityCard"].opts.setting)
+        local Card = assert(loadfile("addons/Lustre/InfoBar/Activity/Card.lua"))
+        it.fake.movers["plugin.Lustre.activityCard"] = nil
+        setfenv(Card, it.env)("Lustre", it.ns)
+        it.A.Card.Sample()
+        assert.equals(true, main[2])
+        assert.equals("Say grats", main[1].text:GetText())
+    end)
+
+    describe("the example", function()
+        local function preview(it, on)
+            it.fake.unlocked = on
+            it.fake.fire("UnlockChanged", on)
+            it.later(0)
+        end
+
+        it("shows while the places are unlocked, sends nothing, and goes again", function()
+            local it = T.boot({ set = { card = true } })
+            assert.is_false(card(it):IsShown())
+            preview(it, true)
+            assert.is_true(card(it):IsShown())
+            assert.equals("Anna reached level 20", T.plain(card(it).text:GetText()))
+            assert.equals("An example. It sends nothing.", card(it).where:GetText())
+            it.session:script(card(it).button, "OnClick")
+            it.later(30)
+            assert.is_true(card(it):IsShown())
+            assert.equals(0, #it.state.said)
+            assert.equals(0, #it.A.Feed()) -- nothing was made up
+            preview(it, false)
+            assert.is_false(card(it):IsShown())
+            assert.equals(0, #it.seen)
+        end)
+
+        it("makes room for a real one and rests in a fight", function()
+            local it = T.boot({ set = { card = true } })
+            preview(it, true)
+            it.state.members[3].level = 31
+            it.read()
+            assert.truthy(T.plain(card(it).text:GetText()):find("Bert", 1, true))
+            it.later(20)
+            assert.truthy(T.plain(card(it).text:GetText()):find("Anna", 1, true))
+            it.session:setCombat(true)
+            assert.is_false(card(it):IsShown())
+            it.session:setCombat(false)
+            assert.is_true(card(it):IsShown())
+            it.IB.ItemSet("activity", "card", false)
+            it.later(0)
+            assert.is_false(card(it):IsShown())
+        end)
+
+        it("is not there while the card or the item is off", function()
+            local it = T.boot({ set = {} })
+            preview(it, true)
+            assert.is_nil(card(it))
+            it = T.boot({ set = { card = true } })
+            it.IB.Remove("activity")
+            it.later(1)
+            preview(it, true)
+            assert.is_false(card(it):IsShown())
+        end)
     end)
 
     it("shows at most three after another", function()

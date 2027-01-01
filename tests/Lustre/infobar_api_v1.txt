@@ -1,0 +1,153 @@
+# What LustreAPI.InfoBar promises in major 1 (addons/Lustre/API.md), held by infobar_public_spec.lua.
+# One line adds a name: kind, name, and the minor it came with. A line may be added with a new minor.
+# Never take one away and never rename one: that needs a new major, and this one goes on until its end date.
+global Check 1.0
+global InfoBar 1.0
+global versions 1.0
+refusal addon 1.0
+refusal gone 1.0
+refusal off 1.0
+refusal old 1.0
+refusal version 1.0
+handle Add 1.0
+handle Get 1.0
+handle IsShown 1.0
+handle IsUpright 1.0
+handle Set 1.0
+handle Update 1.0
+item available 1.0
+item cells 1.0
+item click 1.0
+item defaults 1.0
+item event 1.0
+item events 1.0
+item every 1.0
+item icon 1.0
+item label 1.0
+item name 1.0
+item options 1.0
+item start 1.0
+item stop 1.0
+item tooltip 1.0
+cell bar 1.0
+cell color 1.0
+cell dim 1.0
+cell icon 1.0
+cell label 1.0
+cell text 1.0
+bar color 1.0
+bar max 1.0
+bar value 1.0
+color BAD 1.0
+color GOOD 1.0
+color LABEL 1.0
+color OFF 1.0
+color TEXT 1.0
+color TITLE 1.0
+color VALUE 1.0
+color WARN 1.0
+row choice choices 1.0
+row choice desc 1.0
+row choice disabled 1.0
+row choice hidden 1.0
+row choice key 1.0
+row choice label 1.0
+row choice type 1.0
+row color desc 1.0
+row color disabled 1.0
+row color hidden 1.0
+row color key 1.0
+row color label 1.0
+row color type 1.0
+row slider desc 1.0
+row slider disabled 1.0
+row slider hidden 1.0
+row slider key 1.0
+row slider label 1.0
+row slider max 1.0
+row slider min 1.0
+row slider step 1.0
+row slider type 1.0
+row switch desc 1.0
+row switch disabled 1.0
+row switch hidden 1.0
+row switch key 1.0
+row switch label 1.0
+row switch type 1.0
+row text hidden 1.0
+row text label 1.0
+row text type 1.0
+option id 1.0
+option label 1.0
+tip Bar 1.0
+tip Click 1.0
+tip Head 1.0
+tip List 1.0
+tip More 1.0
+tip Row 1.0
+tip Rule 1.0
+tip Text 1.0
+tip Title 1.0
+line color 1.0
+line dim 1.0
+line icon 1.0
+line left 1.0
+line right 1.0
+line rightColor 1.0
+icon activity 1.0
+icon agility 1.0
+icon alchemy 1.0
+icon anvil 1.0
+icon armor 1.0
+icon axe 1.0
+icon bag 1.0
+icon blacksmithing 1.0
+icon boot 1.0
+icon bow 1.0
+icon chip 1.0
+icon clock 1.0
+icon coin 1.0
+icon cooking 1.0
+icon copper 1.0
+icon crossbow 1.0
+icon dagger 1.0
+icon defense 1.0
+icon die 1.0
+icon enchanting 1.0
+icon engineering 1.0
+icon envelope 1.0
+icon firefly 1.0
+icon firstaid 1.0
+icon fishing 1.0
+icon fist 1.0
+icon friends 1.0
+icon gauge 1.0
+icon gold 1.0
+icon guild 1.0
+icon gun 1.0
+icon hammer 1.0
+icon heart 1.0
+icon hearthstone 1.0
+icon herbalism 1.0
+icon intellect 1.0
+icon leatherworking 1.0
+icon mace 1.0
+icon mining 1.0
+icon moon 1.0
+icon pin 1.0
+icon polearm 1.0
+icon signal 1.0
+icon silver 1.0
+icon skinning 1.0
+icon spec 1.0
+icon spirit 1.0
+icon staff 1.0
+icon stamina 1.0
+icon strength 1.0
+icon sun 1.0
+icon sword 1.0
+icon sword2h 1.0
+icon tailoring 1.0
+icon thrown 1.0
+icon wand 1.0
+icon xp 1.0

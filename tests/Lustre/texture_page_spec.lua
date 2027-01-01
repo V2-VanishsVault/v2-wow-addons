@@ -28,6 +28,17 @@ local function count(page, frame, file)
     return select(2, string.gsub(page.files(frame), string.gsub(file, "%p", "%%%0"), ""))
 end
 
+-- The reset arrow of a row of ours, or nil while it is not there.
+local function arrow(page, dui, label)
+    page.refresh()
+    local host = page.row(label).host
+    for _, one in ipairs(dui.fake.iconButtons) do
+        if one.file == "ui-reset.png" and one.button:GetParent() == host and one.button:IsShown() then
+            return one.button
+        end
+    end
+end
+
 describe("the Textures page", function()
     it("starts with all bars, Fire as the example and no 3D look", function()
         local page, ns, dui, session = boot()
@@ -154,17 +165,13 @@ describe("the Textures page", function()
         assert.equals(nil, page.why())
     end)
 
-    it("has the choice for DaylightUI's menus, with Undo and Reset page", function()
-        local page, ns, dui, session, choose = boot()
-        local label = "3D versions in the texture menus"
-        session:script(page.row(label).control, "OnClick")
-        assert.equals("All", dui.fake.menu.values[dui.fake.menu.current])
-        choose(label, "flat")
-        assert.equals("flat", ns.Get("menuLooks"))
-        page.click("Undo the last change")
-        assert.equals("all", ns.Get("menuLooks"))
-        choose(label, "flat")
-        dui.fake.modules.Lustre.options.pages[3].resetAll()
+    it("has the choice for DaylightUI's menus as a dropdown of DaylightUI's, with Reset page", function()
+        local page, ns, dui = boot()
+        local item = page.row("3D versions in the texture menus").item
+        assert.same({ "dropdown", "menuLooks", "all" }, { item.type, item.key, item.default })
+        assert.same({ all = "All", flat = "Only the flat ones" }, item.values)
+        ns.Set("menuLooks", "flat")
+        dui.fake.modules.Lustre.options.pages[4].resetAll()
         assert.equals("all", ns.Get("menuLooks"))
     end)
 
@@ -181,6 +188,21 @@ describe("the Textures page", function()
         ns.mediaError = "x"
         page.refresh()
         assert.truthy(page.why():find("error in Lustre", 1, true))
+    end)
+
+    it("counts what is changed, and puts a look back with the arrow of its row", function()
+        local page, ns, dui, session = boot()
+        assert.equals(nil, arrow(page, dui, "3D look"))
+        page.click("3D look", "Tube")
+        assert.equals("1 setting on this page is changed", page.shown()[1]())
+        session:script(arrow(page, dui, "3D look"), "OnClick")
+        assert.equals("none", ns.Get("finish"))
+        assert.equals("Settings for", page.shown()[1])
+        page.click("Undo the last change")
+        assert.equals("tube", ns.Get("finish"))
+        ns.Set("finishPlace", "cooldown")
+        page.refresh()
+        assert.equals(nil, arrow(page, dui, "3D look")) -- this kind has none of its own
     end)
 
     it("says which bars stay flat, and which take a look only by name", function()
@@ -208,7 +230,7 @@ describe("the Textures page", function()
         local _, ns, dui, _, choose = boot({ saved = { Lustre = saved } })
         choose("Texture of the example", "tide")
         choose("Settings for", "xp")
-        dui.fake.modules.Lustre.options.pages[3].resetAll()
+        dui.fake.modules.Lustre.options.pages[4].resetAll()
         assert.equals("none", ns.Get("finish"))
         assert.equals(1, ns.Get("finishStrength"))
         for _, kind in ipairs(ns.Finishes.KINDS) do

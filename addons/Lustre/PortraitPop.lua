@@ -2,13 +2,16 @@
 -- what lies there, and the rest stays inside. Only DaylightUI's 3D portraits: a 2D face has a background of its own.
 --
 -- A model cannot be masked, only cut off by a frame that clips what is in it, so the figure is drawn twice with the
--- same size, camera and place. The lower one is cut to the box DaylightUI's model stands in, and lies under ring, image
--- and studs. The upper one starts at the middle of the portrait and lies over them. Both always play the first "stand"
--- animation from the same moment, so that the line between them is not seen.
+-- same size, camera and place. The lower one is cut to the box DaylightUI's model stands in, and lies over the
+-- portrait's dark disc and under ring, image and studs. The upper one starts at the middle of the portrait and lies
+-- over them. Both always play the first "stand" animation from the same moment, so that no line between them is seen.
 --
--- DaylightUI's own model stays where it is, with its unit and its size, at alpha 0: DaylightUI goes on deciding
--- when there is a model at all, and ours hide with it. We follow two of its functions, SetModel (somebody new) and
--- FollowModels (a model ignores the alpha of its parents, so DaylightUI sets it), and LayoutPortrait for the size.
+-- DaylightUI's own model stays where it is, shown and with its size, but empty and at alpha 0: DaylightUI goes on
+-- deciding when there is a model at all, and ours hide with it. We follow two of its functions, SetModel (somebody new)
+-- and FollowModels (a model ignores the alpha of its parents, so DaylightUI sets it), and LayoutPortrait for the size.
+-- It fills its model at each refresh, and we empty it again; on release it gets its figure back.
+--
+-- A hidden model seems to refuse a unit (SetUnit answers false), so ours are asked only while they are seen.
 -- Nothing here is protected: the portrait is a plain frame, and no protected frame hangs on it.
 -- Off: no hook, no painter, and DaylightUI's model is seen again. An error does the same (ns.popError).
 local _, ns = ...
@@ -41,6 +44,7 @@ local CLOSER, TURN = 0.92, 0.45 -- DaylightUI's camera and its turn toward the b
 -- DaylightUI shades the picture's edge. The shade goes on over the upper model and fades out this far up (a share of
 -- the radius); the bezel's copy is a little smaller, or it would lie on the ring.
 local FADE, BEZEL = 0.3, 0.96
+local DISC = 0.86 -- the dark disc in the page's picture, as a share of the ring: its edge is under the band
 local STAND, FIRST = 0, 0 -- the animation and its variation
 local RESTART = 0.5 -- seconds: an animation that ends sooner than this is not started again
 local CLAMP = "CLAMPTOBLACKADDITIVE"
@@ -78,19 +82,31 @@ local function together(layer)
     layer.upper.model:SetAnimation(STAND, FIRST)
 end
 
-local function camera(layer)
+-- As DaylightUI aims its portraits. room: how much farther away than DaylightUI's the camera is.
+local function aim(model, left, room)
     local UF = unitFrames() or {}
+    model:SetPortraitZoom(1)
+    model:SetCamDistanceScale(number(UF.MODEL_CLOSER, CLOSER) * room)
+    model:SetFacing(left and -number(UF.MODEL_TURN, TURN) or 0)
+end
+
+local function camera(layer)
     for _, part in ipairs(layer.parts) do
-        part.model:SetPortraitZoom(1)
-        part.model:SetCamDistanceScale(number(UF.MODEL_CLOSER, CLOSER) * ROOM)
-        part.model:SetFacing(layer.left and -number(UF.MODEL_TURN, TURN) or 0)
+        aim(part.model, layer.left, ROOM)
     end
+end
+
+local function fade(layer)
+    follow(layer.lower.as)
+    follow(layer.upper.as)
 end
 
 -- A model is often not loaded yet when it gets its unit, and loading can undo the camera.
 local function loaded(model)
+    model.done = true
     camera(model.layer)
     together(model.layer)
+    fade(model.layer)
 end
 
 local function ended(model)
@@ -117,6 +133,9 @@ local function newLayer(parent)
     root:EnableMouse(false)
     root:Hide()
     local layer = { root = root, lower = newPart(root), upper = newPart(root), since = 0, left = false }
+    -- Where DaylightUI's model stands. A plain frame: nothing of ours hangs from a model that is laid out anew.
+    layer.box = CreateFrame("Frame", nil, root)
+    layer.box:EnableMouse(false)
     layer.parts = { layer.lower, layer.upper }
     for _, part in ipairs(layer.parts) do
         part.model.layer = layer
@@ -126,10 +145,12 @@ local function newLayer(parent)
     return layer
 end
 
--- level: the portrait's. DaylightUI's model is 1 above it, our images 2, the ring and its studs 3, the badges 6.
+-- level: the portrait's, which holds DaylightUI's dark disc. Its model is 1 above it, our images 2, the ring and its
+-- studs 3, the badges 6. A frame that cuts is flattened, and it seems that the game then draws the model in it at the
+-- level of that frame. At the disc's own level the lower half was not seen, so the frame has to be above it as well.
 local function setLevels(layer, level)
     layer.root:SetFrameLevel(level)
-    layer.lower:SetFrameLevel(level)
+    layer.lower:SetFrameLevel(level + 1)
     layer.lower.model:SetFrameLevel(level + 1)
     layer.upper:SetFrameLevel(level + 4)
     layer.upper.model:SetFrameLevel(level + 4)
@@ -138,10 +159,13 @@ local function setLevels(layer, level)
     end
 end
 
--- Puts both models in place. middle: the portrait; box: what DaylightUI's model fills, height: of it. reach: how far
--- the upper one goes to each side.
-local function lay(layer, middle, box, height, times, reach)
-    local out = times > 1
+-- Puts both models in place. middle: the portrait; wide, height: of DaylightUI's model; x, y: from the portrait's
+-- middle to the model's. reach: how far the upper one goes to each side.
+local function lay(layer, middle, wide, height, x, y, times, reach)
+    local out, box = times > 1, layer.box
+    box:SetSize(wide, height)
+    box:ClearAllPoints()
+    box:SetPoint("CENTER", middle, "CENTER", x, y)
     local lift = out and (LIFT * times - LIFT_LESS) * height or 0
     local side = height * times * ROOM
     for _, part in ipairs(layer.parts) do
@@ -158,27 +182,46 @@ local function lay(layer, middle, box, height, times, reach)
     end
     layer.upper:SetPoint("BOTTOMLEFT", middle, "CENTER", -reach, 0)
     layer.upper:SetPoint("TOPRIGHT", middle, "CENTER", reach, lift + side / 2)
+    layer.fresh = layer.fresh or out and not layer.upper:IsShown() -- its animation rested while it was hidden
     layer.upper:SetShown(out)
 end
 
--- Gives both models their unit. False when the game has none to give, as for DaylightUI's own.
-local function load(layer, unit)
-    local was = layer.upper.model.wearer -- who DaylightUI last gave it, by GUID; nil when that is secret
-    if not (setModel(layer.lower.model, unit) and setModel(layer.upper.model, unit)) then
+-- Whether a sample's figure can stay: it was asked for in this same moment, or it is there.
+local function stays(layer, unit)
+    if layer.fresh or layer.unit ~= unit then
         return false
     end
+    local upper = layer.upper
+    return layer.asked == GetTime() or layer.lower.model.done and (upper.model.done or not upper:IsShown())
+end
+
+-- Gives the shown models their unit. False when the game has none to give, as for DaylightUI's own.
+-- sample: on a page, which draws its frames several times for one click. A figure that is there is not loaded again.
+local function load(layer, unit, sample)
+    if sample and stays(layer, unit) then
+        camera(layer)
+        return true
+    end
+    local fresh = layer.fresh
+    layer.unit = nil
+    for _, part in ipairs(layer.parts) do
+        if part:IsShown() then
+            local model = part.model
+            local was = model.wearer -- who DaylightUI last gave it, by GUID; nil when that is secret
+            model.done = false
+            if not setModel(model, unit) then
+                return false
+            end
+            fresh = fresh or model.wearer == nil or model.wearer ~= was
+        end
+    end
+    layer.unit, layer.asked, layer.fresh = unit, GetTime(), false
     camera(layer)
     -- Not at a mere refresh of the same unit: some frames ask twice a second. One that is secret loads anew each time.
-    local is = layer.upper.model.wearer
-    if is == nil or is ~= was then
+    if fresh then
         together(layer)
     end
     return true
-end
-
-local function fade(layer)
-    follow(layer.lower.as)
-    follow(layer.upper.as)
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -251,13 +294,45 @@ local function whose(frame)
     return "others"
 end
 
--- DaylightUI's model again.
+local function isLeft(frame)
+    return type(frame.spec) == "table" and frame.spec.slant == "left"
+end
+
+local function unitOf(frame)
+    return frame.test and "player" or frame.unitToken
+end
+
+-- A secret answer counts as yes: then the game alone knows, and it answers for itself when it is asked for the figure.
+local function isSeen(model)
+    local seen = model:IsVisible()
+    return issecretvalue(seen) or seen
+end
+
+-- DaylightUI's model gets the figure back that we took out of it.
+local function refill(st)
+    st.empty = false
+    local unit = unitOf(st.frame)
+    if setModel(st.model, type(unit) == "string" and unit or st.unit) then
+        aim(st.model, isLeft(st.frame), 1)
+        return
+    end
+    local UF = unitFrames()
+    if UF and type(UF.UpdatePortrait) == "function" then
+        UF.UpdatePortrait(st.frame) -- out of sight by now: DaylightUI shows a face instead
+    end
+end
+
+-- DaylightUI's model again. While it is not seen it cannot be filled: that waits until it is (seen).
 local function release(st)
     if st.up then
         st.up = false
         st.layer.root:Hide()
+        st.layer.unit = nil
         st.model:SetAlpha(1)
         follow(st.frame)
+        if st.empty and isSeen(st.model) then
+            refill(st)
+        end
     end
 end
 
@@ -269,7 +344,10 @@ local function place(st)
     end
     local wide, high = model:GetSize()
     local tall = p:GetHeight()
-    if issecretvalue(wide) or issecretvalue(high) or issecretvalue(tall) or high <= 0 or tall <= 0 then
+    local _, _, _, x, y = model:GetPoint(1) -- from the portrait's middle; to the side on an angled one
+    if issecretvalue(wide) or issecretvalue(high) or issecretvalue(tall) or issecretvalue(x) or issecretvalue(y) then
+        return false
+    elseif high <= 0 or tall <= 0 then
         return false
     end
     local half, more = tall / 2, 0
@@ -277,7 +355,8 @@ local function place(st)
         half = half * SQUARE
         more = (number(p.maskW, 0) - number(p.maskH, 0)) / 2 -- of a wide or tall box
     end
-    lay(st.layer, p, model, high, current.times, math.max(wide / 2, REACH * half + more))
+    local reach = math.max(wide / 2, REACH * half + more)
+    lay(st.layer, p, wide, high, number(x, 0), number(y, 0), current.times, reach)
     setLevels(st.layer, p:GetFrameLevel())
     return true
 end
@@ -287,36 +366,74 @@ local function settle(st)
     st.model:SetAlpha(0) -- last: DaylightUI has just given it the alpha of its frame
 end
 
+local dress
+
+local dressLate = guard(function(st)
+    dress(st, st.unit)
+end)
+
+-- DaylightUI's model came into sight: what had to wait for that.
+local function seen(st)
+    st.layer.root:SetShown(st.up)
+    if st.late or st.up and st.frame.test and not st.layer.unit then
+        -- A model loses its figure when it is hidden. A real frame is painted again by DaylightUI as it comes into
+        -- sight, a sample only when its page is drawn again.
+        dressLate(st)
+    elseif st.empty and not st.up then
+        ns.Try(refill, st) -- not guarded: it has to work after an error of ours, too
+    end
+end
+
 local function layerFor(st)
     local layer = newLayer(st.portrait)
-    layer.left = type(st.frame.spec) == "table" and st.frame.spec.slant == "left"
+    layer.left = isLeft(st.frame)
+    -- At once, also when it has to wait for its place: DaylightUI notes how far each frame in a portrait lies above it
+    -- the first time it looks, and sets that again whenever it moves the portrait (its UF.NoteLevels).
+    setLevels(layer, st.portrait:GetFrameLevel())
+    layer.follow = guard(function()
+        fade(layer)
+    end)
     -- Ours hide and show with DaylightUI's model. A child of it hears that without a script on a frame not ours.
     local watch = CreateFrame("Frame", nil, st.model)
     watch:SetScript("OnHide", function()
         layer.root:Hide()
+        layer.unit = nil -- a page that opens again shows what you wear then
     end)
     watch:SetScript("OnShow", function()
-        layer.root:SetShown(st.up)
+        seen(st)
     end)
     return layer
 end
 
 -- The figure of a unit, or DaylightUI's model where ours is not wanted or not possible.
-local function dress(st, unit)
-    st.unit = unit
+function dress(st, unit)
+    st.unit, st.late = unit, false
     if not (current[st.who] and st.model:IsShown()) then
         return release(st)
     end
     st.layer = st.layer or layerFor(st)
+    if not isSeen(st.model) then
+        st.late = true
+        return release(st)
+    end
+    local layer, sample = st.layer, st.frame.test and true or false
     st.up = true
     if not place(st) then
         return release(st)
     end
-    st.layer.root:Show() -- first: a model that gets its unit while hidden may not be drawn
-    if not load(st.layer, unit) then
+    layer.root:Show() -- first: a model takes a unit only while it is seen
+    if not load(layer, unit, sample) then
         return release(st)
     end
+    if layer.sample ~= sample then
+        -- DaylightUI tells of each fade of its frames, but not of its pages', and a page is often drawn before it has
+        -- faded in. The script runs only while the sample is seen.
+        layer.sample = sample
+        layer.root:SetScript("OnUpdate", sample and layer.follow or nil)
+    end
     shade(st)
+    st.empty = true
+    st.model:ClearModel() -- no third figure behind ours
     settle(st)
 end
 
@@ -324,6 +441,7 @@ end
 local function modelSet(model, unit)
     local st = byModel[model]
     if st then
+        st.empty = false -- DaylightUI has just filled it
         dress(st, unit)
         st.fresh = st.up -- DaylightUI shows or hides its bezel after this
     end
@@ -365,7 +483,7 @@ local function painted(frame, parts)
         return
     end
     st.known = true
-    local unit = frame.test and "player" or frame.unitToken
+    local unit = unitOf(frame)
     if type(unit) == "string" and st.model:IsShown() then
         dress(st, unit)
     end
@@ -382,7 +500,7 @@ function stop()
         API.Off(handle)
     end
     for _, st in pairs(states) do -- frames cannot be deleted: they wait for the next time
-        st.known = false
+        st.known, st.late = false, false
         ns.Try(release, st) -- one that fails keeps none of the others
     end
 end
@@ -450,6 +568,8 @@ end)
 
 --- The player's figure in a ring, as it steps out. picture.Set(size, style, stops): one of SIZES, and a ring as
 --- PortraitRings.lua draws it. The ring stands low in the picture, to leave room for the head.
+---
+--- It is built as on a portrait, with a dark disc where DaylightUI's is: what goes wrong there should show here.
 function Pop.Picture(parent, size)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetSize(size, size)
@@ -461,27 +581,34 @@ function Pop.Picture(parent, size)
     if ring then
         ring:SetPoint("CENTER", middle, "CENTER", 0, 0)
     end
-    local box = CreateFrame("Frame", nil, middle)
+    local disc = middle:CreateTexture(nil, "BACKGROUND")
+    disc:SetTexture(ns.Texture("metal-disc"))
+    disc:SetVertexColor(0.02, 0.02, 0.02, 1)
+    disc:SetSize(across * DISC, across * DISC)
+    disc:SetPoint("CENTER", middle, "CENTER", 0, 0)
     local side = across / math.sqrt(2) * 0.94
-    box:SetSize(side, side)
-    box:SetPoint("CENTER", middle, "CENTER", 0, 0)
-    local layer
+    local layer, last
 
     local draw = guard(function(step)
+        last = step
+        if not frame:IsVisible() then
+            return -- drawn when it is seen
+        end
         local UF = unitFrames()
         if not (UF and type(UF.SetModel) == "function" and type(UF.FollowModels) == "function") then
             return
         end
         setModel, follow = setModel or UF.SetModel, follow or UF.FollowModels
         layer = layer or newLayer(middle)
-        lay(layer, middle, box, side, step.times, REACH * across / 2)
+        lay(layer, middle, side, side, 0, 0, step.times, REACH * across / 2)
         local level = frame:GetFrameLevel()
+        middle:SetFrameLevel(level)
         setLevels(layer, level)
         if ring then
             ring:SetFrameLevel(level + 3)
         end
         layer.root:Show()
-        if load(layer, "player") then
+        if load(layer, "player", true) then
             fade(layer)
         else
             layer.root:Hide()
@@ -496,6 +623,16 @@ function Pop.Picture(parent, size)
             end
         end)
     )
+    frame:SetScript("OnShow", function()
+        if last then
+            draw(last)
+        end
+    end)
+    frame:SetScript("OnHide", function()
+        if layer then
+            layer.unit = nil -- a hidden model loses its figure, and it shows what you wear when it is seen again
+        end
+    end)
     function frame.Set(step, style, stops)
         if ring then
             ring.Set(style, stops)

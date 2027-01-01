@@ -19,6 +19,7 @@ end
 
 local function set(t, place, name, value)
     t.ns.Set("borderFor." .. place .. "." .. name, value)
+    t.session:flush() -- the light follows in the next frame
 end
 
 local function styleOn(s)

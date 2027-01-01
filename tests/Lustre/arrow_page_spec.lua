@@ -30,7 +30,22 @@ local function boot(opts)
 end
 
 local function list(values)
-    return table.concat(values, ", ")
+    local words = {}
+    for i, value in ipairs(values) do
+        words[i] = type(value) == "function" and value() or value
+    end
+    return table.concat(words, ", ")
+end
+
+-- The reset arrow of a row of ours, or nil while it is not there.
+local function arrow(page, dui, label)
+    page.refresh()
+    local host = page.row(label).host
+    for _, one in ipairs(dui.fake.iconButtons) do
+        if one.file == "ui-reset.png" and one.button:GetParent() == host and one.button:IsShown() then
+            return one.button
+        end
+    end
 end
 
 local GUIDES = { "polestar", "restedxp", "zygor", "guidelime", "apr" }
@@ -75,13 +90,56 @@ local function rotation(frame)
 end
 
 describe("the Arrows page", function()
+    it("offers the layouts, shows the picked one in its example, and no View for the Pill", function()
+        local page, ns, _, session = boot({ nav = GUIDES })
+        for _, name in ipairs({ "Ring", "Pill", "Arrow" }) do
+            page.click("Layout", name)
+            assert.equals(string.lower(name), ns.Get("arrows.all.layout"))
+            page.refresh()
+            assert.equals(name ~= "Pill", page.row("View") ~= nil)
+            assert.truthy(page.now():find("Beside it: ", 1, true))
+        end
+        page.pick("minimap")
+        page.click("Its own look")
+        assert.equals(nil, page.row("Layout"))
+        page.pick("polestar")
+        page.click("Its own look")
+        assert.truthy(page.row("Layout"))
+        -- Its words are not as we know them: no Pill.
+        session.env.Polestar.Nav.arrow.labelText = nil
+        ns.Set("arrows.polestar.layout", "pill")
+        page.refresh()
+        assert.equals("ring", ns.Arrows.Look("polestar").layout)
+        -- The page says why, also while this arrow follows a Pill of all arrows.
+        local NONE = "There is no Pill for this arrow now"
+        assert.equals("Arrow, Ring", list(page.tiles("Layout")))
+        assert.truthy(list(page.shown()):find(NONE, 1, true))
+        page.click("Its own look")
+        assert.falsy(list(page.shown()):find(NONE, 1, true))
+        ns.Set("arrows.all.layout", "pill")
+        page.refresh()
+        assert.truthy(list(page.shown()):find(NONE, 1, true))
+        page.pick("zygor")
+        assert.falsy(list(page.shown()):find(NONE, 1, true))
+    end)
+
+    it("has a reset arrow for the layout, and counts it as changed", function()
+        local page, ns, dui, session = boot({ nav = GUIDES })
+        assert.equals(nil, arrow(page, dui, "Layout"))
+        page.click("Layout", "Ring")
+        assert.truthy(list(page.shown()):find("1 setting on this page is changed", 1, true))
+        session:script(arrow(page, dui, "Layout"), "OnClick")
+        assert.equals("arrow", ns.Get("arrows.all.layout"))
+    end)
+
     it("starts with all arrows: a switch for each, all off, and the look they share", function()
         local page, ns, dui = boot({ nav = GUIDES })
         assert.equals(
             "Settings for, Undo the last change, Minimap arrow, World map arrow, "
                 .. "DaylightUI arrow, Polestar arrow, RestedXP arrow, Zygor arrow, Guidelime arrow, "
-                .. "Azeroth Pilot arrow, Set, Shape, View, "
-                .. "For the arrows that show the way. Your own arrow on the maps is always seen from above., "
+                .. "Azeroth Pilot arrow, Set, Shape, Layout, View, "
+                .. "Layout and View are for the arrows that show the way. Your own arrow on the maps is always seen "
+                .. "from above, and so is the small one in the Pill., "
                 .. "Body color, V2 colors for the body, Inset color, V2 colors for the inset, Size",
             list(page.shown())
         )
@@ -101,7 +159,7 @@ describe("the Arrows page", function()
         page.click("Minimap arrow")
         assert.equals(true, ns.Arrows.IsLive("minimap"))
         assert.equals(nil, page.why())
-        assert.equals("On", page.row("Minimap arrow").texts[2]:GetText())
+        assert.equals(nil, page.row("Minimap arrow").texts[2]:GetText()) -- the switch says it
         page.click("Undo the last change")
         assert.equals(false, ns.Arrows.IsLive("minimap"))
         page.pick("map")
@@ -132,6 +190,18 @@ describe("the Arrows page", function()
         assert.equals(nil, page.row("Shade for the body"))
         page.click("Undo the last change")
         assert.equals("color:azure:50", ns.Get("arrows.all.gem"))
+    end)
+
+    it("has one arrow for a color, over its first tiles, in whatever row it was picked", function()
+        local page, _, dui, session = boot()
+        local first = page.checked("Body color")
+        assert.equals(nil, arrow(page, dui, "Body color"))
+        page.click("V2 colors for the body", page.tiles("V2 colors for the body")[2])
+        assert.are_not.equal(first, page.checked("Body color"))
+        assert.equals(nil, arrow(page, dui, "V2 colors for the body"))
+        session:script(arrow(page, dui, "Body color"), "OnClick")
+        assert.equals(first, page.checked("Body color"))
+        assert.equals(nil, arrow(page, dui, "Body color"))
     end)
 
     it("hides the gem's colors for the plain arrow", function()
@@ -275,7 +345,7 @@ describe("the Arrows page", function()
 
         -- What DaylightUI's "Reset page" does: the page's own part first, then every row that saves, hidden or not.
         local function resetPage(page, ns, dui)
-            dui.fake.modules.Lustre.options.pages[6].resetAll()
+            dui.fake.modules.Lustre.options.pages[8].resetAll()
             for _, row in ipairs(page.rows) do
                 local item = row.item
                 if item.key then
@@ -292,7 +362,7 @@ describe("the Arrows page", function()
         it("shows none that is not loaded, and one line that names them all", function()
             local page, _, dui = boot()
             assert.truthy(
-                list(page.shown()):find("DaylightUI arrow, " .. LINE .. ", Set, Shape, View", 1, true),
+                list(page.shown()):find("DaylightUI arrow, " .. LINE .. ", Set, Shape, Layout, View", 1, true),
                 list(page.shown())
             )
             assert.equals("All arrows, Minimap arrow, World map arrow, DaylightUI arrow", offered(page, dui))
@@ -312,7 +382,7 @@ describe("the Arrows page", function()
         it("is found by a guide AddOn's name only on that one's own rows, which hide with it", function()
             local page = boot()
             for _, row in ipairs(page.rows) do
-                local words = string.lower((row.item.search or "") .. " " .. row.label)
+                local words = string.lower((row.item.search or "") .. " " .. tostring(row.label))
                 for _, name in ipairs({ "polestar", "restedxp", "zygor", "guidelime", "azeroth pilot" }) do
                     if row.item.type ~= "text" and words:find(name, 1, true) then
                         assert.equals(true, row.item.hidden(), row.label)
@@ -439,7 +509,7 @@ describe("the Arrows page", function()
         page.pick("quest")
         page.click("DaylightUI arrow")
         assert.truthy(page.why():find("Turn it on in DaylightUI", 1, true))
-        assert.equals("On", page.row("DaylightUI arrow").texts[2]:GetText())
+        assert.equals(nil, page.row("DaylightUI arrow").texts[2]:GetText())
     end)
 
     it("says what to do when the world map does not get its arrow back", function()
@@ -532,6 +602,28 @@ describe("the Arrows page", function()
         assert.truthy(-top >= page.stage:GetHeight())
     end)
 
+    it("puts one row back with its arrow, and counts what is changed", function()
+        local page, ns, dui, session = boot()
+        assert.equals(nil, arrow(page, dui, "Shape"))
+        page.click("Minimap arrow")
+        page.click("Shape", "Star")
+        assert.equals("2 settings on this page are changed", page.shown()[1]())
+        session:script(arrow(page, dui, "Shape"), "OnClick")
+        assert.equals("round", ns.Get("arrows.all.shape"))
+        session:script(arrow(page, dui, "Minimap arrow"), "OnClick")
+        assert.equals(false, ns.Arrows.IsLive("minimap"))
+        assert.equals("Settings for", page.shown()[1])
+        page.pick("map")
+        page.click("Its own look")
+        page.click("Shape", "Star")
+        session:script(arrow(page, dui, "Its own look"), "OnClick") -- as a click: what was picked is kept
+        assert.same({ false, true, "star" }, {
+            ns.Get("arrows.map.own"),
+            ns.Get("arrows.map.kept"),
+            ns.Get("arrows.map.shape"),
+        })
+    end)
+
     it("makes nothing new on a refresh or a change", function()
         local page = boot()
         page.tiles("Set")
@@ -551,7 +643,7 @@ describe("the Arrows page", function()
         page.click("Body color", "Gold")
         page.click("Its own look")
         assert.equals(true, ns.Get("arrows.map.kept"))
-        local ours = dui.fake.modules.Lustre.options.pages[6]
+        local ours = dui.fake.modules.Lustre.options.pages[8]
         assert.equals("arrows", ours.id)
         ours.resetAll()
         page.refresh()

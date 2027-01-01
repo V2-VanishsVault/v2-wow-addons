@@ -49,6 +49,8 @@ end
 ---   of       words behind the rows' names, for a page with two colors at once: " for the inset"
 ---   small    the first tiles are many: smaller ones, more beside each other
 ---   calm     a color that no threat warning is near: no line about it
+---   changed, reset  the reset arrow of the first row, or nil. It puts the whole color back, in whatever row it was
+---            picked: LookColors.Rows(page.Resets({ ... }, key))
 function LookColors.Rows(o)
     local rows = {}
     local function family()
@@ -114,7 +116,11 @@ function LookColors.Rows(o)
         return tiles
     end
     local of, small = o.of or "", { width = 100, columns = 6 }
-    tileRow(o.title or "Color", "accent own", firstTiles, o.title or "Color", nil, o.small and small or nil)
+    local more = { changed = o.changed, reset = o.reset }
+    for key, value in pairs(o.small and small or {}) do
+        more[key] = value
+    end
+    tileRow(o.title or "Color", "accent own", firstTiles, o.title or "Color", nil, more)
 
     local families, names = {}, {}
     for i, one in ipairs(ns.Palette.families) do
@@ -164,15 +170,14 @@ function LookColors.Rows(o)
         rows[#rows + 1] = Kit.SwitchRow({
             label = "Invert gradient" .. of,
             search = o.words .. " invert reverse flip gradient colors",
+            desc = "Runs the colors the other way round.",
             hidden = o.hidden,
             state = function()
                 local word, inverted = Tints.Split(o.get())
                 -- Words Tints does not know are a circle's own gradients.
                 local stops = Tints.Stops(word)
                 local usable = stops ~= nil and #stops > 1 or stops == nil and not PLAIN[word]
-                return inverted,
-                    usable,
-                    usable and "Runs the colors the other way round" or "One color has nothing to invert"
+                return inverted, usable, not usable and "One color has nothing to invert" or ""
             end,
             click = function()
                 local word, inverted = Tints.Split(o.get())

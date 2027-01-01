@@ -376,6 +376,10 @@ describe("the Bags item", function()
     it("tells what can be sold at the Auction House, less the cut, and who says so", function()
         local it = boot("Bags", "bags", full)
         has(it.tip("bags"), "DaylightUI's Auction House module shows more here")
+        it.env.MainMenuBarBackpackButton = {}
+        it.session:setCombat(true)
+        has(it.tip("bags"), "Click: open your bags (after combat)")
+        it.session:setCombat(false)
         it.env.Auctionator = {
             API = {
                 v1 = {
@@ -574,7 +578,7 @@ describe("the Hearthstone item", function()
         assert.equals("item:6948", it.IB.Item("hearthstone").secure().item1)
         has(it.tip("hearthstone"), "Click: go to Goldshire")
         it.session:setCombat(true)
-        hasNot(it.tip("hearthstone"), "Click:")
+        has(it.tip("hearthstone"), "Click: go to Goldshire (after combat)")
         it.game.bags[0][1] = nil
         assert.equals(nil, it.IB.Item("hearthstone").secure())
         has(it.tip("hearthstone"), "You have none with you")

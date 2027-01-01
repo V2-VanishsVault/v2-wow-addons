@@ -4,12 +4,17 @@
 --
 -- All lean on internals, listed with file and line in ADR-0113 and ADR-0126. Each is checked before use. When one is
 -- not as we know it, that arrow keeps its own look and the page says so.
+--
+-- In the Ring and the Pill (ArrowLayout.lua) the distance, the time and the name are ours too: what theirs say is read
+-- and written again in our place, and theirs are made see-through, as their arrow is. So a line they do not have, or
+-- that the player switched off there, is not in ours. Is their text not as we know it, then only the Ring is offered,
+-- and their text stays.
 local _, ns = ...
 if not ns.me then
     return
 end
 
-local me, API, Art, Arrows = ns.me, ns.API, ns.ArrowArt, ns.Arrows
+local me, API, Art, Arrows, Layout = ns.me, ns.API, ns.ArrowArt, ns.Arrows, ns.ArrowLayout
 
 --- True when a value is a table with all these functions.
 local function has(object, ...)
@@ -34,6 +39,38 @@ end
 
 local GLIDE = 12 -- how much of the rest of a turn we make up in a second
 local LOOK = 2 -- seconds between two looks for a frame of theirs
+local READ = 0.1 -- seconds between two looks at their words
+
+local function isText(region)
+    return has(region, "GetAlpha", "SetAlpha", "GetText", "IsShown")
+end
+
+-- What a line of theirs says now, without colors and pictures in it. nil when it is hidden, empty or may not be read.
+-- ours: it is hidden because we hid it.
+local function textOf(region, ours)
+    local text = region and (ours or region:IsShown()) and region:GetText()
+    if issecretvalue(text) or type(text) ~= "string" then
+        return nil
+    end
+    if string.find(text, "|", 1, true) then
+        text = string.gsub(text, "|c%x%x%x%x%x%x%x%x", "")
+        text = string.gsub(text, "|cn[^:]*:", "")
+        text = string.gsub(text, "|[TA].-|[ta]", "")
+        text = string.gsub(text, "|n", "\n")
+        text = string.gsub(text, "|r", "")
+    end
+    text = string.match(text, "^%s*(.-)%s*$")
+    return text ~= "" and text or nil
+end
+
+-- "142yd" as "142 yd": every guide writes its own way, ours is one.
+local function spaced(text)
+    return text and (string.gsub(text, "^([%d.,]+)(%a+)$", "%1 %2"))
+end
+
+local function joined(a, b)
+    return a and b and a .. "\n" .. b or a or b
+end
 
 -- Registers an arrow of ours that lies on another AddOn's. o = a target as Arrows.lua describes it, without on,
 -- repaint and off, and with:
@@ -41,25 +78,38 @@ local LOOK = 2 -- seconds between two looks for a frame of theirs
 --                 while they have not made it. An error when it is not as we know it
 --   read()        which way theirs points. Anything but a number or a secret: theirs shows, not ours. Runs every
 --                 frame, so it makes nothing
---   rest(alpha)   the alpha to give a region back; alpha = what it had. Left out: that
+--   rest(alpha, region)   the alpha to give a region back; alpha = what it had. Left out: that
 --   start(again)  hooks, when it goes on. again() is guarded: it looks for their frame, and hides what they painted
 --   stop()        takes the hooks away, when it goes off
 --   note()        a line for the page, asked only while it is on
 --   tall()        how tall ours is now, when theirs has a size setting of its own. Left out: height
 --   steps         true when theirs turns in steps: ours glides from one to the next
 --   clear(region) not given but got: register puts it there. Makes a region see-through now, for a hook of the target's
+--   words         what the Ring and the Pill write, as a table:
+--                   known()     whether their text is as we know it. True while they have not made their frame
+--                   regions()   a list of what to make see-through as well
+--                   read()      distance, time, name and "up" or "down" for another floor; nil for what is not there
+--                   hold(on)    whether ours stands there now, for a text whose alpha theirs sets in every frame.
+--                               Left out: none
+--                   lift(kind)  how far up ours stands, for a button of theirs below. Left out: not at all
 --   late          true when they may make their frame, or another one, at any time: we look again now and then
 local function register(o)
     local handle, driver, arrow, look, hidden, host, shown, tall
+    local plate, middle, lines -- the Ring or the Pill; the region ours stands on; their texts while ours are there
+    local since = 0 -- seconds since the last look at their words
+    local words = o.words
     local looking = false -- a look for their frame is on its way
     local had = {} -- region -> the alpha it had before we made it see-through
 
     local function giveBack()
+        if words and words.hold then
+            ns.Try(words.hold, false)
+        end
         for region, alpha in pairs(had) do
             had[region] = nil
             local ran, now
             if o.rest then
-                ran, now = ns.Try(o.rest, alpha)
+                ran, now = ns.Try(o.rest, alpha, region)
             end
             ns.Try(region.SetAlpha, region, ran and now or alpha)
         end
@@ -84,26 +134,89 @@ local function register(o)
         return angle
     end
 
+    local function knowsWords()
+        return words ~= nil and words.known() == true
+    end
+
+    local function write()
+        since = 0
+        plate.SetWords(words.read())
+        if words.lift then
+            plate.SetLift(words.lift(look.layout))
+        end
+    end
+
+    -- Puts the arrow where the layout has it, and makes or takes away what stands around it.
+    local function dress()
+        local before = lines
+        lines = nil
+        arrow.SetLook(look)
+        if look.layout == "arrow" then
+            if plate then
+                plate.Release()
+                plate = nil
+                arrow.frame:ClearAllPoints()
+                arrow.frame:SetPoint("CENTER", middle, "CENTER", 0, 0)
+                arrow.frame:SetFrameLevel(host:GetFrameLevel() + (o.level or 1))
+            end
+            arrow.SetHeight(tall or o.height)
+        else
+            local ours = knowsWords()
+            plate = plate or Layout.Attach(host, { level = o.level, spot = middle })
+            -- (Without words no Pill: their frame may have been made only after the look was read.)
+            plate.Set(ours and look.layout or "ring", look.size, tall or o.height, not ours)
+            plate.SetLift(ours and 0 or Layout.Clear(look.size, tall or o.height))
+            plate.Hold(arrow)
+            arrow.SetHeight(plate.ArrowHeight(look.size))
+            if ours then
+                lines = words.regions()
+                write()
+            end
+        end
+        if before and not lines then
+            giveBack() -- their words again; what is ours still is cleared in the next update
+        end
+    end
+
     local function update(_, elapsed)
         local angle = o.read()
         if issecretvalue(angle) or type(angle) == "number" then
             for i = 1, #hidden do
                 o.clear(hidden[i])
             end
+            if lines then
+                if words.hold then
+                    words.hold(true)
+                end
+                for i = 1, #lines do
+                    o.clear(lines[i])
+                end
+            end
             if o.tall then
                 local now = o.tall()
                 if now ~= tall then
                     tall = now
-                    arrow.SetHeight(now)
+                    dress()
                 end
             end
             if o.steps and not issecretvalue(angle) then
                 angle = glide(angle, elapsed)
             end
             arrow.SetAngle(angle)
+            if plate then
+                since = since + (elapsed or 0)
+                if lines and since >= READ then
+                    write()
+                end
+                plate.SetNorth(GetPlayerFacing())
+                plate.SetShown(true)
+            end
         else
             shown = nil
             arrow.SetAngle(nil)
+            if plate then
+                plate.SetShown(false)
+            end
             if next(had) then
                 giveBack()
             end
@@ -133,13 +246,16 @@ local function register(o)
             if arrow then -- they show another frame now
                 giveBack()
                 arrow.Release()
+                if plate then
+                    plate.Release()
+                    plate = nil
+                end
             end
-            host, hidden, shown, tall = now, regions, nil, nil
+            host, hidden, shown, tall, middle, lines = now, regions, nil, nil, spot, nil
             arrow = Art.Attach(host, { level = o.level })
             arrow.frame:ClearAllPoints()
             arrow.frame:SetPoint("CENTER", spot, "CENTER", 0, 0)
-            arrow.SetHeight(o.height)
-            arrow.SetLook(look)
+            dress()
             -- A child of theirs: it runs only while their frame is shown.
             driver = driver or CreateFrame("Frame", nil, host)
             driver:SetParent(host)
@@ -157,6 +273,7 @@ local function register(o)
         guide = o.guide,
         untested = o.untested,
         tilts = true,
+        pill = knowsWords,
         hint = o.hint,
         available = o.available,
         note = function()
@@ -172,7 +289,8 @@ local function register(o)
         repaint = function(now)
             look = now
             if arrow then
-                arrow.SetLook(now)
+                dress()
+                update()
             end
         end,
         off = function()
@@ -184,6 +302,11 @@ local function register(o)
                 arrow.Release()
                 arrow = nil
             end
+            if plate then
+                plate.Release()
+                plate = nil
+            end
+            lines = nil
             giveBack()
             if o.stop then
                 o.stop()
@@ -199,6 +322,7 @@ end
 do
     local OTHER = "DaylightUI draws its arrow another way now."
     local hooks = {}
+    local holding = false -- ours is there, and the name of a gathering node is hidden
 
     -- The frame is made the first time the player switches DaylightUI's arrow on.
     local function frame()
@@ -242,6 +366,31 @@ do
         read = function()
             return (frame().arrow:GetRotation())
         end,
+        words = {
+            known = function()
+                local f = frame()
+                return f == nil or isText(f.dist) and isText(f.what)
+            end,
+            regions = function()
+                return { frame().dist }
+            end,
+            -- It knows no time, and a name only for a gathering node.
+            read = function()
+                local f = frame()
+                local alpha = f.what:GetAlpha()
+                local there = issecretvalue(alpha) or type(alpha) == "number" and alpha > 0.5
+                return spaced(textOf(f.dist)), nil, there and textOf(f.what, true) or nil
+            end,
+            -- DaylightUI sets the alpha of that name in every frame, maybe after our turn, and wants no hooks on its
+            -- texts (its API.md). It never shows or hides this one. So we hide it, and its alpha still says what
+            -- DaylightUI wants.
+            hold = function(on)
+                if on ~= holding then
+                    holding = on
+                    frame().what:SetShown(not on)
+                end
+            end,
+        },
         -- Both paint the picture again, and the first makes the frame. DaylightUI calls both through this table.
         start = function(again)
             local module = ns.Internal("Quests", "Arrow")
@@ -331,9 +480,41 @@ do
                 return (theirs.GetAngle())
             end
         end,
-        -- While its hourglass turns, Polestar itself keeps the dial at 0, and sets it to 1 after that.
-        rest = function(alpha)
-            return theirs.IsBusy() and 0 or alpha
+        words = {
+            known = function()
+                local arrow = find()
+                return type(arrow) == "table"
+                    and isText(arrow.distText)
+                    and isText(arrow.labelText)
+                    and isText(arrow.etaText)
+            end,
+            regions = function()
+                local out = {}
+                for _, name in ipairs({ "distText", "labelText", "etaText", "timerText", "floorIcon", "backing" }) do
+                    if has(theirs[name], "GetAlpha", "SetAlpha") then
+                        out[#out + 1] = theirs[name]
+                    end
+                end
+                return out
+            end,
+            -- timerText counts a timed quest down: it stands over the name.
+            read = function()
+                local nav, floor = _G.Polestar.Nav, nil
+                if type(nav.FloorHint) == "function" then
+                    floor = nav.FloorHint()
+                end
+                local timer = isText(theirs.timerText) and textOf(theirs.timerText) or nil
+                return spaced(textOf(theirs.distText)),
+                    textOf(theirs.etaText),
+                    joined(timer, textOf(theirs.labelText)),
+                    floor
+            end,
+        },
+        -- While its hourglass turns, Polestar itself keeps the dial and its words at 0, and sets them to 1 after that.
+        -- The sign for another floor and the plate behind the words it leaves alone.
+        rest = function(alpha, region)
+            local leaves = region == theirs.floorIcon or region == theirs.backing
+            return not leaves and theirs.IsBusy() and 0 or alpha
         end,
     })
 end
@@ -382,6 +563,24 @@ do
         parts = function()
             return _G.RXPG_ARROW, picture(), { picture() }
         end,
+        -- One text for both: the title, and below it the distance in brackets.
+        words = {
+            known = function()
+                local frame = _G.RXPG_ARROW
+                return frame == nil or isText(frame.text)
+            end,
+            regions = function()
+                return { _G.RXPG_ARROW.text }
+            end,
+            read = function()
+                local text = textOf(_G.RXPG_ARROW.text)
+                local title, dist = string.match(text or "", "^(.-)%s*%(([^()]*)%)$")
+                if dist then
+                    return spaced(dist), nil, title
+                end
+                return nil, nil, text
+            end,
+        },
         tall = function()
             return _G.RXPG_ARROW:GetHeight() * 30 / 32 -- its Arrow Scale sizes the frame, which is 32 at first
         end,
@@ -465,6 +664,28 @@ do
             local f = frame()
             return f.arrow:IsShown() and angles[f] or nil
         end,
+        -- desc: the distance and the time in one line, and below it what else it has to say, such as a wait.
+        words = {
+            known = function()
+                local there = pointer() -- nil until Zygor has started
+                local f = there and there.ArrowFrame
+                return f == nil or isText(f.title) and isText(f.desc)
+            end,
+            regions = function()
+                return { frame().title, frame().desc }
+            end,
+            read = function()
+                local f = frame()
+                local first, more = string.match(textOf(f.desc) or "", "^([^\n]*)\n?(.*)$")
+                local time = string.match(first, "%d+:%d%d[:%d]*")
+                local dist = string.gsub(first, "%s*%d+:%d%d[:%d]*.*$", "")
+                more = more ~= "" and more or nil
+                if not string.find(dist, "%d") then
+                    dist, more = nil, joined(dist ~= "" and dist or nil, more)
+                end
+                return spaced(dist), time, joined(textOf(f.title), more)
+            end,
+        },
         start = function()
             on = true
         end,
@@ -525,7 +746,7 @@ do
     end
 
     -- o: id, label, addon, name = what the page calls the AddOn, frame() -> their frame, key = its picture's field,
-    -- middle, tall(frame)
+    -- middle, tall(frame), words(frame) -> their texts, or nil when they are not as we know them, read(frame), lift
     local function sheetArrow(o)
         local texture
         local other = o.name .. " draws its arrow another way now."
@@ -565,6 +786,21 @@ do
                 end
                 return f, texture, { texture }
             end,
+            words = {
+                known = function()
+                    local f = o.frame()
+                    return f == nil or o.words(f) ~= nil
+                end,
+                regions = function()
+                    return o.words(o.frame())
+                end,
+                read = function()
+                    return o.read(o.frame())
+                end,
+                lift = o.lift and function(kind)
+                    return o.lift(o.frame(), kind)
+                end,
+            },
             tall = function()
                 return o.tall(o.frame())
             end,
@@ -596,6 +832,15 @@ do
         tall = function(f)
             return f:GetHeight() * 0.8 -- its frame is a square around a wide picture
         end,
+        words = function(f)
+            return isText(f.text) and isText(f.eta) and { f.text, f.eta } or nil
+        end,
+        -- The player switches both on in Guidelime. Instead of a distance it may say what to do. It gives no name.
+        read = function(f)
+            local text = textOf(f.text)
+            local far = text ~= nil and string.find(text, "^%d") ~= nil
+            return far and text or nil, textOf(f.eta), not far and text or nil
+        end,
     })
     sheetArrow({
         id = "apr",
@@ -608,6 +853,24 @@ do
         end,
         tall = function(f)
             return f:GetHeight() * 1.1
+        end,
+        -- Its lines of the step are made as they are needed, all in one frame. That frame stays: the button that skips
+        -- a step hangs below it. It gives no time.
+        words = function(f)
+            if isText(f.distance) and has(f.actionTextFrame, "GetAlpha", "SetAlpha", "IsShown") then
+                return { f.distance, f.actionTextFrame }
+            end
+        end,
+        read = function(f)
+            local name
+            for _, line in ipairs(f.actionTextFrame:IsShown() and f.actionTexts or {}) do
+                name = joined(name, isText(line) and textOf(line) or nil)
+            end
+            return textOf(f.distance), nil, name
+        end,
+        lift = function(f, kind)
+            local button = f.Button
+            return kind == "ring" and has(button, "IsShown") and button:IsShown() and 26 or 0
         end,
     })
 end

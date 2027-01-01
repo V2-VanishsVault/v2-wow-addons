@@ -62,14 +62,20 @@ local function toggle(key, label, desc, default, needs)
 end
 
 -- What the box starts with; the player changes it for one card on the card itself.
-local gratsRow = {
-    label = "Text for grats",
-    search = "grats congratulations message text card",
-    make = function(view, host)
-        Kit.Label(host, "Text for grats")
+local gratsViews = setmetatable({}, { __mode = "k" }) -- the page's box, and that of the search results
+local gratsRow = Kit.Row(
+    "Text for grats",
+    "grats congratulations message text card",
+    function(view, host)
         local box = API.Input(host, { maxLetters = 200 })
         box:SetWidth(230)
         box:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
+        Kit.Label(host, "Text for grats", box, 26) -- 26: the arrow
+        function view.PlaceArrow(arrow)
+            arrow:SetPoint("RIGHT", box, "LEFT", -10, 0)
+        end
+        view.Follow(box)
+        view.box, gratsViews[view] = box, true
         box:SetScript("OnEscapePressed", function()
             view.cancel = true
             box:ClearFocus()
@@ -78,18 +84,43 @@ local gratsRow = {
             local text = not view.cancel and A.Card.Tidy(box:GetText())
             view.cancel = nil
             if text then
-                ns.Try(IB.ItemSet, "activity", "gratsText", text)
+                Kit.Record(function()
+                    IB.ItemSet("activity", "gratsText", text)
+                end)
             end
-            C_Timer.After(0, API.RefreshOptions)
+            C_Timer.After(0, Kit.Refresh)
         end)
         function view.Draw()
+            local usable = IB.ItemGet("activity", "card") == true
+            box:EnableMouse(usable) -- the page dims the row
             if not box:HasFocus() then
                 box:SetText(IB.ItemGet("activity", "gratsText"))
             end
+            view.Arrow(usable)
             return 40
         end
     end,
-}
+    nil,
+    {
+        light = true,
+        desc = "What the card says at first. Enter saves it.",
+        changed = function()
+            return IB.ItemGet("activity", "gratsText") ~= A.Card.DEFAULT
+        end,
+        reset = function()
+            for view in pairs(gratsViews) do
+                if view.box:HasFocus() then -- else the words in it would be saved again when it loses the focus
+                    view.cancel = true
+                    view.box:ClearFocus()
+                end
+            end
+            IB.ItemSet("activity", "gratsText", A.Card.DEFAULT)
+        end,
+    }
+)
+function gratsRow.disabled(get)
+    return not get("card")
+end
 
 local mutedRow = {
     label = "Muted people",
@@ -109,7 +140,7 @@ local mutedRow = {
             if keys[1] then
                 API.Menu(self, keys, words, nil, function(who)
                     A.Unmute(who)
-                    API.RefreshOptions()
+                    Kit.Refresh()
                 end, 200)
             end
         end)
@@ -159,7 +190,7 @@ local function options()
                 return not get("card")
             end,
         },
-        custom(gratsRow),
+        gratsRow,
         { type = "text", label = "{name} stands for the person's name. You can change the text on each card." },
         toggle(
             "share",
@@ -229,6 +260,9 @@ IB.Register({
         running = true
         A.Sources.Start()
         A.Sharing.Start()
+        C_Timer.After(0, function() -- once the item counts as live
+            A.Safely(A.Card.Sample)
+        end)
     end,
     stop = function()
         running = false

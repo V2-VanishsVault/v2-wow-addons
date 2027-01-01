@@ -1641,6 +1641,54 @@ describe("the Banners and Scenes page", function()
         assert.truthy(it.env.DaylightUIFishScene:IsShown())
     end)
 
+    it("has DaylightUI's rows for plain settings, units on the numbers, and the kit's for what it is about", function()
+        local it, page = open({ banners = { place = "scenes" } })
+        local shown = it.fake.openPage("Lustre.banners")
+        for _, row in ipairs(page.rows) do
+            assert.is_true(row.item.key ~= "banners.place")
+            if row.item.type == "slider" then
+                local speedOrSize = row.label == "Speed" or row.label == "Size"
+                assert.equals(speedOrSize and "x" or "%", row.item.unit, row.item.key)
+            end
+        end
+        for label, want in pairs({ Look = { "scenes.look", "daylight" }, Height = { "scenes.height", "bars" } }) do
+            local item = page.row(label).item
+            assert.equals("dropdown " .. want[1], item.type .. " " .. item.key)
+            local before = it.ns.Get(want[1])
+            it.dui.Options.Set(shown, item, want[2])
+            assert.equals(want[2], it.ns.Get(want[1]))
+            assert.truthy(it.dui.Options.Undo.Back())
+            assert.equals(before, it.ns.Get(want[1]))
+        end
+        assert.equals(0, #it.seen)
+    end)
+
+    it("counts a changed style, and the arrow over the tiles puts it back", function()
+        local it, page = open()
+        assert.is_true(page.rows[1].item.hidden())
+        local arrows = #it.fake.iconButtons
+        page.click("Style: level up", "Rune circle")
+        assert.equals("1 setting on this page is changed", page.rows[1].item.label())
+        assert.equals(arrows + 1, #it.fake.iconButtons)
+        it.session:script(it.fake.iconButtons[arrows + 1].button, "OnClick")
+        assert.equals("daylight", it.ns.Get("banners.level.style"))
+        page.refresh()
+        assert.equals("DaylightUI's own", page.checked("Style: level up"))
+        assert.is_true(page.rows[1].item.hidden())
+    end)
+
+    it("puts a banner's color back with the arrow over its tiles, and counts it", function()
+        local it, page = open()
+        page.click("Style: level up", "Rune circle")
+        local before, arrows = it.ns.Get("banners.level.color"), #it.fake.iconButtons
+        page.click("Color", "Class color")
+        assert.equals("class", it.ns.Get("banners.level.color"))
+        assert.equals("2 settings on this page are changed", page.rows[1].item.label())
+        assert.equals(arrows + 1, #it.fake.iconButtons)
+        it.session:script(it.fake.iconButtons[arrows + 1].button, "OnClick")
+        assert.equals(before, it.ns.Get("banners.level.color"))
+    end)
+
     it("names the plugin that shows a banner in place of DaylightUI", function()
         local it, page = open({ banners = { place = "zone" } })
         it.ns.API.GetSetting = function()

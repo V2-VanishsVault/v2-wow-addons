@@ -25,12 +25,14 @@ local SIZES = {
     addon = { 200, 52 },
     minimap = { 64, 64 },
     action = { 44, 44 },
+    buff = { 36, 36 },
     dayarc = { 120, 60 },
 }
 local DEFAULT = "Daylight Default" -- the tile for DaylightUI's own border, and what the example calls it
 local PLAIN = "DaylightUI's thin border" -- the tile action buttons begin with
 local SAME = { all = "Same as all borders", window = "Same as windows", frame = "Same as frames" }
-local AS = { all = ", as all borders", window = ", as windows", frame = ", as frames" }
+SAME.small = "Same as small icons"
+local AS = { all = ", as all borders", window = ", as windows", frame = ", as frames", small = ", as small icons" }
 
 local function off()
     return not Borders.ready
@@ -141,7 +143,7 @@ local function words(style)
             end
         end
     end
-    if style.gems and value("gems") ~= "border" then
+    if style.gems and value("gems") ~= "border" and place().id ~= "buff" then
         out[#out + 1] = "gems " .. Tints.Label(value("gems"))
     end
     return "Now: " .. table.concat(out, ", ") .. as
@@ -166,10 +168,10 @@ local function setShape(name, new)
     return set(name, new)
 end
 
--- Nameplates, small icons and action buttons have no shine.
+-- Nameplates, small icons, buffs and action buttons have no shine.
 local function shines()
     local id = place().id
-    return id ~= "plate" and id ~= "small" and id ~= "action"
+    return id ~= "plate" and id ~= "small" and id ~= "action" and id ~= "buff"
 end
 
 -- Every place has a border of its own, so the one for all of them shows on nothing.
@@ -185,10 +187,34 @@ local function unused()
     return true
 end
 
+-- The bars whose icons have no border at all in DaylightUI: "buff", "debuff", "buff and debuff" or nil, and what
+-- gives them one again. Those on the unit frames have settings of their own.
+local function bare()
+    local names, steps = {}, {}
+    for _, one in ipairs({ { "buff", "settings.borderPx" }, { "debuff", "settings.debuff.borderPx" } }) do
+        if API.GetSetting("Buffs", one[2]) == 0 then
+            names[#names + 1] = one[1]
+            steps[#steps + 1] = { scope = "Buffs", path = one[2], value = 2 }
+        end
+    end
+    return names[1] and table.concat(names, " and "), steps
+end
+
 local function lasting()
     local style = picked()
     if unused() then
         return { text = "Windows, frames and nameplates each have a border of their own, so this one does not show." }
+    elseif style and place().id == "buff" then
+        local bars, steps = bare()
+        return bars
+                and {
+                    text = "Border thickness is 0 for your " .. bars .. " bar in DaylightUI, so nothing shows there.",
+                    button = "Make it 2 pixels",
+                    fix = function()
+                        page.Save(steps)
+                    end,
+                }
+            or nil
     elseif not style or place().id == "action" then
         return nil -- (action buttons take nothing but the style from the settings asked for below)
     end
@@ -260,6 +286,10 @@ end
 -- How wide the border of the example is: as in game on a box of its size, with the player's width.
 local function samplePx(size)
     local id = place().id
+    if id == "buff" then -- as wide as DaylightUI's own setting, but never too thin for the picture
+        local px = API.GetSetting("Buffs", "settings.borderPx")
+        return math.max(THIN, type(px) == "number" and px or 0)
+    end
     local base = id == "action" and 16 or shape("borderPx")
     if plateOwn() or id == "plate" or type(base) ~= "number" then
         base = type(base) == "number" and plateOwn() and base or 4 -- a nameplate's is DaylightUI's own rule
@@ -371,7 +401,7 @@ local function tilesNow()
     if id == "all" then
         return forAll
     end
-    forOne[1].name = id == "action" and PLAIN or SAME[Borders.Follows(id)]
+    forOne[1].name = id == "action" and PLAIN or SAME[id == "buff" and "small" or Borders.Follows(id)]
     return forOne
 end
 
@@ -386,17 +416,33 @@ local function about(id, text)
     }
 end
 
+-- The style's reset arrow. Another addon's border for all borders is not ours to put back, as with "Reset page".
+local function styleChanged()
+    local where = place().id
+    if where == "all" then
+        return styleAt("all") ~= nil
+    end
+    local key = Borders.SettingKey(where, "style")
+    return ns.Get(key) ~= ns.Default(key)
+end
+local function resetStyle()
+    local where = place().id
+    pick(where == "all" and "daylight" or ns.Default(Borders.SettingKey(where, "style")))
+end
+
 local items = {
+    Kit.ChangedRow(PAGE),
     Kit.MenuRow({
         label = "Settings for",
         search = table.concat(found, " ")
-            .. " glow shine metal gemstone gem finish thickness color gradient invert borders and portraits separate",
+            .. " glow shine metal gemstone gem finish thickness color gradient invert borders and portraits separate"
+            .. " small icons buffs debuffs auras other addons minimap action buttons day and night",
         hidden = off,
         choices = Borders.Places,
         current = place,
         choose = function(id)
             ns.Set("borderPlace", id)
-            API.RefreshOptions()
+            Kit.Refresh()
         end,
         nothing = "",
     }),
@@ -417,6 +463,14 @@ local items = {
         "Small icons: square icons and buttons up to 56 wide, in windows, on bars and in other addons. The smaller the "
             .. "icon, the thinner its border. Until you pick "
             .. "a style, they look like the window or frame they are in."
+    ),
+    about(
+        "buff",
+        "Buffs and debuffs: the icons of the buff and debuff bars, and those on unit, party and raid frames. Until "
+            .. "you pick a style, they look like small icons. On the buff bar, your color replaces the colors "
+            .. "DaylightUI gives to kinds of buffs. A debuff keeps the color that says what removes it, and your "
+            .. "border goes around that. Gems, finishes and lights do not show here. For the bars, DaylightUI has the "
+            .. "slider Border thickness on its pages Buffs and Debuffs."
     ),
     about(
         "addon",
@@ -447,6 +501,8 @@ local items = {
         width = SIZE.width,
         height = SIZE.height,
         tiles = tilesNow,
+        changed = styleChanged,
+        reset = resetStyle,
         state = function()
             local id = Borders.PlaceStyle(place().id)
             for i, tile in ipairs(tilesNow()) do
@@ -526,7 +582,7 @@ for _, option in ipairs(options) do
         end
         return out
     end
-    items[#items + 1] = Kit.TileRow({
+    local row = {
         label = option.label,
         title = option.label,
         search = WORDS .. " " .. table.concat(names, " ") .. " " .. option.label,
@@ -550,7 +606,14 @@ for _, option in ipairs(options) do
         paint = function(item, tile, each)
             paint(item, picked(), each, PREVIEW[option.id] and PREVIEW[option.id](tile.id))
         end,
-    })
+    }
+    -- The metals, the gemstones and a metal's finish are one setting, so one arrow puts it back: the first row's.
+    if option.name ~= "metal" or option.id == "metal" then
+        page.Resets(row, function()
+            return Borders.SettingKey(source(), option.name)
+        end)
+    end
+    items[#items + 1] = Kit.TileRow(row)
 end
 
 -- One slider for each place: DaylightUI ties a slider to its setting.
@@ -585,9 +648,17 @@ items[#items + 1] = {
     end,
     hidden = function()
         local px = shape("borderPx")
-        return off() or picked() == nil or place().id == "action" or type(px) ~= "number" or px < THIN or px >= FINE
+        local id = place().id
+        local other = id == "action" or id == "buff" -- (they have a thickness of their own)
+        return off() or picked() == nil or other or type(px) ~= "number" or px < THIN or px >= FINE
     end,
 }
+
+local function keyOf(name)
+    return function()
+        return Borders.SettingKey(source(), name)
+    end
+end
 
 local function add(rows)
     for _, row in ipairs(rows) do
@@ -595,7 +666,7 @@ local function add(rows)
     end
 end
 
-add(ns.LookColors.Rows({
+add(ns.LookColors.Rows(page.Resets({
     words = WORDS,
     get = function()
         return value("color")
@@ -607,9 +678,9 @@ add(ns.LookColors.Rows({
         local style = picked()
         return off() or follows() or not (style and style.color)
     end,
-}))
+}, keyOf("color"))))
 
-add(ns.LookColors.Rows({
+add(ns.LookColors.Rows(page.Resets({
     words = WORDS .. " gem gems jewel jeweled diamond",
     title = "Gem color",
     of = " for the gems",
@@ -631,15 +702,16 @@ add(ns.LookColors.Rows({
     end,
     hidden = function()
         local style = picked()
-        return off() or follows() or not (style and style.gems)
+        return off() or follows() or place().id == "buff" or not (style and style.gems)
     end,
-}))
+}, keyOf("gems"))))
 
 --- DaylightUI's "Reset page" for this page (Core/Plugin.lua). A border of another addon stays: it is not ours. So does
 --- what the page is about.
 function ns.ResetBorders()
     local keys = { "borderGlowKept" }
-    for _, where in ipairs({ "all", "window", "frame", "plate", "small", "addon", "minimap", "action", "dayarc" }) do
+    local places = { "all", "window", "frame", "plate", "small", "addon", "minimap", "action", "dayarc", "buff" }
+    for _, where in ipairs(places) do
         keys[#keys + 1] = Borders.SettingKey(where, "width")
         if where ~= "all" then
             keys[#keys + 1] = Borders.SettingKey(where, "style")

@@ -20,6 +20,7 @@
 --       tip = function(tip, get) end,   Tip.lua says what tip can do
 --       still = true,               its tooltip is not filled again while it is up
 --       click = function(button, frame) end,   "LeftButton" or "RightButton"
+--       from = "Angler",            the AddOn that offers it; only Public.lua sets this
 --       secure = function() end,    attributes for a secure button, { type1 = "item", item1 = "item:6948" }
 --   })
 --
@@ -63,6 +64,9 @@ function IB.Register(item)
     items[item.id] = item
     order[#order + 1] = item.id
     IB.Apply()
+    if IB.LateItem then -- Page.lua, once its cards are made
+        IB.LateItem(item)
+    end
     return item
 end
 
@@ -106,8 +110,8 @@ function IB.IsBroken(id)
     return broken[id] == true
 end
 
---- Every item, in the order of the .toc: { id, name, icon, available, bar, section, index }; the last three are nil
---- for one that is on no bar. A new table.
+--- Every item, in the order of the .toc: { id, name, from, icon, available, bar, section, index }; the last three are
+--- nil for one that is on no bar, from is nil for one of ours. A new table.
 function IB.Items()
     local where = {}
     for bar, sections in pairs(IB.AllPlaces()) do
@@ -123,6 +127,7 @@ function IB.Items()
         out[i] = {
             id = id,
             name = items[id].name,
+            from = items[id].from,
             icon = items[id].icon,
             available = IB.Available(id),
             bar = at[1],

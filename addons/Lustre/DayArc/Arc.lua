@@ -110,14 +110,19 @@ local function forget()
     if mover then
         placed = false
         me.ResetMover(KEY)
-        ns.Set("dayArc.newSpot", false)
+        if get("newSpot") then
+            ns.Set("dayArc.newSpot", false)
+        end
     end
 end
 
 --- DaylightUI knows the frame only once it was on in this session, so until then the wish is saved.
 function Arc.ForgetSpot()
-    ns.Set("dayArc.newSpot", true)
-    forget()
+    if mover then
+        forget() -- no wish is saved: taken back at once, it would cost the player the step in DaylightUI's Undo
+    else
+        ns.Set("dayArc.newSpot", true)
+    end
     Arc.Apply() -- round the minimap it stays there
 end
 
@@ -145,7 +150,8 @@ local function register()
         return
     end
     placed = false
-    mover = me.RegisterMover(frame, KEY, "Day and Night", PLACE, { page = "Lustre.daynight" }) == true
+    local settings = { page = "Lustre.daynight", setting = "dayArc.on" } -- where the handle's settings button goes
+    mover = me.RegisterMover(frame, KEY, "Day and Night", PLACE, settings) == true
     if not mover then
         ns.Report("Lustre: DaylightUI did not take the mover of Day and Night")
     end
@@ -157,6 +163,7 @@ local function register()
         end,
         scope = "Lustre",
         path = "dayArc.fade",
+        page = "Lustre.daynight", -- it shows in full while that page is open; not in DaylightUI's API.md
     })
     if get("newSpot") then
         forget()

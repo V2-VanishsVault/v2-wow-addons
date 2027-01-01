@@ -47,38 +47,46 @@ describe("Core/Plugin.lua", function()
     end)
 
     it(
-        "has an Overview and twelve more pages; the first of those, Color: a toggle for a setting that exists, then labeled text rows",
+        "has an Overview and sixteen more pages; the second of those, Color: a toggle for a setting that exists, then labeled text rows",
         function()
             local _, dui = boot()
             local def = dui.fake.modules.Lustre
-            assert.equals(13, #def.options.pages)
+            assert.equals(17, #def.options.pages)
             assert.equals("overview", def.options.pages[1].id)
-            assert.equals("main", def.options.pages[2].id)
-            assert.equals("Color", def.options.pages[2].label)
-            assert.equals("textures", def.options.pages[3].id)
-            assert.equals("Textures", def.options.pages[3].label)
-            assert.equals("borders", def.options.pages[4].id)
-            assert.equals("Borders", def.options.pages[4].label)
-            assert.equals("portraits", def.options.pages[5].id)
-            assert.equals("Portraits", def.options.pages[5].label)
-            assert.equals("arrows", def.options.pages[6].id)
-            assert.equals("Arrows", def.options.pages[6].label)
-            assert.equals("infobar", def.options.pages[7].id)
-            assert.equals("Info Bar", def.options.pages[7].label)
-            assert.equals("daynight", def.options.pages[8].id)
-            assert.equals("cursor", def.options.pages[9].id)
-            assert.equals("Day and Night", def.options.pages[8].label)
-            assert.equals("banners", def.options.pages[10].id)
-            assert.equals("Banners and Scenes", def.options.pages[10].label)
-            assert.equals("weather", def.options.pages[11].id)
-            assert.equals("Weather", def.options.pages[11].label)
-            assert.equals("festive", def.options.pages[12].id)
-            assert.equals("Festive", def.options.pages[12].label)
-            assert.equals("castbar", def.options.pages[13].id)
-            assert.equals("Cast Bar", def.options.pages[13].label)
-            assert.equals("Color picker", def.options.pages[2].groups[1].label)
+            assert.equals("presets", def.options.pages[2].id)
+            assert.equals("Presets", def.options.pages[2].label)
+            assert.equals("main", def.options.pages[3].id)
+            assert.equals("Color", def.options.pages[3].label)
+            assert.equals("textures", def.options.pages[4].id)
+            assert.equals("Textures", def.options.pages[4].label)
+            assert.equals("borders", def.options.pages[5].id)
+            assert.equals("Borders", def.options.pages[5].label)
+            assert.equals("tooltips", def.options.pages[6].id)
+            assert.equals("Tooltips", def.options.pages[6].label)
+            assert.equals("portraits", def.options.pages[7].id)
+            assert.equals("Portraits", def.options.pages[7].label)
+            assert.equals("arrows", def.options.pages[8].id)
+            assert.equals("Arrows", def.options.pages[8].label)
+            assert.equals("infobar", def.options.pages[9].id)
+            assert.equals("Info Bar", def.options.pages[9].label)
+            assert.equals("daynight", def.options.pages[10].id)
+            assert.equals("flights", def.options.pages[11].id)
+            assert.equals("Flights", def.options.pages[11].label)
+            assert.equals("cursor", def.options.pages[12].id)
+            assert.equals("Day and Night", def.options.pages[10].label)
+            assert.equals("banners", def.options.pages[13].id)
+            assert.equals("Banners and Scenes", def.options.pages[13].label)
+            assert.equals("weather", def.options.pages[14].id)
+            assert.equals("Weather", def.options.pages[14].label)
+            assert.equals("festive", def.options.pages[15].id)
+            assert.equals("Festive", def.options.pages[15].label)
+            assert.equals("castbar", def.options.pages[16].id)
+            assert.equals("Cast Bar", def.options.pages[16].label)
+            assert.equals("combattext", def.options.pages[17].id)
+            assert.equals("Combat Text", def.options.pages[17].label)
+            assert.equals("Color picker", def.options.pages[3].groups[1].label)
             local toggles, texts = 0, 0
-            for _, group in ipairs(def.options.pages[2].groups) do
+            for _, group in ipairs(def.options.pages[3].groups) do
                 for _, item in ipairs(group.items) do
                     assert.equals("string", type(item.label))
                     if item.type == "toggle" then
@@ -98,21 +106,21 @@ describe("Core/Plugin.lua", function()
 
     it("gives every page a card, without which DaylightUI refuses it, seen only when nothing works", function()
         local ns, dui = boot()
-        for i = 3, 7 do
+        for i = 4, 9 do
             local groups = dui.fake.modules.Lustre.options.pages[i].groups
             assert.equals(1, #groups)
             assert.equals(2, #groups[1].items) -- the second is for an error of ours
         end
         local pages = dui.fake.modules.Lustre.options.pages
-        assert.equals(true, pages[3].groups[1].items[1].hidden())
+        assert.equals(true, pages[4].groups[1].items[1].hidden())
         ns.Borders.ready = true
-        assert.equals(true, pages[4].groups[1].items[1].hidden())
+        assert.equals(true, pages[5].groups[1].items[1].hidden())
         ns.Borders.ready = false
-        assert.equals(false, pages[4].groups[1].items[1].hidden())
-        assert.equals(true, pages[4].groups[1].items[2].hidden())
+        assert.equals(false, pages[5].groups[1].items[1].hidden())
+        assert.equals(true, pages[5].groups[1].items[2].hidden())
         ns.bordersError = "x" -- our own error: DaylightUI's version is not to blame
-        assert.equals(true, pages[4].groups[1].items[1].hidden())
-        assert.equals(false, pages[4].groups[1].items[2].hidden())
+        assert.equals(true, pages[5].groups[1].items[1].hidden())
+        assert.equals(false, pages[5].groups[1].items[2].hidden())
         ns.bordersError = nil
         -- Which of the two lines shows: "1", "2" or "" (neither, so DaylightUI shows no card).
         local function line(i)
@@ -124,21 +132,21 @@ describe("Core/Plugin.lua", function()
         end
         ns.PortraitRings.ready, ns.Ornaments.ready, ns.Circles.ready = false, false, true
         ns.PortraitPop.ready = false
-        assert.equals("", line(5))
-        ns.Circles.ready = false
-        assert.equals("1", line(5))
-        ns.circlesError = "x"
-        assert.equals("2", line(5))
-        assert.equals("", line(6))
-        ns.ResetArrows = nil -- as when an error stopped ArrowPage.lua while it loaded
-        assert.equals("2", line(6))
-        assert.equals("", line(3))
-        ns.ResetTextures = nil
-        assert.equals("2", line(3))
         assert.equals("", line(7))
-        ns.infoBarError = "x"
+        ns.Circles.ready = false
+        assert.equals("1", line(7))
+        ns.circlesError = "x"
         assert.equals("2", line(7))
-        for i = 3, 7 do
+        assert.equals("", line(8))
+        ns.ResetArrows = nil -- as when an error stopped ArrowPage.lua while it loaded
+        assert.equals("2", line(8))
+        assert.equals("", line(4))
+        ns.ResetTextures = nil
+        assert.equals("2", line(4))
+        assert.equals("", line(9))
+        ns.infoBarError = "x"
+        assert.equals("2", line(9))
+        for i = 4, 9 do
             local ours = pages[i].groups[1].items[2].label
             assert.truthy(ours:find("error in Lustre", 1, true) and ours:find("/lbug", 1, true))
         end
@@ -146,7 +154,7 @@ describe("Core/Plugin.lua", function()
 
     it("blames the missing list of textures, and nothing else, when DaylightUI has none", function()
         local _, dui = boot({ noMedia = true })
-        local items = dui.fake.modules.Lustre.options.pages[3].groups[1].items
+        local items = dui.fake.modules.Lustre.options.pages[4].groups[1].items
         assert.equals(false, items[1].hidden())
         assert.equals(true, items[2].hidden())
     end)
@@ -279,7 +287,7 @@ describe("Core/Plugin.lua", function()
         local found = 0
         for _, entry in ipairs(dui.fake.groups) do
             for _, item in ipairs(entry.group.items) do
-                if item.key then
+                if item.key and item.type ~= "custom" then
                     found = found + 1
                     local default = item.default
                     if type(default) == "function" then
@@ -289,25 +297,24 @@ describe("Core/Plugin.lua", function()
                 end
             end
         end
-        -- Two for the circles, the strength of the 3D looks, a size for each arrow and for all, Day and Night's, a
-        -- border width for each place and for all, speed, size and opacity for each banner, the scenes' strength and
-        -- layers, the weather's, and the festive decorations'.
+        -- Page by page. Rows of the kit have a key too, but only for the search. A page that is changed from rows of the
+        -- kit to DaylightUI's raises its number here.
+        local KINDS = #ns.FrameArt.KINDS
         assert.equals(
-            2
-                + 1
-                + 1
-                + #ns.Arrows.TARGETS
-                + 12
-                + 1
-                + #ns.BorderLooks.PLACES
-                + 26
-                + 3 * #ns.Banners.PARTS
-                + 1
-                + #ns.Scenes.EXTRAS
-                + 5
-                + #ns.FrameArt.KINDS
-                + 4
-                + #ns.FrameArt.KINDS,
+            #ns.PresetRules.PARTS
+                + 2 -- Textures: the strength, and 3D versions in the menus
+                + (1 + #ns.BorderLooks.PLACES)
+                + 3 -- Tooltips
+                + 8 -- Portraits: six switches of the circles, their speed and brightness
+                + 4 -- Cast Bar
+                + (1 + #ns.Arrows.TARGETS)
+                + 16 -- Day and Night
+                + 12 -- Flights
+                + 30 -- Cursor
+                + (3 * #ns.Banners.PARTS + 3 + #ns.Scenes.EXTRAS)
+                + (7 + KINDS) -- Weather
+                + (5 + KINDS) -- Festive
+                + 11, -- Combat Text
             found
         )
     end)

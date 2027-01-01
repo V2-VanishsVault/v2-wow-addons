@@ -4,6 +4,7 @@
 --
 --   Card.Hear(entry)       one more entry
 --   Card.Go()              shows the next, when the game lets us
+--   Card.Sample()          in test mode and unlock mode, an example that sends nothing; gone again after
 --   Card.Stop()            hides it and forgets what waits
 --   Card.Text(who)         the player's own text for a person
 local _, ns = ...
@@ -28,7 +29,7 @@ Card.DEFAULT = DEFAULT
 
 local FOR = { level = true, achievement = true, loot = true, craft = true, boss = true }
 
-local frame, now, timer
+local frame, now, timer -- now = the card shown: { entry, said, sample }
 local waiting = {}
 
 local function get(key)
@@ -88,7 +89,7 @@ local function leaveIn(seconds)
 end
 
 local function say()
-    if not now or now.said then
+    if not now or now.said or now.sample then
         return
     end
     if A.Plain(C_ChatInfo.InChatMessagingLockdown()) ~= false then
@@ -131,6 +132,9 @@ local function build()
     end, 16):SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -8)
     frame.button = API.Button(frame, "Say grats", 24)
     frame.button:SetSize(90, 24)
+    if type(API.MainButton) == "function" then -- since 1.8
+        ns.Try(API.MainButton, frame.button, true)
+    end
     frame.button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -34)
     frame.button:SetScript("OnClick", function()
         ns.Try(say)
@@ -148,16 +152,19 @@ local function build()
     end)
     frame.where = API.Text(frame, "tiny", "LEFT")
     frame.where:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PAD, 8)
-    if me.RegisterMover(frame, KEY, "Activity card", PLACE, { page = "Lustre.infobar" }) ~= true then
+    if
+        me.RegisterMover(frame, KEY, "Activity card", PLACE, { page = "Lustre.infobar", setting = "infoBar.on" })
+        ~= true
+    then
         ns.Report("Lustre: DaylightUI did not take the mover of the Activity card")
     end
 end
 
-local function show(e)
+local function show(e, sample)
     if not frame then
         build()
     end
-    now = { entry = e }
+    now = { entry = e, sample = sample }
     frame.text:SetText(A.Line(e))
     frame.box:SetText(Card.Text(e.who))
     frame.box:Show()
@@ -165,14 +172,38 @@ local function show(e)
     local c = API.Colors().LABEL
     frame.where:SetTextColor(c[1], c[2], c[3])
     frame.where:SetText(
-        channelOf(e) == "GUILD" and "Goes to the guild chat." or "Goes to " .. A.Name(e.who) .. " alone."
+        sample and "An example. It sends nothing."
+            or channelOf(e) == "GUILD" and "Goes to the guild chat."
+            or "Goes to " .. A.Name(e.who) .. " alone."
     )
     frame:Show()
-    leaveIn(STAYS)
+    if not sample then
+        leaveIn(STAYS)
+    end
+end
+
+-- Only while the card could come by itself: the item is on a bar that shows, and the card is on.
+local function available()
+    return IB.IsLive("activity") and get("card") == true
+end
+
+--- Shows the example, or takes it away. A real card always goes first.
+function Card.Sample()
+    local there = available()
+    if there and not frame then
+        build() -- unlock mode makes its handles for the movers there are
+    end
+    local wanted = there and not InCombatLockdown() and me.IsPreviewing(KEY) == true
+    if wanted and not now then
+        show({ k = "level", who = "Anna", v = 20, at = time() }, true)
+    elseif not wanted and now and now.sample then
+        hide()
+        Card.Go()
+    end
 end
 
 function Card.Go()
-    if now or quiet() then
+    if now and not now.sample or quiet() then
         return
     end
     while waiting[1] do
@@ -182,6 +213,7 @@ function Card.Go()
             return
         end
     end
+    Card.Sample()
 end
 
 function Card.Hear(e)
@@ -200,7 +232,7 @@ end
 --- A fight starts: the card goes, and comes back after it.
 function Card.Fight()
     if now then
-        local e = not now.said and now.entry
+        local e = not (now.said or now.sample) and now.entry
         hide()
         if e then
             table.insert(waiting, 1, e)
@@ -215,4 +247,22 @@ end
 
 function Card.IsShown()
     return now ~= nil
+end
+
+if type(me.RegisterTestPart) == "function" then
+    me.RegisterTestPart(KEY, "Activity card", available)
+end
+if type(me.IsPreviewing) == "function" then
+    local function sample()
+        ns.Try(Card.Sample)
+    end
+    me.On("TestModeChanged", sample)
+    me.On("UnlockChanged", sample)
+    ns.OnSetting("infoBar.items.activity.card", sample)
+    -- A checkbox of the test box. An internal: without it the example goes when test mode ends.
+    if type(ns.DUI.On) == "function" then
+        ns.Try(ns.DUI.On, "TestPartChanged", sample)
+    end
+else
+    Card.Sample = function() end
 end

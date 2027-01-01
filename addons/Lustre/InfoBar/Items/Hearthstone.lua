@@ -110,11 +110,7 @@ IB.Register({
             tip:Row({ left = "Ready at", right = date("%H:%M", time() + math.ceil(seconds)) })
         else
             tip:Text("Ready.", "GOOD")
-            if InCombatLockdown() then
-                tip:Text("It cannot be used from here in a fight.", "OFF")
-            else
-                tip:Click("Click: go to " .. (place or "your inn"))
-            end
+            tip:Click("Click: go to " .. (place or "your inn"), true)
         end
     end,
     -- "item:" matters: a bare number would mean what is worn in that place.

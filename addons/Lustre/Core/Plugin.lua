@@ -12,7 +12,8 @@ if type(API) ~= "table" or API.major ~= MAJOR or type(API.minor) ~= "number" or 
     return
 end
 
-DUI:RegisterPlugin(MODULE, { needs = { MAJOR, MINOR } })
+local COLOR = "9f83e7" -- in DaylightUI's sidebar and in chat: violet 70 of the V2 colors
+DUI:RegisterPlugin(MODULE, { needs = { MAJOR, MINOR }, color = COLOR })
 
 --- What our pages say when an error of ours stopped a part (ADR-0117). so = what the player sees in its place.
 function ns.ErrorWords(so)
@@ -75,6 +76,7 @@ local function arrowDefaults()
             gem = "gem:sapphire",
             size = 1,
             view = "tilted",
+            layout = "arrow", -- "ring", "pill" (ArrowLayout.lua)
         }
     end
     local out = { all = look() }
@@ -110,7 +112,7 @@ end
 
 local function borderDefaults()
     local out = {}
-    for _, place in ipairs({ "window", "frame", "plate", "small", "addon", "minimap", "action", "dayarc" }) do
+    for _, place in ipairs({ "window", "frame", "plate", "small", "addon", "minimap", "action", "dayarc", "buff" }) do
         out[place] = {
             style = "same", -- as all borders, a part as what it is in (ADR-0127); "daylight"; or one of Borders.STYLES
             color = "accent",
@@ -133,6 +135,7 @@ local function infoBarDefaults()
         seeded = false, -- true once the first layout was made; an emptied bar then stays empty
         locked = false, -- true: only right-click and drag moves an item
         hints = true, -- tooltips name an AddOn that would tell more (ADR-0140)
+        others = true, -- other AddOns may offer items (InfoBar/Public.lua)
         dataBarKept = false, -- true once the player turned DaylightUI's own bar back on beside ours
         bars = {},
         places = {},
@@ -194,13 +197,31 @@ local function bannersDefaults()
     local function banner()
         return { style = "daylight", speed = 1, size = 1, opacity = 1, color = "accent" }
     end
+    local arrival = banner() -- the postcard on landing (Flights/Arrival.lua): "postcard", "runes"
+    arrival.full = "daily" -- the large one: "always", once a day for each place, or "never"
     return {
         place = "level", -- what the page is about: "level", "zone", "rep" or "scenes"
+        arrival = arrival,
         level = banner(),
         zone = banner(),
         rep = banner(),
     }
 end
+
+-- The flight window (docs/plan/flights.md). The postcard's settings are beside the banners'.
+local function flightsDefaults()
+    return {
+        look = "daylight", -- "standard", "large", "small"; "daylight" is DaylightUI's own
+        size = 1,
+        flyer = "auto", -- "gryphon", "hippogryph", "windrider", "bat"
+        over = true, -- the small line: the place left, then points and zones
+        light = true, -- of the hour
+        clouds = true,
+        color = "accent",
+        opacity = 1,
+    }
+end
+
 local function scenesDefaults()
     return {
         look = "photo", -- "daylight" is DaylightUI's own
@@ -343,7 +364,76 @@ local function castBarDefaults()
         kicker = false, -- who interrupted you
         icon = false,
         iconSize = 1, -- the spell icon, up to twice DaylightUI's
+        iconShape = "square", -- "round"
+        iconBorder = "auto", -- as the size has it: around a larger icon only. "on", "off"
         latency = false,
+    }
+end
+
+-- Look by school, on the Cast Bar page (docs/plan/cast-schools.md, ADR-0182).
+local function castSchoolDefaults()
+    local defaults = {
+        on = false,
+        amount = 1, -- how strong the decorations are, 0.4 to 1
+        fel = false, -- for warlocks: fire spells burn green
+    }
+    for _, school in ipairs({ "fire", "frost", "arcane", "shadow", "holy", "nature", "physical" }) do
+        defaults[school] = { color = "school", art = true } -- "school": our colors for it
+    end
+    return defaults
+end
+
+-- Tooltips (docs/plan/lustre-tooltips.md, ADR-0153): pictures on DaylightUI's tooltip card.
+local function tooltipsDefaults()
+    return {
+        on = false,
+        picture = true, -- the class of a player
+        color = "class", -- "accent", "own"
+        strength = 20, -- percent
+        dragon = true, -- on elites, rares and bosses
+        icon = false, -- the large icon of an item or a spell
+    }
+end
+
+-- Combat Text (docs/plan/combat-text.md): icons and animations on DaylightUI's lines ("you"), and the looks of lines of
+-- our own ("target"). The ids are those of CombatText/Effects.lua and CombatText/Lines.lua.
+local function combatTextDefaults()
+    return {
+        place = "target", -- what the page is about, once there is a stream on the target
+        you = { on = false, icons = true, iconSize = 1, crit = "school" },
+        target = {
+            icon = "spell", -- "school", "none"
+            iconSize = 1,
+            motion = "float",
+            crit = "school",
+            size = 24,
+            critSize = 1.5,
+            life = 1.4, -- seconds
+            travel = 140,
+            colors = true,
+        },
+    }
+end
+
+-- Presets (docs/plan/presets.md): whole looks. Coloring health bars hides the class colors, so that part is off.
+local function presetsDefaults()
+    return {
+        parts = {
+            colors = true,
+            casts = true,
+            health = false,
+            texture = true,
+            borders = true,
+            portraits = true,
+            cursor = true,
+            arrows = true,
+            banners = true,
+            windows = true,
+        },
+        used = "", -- the id of the look in use
+        -- Both empty, because DaylightUI takes default values out of saved lists.
+        left = {}, -- what that look did not set
+        before = {}, -- the way back (Presets/Presets.lua)
     }
 end
 
@@ -426,9 +516,15 @@ local DEFAULTS = {
     cursor = cursorDefaults(),
     banners = bannersDefaults(),
     scenes = scenesDefaults(),
+    flights = flightsDefaults(),
     weather = weatherDefaults(),
     festive = festiveDefaults(),
     castBar = castBarDefaults(),
+    castSchool = castSchoolDefaults(),
+    presets = presetsDefaults(),
+    combatText = combatTextDefaults(),
+    tooltips = tooltipsDefaults(),
+    overlaps = {}, -- the answers about other AddOns: id -> { side, was } (Welcome/Overlaps.lua)
 }
 
 -- The Overview page stands before our others. It is only words and a picture: without it all else works.
@@ -450,8 +546,32 @@ DUI:RegisterModule(MODULE, {
     options = {
         pages = withOverview({
             {
+                id = "presets",
+                label = "Presets",
+                resetAll = function()
+                    if ns.ResetPresets then
+                        ns.ResetPresets()
+                    end
+                end,
+                desc = "A whole look with one click. Click one to see it first. Your positions and bar "
+                    .. "sizes stay.",
+                sample = sampleOf("presets"),
+                groups = {
+                    noneYet("Presets do not work with this version of DaylightUI.", function()
+                        return ns.ResetPresets ~= nil
+                    end, function()
+                        return ns.Places ~= nil and ns.Places.ready == true
+                    end, "nothing of yours was changed"),
+                },
+            },
+            {
                 id = "main",
                 label = "Color",
+                resetAll = function()
+                    if ns.ResetColors then
+                        ns.ResetColors()
+                    end
+                end,
                 desc = "Color swatches and V2 gradients for the accent, the borders and the bars.",
                 sample = sampleOf("main"),
                 groups = {
@@ -494,7 +614,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetTextures()
                     end
                 end,
-                desc = "3D looks for your bars, whatever texture they have. Everything is off until you pick it.",
+                desc = "3D looks for your bars, whatever their texture. All off until you pick one.",
                 sample = sampleOf("textures"),
                 groups = {
                     noneYet("DaylightUI's list of shared textures is missing, so there is nothing to show.", function()
@@ -512,8 +632,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetBorders()
                     end
                 end,
-                desc = "The border of windows, frames, nameplates, action buttons, small icons and more. "
-                    .. "Everything is off until you pick it.",
+                desc = "Borders for windows, frames, nameplates, buttons and icons. All off until you pick one.",
                 sample = sampleOf("borders"),
                 groups = {
                     noneYet("Borders do not work with this version of DaylightUI, so it keeps its own.", function()
@@ -525,6 +644,24 @@ DUI:RegisterModule(MODULE, {
                 },
             },
             {
+                id = "tooltips",
+                label = "Tooltips",
+                resetAll = function()
+                    if ns.ResetTooltips then
+                        ns.ResetTooltips()
+                    end
+                end,
+                desc = "Class pictures on tooltips, and a dragon on elites, rares and bosses. All off at first.",
+                sample = sampleOf("tooltips"),
+                groups = {
+                    noneYet("The Tooltips page does not work with this version of DaylightUI.", function()
+                        return ns.ResetTooltips ~= nil
+                    end, function()
+                        return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end),
+                },
+            },
+            {
                 id = "portraits",
                 label = "Portraits",
                 resetAll = function()
@@ -532,7 +669,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetPortraits()
                     end
                 end,
-                desc = "Rings, images and turning circles round portraits. Everything is off until you pick it.",
+                desc = "Rings, images and turning circles round portraits. All off until you pick one.",
                 sample = sampleOf("portraits"),
                 groups = {
                     noneYet("Portraits do not work with this version of DaylightUI, so it keeps its own.", function()
@@ -554,7 +691,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetArrows()
                     end
                 end,
-                desc = "Arrows of our own on the maps and to show the way. Everything is off until you turn it on.",
+                desc = "New arrows on the maps and to show the way. All off at first.",
                 sample = sampleOf("arrows"),
                 groups = {
                     noneYet("Arrows do not work with this version of DaylightUI, so you keep the old ones.", function()
@@ -572,8 +709,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetInfoBar()
                     end
                 end,
-                desc = "Bars with the things you want to keep an eye on: gold, durability, bags, time and more. "
-                    .. "Everything is off until you turn it on.",
+                desc = "Bars for gold, durability, bags, time and more. All off at first.",
                 sample = sampleOf("infobar"),
                 groups = {
                     noneYet("The Info Bar does not work with this version of DaylightUI.", function()
@@ -591,8 +727,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetDayArc()
                     end
                 end,
-                desc = "The time of day as a small scene: the sun rises, crosses the sky and sets, then the moon. "
-                    .. "It is off until you turn it on.",
+                desc = "The time of day as a small sky with a sun and a moon. Off at first.",
                 sample = sampleOf("daynight"),
                 groups = {
                     noneYet("Day and Night does not work with this version of DaylightUI.", function()
@@ -603,6 +738,24 @@ DUI:RegisterModule(MODULE, {
                 },
             },
             {
+                id = "flights",
+                label = "Flights",
+                resetAll = function()
+                    if ns.ResetFlights then
+                        ns.ResetFlights()
+                    end
+                end,
+                desc = "Pictures of the places you fly over, and a postcard when you land. Off at first.",
+                sample = sampleOf("flights"),
+                groups = {
+                    noneYet("Flights does not work with this version of DaylightUI.", function()
+                        return ns.ResetFlights ~= nil
+                    end, function()
+                        return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end),
+                },
+            },
+            {
                 id = "cursor",
                 label = "Cursor",
                 resetAll = function()
@@ -610,8 +763,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetCursor()
                     end
                 end,
-                desc = "Find your mouse pointer at a glance: animations around it, a trail and a ring. "
-                    .. "Everything is off until you turn it on.",
+                desc = "Find your mouse pointer at a glance: animations, a trail and a ring. All off at first.",
                 sample = sampleOf("cursor"),
                 groups = {
                     noneYet("The Cursor page does not work with this version of DaylightUI.", function()
@@ -629,8 +781,8 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetBanners()
                     end
                 end,
-                desc = "New styles for DaylightUI's banners of a level, a zone and a reputation, and photoreal scenes "
-                    .. "while you fish, craft or sit at a campfire. Pick DaylightUI's own for any of them.",
+                desc = "New banners for levels, zones and reputation, and scenes while you fish, craft or rest. "
+                    .. "Each can be DaylightUI's own again.",
                 sample = sampleOf("banners"),
                 groups = {
                     noneYet("Banners and Scenes does not work with this version of DaylightUI.", function()
@@ -648,7 +800,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetWeather()
                     end
                 end,
-                desc = "Snow, rain and sand on DaylightUI's frames and the Info Bar, as the weather is outside.",
+                desc = "Snow, rain and sand on your frames and the Info Bar, like the weather outside.",
                 sample = sampleOf("weather"),
                 groups = {
                     noneYet("Weather does not work with this version of DaylightUI.", function()
@@ -666,7 +818,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetFestive()
                     end
                 end,
-                desc = "Garlands, lights and more on DaylightUI's frames and the Info Bar, for eight holidays.",
+                desc = "Garlands, lights and more on your frames and the Info Bar, for eight holidays.",
                 sample = sampleOf("festive"),
                 groups = {
                     noneYet("Festive does not work with this version of DaylightUI.", function()
@@ -684,12 +836,30 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetCastBar()
                     end
                 end,
-                desc = "Your cast bar at the top or the bottom of the frames, with the rank, the target and more. "
-                    .. "Everything is DaylightUI's own until you pick something.",
+                desc = "Where your cast bar stands, what it shows, and a look by spell school. "
+                    .. "DaylightUI's own at first.",
                 sample = sampleOf("castbar"),
                 groups = {
                     noneYet("The Cast Bar page does not work with this version of DaylightUI.", function()
                         return ns.ResetCastBar ~= nil
+                    end, function()
+                        return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
+                    end),
+                },
+            },
+            {
+                id = "combattext",
+                label = "Combat Text",
+                resetAll = function()
+                    if ns.ResetCombatText then
+                        ns.ResetCombatText()
+                    end
+                end,
+                desc = "Icons and new animations for the combat text around you. All off at first.",
+                sample = sampleOf("combattext"),
+                groups = {
+                    noneYet("Combat Text does not work with this version of DaylightUI.", function()
+                        return ns.ResetCombatText ~= nil
                     end, function()
                         return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
                     end),
@@ -757,7 +927,9 @@ function ns.CheckRows(page, items, defaults)
                 default = default()
             end
             if type(item.key) ~= "string" then
-                return "has no key"
+                -- A switch with a get and a set of its own saves somewhere else (the one for the news).
+                local own = item.type == "toggle" and type(item.get) == "function" and type(item.set) == "function"
+                return not own and "has no key" or nil
             elseif item.type == "toggle" then
                 return type(default) ~= "boolean" and "has no default" or nil
             elseif type(default) ~= "number" then
@@ -842,10 +1014,22 @@ function ns.Internal(module, name)
     return type(part) == "table" and part or nil
 end
 
---- One line in chat.
+--- One line in chat, with our name before it in our color.
 function ns.Say(text)
-    DEFAULT_CHAT_FRAME:AddMessage("Lustre: " .. text)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff" .. COLOR .. "Lustre|r: " .. text)
 end
+
+-- /dui lustre opens our first page, and /dui lustre welcome, news or overlaps the window (Welcome/Kit.lua).
+me.RegisterCommand("lustre", function(rest)
+    local function open()
+        ns.Try(API.OpenOptions, MODULE .. "." .. DUI:GetModule(MODULE).options.pages[1].id)
+    end
+    if ns.WelcomeCommand then
+        ns.WelcomeCommand(rest, open)
+    else
+        open()
+    end
+end, "/dui lustre - open Lustre's options")
 
 --- For code that leans on DaylightUI's internals. guard = ns.Guard(field, stop), then guard(fn) gives a
 --- function that calls fn until the first error. That error is kept in ns[field], stop() puts DaylightUI's

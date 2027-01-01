@@ -161,8 +161,10 @@ describe("border styles", function()
         t.dui.fake.fire("StyleChanged")
         assert.equals(1, #t.dui.fake.held)
         t.ns.Set("borderColor", "accent")
+        t.session:flush() -- the light follows in the next frame
         assert.equals("border", t.dui.fake.held[1].values.glowColor) -- DaylightUI's: it turns red with threat
         t.ns.Set("borderColor", "gradient:" .. t.ns.GradientData.gradients[1].key)
+        t.session:flush()
         assert.equals("custom2", t.dui.fake.held[1].values.glowColor)
         assert.equals(1, #t.dui.fake.held)
         t.pick("Lustre:bezel")

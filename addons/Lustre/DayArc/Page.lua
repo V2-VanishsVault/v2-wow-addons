@@ -50,8 +50,6 @@ local function reason()
         }
     elseif Arc.Around() and not (type(Minimap) == "table" and Minimap:IsVisible()) then
         return { text = "There is no minimap on the screen now, so the ring round it is gone too." }
-    elseif get("fade.mode") ~= "never" then
-        return { text = "It fades, so you may not see it now." }
     end
 end
 
@@ -118,45 +116,32 @@ local function named(list)
     return table.concat(out, " ")
 end
 
-local function toggle(name, label, desc, hidden)
-    add({
-        type = "toggle",
+local function toggle(name, label, desc, hidden, disabled)
+    add(Kit.Toggle({ key = key(name), label = label, desc = desc, hidden = hidden, disabled = disabled }))
+end
+
+-- range = { least, most, step, unit }
+local function slider(name, label, range, desc, hidden, disabled)
+    add(Kit.Slider({
         key = key(name),
         label = label,
         desc = desc,
-        default = ns.Default(key(name)),
+        min = range[1],
+        max = range[2],
+        step = range[3],
+        unit = range[4],
         hidden = hidden,
-    })
+        disabled = disabled,
+    }))
 end
 
-local function slider(name, label, min, max, step, desc, hidden)
-    add({
-        type = "slider",
+local function menu(name, label, search, list, desc, hidden)
+    add(Kit.Dropdown({
         key = key(name),
         label = label,
         desc = desc,
-        default = ns.Default(key(name)),
-        min = min,
-        max = max,
-        step = step,
-        hidden = hidden,
-    })
-end
-
-local function menu(name, label, search, list, hidden)
-    add(Kit.MenuRow({
-        label = label,
         search = WORDS .. " " .. search .. " " .. named(list),
-        choices = function()
-            return list
-        end,
-        current = function()
-            return Scene.Find(list, get(name))
-        end,
-        choose = function(id)
-            save(name, id)
-        end,
-        nothing = "",
+        list = list,
         hidden = hidden,
     }))
 end
@@ -173,7 +158,7 @@ local function sceneRow(title, part, list, hidden)
             end,
         }
     end
-    add(Kit.TileRow({
+    local row = {
         label = title,
         title = title,
         search = WORDS .. " " .. part .. " " .. named(list),
@@ -209,20 +194,16 @@ local function sceneRow(title, part, list, hidden)
             item.body:SetPoint("CENTER", item.button, "TOP", 0, -(tall / 2 + 6))
             item.scene.At(SHOWN)
         end,
-    }))
+    }
+    add(Kit.TileRow(page.Resets(row, key(part))))
 end
 
-add(Kit.SwitchRow({
+add(Kit.ChangedRow(PAGE))
+add(Kit.Toggle({
+    key = key("on"), -- the settings button of its handle in unlock mode goes here (Arc.lua)
     label = "Show it",
     search = WORDS .. " on off switch enable",
-    state = function()
-        local on = get("on") == true
-        local where = Arc.Around() and "It follows the minimap" or "Move it in DaylightUI's unlock mode (/dui unlock)"
-        return on, true, on and where or "Off"
-    end,
-    click = function()
-        save("on", get("on") ~= true)
-    end,
+    desc = "Move it in DaylightUI's unlock mode (/dui unlock). Round the minimap it follows the minimap.",
 }))
 add(page.UndoRow)
 
@@ -256,9 +237,15 @@ if type(API.OpenOptions) == "function" then
     })
 end
 for _, one in ipairs(Scene.SHAPES) do
-    slider("widths." .. one.id, "Width", one.round and 100 or 120, 700, 5, nil, function()
-        return shape().id ~= one.id or Arc.Around()
-    end)
+    slider(
+        "widths." .. one.id,
+        "Width",
+        { one.round and 100 or 120, 700, 5, "px" },
+        "Each shape keeps its own.",
+        function()
+            return shape().id ~= one.id or Arc.Around()
+        end
+    )
 end
 
 add({
@@ -266,45 +253,42 @@ add({
     label = "The sun and the moon follow the sky of the game: when it says that the day begins or ends, they rise and "
         .. "set. A day there is as long as a real one and goes by the realm's clock.",
 })
-toggle("text", "Show the time as text")
+toggle("text", "Show the time as text", "Where the shape has room for it.")
 local function noText()
     return get("text") ~= true
 end
 menu("zone", "Which time the text shows", "realm local mine server game", {
     { id = "realm", label = "The game's (realm)" },
     { id = "local", label = "Yours" },
-}, noText)
+}, "The sun and the moon go by the game's own day, whatever you pick.", noText)
 menu("hours", "Hours", "12 24 am pm format", {
     { id = "game", label = "As the game's clock" },
     { id = "12", label = "12 hours" },
     { id = "24", label = "24 hours" },
-}, noText)
-slider("textSize", "Size of the text", 8, 40, 1, nil, noText)
+}, "How the time is written.", noText)
+slider("textSize", "Size of the text", { 8, 40, 1, "px" }, "The height of its letters.", noText)
 toggle("tip", "Tooltip", "Point at it for your time, the realm's and the resets. On the ring: at the sun or moon.")
 
-menu("fade.mode", "Fade", "fade hide combat mouse visible", {
-    { id = "never", label = "Always shown" },
-    { id = "ooc", label = "Fades out of combat" },
-    { id = "combat", label = "Fades in combat" },
-    { id = "always", label = "Fades until you point at it" },
-})
+-- The names and the order of DaylightUI's own fade rows, so that a fade is the same thing everywhere.
+menu("fade.mode", "Visible", "fade hide combat mouse", {
+    { id = "never", label = "Always" },
+    { id = "ooc", label = "Fade out of combat" },
+    { id = "combat", label = "Fade in combat" },
+    { id = "always", label = "Fade until mouseover" },
+}, "When it fades. While this page is open it shows in full.")
 local function stays()
     return get("fade.mode") == "never"
 end
-add({
-    type = "slider",
-    key = key("fade.alpha"),
-    label = "How visible when faded",
-    desc = "How much of it you still see. At 0 it is gone.",
-    default = 0,
-    min = 0,
-    max = 0.9,
-    step = 0.05,
-    unit = "%",
-    hidden = stays,
-})
-toggle("fade.mouseover", "Show when you point at it", "It comes back while the mouse is over it.", stays)
-slider("fade.delay", "Seconds before it fades", 0, 30, 0.5, nil, stays)
+slider(
+    "fade.alpha",
+    "Faded opacity",
+    { 0, 0.9, 0.05, "%" },
+    "How much of it you still see once it has faded. At 0 it is gone.",
+    nil,
+    stays
+)
+toggle("fade.mouseover", "Show on mouseover", "Point at it and it comes back.", nil, stays)
+slider("fade.delay", "Delay", { 0, 30, 0.5, "s" }, "How long it waits before it fades.", nil, stays)
 
 --- DaylightUI's "Reset page" for this page (Core/Plugin.lua), its place on the screen too.
 function ns.ResetDayArc()

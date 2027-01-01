@@ -209,9 +209,7 @@ local function tooltip(tip, get)
         line(tip, defense)
     end
     tip:Head(nil)
-    if not InCombatLockdown() then
-        tip:Click("Click: open your skills")
-    end
+    tip:Click("Click: open your skills", true)
 end
 
 -- The page asks for the rows once, at login. So each skill has one, hidden until the character learns it.

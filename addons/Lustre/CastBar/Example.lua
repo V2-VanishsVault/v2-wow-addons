@@ -6,6 +6,8 @@
 --     .Draw(wide, room)               lays it out; answers the height it takes
 --     .Hide()                         takes it off for good
 --
+-- With Look by school on, the cast is a spell of the school that the page is about, in its look (SchoolLook.lua).
+--
 -- Everything here is a copy. The frames of the game are only asked for their size, scale and place: they are
 -- protected, and nothing of ours hangs from them. The cast plays only while the example is seen.
 local _, ns = ...
@@ -39,6 +41,10 @@ local CAST = {
 local RANK, TARGET, KICKER, DELAY = "Rank 3", "Defias Pillager", "Defias Magician", 48
 local SECONDS, CHANNEL_SECONDS = 2.5, 5
 local KICKED_AT, KICKED_FOR, REST = 0.6, 2, 0.8 -- when a cast is interrupted, how long that stays, and after a cast
+
+-- With Look by school on, it casts spells of the school that the page is about.
+local SCHOOL_TICKS = 5
+local REACH = 24 / 27 -- how far a decoration is seen over and under the bar, in heights of the bar
 
 local function get(key)
     return ns.Get("castBar." .. key)
@@ -129,6 +135,10 @@ function Example.New(stage)
     local numbers = {} -- bar -> its milliseconds
     local kicks -- whether every second cast is interrupted
     local state, left, shown, turn = nil, 0, nil, false
+    local ours = {} -- the cast of a school, in the shape of CAST
+    local school, plays, spells = nil, 0, 0 -- the school now, which of its plays that is, and its spells so far
+    local spell, slant -- what SchoolLook.Spell said, and the bar's slope between the frames
+    local looks = {} -- bar -> what SchoolLook.Sample gave for it
 
     local function newBar()
         local made = CB.Create("player", nil, nil, { kind = "player", parent = holder, preview = true })
@@ -168,14 +178,51 @@ function Example.New(stage)
         writeTime()
     end
 
-    local function begin()
+    local function move(elapsed)
+        if school and looks[bar] then
+            local rest = left / clock.total
+            if state == "over" then
+                rest = 0
+            end
+            looks[bar].Step(elapsed, clock.channel and rest or 1 - rest)
+        end
+    end
+
+    -- A spell of the school instead of DaylightUI's own sample. Of two spells each one is also seen to its end.
+    local function schoolCast(again)
+        if not again and not turn then
+            spells = spells + 1
+        end
+        spell = ns.SchoolLook.Spell(school, spells)
+        ours.text, ours.icon, ours.value = spell.text, spell.icon or BOLT, spell.channel and 1 or 0
+        local casts = module.db.casts
+        ours.ticks = spell.channel and type(casts) == "table" and casts.channelTicks == true and SCHOOL_TICKS or nil
+        return ours
+    end
+
+    -- again = the page was drawn again during a cast, which goes on.
+    local function begin(again)
         bar.holding = nil -- of DaylightUI's: an interrupted cast is still on the bar
-        CB.ShowSample(bar, CAST)
-        local cast = type(bar.sampleCast) == "table" and bar.sampleCast or CAST
-        clock.channel = type(cast.ticks) == "number"
+        local cast = CAST
+        if school then
+            cast = schoolCast(again)
+            CB.ShowSample(bar, cast)
+            -- DaylightUI shows the last spell that was given a color there, when there is one.
+            bar.sampleSpell = cast.text
+            if bar.icon then
+                bar.icon:SetTexture(cast.icon)
+            end
+            clock.channel = spell.channel
+            looks[bar] = looks[bar] or ns.SchoolLook.Sample(bar)
+            looks[bar].Show(school, spell, slant, again)
+        else
+            CB.ShowSample(bar, cast)
+            cast = type(bar.sampleCast) == "table" and bar.sampleCast or cast
+            clock.channel = type(cast.ticks) == "number"
+        end
         clock.total = clock.channel and CHANNEL_SECONDS or SECONDS
-        local spell = module.db.playerCastbar.spell
-        if type(spell) ~= "table" or spell.show ~= false then
+        local name = module.db.playerCastbar.spell
+        if type(name) ~= "table" or name.show ~= false then
             bar.text:SetFormattedText(
                 Words.Compose(cast.text, Words.Rank(RANK, get("rank")), get("target") == true and TARGET or nil)
             )
@@ -186,10 +233,16 @@ function Example.New(stage)
         end
         state, left, shown = "cast", clock.total, nil
         fill()
+        if not again then
+            move(0)
+        end
     end
 
     local function interrupt()
         state, left = "over", KICKED_FOR
+        if looks[bar] then
+            looks[bar].Hide()
+        end
         if type(CB.Interrupted) == "function" then
             CB.Interrupted(bar)
         end
@@ -218,6 +271,7 @@ function Example.New(stage)
                 state, left = "over", REST
             end
         end
+        move(elapsed)
     end
     -- An error stops the cast, not the page.
     holder:SetScript("OnUpdate", function(_, elapsed)
@@ -293,7 +347,20 @@ function Example.New(stage)
 
         local was = bar
         local long, barLeft, barTop, barScale, cut
-        local over = 0 -- how far a larger spell icon reaches over and under the bar
+        local playing, count = nil, plays
+        if ns.SchoolLook and ns.Get("castSchool.on") == true and not ns.castSchoolError then
+            playing, count = ns.SchoolLook.Playing()
+        end
+        local asked = playing ~= school or count ~= plays -- a click on a school starts its cast
+        if playing ~= school then
+            spells = -1 -- its first spell comes first
+        end
+        school, plays, slant = playing, count, nil
+        -- How far a larger spell icon or a decoration reaches over and under the bar.
+        local function reachOf(one, cutNow)
+            return math.max(CastBar.Reach(one, cutNow), school and REACH * one:GetHeight() or 0)
+        end
+        local over = 0
         if at == "middle" then
             own = own or newBar()
             bar, barScale = own, mine
@@ -318,7 +385,8 @@ function Example.New(stage)
                 long = near + number(cfg.width, LEAST)
                 layOwn(cfg, long - near, cfg.slant ~= false and slope or 0)
             end
-            over = CastBar.Reach(own, cut)
+            slant = cfg.slant ~= false and slope or 0
+            over = reachOf(own, cut)
             barLeft = inner + near * mine
             long = long * mine
         elseif at == "free" then
@@ -328,7 +396,7 @@ function Example.New(stage)
             barScale = real and number(real:GetScale(), 1) or 1
             layOwn(cfg, cfg.width)
             long = APART
-            over = CastBar.Reach(own)
+            over = reachOf(own)
             barLeft = (inner + long + after - own:GetWidth() * barScale) / 2
             barTop = bottom + UNDER + over * barScale
             bottom = barTop
@@ -342,12 +410,13 @@ function Example.New(stage)
                 local tall = bar:GetHeight()
                 if at == "above" then
                     local _, tab = reach(pf)
-                    top = math.min(top, -(tab + BETWEEN + y + tall + CastBar.Reach(bar)) * mine)
+                    top = math.min(top, -(tab + BETWEEN + y + tall + reachOf(bar)) * mine)
                 else
                     local hung = at == "below"
                     bottom = math.max(
                         bottom,
                         (pf:GetHeight() + number(pf.foot, 0) + tall + (hung and 0 or BETWEEN - y)) * mine
+                            + (school and reachOf(bar) * mine or 0)
                     )
                 end
                 long = long + past * mine
@@ -386,21 +455,27 @@ function Example.New(stage)
         for _, words in pairs(numbers) do
             words:Hide()
         end
+        for one, look in pairs(looks) do
+            if one ~= bar or not school then
+                look.Hide()
+            end
+        end
         local before, rest, total = state, left, clock.total
         state = nil
         if bar then
             text = CastBar.Dress(bar, cut, numbers[bar])
             numbers[bar] = text or numbers[bar]
             local now = get("kicker") == true and not (type(db.casts) == "table" and db.casts.flash == false)
-            local same = now == kicks and bar == was and before == "cast"
+            local same = now == kicks and bar == was and before == "cast" and not asked
             if now ~= kicks then
                 kicks, turn = now, now -- what was just switched on is seen in this cast
             end
             -- DaylightUI has written its own sample on it. The cast goes on from where it was.
-            begin()
+            begin(same)
             if same and total == clock.total then
                 left = rest
                 fill()
+                move(0)
             end
             bar:SetAlpha(cfg.enabled == false and OFF_ALPHA or 1)
         end

@@ -44,6 +44,22 @@ local function boot(settings, items, more)
         it.fake.menu = nil
         it.session:script(it.page.row(label).control, "OnClick")
     end
+    -- A row of DaylightUI's: what its control saves.
+    function it.set(label, value)
+        it.ns.Set(it.page.row(label).item.key, value)
+        it.session:flush()
+        it.page.refresh()
+    end
+    -- The reset arrow of a row of ours, or nil while it is not there.
+    function it.arrow(label)
+        it.page.refresh()
+        local host = it.page.row(label).host
+        for _, one in ipairs(it.fake.iconButtons) do
+            if one.file == "ui-reset.png" and one.button:GetParent() == host and one.button:IsShown() then
+                return one.button
+            end
+        end
+    end
     function it.about(id)
         it.open("Settings for")
         it.pick(id)
@@ -72,10 +88,15 @@ local function boot(settings, items, more)
         end
         return table.concat(out, ", ")
     end
-    -- The line's buttons, in the order they were made.
+    -- The line's buttons: DaylightUI's own.
     function it.press(name, which)
-        local button = it.line(name).frame.testKids[({ remove = 1, down = 2, up = 3 })[which]]
-        assert(button:IsEnabled(), which .. " is off")
+        local tip, button = ({ remove = "Take it off the bar", down = "Move it down", up = "Move it up" })[which], nil
+        for _, one in ipairs(it.fake.iconButtons) do
+            if one.tip == tip and one.button:GetParent() == it.line(name).frame then
+                button = one.button
+            end
+        end
+        assert(not button.off, which .. " is off")
         it.session:script(button, "OnClick")
         it.session:flush()
         it.page.refresh()
@@ -123,9 +144,11 @@ describe("the Info Bar's page", function()
     it("shows an example only while the bar itself cannot be seen", function()
         local it = boot(saved({ b1 = { s1 = { "a" } } }))
         assert.equals(0, it.page.tall)
-        it.IB.Set("bars.b1.fade.mode", "ooc")
-        assert.truthy(it.page.why():find("fades", 1, true))
-        assert.is_true(it.page.tall > 0)
+        it.IB.Set("bars.b1.fade.mode", "ooc") -- it shows while its page is open
+        it.page.refresh()
+        assert.equals(0, it.page.tall)
+        assert.equals("Lustre.infobar", it.fake.fades["plugin.Lustre.infobar1"].page)
+        assert.equals("infoBar.on", it.fake.movers["plugin.Lustre.infobar1"].opts.setting)
         it.about("bar:b2")
         assert.equals("Bar 2", it.page.title())
         assert.truthy(it.page.now():find("Nothing stands on this bar", 1, true))
@@ -385,11 +408,13 @@ describe("the settings of a bar", function()
         it.open("Length")
         it.pick("fixed")
         assert.is_true(shows(it, "Fixed length"))
-        assert.is_false(shows(it, "How visible when faded"))
-        it.open("Fade")
-        it.pick("ooc")
+        assert.is_false(shows(it, "Faded opacity"))
+        it.set("Visible", "ooc")
         assert.equals("ooc", it.IB.Get("bars.b1.fade.mode"))
-        assert.is_true(shows(it, "How visible when faded"))
+        for _, label in ipairs({ "Faded opacity", "Show on mouseover", "Delay" }) do
+            assert.is_true(shows(it, label), label)
+        end
+        assert.equals("s", it.page.row("Delay").item.unit)
     end)
 
     it("turns a section off and on", function()
@@ -641,11 +666,10 @@ describe("the rest of the page", function()
 end)
 
 describe("the text of a bar", function()
-    it("has a menu, and the bar in use wears the pick", function()
+    it("has a menu of DaylightUI's for each bar, and the bar in use wears the pick", function()
         local it = boot(saved({ b1 = { s1 = { "a" } } }))
-        it.open("Text")
-        assert.equals("Fits the look, Plain, Shadow, Outline, Outline and shadow", it.menu())
-        it.pick("outline")
+        assert.equals("dropdown", it.page.row("Text").item.type)
+        it.set("Text", "outline")
         assert.equals("outline", it.IB.Bar("b1").textEffect)
         assert.are.same({}, it.seen)
     end)
@@ -688,11 +712,28 @@ describe("the page's rows and Reset page", function()
         assert.are.same({}, it.seen)
     end)
 
+    it("save the thickness of a bar once, so that DaylightUI's Undo keeps the step", function()
+        for _, place in ipairs({ "top", "left" }) do
+            local it = boot(saved({}, { bars = { b1 = { on = true, place = place, height = 90 } } }))
+            local writes = 0
+            it.ns.OnSetting("infoBar.bars.b1.height", function()
+                writes = writes + 1
+            end)
+            for _, row in ipairs(it.page.rows) do
+                if row.item.key == "infoBar.bars.b1.height" and it.ns.Get(row.item.key) ~= row.item.default() then
+                    it.ns.Set(row.item.key, row.item.default())
+                end
+            end
+            it.session:flush()
+            assert.equals(1, writes)
+        end
+    end)
+
     it("have a default that fits the way the bar stands now", function()
         local it = boot(saved({}, { bars = { b1 = { on = true, place = "left", height = 90 } } }))
-        assert.equals(64, it.page.row("Width").item.default)
+        assert.equals(64, it.page.row("Width").item.default())
         it.IB.Set("bars.b1.place", "top")
-        assert.equals(24, it.page.row("Height").item.default)
+        assert.equals(24, it.page.row("Height").item.default())
     end)
 end)
 
@@ -790,6 +831,7 @@ describe("the Info Bar turned on or off in a fight", function()
             it.page.refresh()
             local out = {}
             for _, label in ipairs(it.page.shown()) do
+                label = type(label) == "function" and label() or label
                 out[#out + 1] = string.match(label, "^Your bars (%a+) after the fight")
             end
             return table.concat(out, ", ")
@@ -810,5 +852,150 @@ describe("the Info Bar turned on or off in a fight", function()
         it.session:flush()
         assert.equals("", lines())
         assert.are.same({}, it.seen)
+    end)
+end)
+
+describe("a click on the Info Bar's page", function()
+    local function undo(it)
+        local Undo = it.env.DaylightUI.Options.Undo
+        assert.truthy(Undo.Back())
+        it.session:flush()
+        it.page.refresh()
+    end
+
+    it("is taken back by DaylightUI's Undo, in the list as in the rows", function()
+        local it = boot(saved({ b1 = { s1 = { "a", "b" }, s3 = { "c" } } }))
+        it.fake.openPage("Lustre.infobar")
+        it.press("The b", "remove")
+        undo(it)
+        assert.are.same({ "a", "b" }, it.IB.Places("b1", "s1"))
+        it.press("The a", "down")
+        undo(it)
+        assert.are.same({ "a", "b" }, it.IB.Places("b1", "s1"))
+        it.page.click("Look", "Wood")
+        undo(it)
+        assert.equals("daylight", it.IB.Bar("b1").look)
+        it.page.click("Sections")
+        undo(it)
+        assert.is_true(it.IB.Bar("b1").sections.s1)
+        it.about("item:a")
+        it.open("In front")
+        it.pick("label")
+        undo(it)
+        assert.equals("icon", it.IB.ItemGet("a", "show"))
+        assert.are.same({}, it.seen)
+    end)
+
+    it("is taken back as one step after Reset page, with the page open", function()
+        for _, on in ipairs({ true, false }) do
+            local it = boot(saved({ b1 = { s1 = { "a" } }, b2 = { s1 = { "b" } } }, {
+                on = on,
+                bars = { b2 = { on = true, look = "wood" } },
+            }))
+            local shown = it.fake.openPage("Lustre.infobar")
+            it.env.DaylightUI.Options.Undo.Run(shown, nil, "reset", shown.resetAll)
+            it.session:flush()
+            it.page.refresh()
+            it.session:flush()
+            assert.equals("daylight", it.IB.Bar("b2").look)
+            assert.equals("b1", it.IB.Where("clock")) -- the first layout
+            undo(it)
+            assert.equals("wood", it.IB.Bar("b2").look)
+            assert.equals(on, it.IB.IsOn())
+            assert.are.same({ "a" }, it.IB.Places("b1", "s1"))
+            assert.are.same({ "b" }, it.IB.Places("b2", "s1"))
+            for _, bar in ipairs(it.IB.BARS) do
+                assert.falsy(it.IB.Get("bars." .. bar .. ".newSpot")) -- and no note of the reset stays
+            end
+            assert.are.same({}, it.seen)
+        end
+    end)
+
+    it("is counted in the first row, and its arrow puts the setting back", function()
+        local it = boot(saved({ b1 = { s1 = { "a" } } }))
+        local function count()
+            it.page.refresh()
+            local first
+            for _, row in ipairs(it.page.rows) do
+                if type(row.item.label) == "function" and not first and row.item.hidden then
+                    local words = row.item.label()
+                    first = words:find("on this page", 1, true) and not row.item.hidden() and words or first
+                end
+            end
+            return first
+        end
+        local function back(label)
+            local arrow = assert(it.arrow(label), "no arrow at " .. label)
+            it.session:script(arrow, "OnClick")
+            it.session:flush()
+            assert.equals(nil, it.arrow(label), label)
+        end
+        local at_first = count() -- the Info Bar itself is on
+        for _, label in ipairs({ "Place", "Length", "Direction", "Look", "Sections", "Show this bar", "Name" }) do
+            assert.equals(nil, it.arrow(label), label)
+        end
+        it.page.click("Look", "Wood")
+        assert.are_not.equal(at_first, count())
+        back("Look")
+        assert.equals("daylight", it.IB.Bar("b1").look)
+        assert.equals(at_first, count())
+
+        it.open("Place")
+        it.pick("left")
+        back("Place")
+        assert.equals("bottom", it.IB.Bar("b1").place)
+        assert.equals(24, it.IB.Bar("b1").height) -- it turned back, as with the menu
+        it.open("Direction")
+        it.pick("upright")
+        back("Direction")
+        assert.equals("auto", it.IB.Get("bars.b1.way"))
+        it.open("Length")
+        it.pick("fixed")
+        back("Length")
+        assert.equals("full", it.IB.Bar("b1").width)
+        it.page.click("Sections")
+        back("Sections")
+        assert.is_true(it.IB.Bar("b1").sections.s1)
+        it.IB.SetName("b1", "Gold")
+        back("Name")
+        assert.equals("Bar 1", it.IB.BarName("b1"))
+        it.about("bar:b2")
+        it.page.click("Show this bar")
+        back("Show this bar")
+        assert.is_false(it.IB.Bar("b2").on)
+        assert.equals("Bar 2", it.page.title()) -- still about this one
+        it.about("item:a")
+        it.open("Icon colors")
+        it.pick("solid")
+        back("Icon colors")
+        assert.equals("color", it.IB.ItemGet("a", "iconStyle"))
+        assert.are.same({}, it.seen)
+    end)
+
+    it("keeps the old name when the arrow is clicked with words still in the name box", function()
+        local it = boot(saved({ b1 = { s1 = { "a" } } }))
+        it.IB.SetName("b1", "Gold")
+        it.page.refresh()
+        local arrow = assert(it.arrow("Name"), "no arrow")
+        local box
+        for _, one in ipairs(it.fake.inputs) do
+            box = one:GetText() == "Gold" and one or box
+        end
+        assert(box, "no name box")
+        box:SetFocus()
+        it.session:type(box, "Half")
+        it.session:script(arrow, "OnClick")
+        box:ClearFocus()
+        it.session:flush()
+        assert.equals("Bar 1", it.IB.BarName("b1"))
+    end)
+
+    it("moves nothing where there is nothing to move to: the button is dimmed", function()
+        local it = boot(saved({ b1 = { s1 = { "a" } } }, { bars = { b1 = { sections = { s2 = false } } } }))
+        for _, one in ipairs(it.fake.iconButtons) do
+            if one.button:GetParent() == it.line("The a").frame then
+                assert.equals(one.tip == "Move it up", one.button.off == true)
+            end
+        end
     end)
 end)

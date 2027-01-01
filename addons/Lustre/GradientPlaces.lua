@@ -14,8 +14,8 @@
 -- What a place uses is never saved: it is read from DaylightUI's settings, so a change made there
 -- counts at once. Three things are saved in our own settings: the place picked last (gradientPlace),
 -- the places that run a gradient the other way round (gradientInvert), and what each place had before
--- its first gradient of ours (gradientBefore), for "None". All three are in the player's profile, as
--- DaylightUI's colors are.
+-- its first gradient of ours (gradientBefore, the bar palette too), for "None" and "Reset page". All three are in the
+-- player's profile, as DaylightUI's colors are.
 local _, ns = ...
 if not ns.me then
     return
@@ -571,16 +571,32 @@ local WHY = {
 
 local say = ns.Say
 
--- flip: DaylightUI shows that switch the other way round than it saves it, and takes what it shows.
-local function write(scope, path, value, flip)
+-- What a step's setting holds now. A step with key is one of our own settings (Places.Apply).
+local function held(step)
+    if step.key then
+        local value = ns.Get(step.key)
+        if value == nil then
+            value = step.absent
+        end
+        return value
+    end
+    return API.GetSetting(step.scope, step.path)
+end
+
+-- step = where: { key } or { scope, path, flip }. flip: DaylightUI shows that switch the other way round than it saves
+-- it, and takes what it shows.
+local function write(step, value)
     local ran, ok, why
-    if value == nil then -- nothing was saved there before: back to the default
-        ran, ok, why = ns.Try(me.ResetSetting, scope, path)
+    if step.key then
+        ran, ok = ns.Try(ns.Set, step.key, value)
+        ok = ok ~= false
+    elseif value == nil then -- nothing was saved there before: back to the default
+        ran, ok, why = ns.Try(me.ResetSetting, step.scope, step.path)
     else
-        if flip then
+        if step.flip then
             value = not value
         end
-        ran, ok, why = ns.Try(me.SetSetting, scope, path, value)
+        ran, ok, why = ns.Try(me.SetSetting, step.scope, step.path, value)
     end
     if ran and ok == true then
         return true
@@ -611,39 +627,55 @@ local function overFrames(count, one, finish)
     go()
 end
 
+-- The change is written: what was read before it is dropped now.
+local function settle()
+    running = false
+    local scopes = stale
+    stale = {}
+    for scope in pairs(scopes) do
+        forget(scope)
+    end
+end
+
 -- Writes a list of steps, all or nothing, then calls finish(result, journal, why, back):
---   "changed" journal = what was written, each { place, scope, path, old, flip }
+--   "changed" journal = what was written, each { place, scope, path, key, old, new, flip }
 --   "same"    everything was set already
 --   "refused" why = the reason; back = whether everything written before it could be put back
--- A step without a value goes back to DaylightUI's default; step.value then becomes what that is.
+-- A step without a value goes back to DaylightUI's default; step.value then becomes what that is. A step with soft may
+-- be refused: the rest goes on.
 local function run(list, finish)
     running = true
     local journal, why, back = {}, nil, true
     local function done(result)
-        running = false
-        local scopes = stale
-        stale = {}
-        for scope in pairs(scopes) do
-            forget(scope)
-        end
+        settle()
         finish(result, journal, why, back)
         API.RefreshOptions()
     end
     overFrames(#list, function(i)
         local step = list[i]
-        local old, reset = copy(API.GetSetting(step.scope, step.path)), step.value == nil
+        local old, reset = copy(held(step)), step.value == nil
         if not reset and same(old, step.value) then
             return true
         end
         local ok
-        ok, why = write(step.scope, step.path, step.value, step.flip)
+        ok, why = write(step, step.value)
         if ok then
             stale[step.scope] = true
+            local new = copy(held(step))
             if reset then
-                step.value = copy(API.GetSetting(step.scope, step.path))
+                step.value = new
             end
-            journal[#journal + 1] =
-                { place = step.place, scope = step.scope, path = step.path, old = old, flip = step.flip }
+            journal[#journal + 1] = {
+                place = step.place,
+                scope = step.scope,
+                path = step.path,
+                key = step.key,
+                old = old,
+                new = new,
+                flip = step.flip,
+            }
+        elseif step.soft then
+            ok, why = true, nil
         end
         return ok
     end, function()
@@ -654,7 +686,7 @@ local function run(list, finish)
         -- Last one first, and on after a refusal, so as much as can be is put back.
         overFrames(#journal, function(i)
             local entry = journal[#journal + 1 - i]
-            if not write(entry.scope, entry.path, entry.old, entry.flip) then
+            if not write(entry, entry.old) then
                 back = false
             end
         end, function()
@@ -839,6 +871,18 @@ local function giveBack(before, place, out)
     before[key] = nil
 end
 
+-- The bar palette, which is no place: its key in gradientBefore, and whether it is one of ours now.
+local PALETTE, PALETTE_KEY = "gradients.palette", "general:gradients.palette"
+local function ourPalette()
+    local now = API.GetSetting("general", PALETTE)
+    for _, one in ipairs(ns.GradientData.palettes) do
+        if one.id == now then
+            return true
+        end
+    end
+    return false
+end
+
 -- ---------------------------------------------------------------------------------------------
 -- What the player can click
 -- ---------------------------------------------------------------------------------------------
@@ -927,14 +971,149 @@ function Places.Fix(place, list)
     commit(place, place.label, list, tables)
 end
 
---- Makes one of our palettes DaylightUI's gradient palette.
+--- Makes one of our palettes DaylightUI's gradient palette, and notes the one that was there.
 function Places.UsePalette(palette)
-    if not busy() then
-        commit(nil, palette.label, {
-            { place = {}, scope = "general", path = "gradients.palette", value = palette.id },
-        })
+    if busy() then
+        return
+    end
+    local tables = ours()
+    if not ourPalette() then
+        tables.before[PALETTE_KEY] = {}
+        note(tables.before[PALETTE_KEY], "general", PALETTE)
+    end
+    commit(nil, palette.label, {
+        { place = {}, scope = "general", path = PALETTE, value = palette.id },
+    }, tables)
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- "Reset page"
+-- ---------------------------------------------------------------------------------------------
+
+-- The steps that give the bar palette back: what it was before ours, or DaylightUI's default.
+local function palette(before)
+    local entry = entryOf(before[PALETTE_KEY] or {}, PALETTE)
+    local row = rowsOf("general")[PALETTE]
+    local known = entry and choiceOf(row, entry.value) and entry.value
+    before[PALETTE_KEY] = nil
+    return { { place = {}, scope = "general", path = PALETTE, value = known or nil } }
+end
+
+-- DaylightUI's Undo drops a step that writes one setting twice. Only a count is: giveBack makes it longer first, to
+-- reach the colors DaylightUI hides. Here it gets its last value at once, before the colors when it grows, else after
+-- them. A color past both counts is not in use and stays hidden.
+local function once(list)
+    local count, out = {}, {}
+    for _, step in ipairs(list) do
+        count[step.path] = (count[step.path] or 0) + 1
+    end
+    local final = {}
+    for i = #list, 1, -1 do
+        final[list[i].path] = final[list[i].path] or list[i]
+    end
+    for _, step in ipairs(list) do
+        local to = final[step.path]
+        local grows = to and count[step.path] > 1 and to.value and to.value >= held(step)
+        if grows or step == to then
+            out[#out + 1] = to
+            final[step.path] = nil -- it has its turn only once
+        end
+    end
+    return out
+end
+
+-- Writes them, all or nothing. Answers why not, or nil.
+local function giveNow(list)
+    local done = {}
+    for _, step in ipairs(list) do
+        local old = copy(held(step))
+        if step.value == nil or not same(old, step.value) then
+            local ok, why = write(step, step.value)
+            if ok then
+                stale[step.scope] = true
+                done[#done + 1] = { step = step, old = old }
+            elseif why ~= WHY.hidden or not string.find(step.path, "%.c%d$") then
+                for i = #done, 1, -1 do
+                    write(done[i].step, done[i].old)
+                end
+                return why
+            end
+        end
     end
 end
+
+-- Gives every place with one of our gradients back what it had, and the bar palette. What DaylightUI refuses keeps its
+-- gradient and our memory of it, and the chat names it.
+local function giveAll()
+    local tables, turned, journal, kept = ours(), {}, {}, {}
+    local function give(place, key, why, make)
+        local was = copy(tables.before[key])
+        local list = why and {} or once(make())
+        why = why or giveNow(list)
+        if why then
+            tables.before[key], turned[key] = was, tables.invert[key]
+            kept[#kept + 1] = place.label .. " (" .. why .. ")"
+            return
+        end
+        for _, step in ipairs(list) do
+            journal[#journal + 1] = { place = place, scope = step.scope, path = step.path }
+        end
+    end
+    local seen = {}
+    for _, place in ipairs(all()) do
+        local key = keyOf(place)
+        if not seen[key] and colored(place) then
+            seen[key] = true
+            local off = not usable(rowsOf(place.scope, place.window)[place.mode])
+            give(place, key, off and (place.needs and "first turn on " .. place.needs or WHY.disabled), function()
+                local list = {}
+                giveBack(tables.before, place, list)
+                return list
+            end)
+        end
+    end
+    if ourPalette() then
+        give({ label = "Bar palettes" }, PALETTE_KEY, nil, function()
+            return palette(tables.before)
+        end)
+    end
+    if #journal > 0 then
+        ns.Set("gradientBefore", tables.before)
+    end
+    if next(tables.invert) ~= nil then
+        ns.Set("gradientInvert", turned)
+    end
+    if kept[1] then
+        say("not changed: " .. table.concat(kept, ", ") .. ".")
+    end
+    noteFight(nil, journal)
+end
+
+--- DaylightUI's "Reset page" on Color: every gradient of ours goes and what the player had before comes back, as
+--- "None" does. Colors the player chose since stay, and so does the place under "Settings for". All at once, not over
+--- frames: DaylightUI records what happens in this call as one step of its Undo.
+function Places.Reset()
+    if not Places.ready or busy() then
+        return
+    end
+    forget(ALL)
+    running = true
+    local ran = false
+    local function go()
+        ran = true
+        ns.Try(giveAll)
+    end
+    if type(ns.DUI.Batch) == "function" then -- an internal: a module then draws once for all of it
+        ns.Try(ns.DUI.Batch, go)
+    end
+    if not ran then
+        go()
+    end
+    settle()
+    last = nil
+    ns.PageKit.Refresh()
+end
+ns.ResetColors = Places.Reset
 
 --- True while the last change can be taken back: nothing it set was changed since.
 function Places.CanUndo()
@@ -1002,4 +1181,120 @@ function Places.Undo()
             noteFight(place, journal)
         end
     end)
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Many settings at once (Presets/Presets.lua)
+-- ---------------------------------------------------------------------------------------------
+
+--- True while a change is being written.
+function Places.Busy()
+    return running
+end
+
+-- The steps for what a whole look wants in a place: { gradient = one of ours, invert }, { mode = a choice of
+-- DaylightUI's, stops = its colors or color = its one color }, or nil for DaylightUI's default.
+local function wanted(place, value)
+    if value and value.gradient then
+        return steps(place, Places.StopsOf(value.gradient, value.invert), {})
+    elseif value and value.stops then
+        return steps(place, value.stops, {})
+    end
+    local out = { { place = place, scope = place.scope, path = place.mode, value = value and value.mode } }
+    if value and value.color and place.one then
+        out[2] = { place = place, scope = place.scope, path = place.one, value = copy(value.color) }
+    end
+    return out
+end
+
+--- Whether a place holds that now. default = the mode that counts for nil.
+function Places.Holds(place, value, default)
+    for _, step in ipairs(wanted(place, value or { mode = default })) do
+        if not same(held(step), step.value) then
+            return false
+        end
+    end
+    return true
+end
+
+--- What a place has now, in the same form; its stops and its color only where its mode uses them.
+function Places.Now(place)
+    local gradient, inverted = colored(place)
+    if gradient then
+        return { gradient = gradient, invert = inverted or nil }
+    end
+    local out = { mode = API.GetSetting(place.scope, place.mode) }
+    local base = place.stops and place.stops[1]
+    if base and out.mode == modeValue(place) then
+        out.stops = {}
+        for i = 1, API.GetSetting(place.scope, base .. ".count") or 0 do
+            out.stops[i] = copy(API.GetSetting(place.scope, base .. ".c" .. i))
+        end
+    elseif place.one and out.mode == "custom" then
+        out.color = copy(API.GetSetting(place.scope, place.one))
+    end
+    return out
+end
+
+--- Whether DaylightUI would take that for a place now, and the row that says no.
+function Places.CanTake(place, value)
+    local row = rowsOf(place.scope, place.window)[place.mode]
+    if not usable(row) then
+        return false, row
+    elseif value and (value.gradient or value.stops) then
+        return listed(place), row
+    end
+    return value == nil or choiceOf(row, value.mode) ~= nil, row
+end
+
+--- Writes many settings as one change, all or nothing. Only from a click. o:
+---   first, last  steps before and after the gradients: { place = {}, scope, path, value }, with key = a setting of
+---                ours and absent = what counts when nothing is saved there; soft = true: it may be refused
+---   picks        { { place, value = as for Places.Holds }, ... }
+---   restore      what done got as was, to put that back too
+--- done(result, journal, why, back, was): the first four as for run above. was[a place's key] = what our two tables had
+--- for it, { before = a list or false, invert = true or false }. Answers false when another change is on its way.
+function Places.Apply(o, done)
+    if running then
+        return false
+    end
+    local tables, kept, was, list = ours(), ours(), {}, {}
+    for _, step in ipairs(o.first or {}) do
+        list[#list + 1] = step
+    end
+    for _, pick in ipairs(o.picks or {}) do
+        local place, value = pick.place, pick.value
+        local own, key = wanted(place, value), keyOf(place)
+        was[key] = { before = copy(tables.before[key]) or false, invert = tables.invert[key] == true }
+        if value and value.gradient then
+            remember(tables.before, place, own)
+            tables.invert[key] = value.invert or nil
+        end
+        for _, step in ipairs(own) do
+            list[#list + 1] = step
+        end
+    end
+    for _, step in ipairs(o.last or {}) do
+        list[#list + 1] = step
+    end
+    for key, old in pairs(o.restore or {}) do
+        tables.before[key], tables.invert[key] = copy(old.before) or nil, old.invert or nil
+    end
+    local touched = next(was) ~= nil or next(o.restore or {}) ~= nil
+    running = true
+    if touched then
+        keep(tables)
+    end
+    run(list, function(result, journal, why, back)
+        if result == "refused" then
+            if touched then
+                keep(kept)
+            end
+        elseif result == "changed" then
+            last = nil -- the Color page's Undo would put back colors from before this
+            noteFight(nil, journal)
+        end
+        done(result, journal, why, back, was)
+    end)
+    return true
 end

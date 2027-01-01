@@ -3,6 +3,7 @@
 -- length of every name, hidden rows too: a name that fits needs no luck with the state of the page.
 local Daylight = dofile("tests/stubs/daylightui.lua")
 local Pages = dofile("tests/stubs/pages.lua")
+local Nav = dofile("tests/stubs/navarrows.lua")
 
 local WIDTHS = { 500, 640, 798, 1400 } -- 798 = the page in DaylightUI's window as it comes
 
@@ -76,6 +77,59 @@ describe("the words on Lustre's pages", function()
                     end
                 end
                 assert.equals("", table.concat(found, "; "), id)
+            end
+        end
+    end)
+
+    -- The two pages that are about one place at a time, with each place and what it offers.
+    local function eachWidth(page, name)
+        local found = {}
+        for _, width in ipairs(WIDTHS) do
+            page.resize(width, 204)
+            page.refresh()
+            for _, row in ipairs(page.rows) do
+                if row.host and row.frame:IsShown() then
+                    collisions(row, width, found)
+                end
+            end
+        end
+        assert.equals("", table.concat(found, "; "), name)
+    end
+
+    it("never lie on each other on the Borders page, whatever it is about", function()
+        local session = Harness.new()
+        local dui = Daylight.install(session)
+        dui.MEDIA = "Daylight\\"
+        dui.fake.addScope("Buffs", { settings = { borderPx = 0 } })
+        local ns = session:load("Lustre")
+        dui.fake.login()
+        local page, seen = Pages.open(session, dui, "Lustre.borders"), {}
+        for _, place in ipairs(ns.Borders.Places()) do
+            ns.Set("borderPlace", place.id)
+            seen[place.id] = true
+            for _, style in ipairs(place.id ~= "all" and { "same", "jewel", "glass", "metal" } or { "" }) do
+                if place.id ~= "all" then
+                    ns.Set("borderFor." .. place.id .. ".style", style)
+                end
+                eachWidth(page, place.id .. " " .. style)
+            end
+        end
+        assert.is_true(seen.buff)
+    end)
+
+    it("never lie on each other on the Arrows page, with each layout", function()
+        local session = Harness.new()
+        local dui = Daylight.install(session)
+        Nav.polestar(session, dui)
+        local ns = session:load("Lustre")
+        dui.fake.login()
+        local page = Pages.open(session, dui, "Lustre.arrows")
+        ns.Set("arrows.polestar.own", true)
+        for _, id in ipairs({ "all", "minimap", "polestar" }) do
+            ns.Set("arrowPlace", id)
+            for _, layout in ipairs({ "arrow", "ring", "pill" }) do
+                ns.Set("arrows." .. (id == "polestar" and id or "all") .. ".layout", layout)
+                eachWidth(page, id .. " " .. layout)
             end
         end
     end)

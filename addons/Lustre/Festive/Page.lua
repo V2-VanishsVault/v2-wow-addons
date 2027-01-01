@@ -14,10 +14,6 @@ local GROUNDS = { { 0.9, 0.93, 0.97 }, { 0.38, 0.43, 0.28 }, { 0.07, 0.07, 0.09 
 local page = ns.LookEdits.New(false)
 local picked -- the holiday of the last preview: the example shows it too
 
-local function save(key, value)
-    page.Save({ { key = key, value = value } })
-end
-
 -- What the example shows.
 local function holidayNow()
     local mode = Festive.Get("mode")
@@ -181,21 +177,11 @@ local function add(row)
 end
 
 local function toggle(key, label, desc)
-    add({ type = "toggle", key = key, label = label, desc = desc, default = ns.Default(key) })
+    add(Kit.Toggle({ key = key, label = label, desc = desc }))
 end
 
-local function slider(key, label, min, desc)
-    add({
-        type = "slider",
-        key = key,
-        label = label,
-        desc = desc,
-        default = ns.Default(key),
-        min = min,
-        max = 1,
-        step = 0.05,
-        unit = "%",
-    })
+local function slider(key, label, desc)
+    add(Kit.Slider({ key = key, label = label, desc = desc, min = 0.2, max = 1, step = 0.05, unit = "%" }))
 end
 
 -- Which holiday it is today, and how we know.
@@ -215,27 +201,18 @@ local function today()
         )
 end
 
-add(page.UndoRow)
-add(Kit.MenuRow({
+-- Every setting here is a plain value, so all are rows of DaylightUI's, and its Undo takes each back.
+add(Kit.ChangedRow(PAGE))
+add(Kit.Dropdown({
+    key = "festive.mode",
     label = "Decorations",
     search = WORDS .. " never always during on off",
-    choices = function()
-        return Festive.MODES
-    end,
-    current = function()
-        for _, one in ipairs(Festive.MODES) do
-            if one.id == Festive.Get("mode") then
-                return one
-            end
-        end
-        return Festive.MODES[1]
-    end,
-    choose = function(id)
-        picked = nil
-        save("festive.mode", id)
-    end,
-    nothing = "",
+    desc = "Never, during each holiday of the game, or always those of one holiday.",
+    list = Festive.MODES,
 }))
+ns.OnSetting("festive.mode", function() -- also when the same one is picked again: the example leaves the preview
+    picked = nil
+end)
 add({ type = "text", label = today })
 for _, holiday in ipairs(Art.HOLIDAYS) do
     add({
@@ -254,13 +231,8 @@ for _, holiday in ipairs(Art.HOLIDAYS) do
         end,
     })
 end
-slider(
-    "festive.amount",
-    "Amount",
-    0.2,
-    "From a garland with a few pieces to swags, hanging things and more in the corners."
-)
-slider("festive.strength", "Strength", 0.2, "From faint to solid.")
+slider("festive.amount", "Amount", "From a garland with a few pieces to swags, hanging things and more in the corners.")
+slider("festive.strength", "Strength", "From faint to solid.")
 toggle("festive.twinkle", "Twinkling lights", "Lamps glow and fade, flames flicker. Off keeps them lit and still.")
 toggle("festive.moves", "Swaying and falling", "Hanging things sway, and petals and leaves fall now and then.")
 for _, group in ipairs(ns.FrameArt.KINDS) do

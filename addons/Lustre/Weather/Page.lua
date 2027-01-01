@@ -1,5 +1,6 @@
 -- The Weather page (docs/plan/lustre.md, "Weather on the frames"): on or off, which weather, how much of it, which
--- frames, a preview of each, and what the game says about the weather now. Core/Plugin.lua declares the page.
+-- frames, a preview of each, and what the game says about the weather now. Core/Plugin.lua declares the page. It is the
+-- model of how a page uses PageKit.lua.
 local _, ns = ...
 if not ns.me or type(ns.me.AddOptionsGroup) ~= "function" then
     return
@@ -15,10 +16,6 @@ local LABEL = { snow = "Snow", rain = "Rain", sand = "Sand" }
 
 local page = ns.LookEdits.New(false)
 local picked -- the weather of the last preview: the example shows it too
-
-local function save(key, value)
-    page.Save({ { key = key, value = value } })
-end
 
 -- What the example shows.
 local function kindNow()
@@ -209,51 +206,28 @@ local function add(row)
 end
 
 local function toggle(key, label, desc)
-    add({ type = "toggle", key = key, label = label, desc = desc, default = ns.Default(key) })
+    add(Kit.Toggle({ key = key, label = label, desc = desc }))
 end
 
-local function slider(key, label, min, desc)
-    add({
-        type = "slider",
-        key = key,
-        label = label,
-        desc = desc,
-        default = ns.Default(key),
-        min = min,
-        max = 1,
-        step = 0.05,
-        unit = "%",
-    })
+local function slider(key, label, desc)
+    add(Kit.Slider({ key = key, label = label, desc = desc, min = 0.2, max = 1, step = 0.05, unit = "%" }))
 end
 
-local function menu(key, label, search, list, after)
-    add(Kit.MenuRow({
-        label = label,
-        search = WORDS .. " " .. search,
-        choices = function()
-            return list
-        end,
-        current = function()
-            for _, one in ipairs(list) do
-                if one.id == ns.Get(key) then
-                    return one
-                end
-            end
-            return list[1]
-        end,
-        choose = function(id)
-            if after then
-                after()
-            end
-            save(key, id)
-        end,
-        nothing = "",
-    }))
+local function dropdown(key, label, search, list, desc)
+    add(Kit.Dropdown({ key = key, label = label, search = WORDS .. " " .. search, list = list, desc = desc }))
 end
 
-add(page.UndoRow)
+-- Every setting here is a plain value, so all are rows of DaylightUI's, and its Undo takes each back.
+add(Kit.ChangedRow(PAGE))
 toggle("weather.on", "Weather on your frames", "Snow settles, rain drips and sand drifts on your frames.")
-menu("weather.source", "Which weather", "real always outside zone", Weather.SOURCES, function()
+dropdown(
+    "weather.source",
+    "Which weather",
+    "real always outside zone",
+    Weather.SOURCES,
+    "What the game says about the zone you are in, or always the same."
+)
+ns.OnSetting("weather.source", function() -- also when the same one is picked again: the example leaves the preview
     picked = nil
 end)
 for _, kind in ipairs(Art.KINDS) do
@@ -273,15 +247,21 @@ for _, kind in ipairs(Art.KINDS) do
         end,
     })
 end
-slider("weather.amount", "Amount", 0.2, "How much settles before it stops growing.")
-slider("weather.strength", "Strength", 0.2, "From faint to solid.")
+slider("weather.amount", "Amount", "How much settles before it stops growing.")
+slider("weather.strength", "Strength", "From faint to solid.")
 toggle(
     "weather.falling",
     "Falling flakes, drops and grains",
     "In front of the frames. Off keeps only what lies on them."
 )
 toggle("weather.indoors", "Melts and dries indoors", "Off keeps it on your frames under a roof too.")
-menu("weather.combat", "In combat", "fight less faint hide", Weather.COMBAT)
+dropdown(
+    "weather.combat",
+    "In combat",
+    "fight less faint hide",
+    Weather.COMBAT,
+    "How much of it you see during a fight."
+)
 for _, group in ipairs(ns.FrameArt.KINDS) do
     toggle("weather.kinds." .. group.id, group.label, group.desc)
 end

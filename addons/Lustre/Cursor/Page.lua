@@ -228,56 +228,35 @@ local function away(part, more)
 end
 
 local function toggle(name, label, desc, hidden)
-    add({
-        type = "toggle",
-        key = key(name),
-        label = label,
-        desc = desc,
-        default = ns.Default(key(name)),
-        hidden = hidden,
-    })
+    add(Kit.Toggle({ key = key(name), label = label, desc = desc, hidden = hidden }))
 end
 
 local function slider(name, label, min, max, step, desc, hidden, unit)
-    add({
-        type = "slider",
+    add(Kit.Slider({
         key = key(name),
         label = label,
         desc = desc,
-        default = ns.Default(key(name)),
         min = min,
         max = max,
         step = step,
         unit = unit,
         hidden = hidden,
-    })
+    }))
 end
 
-local function menu(name, label, search, list, hidden)
-    add(Kit.MenuRow({
+local function menu(name, label, search, list, desc, hidden)
+    add(Kit.Dropdown({
+        key = key(name),
         label = label,
+        desc = desc,
         search = WORDS .. " " .. search .. " " .. named(list),
-        choices = function()
-            return list
-        end,
-        current = function()
-            for _, one in ipairs(list) do
-                if one.id == get(name) then
-                    return one
-                end
-            end
-            return list[1]
-        end,
-        choose = function(id)
-            save(name, id)
-        end,
-        nothing = "",
+        list = list,
         hidden = hidden,
     }))
 end
 
 local function colors(part, of)
-    local rows = ns.LookColors.Rows({
+    local rows = ns.LookColors.Rows(page.Resets({
         words = WORDS .. " " .. TITLES[part],
         get = function()
             return get(part .. ".color")
@@ -300,7 +279,7 @@ local function colors(part, of)
         title = "Color" .. of,
         of = of,
         calm = true,
-    })
+    }, key(part .. ".color")))
     for _, row in ipairs(rows) do
         add(row)
     end
@@ -318,7 +297,7 @@ local function lookRow(part, title, list, columns, paint)
             end,
         }
     end
-    add(Kit.TileRow({
+    local row = {
         label = title,
         title = title,
         search = WORDS .. " look animation " .. named(list),
@@ -348,7 +327,8 @@ local function lookRow(part, title, list, columns, paint)
             set.look, set.opacity = tile.id, 1
             paint(item.made, set, wide)
         end,
-    }))
+    }
+    add(Kit.TileRow(page.Resets(row, key(part .. ".look"))))
 end
 
 local function paintAround(o, set, wide)
@@ -370,20 +350,30 @@ local function paintTrail(o, set, wide)
     end
 end
 
+local ABOUT = {
+    around = "Small animations that turn round the pointer. They need no ring.",
+    trail = "A light that follows the pointer.",
+    ring = "A ring round the pointer, for your global cooldown and casts too.",
+}
+add(Kit.ChangedRow(PAGE))
 for _, part in ipairs(Cursor.PARTS) do
-    add(Kit.SwitchRow({
+    -- Rows of ours: turning a part on also makes the page about it.
+    local row = {
         label = TITLES[part],
         search = WORDS .. " " .. TITLES[part] .. " on off switch enable animation circle",
-        at = 160,
-        state = function()
-            local on = get(part .. ".on") == true
-            local words = on and "On" or "Off"
-            if on and part == "ring" and Cursor.RingWaits() then
-                words = Cursor.AfterFight() and "Shows after the fight" or "Waits while DaylightUI's own ring is on"
-            elseif part == "around" and not on then
-                words = "Off. It needs no ring"
+        desc = function()
+            local words = ABOUT[part]
+            if part == "ring" and get("ring.on") == true and Cursor.RingWaits() then
+                words = words
+                    .. (
+                        Cursor.AfterFight() and " It shows after the fight."
+                        or " It waits while DaylightUI's own ring is on."
+                    )
             end
-            return on, true, words
+            return words
+        end,
+        state = function()
+            return get(part .. ".on") == true, true, ""
         end,
         click = function()
             if get(part .. ".on") == true then
@@ -392,7 +382,8 @@ for _, part in ipairs(Cursor.PARTS) do
                 turnOn(part)
             end
         end,
-    }))
+    }
+    add(Kit.SwitchRow(page.Resets(row, key(part .. ".on"))))
 end
 add(page.UndoRow)
 
@@ -424,7 +415,21 @@ local PLACES = {}
 for i, part in ipairs(Cursor.PARTS) do
     PLACES[i] = { id = part, label = TITLES[part] }
 end
-menu("place", "Settings for", "part", PLACES)
+-- What the page is about, no setting: so it has no arrow and is no change.
+add(Kit.MenuRow({
+    label = "Settings for",
+    search = WORDS .. " part " .. named(PLACES),
+    desc = "The part the example and the rows below are about.",
+    choices = function()
+        return PLACES
+    end,
+    current = function()
+        return { id = place(), label = TITLES[place()] }
+    end,
+    choose = function(id)
+        save("place", id)
+    end,
+}))
 local TWO = { Cursor.WHENS[1], Cursor.WHENS[2] }
 
 lookRow("around", "Look", Around.LOOKS, 5, paintAround)
@@ -444,22 +449,39 @@ for _, look in ipairs(Around.LOOKS) do
     end
 end
 slider("around.opacity", "Opacity", 0.1, 1, 0.05, "From faint to fully bright.", away("around"), "%")
-slider("around.distance", "Distance from the cursor", 6, 120, 1, nil, away("around"))
+slider(
+    "around.distance",
+    "Distance from the cursor",
+    6,
+    120,
+    1,
+    "From the pointer to the pieces.",
+    away("around"),
+    "px"
+)
 slider(
     "around.size",
     "Size of the pieces",
     3,
     40,
     1,
-    nil,
+    "Of each light, star or rune.",
     away("around", function()
         local look = Around.Find(get("around.look"))
         return look.plain == true or look.id == "sonar" and get("around.counts.sonar") == 0 -- a sweep without points
-    end)
+    end),
+    "px"
 )
-slider("around.speed", "Speed", 0.25, Around.FASTEST, 0.05, nil, away("around"))
+slider("around.speed", "Speed", 0.25, Around.FASTEST, 0.05, "How fast it moves.", away("around"), "x")
 toggle("around.reverse", "The other way round", "Turns the other way. Rings close in, and embers fall.", away("around"))
-menu("around.when", "When it shows", "when combat shake", Cursor.WHENS, away("around"))
+menu(
+    "around.when",
+    "When it shows",
+    "when combat shake",
+    Cursor.WHENS,
+    "Always, or only when you need to find it.",
+    away("around")
+)
 for id, words in pairs({
     shake = "Move the mouse quickly back and forth, three or four times.",
     rest = "Once the mouse has been still for 3 seconds, its next move shows it.",
@@ -474,7 +496,7 @@ for id, words in pairs({
 end
 slider(
     "around.stay",
-    "Seconds it stays",
+    "How long it stays",
     0.5,
     8,
     0.5,
@@ -482,15 +504,16 @@ slider(
     away("around", function()
         local when = get("around.when")
         return when == "always" or when == "combat"
-    end)
+    end),
+    "s"
 )
 colors("around", " around the cursor")
 
 lookRow("trail", "Look of the trail", Trail.LOOKS, 4, paintTrail)
 slider("trail.opacity", "Opacity of the trail", 0.1, 1, 0.05, "From faint to fully bright.", away("trail"), "%")
-slider("trail.length", "Length", 60, 600, 10, nil, away("trail"))
-slider("trail.width", "Width", 4, 48, 1, nil, away("trail"))
-slider("trail.stay", "Seconds until it is gone", 0.2, 3, 0.1, nil, away("trail"))
+slider("trail.length", "Length", 60, 600, 10, "The most it trails behind the pointer.", away("trail"), "px")
+slider("trail.width", "Width", 4, 48, 1, "Across the trail.", away("trail"), "px")
+slider("trail.stay", "How long it stays", 0.2, 3, 0.1, "Until each piece of it is gone.", away("trail"), "s")
 slider(
     "trail.density",
     "How dense",
@@ -500,17 +523,25 @@ slider(
     "More or fewer pieces along the way. A very long trail has room for fewer.",
     away("trail", function()
         return Trail.Find(get("trail.look")).strip ~= nil
-    end)
+    end),
+    "x"
 )
-menu("trail.when", "When the trail shows", "when combat", TWO, away("trail"))
+menu("trail.when", "When the trail shows", "when combat", TWO, "Always, or in combat only.", away("trail"))
 colors("trail", " of the trail")
 
-slider("ring.size", "Size", 24, 160, 2, nil, away("ring"))
-slider("ring.thickness", "Thickness", 1, #Ring.THICKNESS, 1, nil, away("ring"))
+slider("ring.size", "Size", 24, 160, 2, "Across the ring.", away("ring"), "px")
+slider("ring.thickness", "Thickness", 1, #Ring.THICKNESS, 1, "From a thin line to a wide band.", away("ring"))
 slider("ring.opacity", "Opacity of the ring", 0.1, 1, 0.05, "From faint to fully bright.", away("ring"), "%")
-slider("ring.glow", "Glow", 0, 1, 0.05, nil, away("ring"), "%")
-menu("ring.motion", "Motion", "comet breathe still", Ring.MOTIONS, away("ring"))
-menu("ring.when", "When the ring shows", "when combat", TWO, away("ring"))
+slider("ring.glow", "Glow", 0, 1, 0.05, "A soft light along the ring.", away("ring"), "%")
+menu(
+    "ring.motion",
+    "Motion",
+    "comet breathe still",
+    Ring.MOTIONS,
+    "What the ring does while you do nothing.",
+    away("ring")
+)
+menu("ring.when", "When the ring shows", "when combat", TWO, "Always, or in combat only.", away("ring"))
 toggle("ring.gcd", "Global cooldown", "A thin ring outside it runs down with each global cooldown.", away("ring"))
 toggle(
     "ring.flash",

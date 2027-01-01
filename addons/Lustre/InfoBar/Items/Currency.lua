@@ -455,7 +455,7 @@ local function forgetRows()
         end,
         choose = function(id)
             leaving = id
-            ns.API.RefreshOptions()
+            ns.PageKit.Refresh()
         end,
     }),
         {
@@ -473,7 +473,7 @@ local function forgetRows()
                     L.Forget(one.id)
                     IB.RefreshAll()
                 end
-                ns.API.RefreshOptions()
+                ns.PageKit.Refresh()
             end,
         }
 end

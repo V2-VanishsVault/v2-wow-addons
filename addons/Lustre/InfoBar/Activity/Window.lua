@@ -11,7 +11,7 @@ if not ns.me then
     return
 end
 
-local IB, API = ns.InfoBar, ns.API
+local IB, API, me = ns.InfoBar, ns.API, ns.me
 local A = IB.Activity
 local Window = {}
 A.Window = Window
@@ -22,6 +22,7 @@ local MOST = 150 -- lines: each is a frame
 local DAY = 86400
 
 local frame
+local closing = false -- it fades out: for everybody else it is closed already
 local page, only = "today", nil -- "today" or "earlier"; one person or nil
 local waits -- how often it is drawn again for names of items the game still loads
 
@@ -302,6 +303,37 @@ local function dropped()
     place()
 end
 
+-- The strip with the title: what moves the window, and a right-click puts it back.
+local function addHead()
+    local head = CreateFrame("Frame", nil, frame)
+    frame.head = head
+    head:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+    head:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -40, -38)
+    head:EnableMouse(true)
+    head:RegisterForDrag("LeftButton")
+    head:SetScript("OnDragStart", function()
+        frame:StartMoving()
+    end)
+    head:SetScript("OnDragStop", function()
+        ns.Try(dropped)
+    end)
+    head:SetScript("OnMouseUp", function(_, button)
+        if button == "RightButton" then
+            A.Shelf().window = nil
+            place()
+        end
+    end)
+    head:SetScript("OnEnter", function(self)
+        local c = API.Colors().TEXT
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Drag to move. Right-click puts it back where it was at first.", c[1], c[2], c[3], true)
+        GameTooltip:Show()
+    end)
+    head:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+end
+
 local function personMenu(self)
     local order, words = { "all" }, { all = "Everyone" }
     for i, one in ipairs(A.People()) do
@@ -357,6 +389,7 @@ local function build()
     end)
     frame:EnableKeyboard(false)
     API.Skin(frame, { window = true })
+    addHead()
     local title = API.Text(frame, "title", "LEFT")
     title:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -14)
     title:SetText("Activity")
@@ -391,7 +424,21 @@ local function build()
 end
 
 function Window.IsShown()
-    return frame ~= nil and frame:IsShown() == true
+    return frame ~= nil and not closing and frame:IsShown() == true
+end
+
+-- Fades to an alpha, then calls done. At once while DaylightUI's Motion effects is off, or when it cannot fade: the
+-- window must never stay unseen, or half closed.
+local function fade(to, speed, done)
+    local ok, runs = ns.Try(me.Tween, frame, frame:GetAlpha(), to, speed, function(alpha)
+        frame:SetAlpha(alpha)
+    end, done)
+    if not ok or runs == false then
+        frame:SetAlpha(to)
+        if done then
+            done()
+        end
+    end
 end
 
 --- Opens it, for one person or for all.
@@ -421,8 +468,13 @@ function Window.Open(who)
         frame:RegisterEvent("PLAYER_REGEN_DISABLED")
         frame:RegisterEvent("PLAYER_REGEN_ENABLED")
         frame:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+        if not closing then -- else it turns round where it is
+            frame:SetAlpha(0)
+        end
+        closing = false
         frame:Show()
         frame:Raise()
+        fade(1, "NORMAL")
         keys(true)
     end
     frame.scroll:SetVerticalScroll(0)
@@ -435,8 +487,11 @@ function Window.Hide()
     if Window.IsShown() then
         keys(false)
         frame:UnregisterAllEvents()
-        frame:Hide()
-        only, page = nil, "today"
+        only, page, closing = nil, "today", true
+        fade(0, "NORMAL", function()
+            closing = false
+            frame:Hide()
+        end)
     end
 end
 

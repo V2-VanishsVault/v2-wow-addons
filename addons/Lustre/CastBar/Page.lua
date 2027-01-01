@@ -14,8 +14,20 @@ local function get(key)
     return ns.Get("castBar." .. key)
 end
 
-local function save(key, value)
-    page.Save({ { key = "castBar." .. key, value = value } })
+-- Look by school (CastBar/SchoolLook.lua): whether it runs.
+local School = ns.SchoolLook
+local function schoolOn()
+    return School ~= nil and ns.Get("castSchool.on") == true and not ns.castSchoolError
+end
+
+-- Of which school the example's spell is, or "".
+local function schoolWords()
+    for _, one in ipairs(schoolOn() and ns.CastSchools.LIST or {}) do
+        if one.id == School.Playing() then
+            return " The spell is of the school " .. one.label .. "."
+        end
+    end
+    return ""
 end
 
 local function theirs(path)
@@ -105,7 +117,8 @@ local function blocked(need)
 end
 
 -- Why there is no spell icon now: "switch" = ours between the frames is off, "theirs" = DaylightUI's is off, "place" =
--- there is none under your frame. nil while there is one. A click on a size turns on what the bar's place needs.
+-- there is none under your frame. nil while there is one. A click on a size, a shape or the border turns on what the
+-- bar's place needs (iconToo).
 local function noIcon()
     local at = theirs("playerCastbar.at")
     if at == "middle" then
@@ -114,6 +127,14 @@ local function noIcon()
         return missing(NEEDS.icon) and "theirs" or nil
     end
     return "place"
+end
+
+local function iconToo(steps)
+    -- Ours always, so that the icon is also there when the bar goes between the frames later.
+    steps[#steps + 1] = { key = "castBar.icon", value = true }
+    if noIcon() == "theirs" then
+        steps[#steps + 1] = { scope = UNITS, path = NEEDS.icon.path, value = NEEDS.icon.value }
+    end
 end
 
 local function reason()
@@ -149,7 +170,7 @@ end
 local TALL, SLOPE, BAR = 43, 0.21, 27
 local EXAMPLE, LEAST_FRAME, MOST_FRAME = 480, 60, 130
 local EDGE, SPACE = 8, 12 -- above the frames, and between them and the second bar
-local RIM = 2 -- the border of a larger icon, in two lines
+local RIM = 2 -- the border of the icon, in two lines
 local ICON = "Interface\\Icons\\Spell_Frost_FrostBolt02"
 local SPELL, RANK, TARGET, KICKER = "Frostbolt", "Rank 3", "Defias Pillager", "Defias Magician"
 
@@ -196,7 +217,7 @@ local function example(stage)
     local icon = stage:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(ICON)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    local rims = {}
+    local rims, masks = {}, {}
     for i, gray in ipairs({ 0.04, 0.78 }) do
         rims[i] = stage:CreateTexture(nil, "ARTWORK", nil, i - 3)
         rims[i]:SetColorTexture(gray, gray, gray, 1)
@@ -234,7 +255,7 @@ local function example(stage)
         if get("icon") == true then
             over = CastBar.Over(BAR)
         end
-        local rim = over > 0 and RIM or 0
+        local rim = CastBar.HasBorder() and RIM or 0
         head = EDGE + (bottom and 0 or over)
         drawFrame(you, 0, each, true)
         drawFrame(them, wide - each, each, false)
@@ -242,15 +263,23 @@ local function example(stage)
         local gap = bottom and CastBar.Gap(SLOPE * (TALL - BAR), SLOPE * TALL, cut) or CastBar.Gap(0, SLOPE * BAR, cut)
         local left, top = each + gap, head + (bottom and TALL - BAR or 0)
         local long = wide - 2 * left
-        -- past = where the fill starts, behind a larger icon.
+        -- past = where the fill starts, behind an icon that is larger, round or has a border.
         local function drawBar(one, y, share, past)
             lean(one.back, stage, left, y, long, BAR, cut, cut, 0, 0)
             lean(one.fill, stage, left + past, y, (long - past) * share, BAR, past > 0 and 0 or cut, cut, 0, 0)
         end
         local lead = cut + 1 + SLOPE * over -- to the icon, along the leaning end
         local size = over > 0 and BAR + 2 * over or BAR - 2
-        drawBar(bar, top, 0.6, over > 0 and lead + size or 0)
+        local round = CastBar.IsRound()
+        local badge = get("icon") == true and (over > 0 or round or rim > 0)
+        drawBar(bar, top, 0.6, badge and lead + size or 0)
         API.PaintAccent(bar.fill, 0.9)
+        local spell = SPELL
+        if schoolOn() then -- its colors and its spell: the decoration needs DaylightUI's own bar
+            local school = School.Playing()
+            spell = School.Spell(school, 0).text
+            ns.Tints.Paint(bar.fill, (School.Colors(school)))
+        end
 
         local middle = -(top + BAR / 2)
         time:ClearAllPoints()
@@ -270,14 +299,16 @@ local function example(stage)
             icon:SetSize(size - 2 * rim, size - 2 * rim)
             start = left + lead + size + 3
         end
-        for _, line in ipairs(rims) do
-            line:SetShown(over > 0)
+        CastBar.Round(masks, stage, icon, round and size - 2 * rim or nil)
+        for i, line in ipairs(rims) do
+            line:SetShown(get("icon") == true and rim > 0)
+            CastBar.Round(masks, stage, line, round and size - 2 * (i - 1) or nil)
         end
         bar.text:ClearAllPoints()
         bar.text:SetPoint("LEFT", stage, "TOPLEFT", start, middle)
         bar.text:SetPoint("RIGHT", stops, "LEFT", -4, 0)
         bar.text:SetFormattedText(
-            Words.Compose(SPELL, Words.Rank(RANK, get("rank")), get("target") == true and TARGET or nil)
+            Words.Compose(spell, Words.Rank(RANK, get("rank")), get("target") == true and TARGET or nil)
         )
 
         local low = bottom and over or 0 -- how far the icon reaches under the frames
@@ -297,6 +328,7 @@ local function example(stage)
         end
         return tall,
             (bottom and "The bar ends where the frames end." or "The bar starts where the frames start.")
+                .. schoolWords()
                 .. (again and " Below: the same cast, interrupted." or "")
     end
 end
@@ -311,7 +343,7 @@ local function wordsFor(at)
     local words = PLACES[at]
         or get("align") == "bottom" and "The bar ends where the frames end."
         or "The bar starts where the frames start."
-    return words .. (get("kicker") == true and " Every second cast is interrupted." or "")
+    return words .. schoolWords() .. (get("kicker") == true and " Every second cast is interrupted." or "")
 end
 
 local real -- the example with DaylightUI's own frames, or nil
@@ -373,7 +405,7 @@ local function choice(key, label, search, list, usable, more)
             end,
         }
     end
-    add(Kit.TileRow({
+    add(Kit.TileRow(page.Resets({
         label = label,
         title = label,
         search = WORDS .. search,
@@ -390,27 +422,27 @@ local function choice(key, label, search, list, usable, more)
             end
             return nil, usable()
         end,
-    }))
+    }, "castBar." .. key)))
 end
 
-local function switch(key, label, search, words, need)
-    add(Kit.SwitchRow({
+-- Only saves, so it is a row of DaylightUI's. needRow says below it what is missing.
+local function switch(key, label, search, desc, need)
+    add(Kit.Toggle({
+        key = "castBar." .. key,
         label = label,
+        desc = desc,
         search = WORDS .. search,
-        at = 220,
-        state = function()
-            local why = blocked(need)
-            return get(key) == true, not why, why or words
-        end,
-        click = function()
-            save(key, get(key) ~= true)
+        disabled = function()
+            return blocked(need) ~= nil
         end,
     }))
 end
 
+-- usable() for tiles: whether they can be clicked, and why not.
 local function with(need)
     return function()
-        return not blocked(need)
+        local why = blocked(need)
+        return not why, why
     end
 end
 
@@ -443,6 +475,7 @@ local function text(words, shown)
     })
 end
 
+add(Kit.ChangedRow(PAGE))
 add(page.UndoRow)
 needRow(NEEDS.shown)
 choice("align", "Between the frames", "top bottom position place edge align middle", {
@@ -457,30 +490,52 @@ text(
         return get("align") == "bottom" and not blocked(NEEDS.middle)
     end
 )
-switch("icon", "Spell icon between the frames", "icon picture", "In front of the spell name", NEEDS.middle)
+switch(
+    "icon",
+    "Spell icon between the frames",
+    "icon picture",
+    "The icon of the spell, in front of its name.",
+    NEEDS.middle
+)
+local function iconStop()
+    return blocked() or noIcon() == "place" and "No spell icon under your frame" or nil
+end
+local function iconPossible()
+    local why = iconStop()
+    return not why, why
+end
 choice("iconSize", "Spell icon size", "icon picture large larger bigger big scale", {
     { id = 1, label = "Normal" },
     { id = 1.25, label = "125%" },
     { id = 1.5, label = "150%" },
     { id = 1.75, label = "175%" },
     { id = 2, label = "200%" },
-}, function()
-    return not blocked() and noIcon() ~= "place"
-end, {
-    columns = 5,
-    width = 90,
-    none = function()
-        return noIcon() ~= nil
+}, iconPossible, { columns = 5, width = 90, none = noIcon, also = iconToo })
+choice("iconShape", "Spell icon shape", "icon picture square circle round", {
+    { id = "square", label = "Square" },
+    { id = "round", label = "Circle" },
+}, iconPossible, { none = noIcon, also = iconToo })
+local function borderSeen()
+    return noIcon() == nil and CastBar.HasBorder()
+end
+add(Kit.SwitchRow(page.Resets({
+    label = "Border around the spell icon",
+    desc = "Two thin lines, in the icon's shape. At first only a larger icon has them.",
+    search = WORDS .. "icon picture border edge line",
+    at = 220,
+    state = function()
+        local why = iconStop()
+        return borderSeen(), not why, why or ""
     end,
-    also = function(steps)
-        -- Always, so that the icon is also there when the bar goes between the frames later.
-        steps[2] = { key = "castBar.icon", value = true }
-        if noIcon() == "theirs" then
-            steps[3] = { scope = UNITS, path = NEEDS.icon.path, value = NEEDS.icon.value }
+    click = function()
+        local steps = { { key = "castBar.iconBorder", value = borderSeen() and "off" or "on" } }
+        if not borderSeen() then
+            iconToo(steps)
         end
+        page.Save(steps)
     end,
-})
-text("Your cast bar shows no spell icon now. Pick a size to turn it on.", function()
+}, "castBar.iconBorder")))
+text("Your cast bar shows no spell icon now. Pick a size or a shape to turn it on.", function()
     return not blocked() and (noIcon() == "switch" or noIcon() == "theirs")
 end)
 text(
@@ -501,11 +556,28 @@ choice("rank", "Spell rank", "rank level number", {
     { id = "full", label = "Frostbolt (Rank 3)" },
     { id = "short", label = "Frostbolt R3" },
 }, with(NEEDS.name))
-switch("target", "Target of your cast", "target name who heal", "Heal > Name", NEEDS.name)
+switch(
+    "target",
+    "Target of your cast",
+    "target name who heal",
+    "Whom your spell is for, after its name: Heal > Name.",
+    NEEDS.name
+)
 needRow(NEEDS.name)
-switch("kicker", "Who interrupted you", "interrupt kick name who", "Interrupted by Name", NEEDS.flash)
+switch(
+    "kicker",
+    "Who interrupted you",
+    "interrupt kick name who",
+    "The bar names who stopped your cast: Interrupted by Name.",
+    NEEDS.flash
+)
 needRow(NEEDS.flash)
-switch("latency", "Latency as a number", "latency lag ping delay ms", "Milliseconds, beside the cast time")
+switch(
+    "latency",
+    "Latency as a number",
+    "latency lag ping delay ms",
+    "Your delay in milliseconds, beside the cast time."
+)
 
 if type(API.OpenOptions) == "function" then
     text("DaylightUI has these for your cast bar itself. They are off until you turn them on there.", function()
@@ -535,13 +607,244 @@ if type(API.OpenOptions) == "function" then
     end
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Look by school
+-- ---------------------------------------------------------------------------------------------
+
+local looks = {}
+local SCHOOL_WORDS = WORDS .. "school spell magic look "
+
+local DECORATION = {
+    fire = "Thin flames wind round the bar, with small tongues at its edges",
+    frost = "Ice crystals at the corners, icicles below, and rime from both ends",
+    arcane = "Elven runes circle the bar",
+    shadow = "A wisp of smoke winds slowly round the bar",
+    holy = "A thread of light winds round the bar, with a few motes",
+    nature = "A vine winds round the bar. A lightning spell gets lightning",
+    physical = "A glint runs round the bar, and sparks fly from the end of the fill",
+}
+local STRENGTHS = { 0.4, 0.55, 0.7, 0.85, 1 }
+
+-- What the rows below the school are about: the one in the example.
+local function focus()
+    return (School.Playing())
+end
+
+local function schoolSetting(key)
+    return ns.Get("castSchool." .. key)
+end
+
+local function saveSchool(key, value)
+    page.Save({ { key = "castSchool." .. key, value = value } })
+end
+
+local function noSchool()
+    return broken() ~= nil or not schoolOn()
+end
+
+-- key = its setting, or a function that gives it. desc = words, or a function that gives them.
+local function schoolSwitch(key, label, desc, search, state, click, notShown)
+    looks[#looks + 1] = Kit.SwitchRow(page.Resets({
+        label = label,
+        desc = desc,
+        search = SCHOOL_WORDS .. search,
+        at = 220,
+        state = state,
+        click = click,
+        hidden = notShown,
+    }, key))
+end
+
+local function schoolText(words, notShown)
+    looks[#looks + 1] = {
+        type = "text",
+        label = words,
+        hidden = function()
+            return noSchool() or notShown ~= nil and notShown()
+        end,
+    }
+end
+
+-- Your class's schools come first.
+local function schoolTiles()
+    local tiles, names = {}, {}
+    local list, own = School.Schools()
+    for i, one in ipairs(list) do
+        names[i] = one.label
+        tiles[i] = {
+            name = one.label,
+            id = one.id,
+            click = function()
+                School.Play(one.id)
+                Kit.Refresh()
+            end,
+        }
+    end
+    return tiles, table.concat(names, " "), own
+end
+
+local function schoolRows()
+    schoolSwitch(
+        "castSchool.on",
+        "Look by school",
+        "Your cast bar takes the look of each spell's school.",
+        "fire frost arcane shadow holy nature physical color decoration",
+        function()
+            local why = ns.castSchoolError and "Not available" or blocked()
+            return schoolOn(), not why, why or ""
+        end,
+        function()
+            saveSchool("on", schoolSetting("on") ~= true)
+        end
+    )
+    looks[#looks + 1] = {
+        type = "text",
+        label = function()
+            return ns.ErrorWords("your cast bar has DaylightUI's own colors")
+        end,
+        hidden = function()
+            return ns.castSchoolError == nil
+        end,
+    }
+
+    local tiles, names = schoolTiles()
+    looks[#looks + 1] = Kit.TileRow({
+        label = "School",
+        title = "School: click one to see its cast above",
+        search = SCHOOL_WORDS .. names,
+        width = 100,
+        columns = 7,
+        tiles = tiles,
+        hidden = noSchool,
+        state = function()
+            for i, tile in ipairs(tiles) do
+                if tile.id == focus() then
+                    return i, true
+                end
+            end
+            return nil, true
+        end,
+        paint = function(item, tile, each)
+            local stops = School.Colors(tile.id)
+            if not ns.Tints.Same(stops, item.stops) then
+                item.stops, item.strips = stops, { stops }
+            end
+            Kit.Strips(item, item.strips, each)
+        end,
+    })
+    schoolSwitch(
+        function()
+            return "castSchool." .. focus() .. ".art"
+        end,
+        "Decoration of this school",
+        function()
+            return DECORATION[focus()]
+        end,
+        "decoration animation flames ice runes smoke vines",
+        function()
+            return schoolSetting(focus() .. ".art") == true, true, ""
+        end,
+        function()
+            local key = focus() .. ".art"
+            saveSchool(key, schoolSetting(key) ~= true)
+        end,
+        noSchool
+    )
+    schoolSwitch("castSchool.fel", "Fel fire", "Your Fire spells burn green.", "fel green fire warlock", function()
+        local usable = ns.Tints.Split(schoolSetting("fire.color")) == "school"
+        return schoolSetting("fel") == true, usable, usable and "" or "Waits while Fire has a color of your choice"
+    end, function()
+        saveSchool("fel", schoolSetting("fel") ~= true)
+    end, function()
+        return noSchool() or not School.Warlock() or focus() ~= "fire"
+    end)
+    for _, row in
+        ipairs(ns.LookColors.Rows(page.Resets({
+            words = SCHOOL_WORDS,
+            title = "Color of this school",
+            first = function()
+                return {
+                    {
+                        name = "Lustre's own",
+                        word = "school",
+                        colors = function()
+                            return School.Own(focus()).fill
+                        end,
+                    },
+                }
+            end,
+            get = function()
+                return schoolSetting(focus() .. ".color")
+            end,
+            set = function(word)
+                saveSchool(focus() .. ".color", word)
+            end,
+            hidden = noSchool,
+            calm = true,
+        }, function()
+            return "castSchool." .. focus() .. ".color"
+        end)))
+    do
+        looks[#looks + 1] = row
+    end
+
+    schoolText("Lustre's own colors are green for Nature, and blue for a lightning spell.", function()
+        return focus() ~= "nature" or ns.Tints.Split(schoolSetting("nature.color")) ~= "school"
+    end)
+
+    local strengths = {}
+    for i, amount in ipairs(STRENGTHS) do
+        strengths[i] = {
+            name = string.format("%d%%", amount * 100 + 0.5),
+            click = function()
+                saveSchool("amount", amount)
+            end,
+        }
+    end
+    looks[#looks + 1] = Kit.TileRow(page.Resets({
+        label = "Strength of all decorations",
+        title = "Strength of all decorations",
+        search = SCHOOL_WORDS .. "strength strong faint size decoration",
+        height = 30,
+        width = 90,
+        columns = #STRENGTHS,
+        tiles = strengths,
+        hidden = noSchool,
+        state = function()
+            for i, amount in ipairs(STRENGTHS) do
+                if amount == schoolSetting("amount") then
+                    return i, true
+                end
+            end
+            return nil, true
+        end,
+    }, "castSchool.amount"))
+    schoolText("Motion effects are off in DaylightUI, so the decorations stand still.", API.MotionOn)
+    schoolText(
+        "Crafts, mounts, the hearthstone and an interrupted cast look as DaylightUI paints them. An instant spell gets "
+            .. "the colors only. A color you gave a single spell in DaylightUI stays, and its decoration takes it too."
+    )
+end
+
+-- Every setting under a key, with the tables in it.
+local function keysUnder(key, out)
+    for name, value in pairs(ns.Default(key)) do
+        if type(value) == "table" then
+            keysUnder(key .. "." .. name, out)
+        else
+            out[#out + 1] = key .. "." .. name
+        end
+    end
+    return out
+end
+
 --- DaylightUI's "Reset page" for this page (Core/Plugin.lua).
 function ns.ResetCastBar()
-    local keys = {}
-    for name in pairs(ns.Default("castBar")) do
-        keys[#keys + 1] = "castBar." .. name
-    end
-    page.Reset(keys)
+    page.Reset(keysUnder("castSchool", keysUnder("castBar", {})))
 end
 
 Kit.AddCard(PAGE, { label = "Cast Bar", items = items })
+if School then
+    schoolRows()
+    Kit.AddCard(PAGE, { label = "Look by school", items = looks })
+end

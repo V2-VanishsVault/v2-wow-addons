@@ -6,12 +6,15 @@
 ## Group: Lustre
 ## IconTexture: Interface\AddOns\Lustre\Media\icon.png
 ## Dependencies: DaylightUI
-## SavedVariables: LustreLedgerDB, LustreActivityDB
+## SavedVariables: LustreLedgerDB, LustreActivityDB, LustrePresetsDB, LustreWelcomeDB
+## SavedVariablesPerCharacter: LustreFlightDB
 # x-release-please-start-version
 ## Version: 0.0.0
 # x-release-please-end
 ## X-License: All Rights Reserved (see LICENSE); Data\ keeps the V2 Color Palette's and V2 gradient packs' own licenses (see Data\NOTICE.md); Textures\metal\ keeps the metal gradients' own license (see its NOTICE.md); every font in Fonts\ keeps its own license (beside it)
 ## X-Website: https://github.com/V2-VanishsVault/v2-wow-addons
+## X-LightningBug-Report: https://github.com/V2-VanishsVault/v2-wow-addons
+## X-LightningBug-Note: Say which settings you changed last.
 
 # Plugin.lua sets the shared fields every later file reads; data comes before the files that register it.
 Core\Version.lua
@@ -42,6 +45,7 @@ BorderLooks.lua
 BorderWidth.lua
 ActionBorders.lua
 Borders.lua
+AuraBorders.lua
 PortraitLooks.lua
 PortraitRings.lua
 Ornaments.lua
@@ -56,6 +60,7 @@ PortraitPage.lua
 ArrowTilt.lua
 ArrowArt.lua
 Arrows.lua
+ArrowLayout.lua
 MapArrows.lua
 NavArrows.lua
 ArrowPage.lua
@@ -79,6 +84,8 @@ InfoBar\Share.lua
 InfoBar\PolestarXP.lua
 InfoBar\View.lua
 InfoBar\Bars.lua
+# What other AddOns may use (API.md).
+InfoBar\Public.lua
 InfoBar\Drag.lua
 InfoBar\Recipes.lua
 InfoBar\Ledger.lua
@@ -123,11 +130,27 @@ Banners\Banners.lua
 Banners\SceneArt.lua
 Banners\Scenes.lua
 Banners\Page.lua
+# DaylightUI's flight timer as a window over the places it passes (docs/plan/flights.md).
+Flights\Places.lua
+Flights\Route.lua
+Flights\Strip.lua
+Flights\Flyer.lua
+Flights\Window.lua
+Flights\Flights.lua
+Flights\Card.lua
+Flights\Arrival.lua
+Flights\Page.lua
 # DaylightUI's cast bar (docs/plan/cast-bar.md).
 CastBar\Words.lua
 CastBar\CastBar.lua
 CastBar\Example.lua
+CastBar\Schools.lua
+CastBar\SchoolArt.lua
+CastBar\SchoolLook.lua
 CastBar\Page.lua
+# Pictures on DaylightUI's tooltips (docs/plan/lustre-tooltips.md).
+Tooltips\Tooltips.lua
+Tooltips\Page.lua
 # Art on the frames (docs/plan/lustre.md): the layer that hangs it, then the weather and the holidays on it.
 FrameArt\FrameArt.lua
 FrameArt\Sources.lua
@@ -139,7 +162,27 @@ Festive\Art.lua
 Festive\Calendar.lua
 Festive\Festive.lua
 Festive\Page.lua
+# DaylightUI's combat text (docs/plan/combat-text.md).
+CombatText\Icons.lua
+CombatText\Effects.lua
+CombatText\Painter.lua
+CombatText\Guess.lua
+CombatText\Lines.lua
+CombatText\Page.lua
+# Whole looks with one click (docs/plan/presets.md). After everything they can change.
+Presets\Rules.lua
+Presets\Looks.lua
+Presets\Text.lua
+Presets\Presets.lua
+Presets\Picture.lua
+Presets\Page.lua
 Animations\BarMotions.lua
 Animations\WindowMotions.lua
 Animations\Glows.lua
 Swatches.lua
+# The window for the welcome, the news and the overlaps (ADR-0198). It stays last.
+Welcome\Window.lua
+Welcome\Words.lua
+Welcome\Kit.lua
+Welcome\Overlaps.lua
+Welcome\Offer.lua

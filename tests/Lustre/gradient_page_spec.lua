@@ -14,9 +14,13 @@ local CORE = {
         "/DayArc/Page%.lua$",
         "/Cursor/Page%.lua$",
         "/Banners/Page%.lua$",
+        "/Flights/Page%.lua$",
         "/Weather/Page%.lua$",
         "/Festive/Page%.lua$",
         "/CastBar/Page%.lua$",
+        "/Tooltips/Page%.lua$",
+        "/CombatText/Page%.lua$",
+        "/Presets/Page%.lua$",
     },
 }
 
@@ -175,7 +179,7 @@ local function open(dui, session, width)
         end
     end
     local strip = session.env.CreateFrame("Frame", nil, session.env.UIParent)
-    page.sample = dui.fake.modules.Lustre.options.pages[2].sample(strip)
+    page.sample = dui.fake.modules.Lustre.options.pages[3].sample(strip)
     local last = #dui.fake.texts
     page.titleText, page.nowText, page.whyText =
         dui.fake.texts[last - 2].text, dui.fake.texts[last - 1].text, dui.fake.texts[last].text
@@ -295,7 +299,6 @@ describe("the Color page's gradient cards", function()
         for _, entry in ipairs(dui.fake.groups) do
             assert.equals("Lustre.main", entry.page)
             for _, item in ipairs(entry.group.items) do
-                assert.equals("string", type(item.label))
                 if item.type == "custom" then
                     assert.equals(nil, item.fits) -- so that the card is as wide as the page
                     words[#words + 1] = item.search
@@ -319,10 +322,10 @@ describe("the Color page's gradient cards", function()
         local _, dui = boot()
         local labels = {}
         for i, item in ipairs(dui.fake.groups[1].group.items) do
-            labels[i] = item.label
+            labels[i] = type(item.label) == "function" and "(changed settings)" or item.label
         end
         assert.equals(
-            "Settings for,Invert gradient,Undo the last change,None,"
+            "(changed settings),Settings for,Invert gradient,Undo the last change,None,"
                 .. "V2 Synthwave,V2 Cyberpunk,V2 Pop,V2 Rare Earth",
             table.concat(labels, ",")
         )
@@ -1156,18 +1159,163 @@ describe("a change in a fight", function()
     end)
 end)
 
-describe("the words beside Invert gradient", function()
-    it("say what the switch is for: the next gradient, or the one that is on", function()
+describe("the tooltip of Invert gradient", function()
+    it("says what the switch is for: the next gradient, or the one that is on", function()
         local _, dui, session = boot()
         local page = open(dui, session)
-        local note = dui.fake.texts[page.rows["Invert gradient"].texts + 2].text
-        assert.equals("For the next gradient you click", note:GetText())
+        local words
+        session.env.GameTooltip.AddLine = function(_, text)
+            words = text
+        end
+        local function tip()
+            session:script(page.switch, "OnEnter")
+            return words
+        end
+        has(tip(), "the next gradient you click")
         page.Click("Fire")
-        page.Refresh()
-        assert.equals("Runs the colors the other way round", note:GetText())
+        has(tip(), "Runs the colors the other way")
         page.Click("None (as it was before)")
-        page.Refresh()
-        assert.equals("For the next gradient you click", note:GetText())
+        has(tip(), "the next gradient you click")
+    end)
+end)
+
+describe("Reset page on Color", function()
+    local DROP = "[^\n]*%.c[345]%.[^\n]*\n?" -- colors that were never saved before
+
+    -- What DaylightUI does for its "Reset page".
+    local function reset(dui)
+        local page = dui.fake.openPage("Lustre.main")
+        dui.fake.env.DaylightUI.Options.Undo.Run(page, nil, "reset", page.resetAll)
+    end
+    local function clean(dui)
+        return (string.gsub(snapshot(dui), DROP, ""))
+    end
+
+    it("gives every place back what it had, and the bar palette", function()
+        local ns, dui, session = boot()
+        local page, before = open(dui, session), snapshot(dui)
+        page.Choose("allBars")
+        page.Invert()
+        page.Click("Fire")
+        page.Choose("borders")
+        page.Click("Molten Core")
+        page.Click("V2 Colors")
+        reset(dui)
+        assert.equals(before, clean(dui))
+        assert.is_nil(next(ns.Get("gradientBefore")))
+        assert.is_nil(next(ns.Get("gradientInvert")))
+        assert.equals("borders", ns.Get("gradientPlace")) -- a choice of the page, no setting
+        assert.is_false(ns.Places.CanUndo())
+        assert.equals(0, #session:chat())
+    end)
+
+    it("is one step of DaylightUI's Undo", function()
+        local ns, dui, session = boot()
+        local page = open(dui, session)
+        page.Choose("allBars")
+        page.Click("Fire")
+        page.Choose("accent")
+        page.Click("Retro Blast")
+        page.Click("V2 Colors")
+        local with, known = snapshot(dui), ns.Get("gradientBefore")
+        reset(dui)
+        assert.are_not.equal(with, snapshot(dui))
+        assert.equals(1, #dui.fake.undoSteps)
+        assert.truthy(dui.fake.env.DaylightUI.Options.Undo.Back())
+        assert.equals(with, snapshot(dui))
+        assert.are.same(known, ns.Get("gradientBefore"))
+        assert.equals("Retro Blast,V2 Colors", page.Checked())
+    end)
+
+    it("keeps a color the player chose since, and one of the player's own", function()
+        local _, dui, session = boot()
+        local page = open(dui, session)
+        page.Click("Fire")
+        dui.fake.playerSets("UnitFrames", "colors.health", "global")
+        dui.fake.playerSets("UnitFrames", "colors.power", "customGradient")
+        local before = snapshot(dui)
+        reset(dui)
+        assert.equals(before, snapshot(dui))
+    end)
+
+    it("gives a longer gradient of the player's back in one step", function()
+        for _, count in ipairs({ 4, 5 }) do
+            local _, dui, session = boot(nil, function(dui)
+                local colors = dbOf(dui).colors
+                colors.health = "customGradient"
+                colors.healthGradient = { count = count }
+                for i = 1, count do
+                    colors.healthGradient["c" .. i] = { i / 10, 0, 0 }
+                end
+            end)
+            local page, before = open(dui, session), snapshot(dui)
+            page.Click("Retro Blast")
+            page.Click("Fire") -- three colors: DaylightUI hides the rest
+            reset(dui)
+            local after = snapshot(dui)
+            if count == 4 then -- a fifth one that is not in use stays hidden
+                after = string.gsub(after, "[^\n]*%.c5%.[^\n]*\n?", "")
+            end
+            assert.equals(before, after)
+            assert.equals(1, #dui.fake.undoSteps)
+        end
+    end)
+
+    it("leaves a place that is switched off, says which, and knows its colors later", function()
+        local ns, dui, session = boot()
+        local page = open(dui, session)
+        page.Click("Fire")
+        dui.fake.playerSets("general", "glow", "soft")
+        page.Choose("glow")
+        page.Click("Fire")
+        dui.fake.playerSets("general", "glow", "off")
+        reset(dui)
+        assert.equals("class", dbOf(dui).colors.health)
+        assert.equals("custom2", dui.fake.general.glowColor)
+        assert.equals(1, #session:chat())
+        has(session:chat()[1], "Border glow (first and last color) (first turn on Border glow")
+        dui.fake.playerSets("general", "glow", "soft")
+        reset(dui)
+        assert.equals("border", dui.fake.general.glowColor)
+        assert.is_nil(next(ns.Get("gradientBefore")))
+    end)
+
+    it("puts one place back when DaylightUI refuses it, and goes on with the others", function()
+        local _, dui, session = boot()
+        local page = open(dui, session)
+        page.Choose("allBars")
+        page.Click("Fire")
+        dui.fake.refuse["UnitFrames.colors.healthGradient.c1"] = "refused"
+        reset(dui)
+        assert.equals("customGradient", dbOf(dui).colors.health)
+        assert.equals("class", dbOf(dui).colors.power)
+        has(session:chat()[1], "Health bars (DaylightUI refused the change)")
+        page.Choose(HEALTH)
+        assert.equals("Fire", page.Checked())
+    end)
+
+    it("draws each module once where DaylightUI can, and does not need that", function()
+        local _, dui, session = boot()
+        local page, batches, inside = open(dui, session), 0, nil
+        page.Click("Fire")
+        dui.fake.env.DaylightUI.Batch = function(fn)
+            batches = batches + 1
+            fn()
+            inside = dbOf(dui).colors.health
+        end
+        reset(dui)
+        assert.equals(1, batches)
+        assert.equals("class", inside)
+    end)
+
+    it("takes DaylightUI's default for a palette that is gone", function()
+        local ns, dui, session = boot()
+        dui.fake.general.gradients.palette = "Gone"
+        local page = open(dui, session)
+        page.Click("V2 Colors")
+        reset(dui)
+        assert.are_not.equal("lustre-v2", ns.API.GetSetting("general", "gradients.palette"))
+        assert.equals(0, #session:chat())
     end)
 end)
 
@@ -1250,6 +1398,7 @@ describe("clicking a gradient", function()
         assert.equals(false, offered())
         dui.fake.playerSets("general", "shellStyle", "daylight")
         dui.fake.fire("StyleChanged")
+        session:flush() -- it is let go in the next frame
         assert.equals(0, #dui.fake.held)
         assert.equals(true, offered())
         assert.equals("border", dui.fake.general.glowColor)
@@ -1567,7 +1716,7 @@ describe("Invert gradient", function()
         local page = open(dui, session)
         page.Choose("glow")
         page.Refresh()
-        assert.equals(0.4, page.switch:GetAlpha())
+        assert.equals(0.35, page.switch:GetAlpha())
         page.Invert()
         page.Refresh()
         assert.equals(false, page.switch.on)
@@ -1585,7 +1734,7 @@ describe("a refusal", function()
             page.Click("Fire")
             assert.equals(before, snapshot(dui))
             assert.equals(1, #session:chat())
-            assert.truthy(string.find(session:chat()[1], "Lustre: All bars: not changed", 1, true))
+            assert.truthy(string.find(session:chat()[1], "Lustre|r: All bars: not changed", 1, true))
             assert.equals(false, ns.Places.CanUndo())
             assert.equals(nil, next(ns.Get("gradientBefore"))) -- nothing is remembered of it either
             assert.equals("None (as it was before)", page.Checked())

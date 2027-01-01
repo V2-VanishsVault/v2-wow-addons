@@ -206,11 +206,15 @@ function IB.Migrate()
     end
 end
 
---- What the player typed, as a name that can stand in any text: no color, picture or link codes, on one line, at most
---- IB.NAME_LETTERS letters (not bytes). May be empty.
-function IB.CleanName(text)
+--- A text that can stand in any other: no color, picture or link codes, on one line, at most that many letters (not
+--- bytes). May be empty.
+function IB.CleanText(text, most)
     if type(text) ~= "string" then
         return ""
+    elseif #text <= most and not string.find(text, "[|%c\128-\255]") and not string.find(text, "^ ") then
+        if not string.find(text, "  ", 1, true) and not string.find(text, " $") then
+            return text -- the usual one, read many times
+        end
     end
     text = string.gsub(text, "||", "|") -- a box gives a typed | twice
     text = string.gsub(text, "|c%x%x%x%x%x%x%x%x", "")
@@ -225,12 +229,17 @@ function IB.CleanName(text)
     local letters = {}
     -- Whole letters only: half of one is not drawn.
     for letter in string.gmatch(text, "[%z\1-\127\194-\244][\128-\191]*") do
-        if #letters == IB.NAME_LETTERS then
+        if #letters == most then
             break
         end
         letters[#letters + 1] = letter
     end
     return (string.gsub(table.concat(letters), " $", ""))
+end
+
+--- What the player typed, as a name: at most IB.NAME_LETTERS letters. May be empty.
+function IB.CleanName(text)
+    return IB.CleanText(text, IB.NAME_LETTERS)
 end
 
 local function plainName(bar)
@@ -511,7 +520,17 @@ function IB.Seed()
     end
 end
 
---- Everything as it was before the player touched it, for the page's "Reset page". The bar is off then.
+--- Everything as it was before the player touched it, for the page's "Reset page". The bar is off then. The first
+--- layout is in it, which the open page would make in the next frame: as a second change it would cost the player the
+--- step in DaylightUI's Undo.
 function IB.Reset()
-    return ns.Set("infoBar", copy(ns.Default("infoBar")))
+    local fresh = copy(ns.Default("infoBar"))
+    fresh.seeded = true
+    for section, list in pairs(FIRST) do
+        fresh.places.b1[section] = copy(list)
+    end
+    if IB.ForgetSpots then -- InfoBar/Bars.lua
+        IB.ForgetSpots(fresh)
+    end
+    return ns.Set("infoBar", fresh)
 end

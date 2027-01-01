@@ -220,9 +220,7 @@ IB.Register({
                 tip:Row({ left = "You", right = "Not flagged", rightColor = "GOOD" })
             end
         end
-        if not InCombatLockdown() then
-            tip:Click("Click: open the map")
-        end
+        tip:Click("Click: open the map", true)
     end,
     secure = function()
         local button = mapButton()

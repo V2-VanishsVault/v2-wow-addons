@@ -742,14 +742,95 @@ describe("the Day and Night page", function()
         it.set("around", true)
         assert.falsy(page.row("Width"))
         page.refresh()
-        local says = {}
-        for _, one in ipairs(page.row("Show it").host.testTexts) do
-            says[#says + 1] = one:GetText()
-        end
-        says = table.concat(says, " ")
-        assert.truthy(says:find("follows the minimap", 1, true), says)
+        assert.truthy(page.row("Show it").item.desc:find("follows the minimap", 1, true))
         page.click("Undo the last change")
         assert.equals("Arch", page.checked("Shape"))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("has DaylightUI's rows for plain settings, which its Undo takes back, and units on the numbers", function()
+        local it = boot({ on = true, text = true })
+        local shown = it.fake.openPage("Lustre.daynight")
+        local function row(label)
+            return assert(it.page.row(label), label).item
+        end
+        for label, want in pairs({
+            ["Show it"] = "toggle dayArc.on",
+            ["Which time the text shows"] = "dropdown dayArc.zone",
+            ["Hours"] = "dropdown dayArc.hours",
+            ["Visible"] = "dropdown dayArc.fade.mode",
+        }) do
+            local item = row(label)
+            assert.equals(want, item.type .. " " .. item.key)
+            assert.equals(it.ns.Default(item.key), item.default)
+        end
+        assert.equals("px", row("Width").unit)
+        assert.equals("px", row("Size of the text").unit)
+        it.dui.Options.Set(shown, row("Show it"), false)
+        assert.equals(false, it.ns.Get("dayArc.on"))
+        assert.truthy(it.dui.Options.Undo.Back())
+        assert.equals(true, it.ns.Get("dayArc.on"))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("fades with DaylightUI's words in its order, grayed out while it never fades", function()
+        local it = boot({ on = true })
+        local function rows()
+            local out = {}
+            for _, row in ipairs(it.page.rows) do
+                if string.find(row.item.key or "", "^dayArc%.fade%.") then
+                    out[#out + 1] = row.label
+                    assert.falsy(row.item.hidden and row.item.hidden())
+                    if row.label ~= "Visible" then
+                        assert.equals(it.ns.Get("dayArc.fade.mode") == "never", row.item.disabled())
+                    end
+                end
+            end
+            return table.concat(out, ", ")
+        end
+        local all = "Visible, Faded opacity, Show on mouseover, Delay"
+        assert.equals(all, rows())
+        local visible = it.page.row("Visible").item
+        assert.same({ "never", "ooc", "combat", "always" }, visible.order)
+        assert.equals("Fade until mouseover", visible.values.always)
+        assert.equals("s", it.page.row("Delay").item.unit)
+        it.set("fade.mode", "ooc")
+        assert.equals(all, rows())
+    end)
+
+    it("shows while its page is open, so no line warns of the fade, and its handle leads to its switch", function()
+        local it = boot({ on = true, ["fade.mode"] = "always" })
+        it.set("fade.mode", "always")
+        local fade = it.fake.fades["plugin.Lustre.dayarc"]
+        assert.equals("Lustre.daynight", fade.page)
+        assert.equals(nil, it.page.why())
+        local opts = it.mover().opts
+        assert.equals("Lustre.daynight", opts.page)
+        local found
+        for _, row in ipairs(it.page.rows) do
+            found = found or row.item.key == opts.setting and row.item.type
+        end
+        assert.equals("toggle", found)
+    end)
+
+    it("counts what is changed, and its tiles have the arrow that puts them back", function()
+        local it = boot()
+        local function line()
+            local item = it.page.rows[1].item
+            return not item.hidden() and item.label() or nil
+        end
+        assert.equals(nil, line())
+        local arrows = #it.fake.iconButtons
+        it.page.click("Shape", "Low arc")
+        it.page.click("Landscape", it.page.tiles("Landscape")[2])
+        assert.equals("2 settings on this page are changed", line())
+        assert.equals(arrows + 2, #it.fake.iconButtons)
+        for i = arrows + 1, arrows + 2 do
+            it.session:script(it.fake.iconButtons[i].button, "OnClick")
+        end
+        assert.equals("Arch", it.page.checked("Shape"))
+        assert.equals("Forest", it.page.checked("Landscape"))
+        assert.equals(nil, line())
         assert.equals(0, #it.seen)
     end)
 
@@ -788,5 +869,21 @@ describe("the Day and Night page", function()
         it.set("on", true)
         assert.equals(1, it.mover().resets)
         assert.equals(false, it.ns.Get("dayArc.newSpot"))
+    end)
+
+    it("leaves one step of DaylightUI's Undo after Reset page, known to DaylightUI or not", function()
+        for _, on in ipairs({ true, false }) do
+            local it = boot({ on = on, shape = "ring" })
+            local shown, Undo = it.fake.openPage("Lustre.daynight"), it.dui.Options.Undo
+            Undo.Run(shown, nil, "reset", shown.resetAll)
+            it.session:flush()
+            assert.equals("arch", it.ns.Get("dayArc.shape"))
+            assert.truthy(Undo.Back())
+            it.session:flush()
+            assert.equals("ring", it.ns.Get("dayArc.shape"))
+            assert.equals(on, it.ns.Get("dayArc.on"))
+            assert.equals(false, it.ns.Get("dayArc.newSpot"))
+            assert.equals(0, #it.seen)
+        end
     end)
 end)

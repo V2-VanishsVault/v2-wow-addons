@@ -10,9 +10,16 @@
 --   ns.Banners.Missing(id)      true once a banner played without a piece we look for
 --   ns.Banners.HeldBy(id)       the name of the plugin that shows it instead (DaylightAurora's Presence), or nil
 --   ns.Banners.Preview(id)      plays DaylightUI's own preview, in the style picked
+--   ns.Banners.Quiet("zone", want)   while want is set, a zone banner is there but not seen, DaylightUI's or ours
+--                               (Flights/, "Only one greeting"). want: true, a function(zone, sub) that says it for
+--                               each, or nil. One that is under way goes on unseen. The flag works with no style picked
+--   ns.Banners.Quieted(id)      what was given there
+--   ns.Banners.Hushed(id)       whether a banner plays unseen now
+--   ns.Banners.Unsaid(id)       the last zone that want = true kept unseen, once, or nil
 --
 -- All of this leans on tables and frames DaylightUI keeps for itself. Each function, frame and text is looked at before
--- it is used, and DaylightUI's look stays when one is missing. With no style picked there is no hook and no frame.
+-- it is used, and DaylightUI's look stays when one is missing. With no style picked there is no hook and no frame, but
+-- for the zone banner while Quiet is set.
 local _, ns = ...
 if not ns.me then
     return
@@ -55,6 +62,8 @@ local shows = {} -- id -> { o, holder, theirs, timers } while ours is up
 -- A frame of DaylightUI's -> true: it has our script. A script stays, and does nothing while ours is off.
 local watched = {}
 local missing = {}
+local quiet, unsaid = {}, {}
+local hushed = {} -- id -> { holder } while DaylightUI's plays and nobody sees it
 local loggedIn = false
 
 function Banners.Get(key)
@@ -116,6 +125,15 @@ local function release(id)
     end
 end
 
+-- The end of one that nobody saw.
+local function unhush(id)
+    local one = hushed[id]
+    if one then
+        hushed[id] = nil
+        one.holder:SetAlpha(1)
+    end
+end
+
 local function drop(id)
     release(id)
     if made[id] then
@@ -132,6 +150,7 @@ local function stopAll()
     end
     for _, part in ipairs(Banners.PARTS) do
         drop(part.id)
+        unhush(part.id)
     end
 end
 local guard = ns.Guard("bannersError", stopAll)
@@ -159,8 +178,12 @@ end
 
 -- Their banner is over, or another one took its place.
 local hidden = guard(function(id, theirs)
+    if theirs:IsShown() then
+        return -- only the whole interface is hidden
+    end
+    unhush(id)
     local show = shows[id]
-    if show and show.theirs == theirs and not theirs:IsShown() then -- else only the whole interface is hidden
+    if show and show.theirs == theirs then
         release(id)
         Kit.Leave(show.o, API.MotionOn(), true)
     end
@@ -217,6 +240,7 @@ local function play(id, words, seconds, smaller)
     local theirs, holder = framesOf(id)
     missing[id] = style ~= nil and theirs == nil
     release(id)
+    unhush(id)
     if not style or not theirs or not theirs:IsShown() then
         return
     end
@@ -302,14 +326,53 @@ local function playLevel(level)
     } or {}, number(tableOf("level").HOLD, 6.6) + SLOW)
 end
 
-local function playZone(zone)
-    local theirs = framesOf("zone")
-    if type(zone) ~= "string" or zone == "" then
+local function muted(id, ...)
+    local want = quiet[id]
+    if type(want) == "function" then
+        return want(...) == true
+    end
+    return want == true
+end
+
+-- DaylightUI's plays on, and counts as shown, but nobody sees it. Nor ours, which may be up from the one before.
+local function hush(id, seconds)
+    local theirs, holder = framesOf(id)
+    if not theirs or not theirs:IsShown() then
         return
-    elseif API.GetSetting(QOL, "zoneTitleCaps") == true then
-        zone = upper(zone)
+    end
+    watch(id, theirs)
+    if shows[id] then
+        Kit.Leave(shows[id].o, API.MotionOn(), true)
+        release(id)
+    end
+    local one = { holder = holder }
+    hushed[id] = one
+    holder:SetAlpha(0)
+    C_Timer.After(
+        seconds + LATE,
+        guard(function() -- for the case that it never says that it is over
+            if hushed[id] == one then
+                unhush(id)
+            end
+        end)
+    )
+end
+
+local function playZone(zone, sub)
+    local theirs = framesOf("zone")
+    if type(zone) ~= "string" or issecretvalue(zone) or zone == "" then
+        return
     end
     local hold = number(API.GetSetting(QOL, "zoneTitleHold"), number(tableOf("zone").HOLD, 2.5))
+    if muted("zone", zone, sub) then
+        unsaid.zone = quiet.zone == true and zone or nil
+        hush("zone", SLOW + hold + CLOSE)
+        return
+    end
+    unsaid.zone = nil
+    if API.GetSetting(QOL, "zoneTitleCaps") == true then
+        zone = upper(zone)
+    end
     play("zone", theirs and {
         name = zone,
         sub = textOf(theirs, "sub"),
@@ -321,18 +384,22 @@ end
 -- A subzone: alone it is a small banner. While a zone shows, its second line changes.
 local function playSub(sub)
     local theirs = framesOf("zone")
-    if not theirs or not theirs:IsShown() or type(sub) ~= "string" or sub == "" then
+    if not theirs or not theirs:IsShown() or type(sub) ~= "string" or issecretvalue(sub) or sub == "" then
         return
-    elseif empty(textOf(theirs, "name")) then
+    elseif not empty(textOf(theirs, "name")) then
+        if shows.zone then -- else the zone is not seen, or DaylightUI's own
+            local words = shows.zone.o.said
+            words.sub, words.pvp, words.pvpColor = textOf(theirs, "sub"), textOf(theirs, "pvp"), colorOf(theirs.pvp)
+            Styles.Words(shows.zone.o, words)
+        end
+    elseif muted("zone", nil, sub) then
+        hush("zone", NORMAL + number(tableOf("zone").SUB_HOLD, 1.5) + CLOSE)
+    else
         play("zone", {
             name = textOf(theirs, "sub"),
             pvp = textOf(theirs, "pvp"),
             pvpColor = colorOf(theirs.pvp),
         }, NORMAL + number(tableOf("zone").SUB_HOLD, 1.5) + CLOSE, LONE)
-    elseif shows.zone then
-        local words = shows.zone.o.said
-        words.sub, words.pvp, words.pvpColor = textOf(theirs, "sub"), textOf(theirs, "pvp"), colorOf(theirs.pvp)
-        Styles.Words(shows.zone.o, words)
     end
 end
 
@@ -390,7 +457,8 @@ local FOLLOW = {
 -- ---------------------------------------------------------------------------------------------
 
 local function follow(id)
-    local on = not ns.bannersError and Styles.Find(get(id .. ".style")) ~= nil and Banners.Works(id)
+    local wanted = Styles.Find(get(id .. ".style")) ~= nil or quiet[id] ~= nil
+    local on = not ns.bannersError and wanted and Banners.Works(id)
     if on and not hooks[id] then
         local list = {}
         hooks[id] = list -- first: an error below takes off what is on
@@ -414,6 +482,25 @@ Banners.Apply = guard(function()
         end
     end
 end)
+
+function Banners.Quiet(id, want)
+    quiet[id] = want or nil
+    Banners.Apply()
+end
+
+function Banners.Quieted(id)
+    return quiet[id]
+end
+
+function Banners.Hushed(id)
+    return hushed[id] ~= nil
+end
+
+function Banners.Unsaid(id)
+    local zone = unsaid[id]
+    unsaid[id] = nil
+    return zone
+end
 
 --- False when there is nothing to play.
 function Banners.Preview(id)

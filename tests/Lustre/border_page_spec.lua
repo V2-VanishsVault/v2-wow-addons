@@ -35,7 +35,22 @@ local function boot(opts)
 end
 
 local function list(values)
-    return table.concat(values, ", ")
+    local words = {}
+    for i, value in ipairs(values) do
+        words[i] = type(value) == "function" and value() or value
+    end
+    return table.concat(words, ", ")
+end
+
+-- The reset arrow of a row of ours, or nil while it is not there.
+local function arrow(page, dui, label)
+    page.refresh()
+    local host = page.row(label).host
+    for _, one in ipairs(dui.fake.iconButtons) do
+        if one.file == "ui-reset.png" and one.button:GetParent() == host and one.button:IsShown() then
+            return one.button
+        end
+    end
 end
 
 describe("the Borders page", function()
@@ -62,7 +77,7 @@ describe("the Borders page", function()
         assert.equals("Bezel", page.checked("Style"))
         assert.equals("Accent color", page.checked("Color"))
         assert.equals(
-            "Settings for, Undo the last change, "
+            "1 setting on this page is changed, Settings for, Undo the last change, "
                 .. ALL
                 .. ", Style, Finish, Shine, Border width, Color, V2 colors, Invert gradient, "
                 .. "V2 Synthwave, V2 Cyberpunk, V2 Pop, V2 Rare Earth, "
@@ -396,29 +411,79 @@ describe("the Borders page", function()
     end)
 
     it("says that the player's own Border glow setting keeps the light off, and lights it again", function()
-        local page, ns, dui = boot()
+        local page, ns, dui, session = boot()
         page.click("Style", "Neon tube")
+        session:flush() -- the light follows in the next frame
         assert.equals(nil, page.why())
         dui.fake.playerSets("general", "glow", "off")
         assert.truthy(page.why():find("turned Border glow off", 1, true))
         page.fix()
         assert.equals("", ns.Get("borderGlowKept"))
+        session:flush()
         assert.truthy(dui.fake.held[1].values.glow)
         assert.equals(nil, page.why())
     end)
 
+    -- Neon's light is DaylightUI's own glow, held by us. Taken inside the click, DaylightUI would see the held values as
+    -- a part of it.
+    it("leaves Neon's light out of a click, so that Ctrl+Z leaves the player's own glow", function()
+        local page, ns, dui, session = boot({ general = { glow = "off", glowPx = 8, glowColor = "border" } })
+        local general, undo = dui.fake.general, dui.Options.Undo
+        dui.fake.holdsWrite = true
+        dui.fake.openPage("Lustre.borders")
+        local function click(...)
+            page.click(...)
+            session:flush()
+        end
+        local function back()
+            assert.truthy(undo.Back())
+            session:flush()
+        end
+        click("Style", "Neon tube")
+        assert.equals("soft", general.glow)
+        assert.equals("", ns.Get("borderGlowKept")) -- our own hold is not the player's doing
+        assert.equals(1, undo.Count())
+        ns.PageKit.Record(function()
+            ns.Set("borderColor", "color:azure:50")
+        end)
+        session:flush()
+        assert.equals("custom", general.glowColor)
+        back()
+        assert.equals("accent", ns.Get("borderColor"))
+        assert.equals("border", general.glowColor)
+        click("Style", "Daylight Default")
+        assert.equals("off", general.glow)
+        back()
+        assert.equals("Lustre:neon", general.shellStyle)
+        assert.equals("soft", general.glow)
+        click("Style", "Daylight Default")
+        assert.equals("off", general.glow)
+        assert.equals(8, general.glowPx)
+        back()
+        back()
+        assert.equals("daylight", general.shellStyle)
+        assert.equals("off", general.glow)
+        assert.equals(0, undo.Count())
+    end)
+
     it("puts the whole page back with Reset page, but not another addon's border", function()
         local page, ns, dui = boot()
-        local reset = dui.fake.modules.Lustre.options.pages[4].resetAll
+        local reset = dui.fake.modules.Lustre.options.pages[5].resetAll
         page.click("Style", "Glass")
         page.click("Glow", "Soft")
         page.click("V2 colors", "Azure")
         ns.Set("borderMetal", ns.Metal.Metals()[2] and ns.Metal.InMetal(ns.Metal.DEFAULT, ns.Metal.Metals()[2].id))
+        for place in pairs(ns.Default("borderFor")) do -- a preset may have given any of them one
+            ns.Set("borderFor." .. place .. ".style", "jewel")
+        end
         reset()
         page.refresh()
         assert.equals("daylight", dui.fake.general.shellStyle)
         for _, key in ipairs({ "borderColor", "borderGlow", "borderMetal", "borderGlowKept" }) do
             assert.equals(ns.Default(key), ns.Get(key))
+        end
+        for place in pairs(ns.Default("borderFor")) do
+            assert.equals("same", ns.Get("borderFor." .. place .. ".style"), place)
         end
         assert.equals(true, page.row("Undo the last change").item.disabled())
         dui.fake.playerSets("general", "shellStyle", "Other:x")
@@ -478,6 +543,65 @@ describe("the Borders page", function()
         page.click("Undo the last change")
         assert.equals("same", own(ns, "plate", "style"))
         assert.equals("accent", own(ns, "plate", "color"))
+    end)
+
+    it("puts one row back with its arrow: a style for all, one place's style, an option", function()
+        local page, ns, dui, session = boot()
+        assert.equals(nil, arrow(page, dui, "Style"))
+        page.click("Style", "Bezel")
+        page.click("Finish", "Polished")
+        assert.equals("2 settings on this page are changed", page.shown()[1]())
+        session:script(arrow(page, dui, "Finish"), "OnClick")
+        assert.equals("none", ns.Get("borderFinish"))
+        assert.equals(nil, arrow(page, dui, "Finish"))
+        session:script(arrow(page, dui, "Style"), "OnClick")
+        assert.equals("daylight", dui.fake.general.shellStyle)
+        ns.Set("borderPlace", "window")
+        page.refresh()
+        page.click("Style", "Daylight Default")
+        session:script(arrow(page, dui, "Style"), "OnClick")
+        assert.equals("same", own(ns, "window", "style"))
+        page.click("Undo the last change")
+        assert.equals("daylight", own(ns, "window", "style"))
+    end)
+
+    it("has one arrow for a metal and its finish, which are one setting", function()
+        local page, ns, dui, session = boot({ general = { shellStyle = "Lustre:metal" } })
+        page.click("Gemstone", page.tiles("Gemstone")[1])
+        assert.equals(nil, arrow(page, dui, "Gemstone"))
+        assert.equals(nil, arrow(page, dui, "Finish"))
+        session:script(arrow(page, dui, "Metal"), "OnClick")
+        assert.equals(ns.Default("borderMetal"), ns.Get("borderMetal"))
+    end)
+
+    it("has one arrow for a color, over its first tiles, in whatever row it was picked", function()
+        local page, ns, dui, session = boot({ general = { shellStyle = "Lustre:bezel" } })
+        local first = ns.Get("borderColor")
+        assert.equals(nil, arrow(page, dui, "Color"))
+        page.click("V2 colors", page.tiles("V2 colors")[2])
+        assert.are_not.equal(first, ns.Get("borderColor"))
+        assert.equals(nil, arrow(page, dui, "V2 colors"))
+        session:script(arrow(page, dui, "Color"), "OnClick")
+        assert.equals(first, ns.Get("borderColor"))
+        assert.equals(nil, arrow(page, dui, "Color"))
+    end)
+
+    it("says beside Invert gradient only why it cannot be used, and the rest under the mouse", function()
+        local page, ns = boot({ general = { shellStyle = "Lustre:bezel" } })
+        local function beside()
+            page.refresh()
+            return page.row("Invert gradient").texts[2]:GetText()
+        end
+        ns.Set("borderColor", "gradient:" .. ns.GradientData.gradients[1].key)
+        assert.equals("", beside())
+        ns.Set("borderColor", "color:teal:50")
+        assert.equals("One color has nothing to invert", beside())
+        assert.equals("Runs the colors the other way round.", page.row("Invert gradient").item.desc)
+    end)
+
+    it("leaves another addon's border for all borders alone", function()
+        local page, _, dui = boot({ general = { shellStyle = "Other:x" } })
+        assert.equals(nil, arrow(page, dui, "Style"))
     end)
 
     it("says what each place holds", function()
@@ -677,6 +801,71 @@ describe("the Borders page", function()
         assert.equals(nil, ns.bordersError)
     end)
 
+    it("offers buffs and debuffs where DaylightUI has them, which begin as small icons", function()
+        local page, ns = boot({
+            general = { shellStyle = "Lustre:bezel" },
+            before = function(dui)
+                dui.MEDIA = "Daylight\\"
+                dui.fake.addScope("Buffs", {})
+            end,
+        })
+        assert.equals(9, #ns.Borders.Places())
+        ns.Set("borderPlace", "buff")
+        page.refresh()
+        assert.equals("Buffs and debuffs", page.title())
+        assert.equals("Same as small icons", page.checked("Style"))
+        assert.equals("Now: Bezel, Accent color, as all borders", page.now())
+        assert.truthy(list(page.shown()):find("Buffs and debuffs: the icons", 1, true))
+        ns.Set("borderFor.small.style", "neon")
+        page.refresh()
+        assert.equals("Now: Neon tube, Accent color, as small icons", page.now())
+        page.click("Style", "Glass")
+        assert.equals("glass", own(ns, "buff", "style"))
+        assert.falsy(page.row("Glow"))
+        assert.falsy(page.row("Shine"))
+        assert.falsy(page.row("Border width"))
+        assert.equals(nil, page.why())
+        page.click("Style", "Same as small icons")
+        assert.equals("same", own(ns, "buff", "style"))
+        page.click("Style", "Jeweled")
+        assert.falsy(page.row("Gem color"))
+        assert.falsy(page.row("Finish"))
+        ns.ResetBorders()
+        assert.equals("same", own(ns, "buff", "style"))
+        assert.equals(nil, ns.auraBordersError)
+    end)
+
+    it("says when the buff or the debuff bar has no border in DaylightUI, and gives it one", function()
+        local page, ns, dui = boot({
+            general = { shellStyle = "Lustre:bezel" },
+            before = function(dui)
+                dui.MEDIA = "Daylight\\"
+                dui.fake.addScope("Buffs", { settings = { borderPx = 0, debuff = { borderPx = 2 } } })
+                for _, path in ipairs({ "settings.borderPx", "settings.debuff.borderPx" }) do
+                    dui.fake.addRow("Buffs", { path = path, type = "slider", min = 0, max = 6 })
+                end
+            end,
+        })
+        ns.Set("borderPlace", "buff")
+        page.refresh()
+        assert.truthy(page.why():find("0 for your buff bar", 1, true))
+        page.fix()
+        assert.equals(nil, page.why())
+        assert.equals(2, dui.API.GetSetting("Buffs", "settings.borderPx"))
+        page.click("Undo the last change")
+        assert.truthy(page.why())
+        page.click("Style", "Daylight Default")
+        assert.equals(nil, page.why()) -- nothing of ours to miss
+    end)
+
+    it("is found by a search for each place", function()
+        local page = boot()
+        local words = string.lower(page.row("Settings for").item.search)
+        for _, word in ipairs({ "buff", "debuff", "small icons", "minimap", "action buttons", "nameplate" }) do
+            assert.truthy(string.find(words, word, 1, true), word)
+        end
+    end)
+
     it("has no place for the minimap or other addons where the client cannot tell them", function()
         local _, ns, _, session = boot()
         assert.equals(8, #ns.Borders.Places()) -- with Day and Night; no action bars here
@@ -697,7 +886,7 @@ describe("the Borders page", function()
             page.click("Style", "Neon tube")
             page.click("V2 colors", "Azure")
         end
-        dui.fake.modules.Lustre.options.pages[4].resetAll()
+        dui.fake.modules.Lustre.options.pages[5].resetAll()
         page.refresh()
         assert.equals("daylight", dui.fake.general.shellStyle)
         assert.equals("dayarc", ns.Get("borderPlace"))

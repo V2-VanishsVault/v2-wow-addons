@@ -8,6 +8,7 @@
 --   ns.CastBar.Ends(...), Dress(...)  the same for the bar of the page's example (Example.lua)
 --   ns.CastBar.Over(tall, wide)       how far a larger spell icon stands out over and under a bar of that size
 --   ns.CastBar.Reach(bar, cut)        the same for a bar that is laid out; 0 while its icon is not larger
+--   ns.CastBar.IsRound(), HasBorder() how the spell icon is to look; Round(...) cuts a texture to a circle
 --
 -- Off means nothing of ours is there: no hook, no painter, no event, no frame. DaylightUI places its bar only outside
 -- combat, and our two hooks run right after it does. Putting anything back is asking it to lay the bar out once more,
@@ -30,8 +31,9 @@ local PAD = 3 -- units from the icon to a centered name, as DaylightUI's CB.PAD
 local MOST = 2 -- the largest icon, in heights of the bar
 local SHARE = 0.5 -- and the most of the bar's width it takes, so that a short bar still shows its fill
 local ABOVE = 12 -- levels over the holder of API.Attach: Lustre's own borders take up to 10 there (FrameArt.lua)
-local LINE = 0.7 -- units: how thick each of the two lines around a larger icon is, in whole pixels
-local BEHIND = { -- behind a larger icon, from the back: how many lines it stands out, and its gray
+local LINE = 0.7 -- units: how thick each of the two lines of the icon's border is, in whole pixels
+local DISC = 62 / 64 -- how much of its picture the circle of metal-disc takes, as MASK_SHARE in Metal.lua
+local BEHIND = { -- the border, behind the icon, from the back: how many lines it stands out, and its gray
     { out = 2, gray = 0.04 },
     { out = 1, gray = 0.78 },
     { out = 0, gray = 0.04 }, -- seen only for a spell without an icon
@@ -241,13 +243,50 @@ local function showIcon(bar, timeAtLeft, cut)
     shift(bar.text, bar.bar, way * size)
 end
 
--- A larger icon (castBar.iconSize) is a badge: DaylightUI's own texture, which it keeps up to date, lent to a frame of
--- ours above the bar's border, with two thin lines around it. The fill and the words start past it.
-local badges = setmetatable({}, { __mode = "k" }) -- bar -> { frame, home, lent, [1..3] }
+-- An icon that is larger, round or has a border (castBar.iconSize, iconShape, iconBorder) is a badge: DaylightUI's own
+-- texture, which it keeps up to date, lent to a frame of ours above the bar's border. The fill and the words start past
+-- it. At its normal size it stays inside the bar's border, as DaylightUI's does.
+local badges = setmetatable({}, { __mode = "k" }) -- bar -> { frame, home, lent, masks, [1..3] }
 
 local function iconScale()
     local value = plainNumber(get("iconSize")) or 1
     return math.max(1, math.min(MOST, value))
+end
+
+function CastBar.IsRound()
+    return get("iconShape") == "round"
+end
+
+--- Until the player chooses, only a larger icon has a border.
+function CastBar.HasBorder()
+    local border = get("iconBorder")
+    return border == "on" or border ~= "off" and iconScale() > 1
+end
+
+local function isBadge()
+    return iconScale() > 1 or CastBar.IsRound() or CastBar.HasBorder()
+end
+
+--- Cuts a square texture to a circle; size = how wide it is, or nil to take the cut off again. masks = a table that
+--- keeps the masks, frame = what the texture is on.
+function CastBar.Round(masks, frame, texture, size)
+    local mask = masks[texture]
+    if size and not mask then
+        mask = { cut = frame:CreateMaskTexture(), on = false }
+        mask.cut:SetTexture(ns.Texture("metal-disc"), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask.cut:SetPoint("CENTER", texture, "CENTER", 0, 0)
+        masks[texture] = mask
+    end
+    if size then
+        mask.cut:SetSize(size / DISC, size / DISC)
+        if not mask.on then
+            mask.on = true
+            texture:AddMaskTexture(mask.cut)
+        end
+    elseif mask and mask.on then
+        mask.on = false
+        texture:RemoveMaskTexture(mask.cut)
+    end
 end
 
 --- How far a larger icon stands out over a bar of that height, and as far under it. With its border it is as many times
@@ -263,8 +302,8 @@ function CastBar.Over(tall, wide)
 end
 
 -- cut = how far the bar's upper corner is in while it stands between the frames, else nil.
-local function isLarger(bar, cut)
-    if not bar.icon or iconScale() <= 1 then
+local function wantsBadge(bar, cut)
+    if not bar.icon or not isBadge() then
         return false
     elseif cut then
         return get("icon") == true
@@ -277,6 +316,7 @@ local function giveBack(bar)
     if badge and badge.lent then
         badge.lent = false
         badge.frame:Hide()
+        CastBar.Round(badge.masks, badge.frame, bar.icon, nil)
         bar.icon:SetParent(badge.home)
     end
 end
@@ -288,7 +328,7 @@ local function lend(bar)
         if not holder then
             return
         end
-        badge = { frame = CreateFrame("Frame", nil, holder), home = bar.icon:GetParent() }
+        badge = { frame = CreateFrame("Frame", nil, holder), home = bar.icon:GetParent(), masks = {} }
         badge.frame:SetAllPoints(holder)
         badge.frame:SetFrameLevel(holder:GetFrameLevel() + ABOVE)
         for i, one in ipairs(BEHIND) do
@@ -350,12 +390,12 @@ local function makeRoom(bar, atRight, edge, taken, had, lean)
 end
 
 function CastBar.Reach(bar, cut)
-    return isLarger(bar, cut) and CastBar.Over(bar:GetHeight(), bar:GetWidth()) or 0
+    return wantsBadge(bar, cut) and CastBar.Over(bar:GetHeight(), bar:GetWidth()) or 0
 end
 
 -- The spell icon, just after CB.Layout. Between the frames it is only there when our switch is on.
 local function layIcon(bar, cut, timeAtLeft)
-    local badge = isLarger(bar, cut) and lend(bar)
+    local badge = wantsBadge(bar, cut) and lend(bar)
     if not badge then
         giveBack(bar)
         if cut and get("icon") == true and bar.icon then
@@ -366,21 +406,32 @@ local function layIcon(bar, cut, timeAtLeft)
     local tall, edge = bar:GetHeight(), plainNumber(bar.fillT) or 0
     local one = type(DUI.Pixel) == "table" and type(DUI.Pixel.Px) == "function" and DUI.Pixel.Px(bar, 1) or 1
     local line = math.max(1, math.floor(LINE / one + 0.5)) * one
-    local border, out = 2 * line, math.floor(CastBar.Over(tall, bar:GetWidth()) / one + 0.5) * one
+    local hasBorder, round = CastBar.HasBorder(), CastBar.IsRound()
+    local larger = iconScale() > 1
+    -- How far it is out over the bar's edge: less than nothing at its normal size.
+    local out = larger and math.floor(CastBar.Over(tall, bar:GetWidth()) / one + 0.5) * one or -edge
     local whole = tall + 2 * out -- with its border
+    line = math.min(line, whole / 8) -- at least half of a tiny icon is its picture
+    local border = hasBorder and 2 * line or 0
     -- Between the frames it goes on along the leaning end, so its upper corner comes no nearer to the frame.
-    local lead = cut and cut + cut / tall * out or math.max(0, bar.fillLead - (tall - 2 * edge))
+    local lead = cut and cut + cut / tall * math.max(0, out) or math.max(0, bar.fillLead - (tall - 2 * edge))
     local atRight = cut ~= nil and timeAtLeft
     local side = atRight and "TOPRIGHT" or "TOPLEFT"
     bar.icon:ClearAllPoints()
     bar.icon:SetPoint(side, bar, side, (atRight and -1 or 1) * (edge + lead + border), out - border)
     bar.icon:SetSize(whole - 2 * border, whole - 2 * border)
+    CastBar.Round(badge.masks, badge.frame, bar.icon, round and whole - 2 * border or nil)
     bar.icon:Show()
     for i, behind in ipairs(BEHIND) do
         local past = behind.out * line
+        badge[i]:SetShown(hasBorder)
         badge[i]:ClearAllPoints()
         badge[i]:SetPoint("TOPLEFT", bar.icon, "TOPLEFT", -past, past)
         badge[i]:SetPoint("BOTTOMRIGHT", bar.icon, "BOTTOMRIGHT", past, -past)
+        CastBar.Round(badge.masks, badge.frame, badge[i], round and whole - 2 * border + 2 * past or nil)
+    end
+    if not larger and not cut then
+        return -- DaylightUI has made room for an icon of this size
     end
     makeRoom(bar, atRight, edge, lead + whole, cut and 0 or bar.fillLead, cut or 0)
 end
@@ -578,7 +629,7 @@ local run = guard(function()
         return
     end
     local bottom = get("align") == "bottom"
-    local dressed = get("icon") == true or get("latency") == true or iconScale() > 1
+    local dressed = get("icon") == true or get("latency") == true or isBadge()
     if not bottom then
         unhook("Middle")
         stopMoves()
@@ -615,7 +666,11 @@ local run = guard(function()
 
     -- Last: outside a fight DaylightUI does this at once, with the hooks that are on now.
     local now = (bottom and "bottom" or "") .. (get("icon") and " icon" or "") .. (get("latency") and " latency" or "")
-    now = now .. " " .. iconScale()
+    now = now
+        .. " "
+        .. iconScale()
+        .. (CastBar.IsRound() and " round" or "")
+        .. (CastBar.HasBorder() and " border" or "")
     if now ~= laid then
         laid = now
         layOut()
@@ -645,7 +700,7 @@ me.On("StyleChanged", CastBar.Apply) -- another profile comes without a word of 
 
 me.On("Login", function()
     loggedIn = true
-    if get("align") == "bottom" or get("icon") == true or get("latency") == true or iconScale() > 1 or hasWords() then
+    if get("align") == "bottom" or get("icon") == true or get("latency") == true or isBadge() or hasWords() then
         run()
     end
 end)

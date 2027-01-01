@@ -1971,7 +1971,7 @@ local function remove()
     step(Looks.Unwatch)
     step(Actions.Hook, false)
     step(Width.Stop)
-    step(holdGlow, true)
+    step(Looks.SettleGlow)
     step(hideAll)
     if wrong then
         guard(error)(why, 0) -- (nothing more once ns.bordersError is set)
@@ -1994,6 +1994,36 @@ local function repaint()
     again(ALL)
     if not ALL.style and DUI.NotifyStyleChanged then
         DUI.NotifyStyleChanged()
+    end
+end
+
+-- Holding a setting, or letting it go, waits for the next frame while a setting is being changed (Looks.changing).
+-- Inside a change DaylightUI names whoever makes it, not us, so our hold would look like the player's own doing. And
+-- its Undo would take the held values for a part of that click: it then drops the click, or saves them as the player's.
+do
+    local asked = false
+    local hold = guard(function()
+        if holdGlow() then
+            repaint()
+        end
+    end)
+    local function later()
+        asked = false
+        if active then
+            hold()
+        else
+            ns.Try(holdGlow, true)
+        end
+    end
+    -- True when the light changed now.
+    function Looks.SettleGlow()
+        if not Looks.changing then
+            return holdGlow(not active)
+        elseif not asked then
+            asked = true
+            C_Timer.After(0, later)
+        end
+        return false
     end
 end
 
@@ -2067,7 +2097,7 @@ local refresh = guard(function()
     end
     wrapPlaces(Looks.apart)
     Actions.Hook(styles.action ~= nil, guard)
-    changed = holdGlow() or changed
+    changed = Looks.SettleGlow() or changed
     if changed or restyled then
         local before = shown.plate
         local small = styles.smallPick ~= "same" or (shown.smallPick or "same") ~= "same"
@@ -2387,6 +2417,11 @@ for _, style in ipairs(Borders.STYLES) do
 end
 me.On("Login", refresh) -- the player's own settings are there from now on
 me.On("StyleChanged", refresh) -- another profile, theme or accent; nothing happens when all is the same
+function Looks.Changed() -- a setting changed, and DaylightUI is still at it
+    Looks.changing = true
+    refresh()
+    Looks.changing = false
+end
 me.On("SettingChanged", function(scope, path, _, source)
     if scope ~= "general" then
         return
@@ -2396,7 +2431,7 @@ me.On("SettingChanged", function(scope, path, _, source)
         if keptGlow() ~= "" then
             setKept("")
         end
-        refresh()
+        Looks.Changed()
     elseif heldPaths[path] and source ~= "hold" then
         -- Only noted: DaylightUI may not have dropped our hold yet, and giving it back now would undo the change.
         heldPaths[path], heldFor = nil, false -- (false: what we hold is no longer what we asked for)
@@ -2409,12 +2444,12 @@ local function lightAnew()
     if keptGlow() ~= "" then
         setKept("")
     end
-    refresh()
+    Looks.Changed()
 end
 for i = 0, #PLACES do
     local place = PLACES[i] or "all"
     for _, name in ipairs({ "color", "gems", "metal", "finish", "shine", "width" }) do
-        ns.OnSetting(Borders.SettingKey(place, name), refresh)
+        ns.OnSetting(Borders.SettingKey(place, name), Looks.Changed)
     end
     ns.OnSetting(Borders.SettingKey(place, "glow"), lightAnew)
     if place ~= "all" then
@@ -2423,6 +2458,6 @@ for i = 0, #PLACES do
 end
 ns.OnSetting("borderGlowKept", function()
     if not noting then
-        refresh()
+        Looks.Changed()
     end
 end)

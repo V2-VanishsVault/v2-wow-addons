@@ -916,6 +916,96 @@ describe("the Cursor page", function()
         assert.equals(0, #t.seen)
     end)
 
+    it("has DaylightUI's rows for plain settings, units on the numbers, and none for what the page is about", function()
+        local t = open()
+        local shown, units = t.fake.openPage("Lustre.cursor"), {}
+        for _, row in ipairs(t.page.rows) do
+            local item = row.item
+            if item.type == "slider" then
+                units[string.gsub(item.key, "^cursor%.", "")] = item.unit
+            elseif item.type == "dropdown" then
+                assert.equals(t.ns.Default(item.key), item.default)
+            end
+            assert.is_true(item.key ~= "cursor.place")
+        end
+        for name, unit in pairs({
+            ["around.distance"] = "px",
+            ["around.size"] = "px",
+            ["around.speed"] = "x",
+            ["around.stay"] = "s",
+            ["trail.length"] = "px",
+            ["trail.width"] = "px",
+            ["trail.stay"] = "s",
+            ["trail.density"] = "x",
+            ["ring.size"] = "px",
+            ["ring.glow"] = "%",
+        }) do
+            assert.equals(unit, units[name], name)
+        end
+        local when = t.page.row("When it shows").item
+        assert.equals("dropdown", when.type)
+        t.dui.Options.Set(shown, when, "combat")
+        assert.equals("combat", t.ns.Get("cursor.around.when"))
+        assert.truthy(t.dui.Options.Undo.Back())
+        assert.equals("always", t.ns.Get("cursor.around.when"))
+    end)
+
+    it("takes a switch back with its page as one step, and with its arrow, and counts only settings", function()
+        local t = open()
+        t.fake.openPage("Lustre.cursor")
+        local first, arrows = t.page.rows[1].item, #t.fake.iconButtons
+        assert.is_true(first.hidden())
+        t.click("Trail")
+        assert.equals("1 setting on this page is changed", first.label()) -- not what the page is about
+        assert.truthy(t.dui.Options.Undo.Back())
+        assert.equals(false, t.ns.Get("cursor.trail.on"))
+        assert.equals("around", t.ns.Get("cursor.place"))
+        t.click("Trail")
+        t.click("Look of the trail", t.page.tiles("Look of the trail")[3])
+        assert.equals("2 settings on this page are changed", first.label())
+        assert.equals(arrows + 2, #t.fake.iconButtons)
+        for i = arrows + 1, arrows + 2 do
+            t.session:script(t.fake.iconButtons[i].button, "OnClick")
+        end
+        assert.equals(false, t.ns.Get("cursor.trail.on"))
+        assert.equals("light", t.ns.Get("cursor.trail.look"))
+        assert.equals(0, #t.seen)
+    end)
+
+    it("puts a color back with the arrow over its tiles, and counts it", function()
+        local t = open()
+        t.fake.openPage("Lustre.cursor")
+        local first, label = t.page.rows[1].item, nil
+        t.click("Trail")
+        for _, name in ipairs(t.page.shown()) do
+            if type(name) == "string" and name:find("^Color") then
+                label = label or name
+            end
+        end
+        local before, arrows = t.ns.Get("cursor.trail.color"), #t.fake.iconButtons
+        t.click(label, "Class color")
+        assert.equals("class", t.ns.Get("cursor.trail.color"))
+        assert.equals("2 settings on this page are changed", first.label())
+        assert.equals(arrows + 1, #t.fake.iconButtons)
+        t.session:script(t.fake.iconButtons[arrows + 1].button, "OnClick")
+        assert.equals(before, t.ns.Get("cursor.trail.color"))
+    end)
+
+    it("says under the mouse that our ring waits for DaylightUI's", function()
+        local t = open({ ring = { on = true } }, true)
+        local row = t.page.row("Ring")
+        local said
+        t.session.env.GameTooltip.AddLine = function(_, words)
+            said = words
+        end
+        t.session:script(row.host, "OnEnter")
+        assert.falsy(said:find("waits", 1, true))
+        t.fake.playerSets("QoL", "cursorRing", true)
+        t.session:flush()
+        t.session:script(row.host, "OnEnter")
+        assert.truthy(said:find("It waits while DaylightUI's own ring is on.", 1, true))
+    end)
+
     it("picks a look by its tile, and has a number only for looks made of pieces", function()
         local t = open()
         assert.equals("Circling spark", t.page.checked("Look"))

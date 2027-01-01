@@ -756,4 +756,36 @@ describe("the Festive page", function()
         assert.equals("never", t.ns.Get("festive.mode"))
         assert.same({}, t.seen)
     end)
+
+    it("has DaylightUI's own rows for every setting, and its Undo takes each back", function()
+        local t = timed(nil, at(2026, 12, 20), { WINTER })
+        local page = Pages.open(t.session, t.dui, "Lustre.festive")
+        local shown = t.fake.openPage("Lustre.festive")
+        local mode
+        for _, row in ipairs(page.rows) do
+            assert.is_true(row.item.type ~= "custom")
+            mode = row.item.key == "festive.mode" and row.item or mode
+        end
+        assert.equals("dropdown", mode.type)
+        assert.equals(#t.ns.Festive.MODES, #mode.order)
+        assert.equals("never", mode.order[1])
+        assert.is_true(page.rows[1].item.hidden())
+        t.dui.Options.Set(shown, mode, "real")
+        assert.equals("1 setting on this page is changed", page.rows[1].item.label())
+        assert.truthy(t.dui.Options.Undo.Back())
+        assert.equals("never", t.ns.Get("festive.mode"))
+        assert.same({}, t.seen)
+    end)
+
+    it("leaves the preview's picture when a holiday is picked, the same one too", function()
+        local t = timed(nil, at(2026, 12, 20), { WINTER })
+        local page = Pages.open(t.session, t.dui, "Lustre.festive")
+        local shown = t.fake.openPage("Lustre.festive")
+        local first, second = t.ns.FestiveArt.HOLIDAYS[1], t.ns.FestiveArt.HOLIDAYS[2]
+        t.ns.Set("festive.mode", first.id)
+        page.click("Preview " .. second.label)
+        assert.equals(second.label, page.title())
+        t.dui.Options.Set(shown, page.row("Decorations").item, first.id)
+        assert.equals(first.label, page.title())
+    end)
 end)

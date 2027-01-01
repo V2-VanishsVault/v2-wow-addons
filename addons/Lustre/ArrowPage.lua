@@ -10,7 +10,7 @@ if not ns.me or type(ns.me.AddOptionsGroup) ~= "function" then
     return
 end
 
-local API, Kit, Art, Arrows = ns.API, ns.PageKit, ns.ArrowArt, ns.Arrows
+local API, Kit, Art, Arrows, Layout = ns.API, ns.PageKit, ns.ArrowArt, ns.Arrows, ns.ArrowLayout
 local PAGE = "Lustre.arrows"
 local WORDS = "arrow arrows"
 local EXAMPLE, TILE = 84, 46 -- how tall the example's box is at least, and an arrow on a tile
@@ -20,6 +20,7 @@ local REAL = 24 -- how tall the small example is for "All arrows"
 local TURN = 0.7 -- the example's speed, in radians per second: once round in nine seconds
 local ASIDE = -0.9 -- how the arrow lies on the tiles of View
 local LEAN = 0.6 -- how the example stands while motion is off in DaylightUI
+local LAID_WIDE, LAID_TALL = 200, 150 -- the most the small example takes with a Ring or a Pill
 
 local page = ns.LookEdits.New(false)
 
@@ -110,8 +111,12 @@ end
 -- The small example's box, for the largest size of this arrow, so that nothing moves while the Size slider does. An
 -- arrow fills only a part of its frame, whose corners stay empty as it turns.
 local function boxOf(room)
+    if look().layout ~= "arrow" then
+        return math.min(room, LAID_TALL), LAID_WIDE
+    end
     local tall = (place().height or REAL) * Arrows.MAX_SIZE / FILLS
-    return math.min(room, math.max(EXAMPLE, math.ceil(tall)))
+    local box = math.min(room, math.max(EXAMPLE, math.ceil(tall)))
+    return box, box
 end
 
 -- One large, and one as tall as in game. They turn only while they can be seen: a hidden frame runs no OnUpdate.
@@ -124,6 +129,23 @@ local function example(stage)
     local large, largeSpot = arrow()
     local small, smallSpot = arrow()
     local driver = CreateFrame("Frame", nil, stage)
+    local plate -- what stands around the small one
+    -- The small one with its Ring or Pill, as large as in game or as there is room. Returns how much too large it was.
+    local function lay(now, height, wide, tall)
+        local w, h, lift = Layout.Room(now.layout)
+        local scale = Layout.Scale(now.size, height)
+        local over = math.max(1, h * scale / tall, w * scale / wide)
+        now.size = now.size / over
+        plate = plate or Layout.Attach(smallSpot)
+        plate.Set(now.layout, now.size, height)
+        plate.SetWords("142 yd", "1:05", "Your target")
+        plate.SetNorth(0.5)
+        plate.SetLift(lift)
+        plate.Hold(small)
+        small.SetLook(now)
+        small.SetHeight(plate.ArrowHeight(now.size))
+        return over
+    end
     local function turn(_, elapsed)
         angle = (angle + elapsed * TURN) % (2 * math.pi)
         large.SetAngle(angle)
@@ -139,15 +161,27 @@ local function example(stage)
         local now = look()
         large.SetLook(now)
         large.SetHeight(EXAMPLE * 0.8 / now.size) -- the same at every size; the small one shows the size
-        small.SetLook(now)
-        small.SetHeight(place().height or REAL)
-        local box = boxOf(room)
-        local over = small.frame:GetHeight() / box
-        if over > 1 then -- a very low window
-            small.SetHeight((place().height or REAL) / over)
+        local height = place().height or REAL
+        local box, wide = boxOf(room)
+        local over
+        if now.layout ~= "arrow" then
+            over = lay(now, isAll() and 46 or height, wide, box)
+        else
+            if plate then
+                plate.Release()
+                plate = nil
+                small.frame:ClearAllPoints()
+                small.frame:SetPoint("CENTER", smallSpot, "CENTER", 0, 0)
+            end
+            small.SetLook(now)
+            small.SetHeight(height)
+            over = small.frame:GetHeight() / box
+            if over > 1 then -- a very low window
+                small.SetHeight(height / over)
+            end
         end
         largeSpot:SetSize(EXAMPLE, box)
-        smallSpot:SetSize(box, box)
+        smallSpot:SetSize(wide, box)
         largeSpot:ClearAllPoints()
         largeSpot:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
         smallSpot:ClearAllPoints()
@@ -169,7 +203,7 @@ ns.Samples.arrows = Kit.Sample({
         return place().label
     end,
     wide = function(_, room)
-        return EXAMPLE + BETWEEN + boxOf(room)
+        return EXAMPLE + BETWEEN + select(2, boxOf(room))
     end,
     make = example,
     reason = reason,
@@ -214,6 +248,7 @@ local function noGuide()
 end
 
 add({
+    Kit.ChangedRow(PAGE),
     Kit.MenuRow({
         label = "Settings for",
         search = table.concat({
@@ -235,7 +270,7 @@ add({
         current = place,
         choose = function(id)
             ns.Set("arrowPlace", id)
-            API.RefreshOptions()
+            Kit.Refresh()
         end,
         nothing = "",
     }),
@@ -245,7 +280,7 @@ add({
 -- The switches: every arrow's under "All arrows", else the one arrow's own.
 for _, target in ipairs(Arrows.TARGETS) do
     add({
-        Kit.SwitchRow({
+        Kit.SwitchRow(page.Resets({
             label = target.label,
             search = WORDS .. " on off switch " .. target.label,
             at = 170,
@@ -258,17 +293,20 @@ for _, target in ipairs(Arrows.TARGETS) do
                 -- One that cannot work now can still be switched off.
                 local words = broken(target.id) and "Stopped by an error in Lustre. Pick it above to read more"
                     or not there and why
-                    or on and (Arrows.HasOwn(target.id) and "On, with its own look" or "On")
-                    or "Off"
-                if there and target.untested then
-                    words = words .. ". Not tested in the game yet"
-                end
+                    or target.untested and "Not tested in the game yet"
                 return on, there or on, words
+            end,
+            desc = function()
+                return "Draws this arrow in Lustre's look. "
+                    .. (
+                        Arrows.HasOwn(target.id) and "It has a look of its own."
+                        or "It looks like all arrows until you give it its own look."
+                    )
             end,
             click = function()
                 switch(target.id)
             end,
-        }),
+        }, Arrows.Key(target.id, "on"))),
     })
     if target.hint then
         add({
@@ -301,6 +339,27 @@ if #guides > 0 then
     })
 end
 
+-- A click on "Its own look". Also its reset arrow, which is there while it is on.
+local function switchOwn()
+    local id = place().id
+    local on = not Arrows.HasOwn(id)
+    local steps = { { key = Arrows.Key(id, "own"), value = on } }
+    -- Switched off while it differs from the look of all arrows, an own look is kept for the next time.
+    -- Until then it starts as what the arrow looks like now.
+    local kept = ns.Get(Arrows.Key(id, "kept")) == true
+    for _, part in ipairs(Arrows.PARTS) do
+        local key, shared = Arrows.Key(id, part), ns.Get(Arrows.Key(Arrows.ALL, part))
+        -- An arrow on a map has no view and no layout: nothing to compare or to copy.
+        local counts = part ~= "view" and part ~= "layout" or Arrows.Tilts(id)
+        if counts and on and not kept then
+            steps[#steps + 1] = { key = key, value = shared }
+        elseif counts and not on and ns.Get(key) ~= shared then
+            steps[2] = { key = Arrows.Key(id, "kept"), value = true }
+        end
+    end
+    page.Save(steps)
+end
+
 add({
     Kit.SwitchRow({
         label = "Its own look",
@@ -309,27 +368,14 @@ add({
         hidden = isAll,
         state = function()
             local own = Arrows.HasOwn(place().id)
-            return own, true, own and "Pick it below" or "It looks like all arrows"
+            return own, true
         end,
-        click = function()
-            local id = place().id
-            local on = not Arrows.HasOwn(id)
-            local steps = { { key = Arrows.Key(id, "own"), value = on } }
-            -- Switched off while it differs from the look of all arrows, an own look is kept for the next time.
-            -- Until then it starts as what the arrow looks like now.
-            local kept = ns.Get(Arrows.Key(id, "kept")) == true
-            for _, part in ipairs(Arrows.PARTS) do
-                local key, shared = Arrows.Key(id, part), ns.Get(Arrows.Key(Arrows.ALL, part))
-                -- An arrow on a map has no view: nothing to compare or to copy.
-                local counts = part ~= "view" or Arrows.Tilts(id)
-                if counts and on and not kept then
-                    steps[#steps + 1] = { key = key, value = shared }
-                elseif counts and not on and ns.Get(key) ~= shared then
-                    steps[2] = { key = Arrows.Key(id, "kept"), value = true }
-                end
-            end
-            page.Save(steps)
+        desc = "On: this arrow has a look of its own. Pick it below. Off: it looks like all arrows.",
+        click = switchOwn,
+        changed = function()
+            return Arrows.HasOwn(place().id)
         end,
+        reset = switchOwn,
     }),
 })
 
@@ -345,7 +391,7 @@ local function pictureRow(title, part, list, hidden)
             end,
         }
     end
-    return Kit.TileRow({
+    return Kit.TileRow(page.Resets({
         label = title,
         title = title,
         search = WORDS .. " " .. part .. " " .. named(list),
@@ -376,18 +422,105 @@ local function pictureRow(title, part, list, hidden)
             item.arrow.SetLook(now)
             item.arrow.SetAngle(now.view == "tilted" and ASIDE or 0)
         end,
-    })
+    }, function()
+        return Arrows.Key(place().id, part)
+    end))
+end
+
+-- What stands around the arrow (ArrowLayout.lua). The Pill only where its words can be read.
+local function layoutRow()
+    local tiles, short = {}, {}
+    for i, one in ipairs(Layout.LIST) do
+        tiles[i] = {
+            name = one.label,
+            id = one.id,
+            click = function()
+                save("layout", one.id)
+            end,
+        }
+        if one.id ~= "pill" then
+            short[#short + 1] = tiles[i]
+        end
+    end
+    local function there()
+        return select(2, Arrows.Layouts(place().id)) and tiles or short
+    end
+    return Kit.TileRow(page.Resets({
+        label = "Layout",
+        title = "Layout",
+        search = WORDS .. " layout compass north distance time name " .. named(Layout.LIST),
+        desc = "Ring: in a dial with a mark for north, the distance, the time and the name below it. "
+            .. "Pill: small in a box, with the distance and the time beside it. "
+            .. "The words are those of the arrow yours takes the place of. What it does not say is left out.",
+        hidden = function()
+            return follows() or not Arrows.Layouts(place().id)
+        end,
+        width = 80,
+        height = TILE + 32,
+        columns = #tiles,
+        tiles = there,
+        state = function()
+            local now = look().layout
+            for i, tile in ipairs(there()) do
+                if tile.id == now then
+                    return i, true
+                end
+            end
+            return nil, true
+        end,
+        paint = function(item, tile)
+            local now = look()
+            now.view, now.size = "above", 1
+            item.arrow = item.arrow or Art.Attach(item.button)
+            if item.plate then
+                item.plate.Release()
+                item.plate = nil
+            end
+            if tile.id == "arrow" then
+                item.arrow.SetHeight(TILE)
+                item.arrow.frame:ClearAllPoints()
+                item.arrow.frame:SetPoint("CENTER", item.button, "TOP", 0, -(TILE / 2 + 6))
+            else
+                item.spot = item.spot or item.button:CreateTexture()
+                item.spot:SetSize(1, 1)
+                item.spot:SetPoint("CENTER", item.button, "TOP", 0, -(TILE / 2 + 6))
+                now.size = 0.6
+                item.plate = Layout.Attach(item.button, { spot = item.spot })
+                item.plate.Set(tile.id, now.size, 46, tile.id == "ring")
+                item.plate.SetWords("142", "1:05")
+                item.plate.SetNorth(0.6)
+                item.plate.Hold(item.arrow)
+                item.arrow.SetHeight(item.plate.ArrowHeight(now.size))
+            end
+            item.arrow.SetLook(now)
+            item.arrow.SetAngle(0)
+        end,
+    }, function()
+        return Arrows.Key(place().id, "layout")
+    end))
 end
 
 add({
     pictureRow("Set", "set", Art.SETS),
     pictureRow("Shape", "shape", Art.SHAPES),
+    layoutRow(),
+    {
+        type = "text",
+        label = "There is no Pill for this arrow now, because Lustre cannot read its distance and time.",
+        hidden = function()
+            local id = place().id
+            local laid, pill = Arrows.Layouts(id)
+            -- While it follows all arrows, only when those have the Pill: this one then wears the Ring.
+            return not laid or pill or follows() and ns.Get(Arrows.Key(Arrows.ALL, "layout")) ~= "pill"
+        end,
+    },
     pictureRow("View", "view", Art.VIEWS, function()
-        return follows() or not Arrows.Tilts(place().id)
+        return follows() or not Arrows.Tilts(place().id) or look().layout == "pill"
     end),
     {
         type = "text",
-        label = "For the arrows that show the way. Your own arrow on the maps is always seen from above.",
+        label = "Layout and View are for the arrows that show the way. Your own arrow on the maps is always seen from "
+            .. "above, and so is the small one in the Pill.",
         hidden = function()
             return not isAll()
         end,
@@ -406,7 +539,7 @@ local function colorRows(title, part, called, list, hidden)
             end,
         }
     end
-    add(ns.LookColors.Rows({
+    add(ns.LookColors.Rows(page.Resets({
         words = WORDS .. " " .. part .. " " .. called .. " tint " .. named(list),
         title = title,
         of = " for the " .. called,
@@ -423,7 +556,9 @@ local function colorRows(title, part, called, list, hidden)
         set = function(word)
             save(part, word)
         end,
-    }))
+    }, function()
+        return Arrows.Key(place().id, part)
+    end)))
 end
 
 colorRows("Body color", "metal", "body", Art.METALS, follows)
@@ -438,7 +573,8 @@ for _, one in ipairs(places) do
             type = "slider",
             key = key,
             label = "Size",
-            desc = "1 is the usual size.",
+            desc = "1x is the usual size.",
+            unit = "x",
             -- "Reset page" puts hidden sliders back too. One whose AddOn is not loaded always has its default, so
             -- DaylightUI leaves it alone.
             default = one.guide and function()

@@ -333,7 +333,7 @@ local function make(id, spec)
     bar.label = labelOf(id)
     bar.mover = me.RegisterMover(frame, key(id), bar.label, function()
         return spot(bar)
-    end, { page = PAGE }) == true
+    end, { page = PAGE, setting = "infoBar.on" }) == true
     if not bar.mover then
         ns.Report("Lustre: DaylightUI did not take the mover of Info Bar " .. id)
     end
@@ -345,6 +345,7 @@ local function make(id, spec)
         end,
         scope = "Lustre",
         path = "infoBar.bars." .. id .. ".fade",
+        page = PAGE, -- it shows while its page is open
     })
     return bar
 end
@@ -467,7 +468,7 @@ local function dropSpot(bar, all)
     end
 end
 
--- The bar has a new place, or all is reset: the spot DaylightUI saved for it goes.
+-- The bar has a new place, or all is reset (all): the spot DaylightUI saved for it goes.
 local function forgetSpot(id, all)
     local bar = bars[id]
     if not (bar and bar.mover) then
@@ -476,6 +477,18 @@ local function forgetSpot(id, all)
         newSpot[id] = (all or newSpot[id] == "all") and "all" or "spot" -- with the next Apply, which knows more
     else
         dropSpot(bar, all)
+    end
+end
+
+--- All is reset: the spots go too. fresh = the settings that are about to be saved. The note for a bar DaylightUI does
+--- not know yet goes into them: saved on its own after them, it would cost the player the step in DaylightUI's Undo.
+function IB.ForgetSpots(fresh)
+    for _, id in ipairs(IB.BARS) do
+        if bars[id] and bars[id].mover then
+            forgetSpot(id, true)
+        else
+            fresh.bars[id].newSpot = true
+        end
     end
 end
 
@@ -981,10 +994,6 @@ me.On("SettingChanged", function(scope, path, value, source)
         end
     elseif bar and QUIET[name] then
         return
-    elseif path == "infoBar" then
-        for _, id in ipairs(IB.BARS) do
-            forgetSpot(id, true)
-        end
     elseif path == "infoBar.on" and value == true and IB.Get("dataBarKept") == true then
         IB.Set("dataBarKept", false) -- turned on again: ours stands in for DaylightUI's again
     end

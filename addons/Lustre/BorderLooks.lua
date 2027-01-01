@@ -19,7 +19,7 @@ local PREFIX = "Lustre:"
 -- frame. The parts are carved out of windows and frames (ADR-0127): a shell can be several at once, and the first in
 -- this order that has a border of its own decides. While a part has none, its shells are what they were without it.
 -- "action" are the buttons of DaylightUI's action bars (ADR-0147, ActionBorders.lua), "dayarc" is Day and Night
--- (ADR-0150).
+-- (ADR-0150). "buff" is in none of these lists: the icons of buffs and debuffs, which AuraBorders.lua draws alone.
 local BASES = { "window", "frame", "plate" }
 local PARTS = { "dayarc", "action", "small", "addon", "minimap" }
 local PLACES = { "window", "frame", "plate", "dayarc", "action", "small", "addon", "minimap" }
@@ -91,6 +91,7 @@ local FINISH = {
     id = "surface",
     name = "finish",
     label = "Finish",
+    skip = { buff = true }, -- (all look the same on so thin a line)
     choices = Metal.ready and Metal.ColorFinishes or nil,
     get = function(place)
         local id = valueOf(place, "finish")
@@ -107,7 +108,7 @@ local SHINE = {
     id = "shine",
     name = "shine",
     label = "Shine",
-    skip = { plate = true, small = true, action = true },
+    skip = { plate = true, small = true, action = true, buff = true },
     choices = Shine.Choices,
     get = function(place)
         return Shine.Known(valueOf(place, "shine"))
@@ -172,6 +173,7 @@ Borders.STYLES = {
                 id = "glow",
                 name = "glow",
                 label = "Glow",
+                skip = { buff = true },
                 choices = function()
                     return {
                         { id = "off", label = "Off" },
@@ -291,6 +293,9 @@ function Borders.Places()
         out[3] = { id = "frame", label = "Frames" }
         out[4] = { id = "plate", label = "Nameplates" }
         out[5] = { id = "small", label = "Small icons", part = true }
+        if ns.AuraBorders and ns.AuraBorders.Known() then
+            out[#out + 1] = { id = "buff", label = "Buffs and debuffs", part = true }
+        end
         if type(UIParent.GetSourceLocation) == "function" then
             out[#out + 1] = { id = "addon", label = "Other addons", part = true }
         end
@@ -318,12 +323,16 @@ function Borders.PlaceStyle(place)
 end
 
 -- The base most of a part belongs to.
-local PARENT = { addon = "window", small = "frame", minimap = "frame", action = "frame", dayarc = "frame" }
+local PARENT =
+    { addon = "window", small = "frame", minimap = "frame", action = "frame", dayarc = "frame", buff = "small" }
 
 --- Whose border a place shows while it has none of its own: "all", or for a part the base most of it belongs to.
 function Borders.Follows(place)
     local base = PARENT[place]
-    return base and Borders.PlaceStyle(base) ~= "same" and base or "all"
+    while base and Borders.PlaceStyle(base) == "same" do
+        base = PARENT[base] -- (buffs follow small icons, and those frames)
+    end
+    return base or "all"
 end
 
 --- The width a place's borders have, in percent of the automatic one: its own, times that for all borders.
@@ -786,4 +795,4 @@ Looks.ALL, Looks.of, Looks.busy = ALL, looks, busy
 Looks.during, Looks.chosen, Looks.placeOf, Looks.lookOf = during, chosen, placeOf, lookOf
 Looks.banded, Looks.styleOf, Looks.faceFor, Looks.facedOn = banded, styleOf, faceFor, facedOn
 Looks.fullStyleOf = fullStyleOf
-Looks.own, Looks.glow, Looks.Read = own, glassGlow, readLooks
+Looks.own, Looks.glow, Looks.Read, Looks.ReadOne = own, glassGlow, readLooks, readLook

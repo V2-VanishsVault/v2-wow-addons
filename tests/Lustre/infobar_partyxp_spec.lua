@@ -121,7 +121,7 @@ local function boot(opts)
     return it
 end
 
-local NOTE = "Lustre: Party XP shares your level and XP with your group. You can turn this off in Lustre's settings: "
+local NOTE = "|cff9f83e7Lustre|r: Party XP shares your level and XP with your group. You can turn this off in Lustre's settings: "
     .. 'page "Info Bar", item "Party XP", "Share your XP with your group".'
 
 local function has(text, words)

@@ -216,55 +216,65 @@ local function away(what, more)
 end
 
 local function slider(key, label, min, max, step, desc, hidden, unit)
-    add({
-        type = "slider",
+    add(Kit.Slider({
         key = key,
         label = label,
         desc = desc,
-        default = ns.Default(key),
         min = min,
         max = max,
         step = step,
         unit = unit,
         hidden = hidden,
-    })
+    }))
 end
 
-local function menu(key, label, search, list, hidden)
+local function named(list)
     local names = {}
     for i, one in ipairs(list) do
         names[i] = one.label
     end
-    add(Kit.MenuRow({
+    return table.concat(names, " ")
+end
+
+local function menu(key, label, search, list, desc, hidden)
+    add(Kit.Dropdown({
+        key = key,
         label = label,
-        search = WORDS .. " " .. search .. " " .. table.concat(names, " "),
-        choices = function()
-            return list
-        end,
-        current = function()
-            local now = key == "banners.place" and place() or ns.Get(key)
-            for _, one in ipairs(list) do
-                if one.id == now then
-                    return one
-                end
-            end
-            return list[1]
-        end,
-        choose = function(id)
-            save(key, id)
-        end,
-        nothing = "",
+        desc = desc,
+        search = WORDS .. " " .. search .. " " .. named(list),
+        list = list,
         hidden = hidden,
     }))
 end
 
+add(Kit.ChangedRow(PAGE))
 add(page.UndoRow)
+add({ type = "text", label = "The postcard on landing has its rows on the Flights page." })
 local PLACES = {}
 for i, part in ipairs(Banners.PARTS) do
     PLACES[i] = { id = part.id, label = part.label }
 end
 PLACES[#PLACES + 1] = { id = "scenes", label = "Scenes: fishing, crafting, campfire" }
-menu("banners.place", "Settings for", "level up new zone reputation", PLACES)
+-- What the page is about, no setting: so it has no arrow and is no change.
+add(Kit.MenuRow({
+    label = "Settings for",
+    search = WORDS .. " level up new zone reputation " .. named(PLACES),
+    desc = "The banner the example and the rows below are about, or the scenes.",
+    choices = function()
+        return PLACES
+    end,
+    current = function()
+        local now = place()
+        for _, one in ipairs(PLACES) do
+            if one.id == now then
+                return one
+            end
+        end
+    end,
+    choose = function(id)
+        save("banners.place", id)
+    end,
+}))
 
 -- Tiles with each style at rest, in the color the player has now.
 local function styleRow(kind)
@@ -287,7 +297,7 @@ local function styleRow(kind)
         }
     end
     local label = "Style: " .. string.lower(PARTS[kind].label)
-    add(Kit.TileRow({
+    local row = {
         label = label,
         title = label,
         search = WORDS .. " look style animation scroll runes ribbon brush plate stars",
@@ -329,7 +339,8 @@ local function styleRow(kind)
                 Draw.Enter(item.made, false)
             end
         end,
-    }))
+    }
+    add(Kit.TileRow(page.Resets(row, "banners." .. kind .. ".style")))
 end
 
 local function previewRow(label, hidden, play)
@@ -368,7 +379,8 @@ for _, part in ipairs(Banners.PARTS) do
         2,
         0.05,
         "How fast it comes and goes. DaylightUI decides how long it stays; a short one hurries, so you can read it.",
-        away(kind, own)
+        away(kind, own),
+        "x"
     )
     slider(
         key .. "size",
@@ -377,10 +389,11 @@ for _, part in ipairs(Banners.PARTS) do
         1.6,
         0.05,
         "On top of the size DaylightUI's unlock mode gives it.",
-        away(kind, own)
+        away(kind, own),
+        "x"
     )
     slider(key .. "opacity", "Opacity", 0.3, 1, 0.05, "From faint to solid.", away(kind, own), "%")
-    local rows = ns.LookColors.Rows({
+    local rows = ns.LookColors.Rows(page.Resets({
         words = WORDS .. " " .. part.label,
         get = function()
             return ns.Get(key .. "color")
@@ -403,7 +416,7 @@ for _, part in ipairs(Banners.PARTS) do
         title = "Color",
         of = " for " .. string.lower(part.label),
         calm = true,
-    })
+    }, key .. "color"))
     for _, row in ipairs(rows) do
         add(row)
     end
@@ -435,8 +448,22 @@ add({
     end),
 })
 local scenes = away("scenes", scenesOff)
-menu("scenes.look", "Look", "photoreal realistic photo art scene daylight own", Scenes.LOOKS, scenes)
-menu("scenes.height", "Height", "raise above behind bars windows layer", Scenes.HEIGHTS, scenes)
+menu(
+    "scenes.look",
+    "Look",
+    "photoreal realistic photo art scene daylight own",
+    Scenes.LOOKS,
+    "The pictures of the scenes.",
+    scenes
+)
+menu(
+    "scenes.height",
+    "Height",
+    "raise above behind bars windows layer",
+    Scenes.HEIGHTS,
+    "What the scenes lie in front of.",
+    scenes
+)
 add({
     type = "text",
     label = "A raised scene lies over your bars, so they are harder to read: turn the strength down. It takes no "
@@ -447,13 +474,12 @@ add({
 })
 slider("scenes.strength", "Strength", 0.2, 1, 0.05, "From faint to full.", scenes, "%")
 for _, extra in ipairs(Scenes.EXTRAS) do
-    add({
-        type = "toggle",
+    add(Kit.Toggle({
         key = "scenes.extras." .. extra.id,
         label = extra.label,
-        default = false,
+        desc = "A moving layer on top of that scene.",
         hidden = scenes,
-    })
+    }))
 end
 add({
     type = "text",

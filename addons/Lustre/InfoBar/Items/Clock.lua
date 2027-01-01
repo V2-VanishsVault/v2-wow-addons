@@ -74,8 +74,8 @@ IB.Register({
     end,
     tip = function(tip, get)
         Time.Tip(tip, get)
-        if calendarButton() and not InCombatLockdown() then
-            tip:Click("Click: open the calendar")
+        if calendarButton() then
+            tip:Click("Click: open the calendar", true)
         end
         tip:Click("Right-click: alarm and stopwatch")
     end,

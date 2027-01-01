@@ -8,7 +8,7 @@ local BOLT, HEAL, FORM = 116, 2050, 768
 
 -- saved = the player's castBar settings. opts: at, enabled, target, flash, spell, y = DaylightUI's settings; no = the
 -- name of an internal that is missing; off = Unit Frames is off; real = DaylightUI's own previews are there, for the
--- example of the page.
+-- example of the page. school = the player's castSchool settings, class = the player's class.
 local function boot(saved, opts)
     opts = opts or {}
     local session = Harness.new({ skipFiles = { "/Animations/", "/Swatches%.lua$", "/InfoBar/", "/DayArc/" } })
@@ -19,12 +19,42 @@ local function boot(saved, opts)
             it.seen[#it.seen + 1] = message
         end
     end
+    local newFrame = env.CreateFrame
+    env.CreateFrame = function(...) -- a frame knows the textures made on it
+        local frame = newFrame(...)
+        local make = frame.CreateTexture
+        frame.madeTextures = {}
+        function frame.CreateTexture(...)
+            table.insert(frame.madeTextures, (make(...)))
+            return frame.madeTextures[#frame.madeTextures]
+        end
+        return frame
+    end
     env.CHANNELING, env.INTERRUPTED = "Channeling", "Interrupted"
     env.SPELL_INTERRUPTED_BY = "Interrupted by %s"
+    if opts.class then
+        env.UnitClass = function()
+            return "x", opts.class, 1
+        end
+    end
     env.C_Spell = {
         GetSpellName = function(spell)
-            return ({ [BOLT] = "Frostbolt", [HEAL] = "Heal", [FORM] = "Cat Form" })[spell]
+            return ({
+                [BOLT] = "Frostbolt",
+                [HEAL] = "Heal",
+                [FORM] = "Cat Form",
+                [133] = "Fireball",
+                [348] = "Immolate",
+                [5143] = "Arcane Missiles",
+                [5176] = "Wrath",
+                [403] = "Lightning Bolt",
+            })[spell]
         end,
+        GetSpellTexture = function(spell)
+            return "icon" .. spell
+        end,
+        GetSpellDescription = function() end,
+        RequestLoadSpellData = function() end,
         GetSpellSubtext = function(spell)
             return (it.subtext or { [BOLT] = "Rank 3", [HEAL] = "Rank 12", [FORM] = "Shapeshift" })[spell]
         end,
@@ -38,7 +68,7 @@ local function boot(saved, opts)
     env.GetNetStats = function()
         return 0, 0, 20, 48
     end
-    local dui = Daylight.install(session, { saved = { Lustre = { castBar = saved } } })
+    local dui = Daylight.install(session, { saved = { Lustre = { castBar = saved, castSchool = opts.school } } })
     it.dui, it.fake = dui, dui.fake
     local db = {
         playerCastbar = {
@@ -1007,6 +1037,305 @@ describe("A larger spell icon on the cast bar", function()
     end)
 end)
 
+describe("Shape and border of the spell icon", function()
+    local function offset(region, i)
+        return (select(4, region:GetPoint(i)))
+    end
+    -- The dark and the light line around the icon, and the dark one behind it.
+    local function lines(at)
+        return at.bar.icon:GetParent().madeTextures
+    end
+    local function masks(at)
+        return at.bar.icon:GetNumMaskTextures()
+    end
+    local function untouched(at)
+        assert.equals(at.bar.overlay, at.bar.icon:GetParent())
+        assert.equals(0, masks(at))
+        assert.equals(0, at.ours())
+        assert.same({}, at.seen)
+    end
+
+    it("is DaylightUI's own, with nothing of ours, while square without a border at Normal", function()
+        for _, border in ipairs({ "auto", "off", "odd" }) do
+            untouched(boot({ iconBorder = border }, { at = "above", showIcon = true }))
+        end
+        untouched(boot({ iconShape = "odd" }, { at = "above", showIcon = true }))
+    end)
+
+    it("cuts the icon round at Normal, where and as large as it was", function()
+        local plain, at = boot({ icon = true }), boot({ icon = true, iconShape = "round" })
+        near(offset(plain.bar.icon, 1), offset(at.bar.icon, 1))
+        assert.equals(select(5, plain.bar.icon:GetPoint(1)), (select(5, at.bar.icon:GetPoint(1))))
+        assert.equals(25, at.bar.icon:GetWidth())
+        assert.equals(1, masks(at))
+        near(25 * 64 / 62, at.bar.icon:GetMaskTexture(1):GetWidth()) -- the circle touches the icon's sides
+        for _, line in ipairs(lines(at)) do
+            assert.equals(false, line:IsShown())
+        end
+        near(offset(at.bar.icon, 1) + 25, offset(at.bar.bar, 1)) -- the fill starts past it
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.equals(1, masks(at))
+        assert.same({}, at.seen)
+    end)
+
+    it("keeps the fill and the words where DaylightUI has made room for its icon", function()
+        for _, saved in ipairs({ { iconShape = "round" }, { iconBorder = "on" } }) do
+            local at = boot(saved, { at = "free", showIcon = true })
+            local border = saved.iconBorder and 2 or 0
+            assert.equals(1 + border, offset(at.bar.icon, 1))
+            assert.equals(25 - 2 * border, at.bar.icon:GetWidth())
+            assert.equals(26, offset(at.bar.bar, 1))
+            assert.equals(8, offset(at.bar.text, 1))
+            assert.same({}, at.seen)
+        end
+    end)
+
+    it("has a border that follows the shape, at every size", function()
+        for _, size in ipairs({ 1, 1.5 }) do
+            local at = boot({ icon = true, iconSize = size, iconShape = "round", iconBorder = "on" })
+            local whole = size == 1 and 25 or 41
+            assert.equals(whole - 4, at.bar.icon:GetWidth())
+            local all = lines(at)
+            assert.equals(3, #all)
+            for i, line in ipairs(all) do
+                assert.equals(true, line:IsShown())
+                assert.equals(1, line:GetNumMaskTextures())
+                near((whole - 2 * (i - 1)) * 64 / 62, line:GetMaskTexture(1):GetWidth())
+            end
+            at.set("iconShape", "square")
+            assert.equals(whole - 4, at.bar.icon:GetWidth())
+            assert.equals(0, masks(at))
+            for _, line in ipairs(all) do
+                assert.equals(0, line:GetNumMaskTextures())
+            end
+            at.set("iconShape", "round")
+            assert.equals(1, masks(at))
+            assert.equals(1, all[1]:GetNumMaskTextures())
+        end
+    end)
+
+    it("leaves half of a tiny icon to the picture", function()
+        local at = boot({ icon = true, iconShape = "round", iconBorder = "on" })
+        at.bar.fillT, at.db.playerCastbar.height = 3, 8 -- a heavy border on the lowest bar
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.equals(1, at.bar.icon:GetWidth())
+        assert.same({}, at.seen)
+    end)
+
+    it("leaves the border away from a larger icon, which fills its room", function()
+        local at = boot({ icon = true, iconSize = 1.5, iconBorder = "off" })
+        assert.equals(41, at.bar.icon:GetWidth())
+        near(offset(at.bar.icon, 1) + 41, offset(at.bar.bar, 1))
+        for _, line in ipairs(lines(at)) do
+            assert.equals(false, line:IsShown())
+        end
+        at.set("iconBorder", "auto")
+        assert.equals(37, at.bar.icon:GetWidth())
+    end)
+
+    it("stands at the other end when the time is at the left", function()
+        local at = boot({ icon = true, iconShape = "round" })
+        at.timeLeft = true
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.equals("TOPRIGHT", (at.bar.icon:GetPoint(1)))
+        near(offset(at.bar.icon, 1) - 25, offset(at.bar.bar, 2))
+        assert.equals(1, masks(at))
+    end)
+
+    it("gives the texture back without a mask, when switched off and after an error", function()
+        local at = boot({ iconShape = "round", iconBorder = "on" }, { at = "above", showIcon = true })
+        at.set("iconShape", "square")
+        at.set("iconBorder", "auto")
+        at.session:flush()
+        untouched(at)
+        assert.equals(25, at.bar.icon:GetWidth())
+
+        at = boot({ icon = true, iconShape = "round", latency = true })
+        at.bar.time.GetFont = function()
+            error("no font")
+        end
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.equals(at.bar.overlay, at.bar.icon:GetParent())
+        assert.equals(0, masks(at))
+        assert.equals(1, #at.seen)
+    end)
+
+    it("waits for the end of a fight, on and off", function()
+        local at = boot({ icon = true })
+        at.world.combat = true
+        at.set("iconShape", "round")
+        assert.equals(0, masks(at))
+        at.endFight()
+        assert.equals(1, masks(at))
+        at.world.combat = true
+        at.set("iconShape", "square")
+        assert.equals(1, masks(at))
+        at.endFight()
+        at.session:flush()
+        assert.equals(0, masks(at))
+        assert.equals(at.bar.overlay, at.bar.icon:GetParent())
+        assert.same({}, at.seen)
+    end)
+
+    it("takes the cut off while the icon is still ours, and every cut is made on the frame it is on", function()
+        local at = boot({ icon = true })
+        local icon = at.bar.icon
+        local was, home
+        local function watch(name)
+            local theirs = icon[name]
+            icon[name] = function(self, mask)
+                was, home = name, self:GetParent()
+                if name == "AddMaskTexture" then
+                    assert.equals(home, mask:GetParent())
+                end
+                return theirs(self, mask)
+            end
+        end
+        watch("AddMaskTexture")
+        watch("RemoveMaskTexture")
+        at.set("iconShape", "round")
+        assert.equals("AddMaskTexture", was)
+        local badge = icon:GetParent()
+        assert.equals(badge, home)
+        at.set("iconShape", "square")
+        assert.equals("RemoveMaskTexture", was)
+        assert.equals(badge, home)
+        assert.equals(at.bar.overlay, icon:GetParent())
+        assert.same({}, at.seen)
+    end)
+
+    it("fits the cut to each new size", function()
+        local at = boot({ icon = true, iconShape = "round" })
+        for _, size in ipairs({ 2, 1.5, 1, 1.25 }) do
+            at.set("iconSize", size)
+            assert.equals(1, masks(at))
+            near(at.bar.icon:GetWidth() * 64 / 62, at.bar.icon:GetMaskTexture(1):GetWidth())
+            near(at.bar.icon:GetWidth() * 64 / 62, at.bar.icon:GetMaskTexture(1):GetHeight())
+        end
+        assert.same({}, at.seen)
+    end)
+
+    it("goes with DaylightUI's icon, and comes back with it", function()
+        local at = boot({ iconShape = "round", iconBorder = "on" }, { at = "above", showIcon = true })
+        local badge = at.bar.icon:GetParent()
+        for _ = 1, 2 do
+            at.db.playerCastbar.showIcon = false
+            at.CB.Layout(at.bar, at.db.playerCastbar)
+            at.session:flush()
+            assert.equals(0, masks(at))
+            assert.equals(at.bar.overlay, at.bar.icon:GetParent())
+            assert.equals(false, badge:IsShown())
+            assert.equals(1, offset(at.bar.bar, 1))
+            at.db.playerCastbar.showIcon = true
+            at.CB.Layout(at.bar, at.db.playerCastbar)
+            assert.equals(1, masks(at))
+            assert.equals(badge, at.bar.icon:GetParent())
+            assert.equals(true, badge:IsShown())
+        end
+        assert.same({}, at.seen)
+    end)
+
+    it("stays as it is through casts and an interrupt, and may change during a cast", function()
+        local at = boot({ icon = true, iconShape = "round", kicker = true })
+        at.cast(BOLT)
+        assert.equals(1, masks(at))
+        at.interrupt("mob")
+        assert.equals(1, masks(at))
+        at.cast(HEAL)
+        at.set("iconBorder", "on")
+        assert.equals(21, at.bar.icon:GetWidth())
+        at.set("iconShape", "square")
+        assert.equals(0, masks(at))
+        assert.equals(true, at.bar.icon:IsShown())
+        assert.same({}, at.seen)
+    end)
+
+    it("follows another profile, which tells of no setting that changed", function()
+        local at = boot({ icon = true })
+        local get, other = at.ns.Get, { ["castBar.iconShape"] = "round", ["castBar.iconBorder"] = "on" }
+        at.ns.Get = function(key)
+            if other[key] ~= nil then
+                return other[key]
+            end
+            return get(key)
+        end
+        at.fake.fire("StyleChanged")
+        at.session:flush()
+        assert.equals(1, masks(at))
+        assert.equals(21, at.bar.icon:GetWidth())
+        other = { ["castBar.icon"] = false }
+        at.fake.fire("StyleChanged")
+        at.session:flush()
+        assert.equals(false, at.bar.icon:IsShown())
+        untouched(at)
+    end)
+
+    it("leaves Look by school the room it needs: the decoration starts at the icon's end", function()
+        for _, place in ipairs({ "middle", "free" }) do
+            for _, size in ipairs({ 1, 1.5 }) do
+                for _, mirrored in ipairs({ false, place == "middle" }) do
+                    local at = boot(
+                        { icon = true, iconSize = size, iconShape = "round", iconBorder = "on" },
+                        { at = place, showIcon = true, class = "MAGE", school = { on = true } }
+                    )
+                    local art
+                    local new = at.ns.CastArt.New
+                    at.ns.CastArt.New = function(host)
+                        art = new(host)
+                        return art
+                    end
+                    at.timeLeft = mirrored
+                    at.CB.Layout(at.bar, at.db.playerCastbar)
+                    local bar, fill = at.bar, at.bar.bar
+                    bar.GetLeft = function()
+                        return 100
+                    end
+                    bar.GetRight = function()
+                        return 385
+                    end
+                    bar.GetWidth = function()
+                        return 285
+                    end
+                    fill.GetLeft = function()
+                        return 100 + offset(fill, 1)
+                    end
+                    fill.GetRight = function()
+                        return 385 + offset(fill, 2)
+                    end
+                    bar:Show()
+                    local function two()
+                        return 2
+                    end
+                    bar.spellID, bar.duration = 133, { GetRemainingDuration = two, GetTotalDuration = two }
+                    at.fake.paint("castbar", bar, { name = bar.text }, { unit = "player", spellID = 133 })
+                    at.session:flush()
+                    local tick = art.frame:GetParent():GetScript("OnUpdate")
+                    tick(art.frame:GetParent(), 0.1)
+                    assert.truthy(art)
+                    local past, short = offset(fill, 1), -offset(fill, 2)
+                    near(mirrored and 0 or past, art.box.past)
+                    near(mirrored and short or 0, art.box.short)
+                    assert.truthy(at.bar.icon:GetParent():GetFrameLevel() > art.frame:GetFrameLevel() + 1)
+                    assert.same({}, at.seen)
+                end
+            end
+        end
+    end)
+
+    it("never reads the icon's texture, which may be secret", function()
+        local at = boot({ icon = true })
+        for _, name in ipairs({ "GetTexture", "GetTextureFileID", "GetAtlas" }) do
+            at.bar.icon[name] = function()
+                error("read")
+            end
+        end
+        at.set("iconShape", "round")
+        at.set("iconBorder", "on")
+        at.set("iconShape", "square")
+        assert.same({}, at.seen)
+    end)
+end)
+
 describe("The Cast Bar page", function()
     local function open(saved, opts)
         local at = boot(saved, opts)
@@ -1029,6 +1358,16 @@ describe("The Cast Bar page", function()
         assert.same({}, at.seen)
     end)
 
+    it("counts what is changed at its top, and puts a row back with its arrow", function()
+        local page, at = open()
+        page.click("Spell icon size", "150%") -- turns the icon on too
+        assert.equals("2 settings on this page are changed", page.rows[1].item.label())
+        local arrows = at.fake.iconButtons
+        at.session:script(arrows[#arrows].button, "OnClick")
+        assert.equals(1, at.ns.Get("castBar.iconSize"))
+        assert.equals(true, at.ns.Get("castBar.icon"))
+    end)
+
     it("shows each part in the example", function()
         local page, at = open()
         local function words()
@@ -1045,13 +1384,8 @@ describe("The Cast Bar page", function()
         assert.equals(nil, words()["48 ms"])
         local tall = page.tall
         page.click("Spell rank", "Frostbolt (Rank 3)")
-        for _, label in ipairs({
-            "Target of your cast",
-            "Who interrupted you",
-            "Latency as a number",
-            "Spell icon between the frames",
-        }) do
-            page.click(label)
+        for _, key in ipairs({ "target", "kicker", "latency", "icon" }) do -- rows of DaylightUI's: they only save
+            at.ns.Set("castBar." .. key, true)
         end
         local now = words()
         assert.equals(true, now["Frostbolt (Rank 3) > Defias Pillager"])
@@ -1201,6 +1535,23 @@ describe("The Cast Bar page", function()
             assert.same({}, at.seen)
         end)
 
+        it("shows the shape and the border as they are in the game", function()
+            local page, at, bar = real({ icon = true })
+            page.click("Spell icon shape", "Circle")
+            page.refresh()
+            assert.equals(25, bar.icon:GetWidth())
+            assert.equals(1, bar.icon:GetNumMaskTextures())
+            page.click("Border around the spell icon")
+            page.refresh()
+            assert.equals(21, bar.icon:GetWidth())
+            page.click("Undo the last change")
+            page.click("Spell icon shape", "Square")
+            page.refresh()
+            assert.equals(0, bar.icon:GetNumMaskTextures())
+            assert.equals(25, bar.icon:GetWidth())
+            assert.same({}, at.seen)
+        end)
+
         it("shows the larger icon of a bar above the frame and of one on its own", function()
             for _, where in ipairs({ "above", "free" }) do
                 local page, at, bar = real(nil, { at = where, showIcon = true })
@@ -1234,7 +1585,7 @@ describe("The Cast Bar page", function()
         it("interrupts the cast at once when that is switched on, and then every second one", function()
             local page, at, bar = real({ latency = true })
             withHolder(at)
-            page.click("Who interrupted you")
+            at.ns.Set("castBar.kicker", true)
             page.refresh()
             assert.truthy(string.find(page.now(), "Every second cast is interrupted", 1, true))
             tick(at, 1.6)
@@ -1284,7 +1635,7 @@ describe("The Cast Bar page", function()
 
     it("turns the icon on with a click on a size, wherever the bar is", function()
         local page, at = open()
-        local OFF = "Your cast bar shows no spell icon now. Pick a size to turn it on."
+        local OFF = "Your cast bar shows no spell icon now. Pick a size or a shape to turn it on."
         local function usable()
             return page.tile("Spell icon size", "150%"):IsEnabled()
         end
@@ -1324,6 +1675,103 @@ describe("The Cast Bar page", function()
         assert.same({}, at.seen)
     end)
 
+    it("picks a shape and a border, and turns the icon on with them, in one Undo", function()
+        local SHAPE, BORDER = "Spell icon shape", "Border around the spell icon"
+        local page, at = open()
+        local function saved()
+            page.refresh()
+            return at.ns.Get("castBar.iconShape"), at.ns.Get("castBar.iconBorder"), at.ns.Get("castBar.icon")
+        end
+        local function is(...)
+            assert.same({ ... }, { saved() })
+        end
+        assert.equals(nil, page.checked(SHAPE))
+        page.click(SHAPE, "Circle")
+        is("round", "auto", true)
+        assert.equals("Circle", page.checked(SHAPE))
+        page.click("Undo the last change")
+        is("square", "auto", false)
+        page.click(SHAPE, "Square") -- the shape it has: the icon comes all the same
+        is("square", "auto", true)
+        page.click("Undo the last change")
+        is("square", "auto", false)
+        page.click(BORDER)
+        is("square", "on", true)
+        page.click(BORDER)
+        is("square", "off", true)
+        page.click("Undo the last change")
+        is("square", "on", true)
+
+        at.db.playerCastbar.at = "above" -- the icon there is DaylightUI's
+        page.refresh()
+        page.click(SHAPE, "Circle")
+        assert.equals(true, at.db.playerCastbar.showIcon)
+        page.click("Undo the last change")
+        assert.truthy(at.db.playerCastbar.showIcon ~= true)
+        page.click(BORDER) -- it was on, but there was no icon to see it on
+        assert.equals(true, at.db.playerCastbar.showIcon)
+        is("square", "on", true)
+
+        at.db.playerCastbar.at = "below"
+        page.refresh()
+        assert.equals(false, page.tile(SHAPE, "Circle"):IsEnabled())
+        page.click(BORDER)
+        is("square", "on", true)
+        assert.same({}, at.seen)
+    end)
+
+    it("has the border of a larger icon on until you touch it", function()
+        local page, at = open({ icon = true, iconSize = 1.5 })
+        page.click("Border around the spell icon")
+        assert.equals("off", at.ns.Get("castBar.iconBorder"))
+        at.ns.ResetCastBar()
+        at.session:flush()
+        assert.equals("auto", at.ns.Get("castBar.iconBorder"))
+        assert.equals(0, at.ours())
+    end)
+
+    it("takes the border off without touching the switch of the icon between the frames", function()
+        local page, at = open({ iconSize = 1.5 }, { at = "above", showIcon = true })
+        page.click("Border around the spell icon")
+        assert.equals("off", at.ns.Get("castBar.iconBorder"))
+        assert.equals(false, at.ns.Get("castBar.icon"))
+    end)
+
+    it("starts the fill of the plain drawing past a round icon, as in the game", function()
+        local page = open({ icon = true })
+        local function room()
+            page.refresh()
+            for _, texture in ipairs(page.stage.testTextures) do -- the fill: the first as tall as the bar on its layer
+                if texture:IsShown() and texture:GetDrawLayer() == "BORDER" and texture:GetHeight() == 27 then
+                    return texture:GetWidth()
+                end
+            end
+        end
+        local plain = room()
+        page.click("Spell icon shape", "Circle")
+        near(plain - (0.21 * 27 + 1 + 25) * 0.6, room())
+    end)
+
+    it("cuts the icon of the plain drawing round, and back", function()
+        local page, at = open({ icon = true })
+        local function cuts()
+            page.refresh()
+            local count = 0
+            for _, texture in ipairs(page.stage.testTextures) do
+                count = count + (texture:IsShown() and texture:GetNumMaskTextures() or 0)
+            end
+            return count
+        end
+        assert.equals(0, cuts())
+        page.click("Spell icon shape", "Circle")
+        assert.equals(1, cuts())
+        page.click("Border around the spell icon")
+        assert.equals(3, cuts())
+        page.click("Spell icon shape", "Square")
+        assert.equals(0, cuts())
+        assert.same({}, at.seen)
+    end)
+
     it("grays out everything while DaylightUI's cast bar is off", function()
         local page, at = open(nil, { enabled = false, at = "below" })
         assert.equals(false, page.tile("Spell rank", "Off"):IsEnabled())
@@ -1349,6 +1797,185 @@ describe("The Cast Bar page", function()
         at.ns.castBarError = "x"
         assert.truthy(string.find(page.why(), "An error in Lustre", 1, true))
         assert.equals(nil, page.row("Latency zone"))
+    end)
+
+    describe("for Look by school", function()
+        local BELOW = { "School", "Decoration of this school", "Color of this school", "Strength of all decorations" }
+
+        it("shows its rows only while it is on, with the schools of the class first", function()
+            local page, at = open(nil, { class = "WARLOCK" })
+            for _, label in ipairs(BELOW) do
+                assert.equals(nil, page.row(label))
+            end
+            page.click("Look by school")
+            at.session:flush()
+            assert.equals(true, at.ns.Get("castSchool.on"))
+            assert.equals(1, at.ours())
+            for _, label in ipairs(BELOW) do
+                assert.is_true(page.row(label) ~= nil, label)
+            end
+            assert.same({ "Shadow", "Fire", "Frost", "Arcane", "Holy", "Nature", "Physical" }, page.tiles("School"))
+            assert.equals("Shadow", page.checked("School"))
+            assert.truthy(string.find(page.now(), "The spell is of the school Shadow.", 1, true))
+            page.click("Undo the last change")
+            at.session:flush()
+            assert.equals(false, at.ns.Get("castSchool.on"))
+            assert.equals(0, at.ours())
+            assert.equals(nil, page.row("School"))
+            assert.same({}, at.seen)
+        end)
+
+        it("changes the color and the decoration of the school in the example, with Undo", function()
+            local page, at = open(nil, { class = "MAGE", school = { on = true } })
+            page.click("School", "Frost")
+            assert.equals("Lustre's own", page.checked("Color of this school"))
+            page.click("V2 colors", at.ns.Palette.families[1].label)
+            local word = at.ns.Get("castSchool.frost.color")
+            assert.truthy(string.find(word, "^color:"))
+            assert.equals("school", at.ns.Get("castSchool.fire.color"))
+            page.click("Undo the last change")
+            assert.equals("school", at.ns.Get("castSchool.frost.color"))
+            page.click("Invert gradient")
+            assert.equals("school:invert", at.ns.Get("castSchool.frost.color"))
+            page.click("Decoration of this school")
+            assert.equals(false, at.ns.Get("castSchool.frost.art"))
+            assert.equals(true, at.ns.Get("castSchool.fire.art"))
+            page.click("Strength of all decorations", "55%")
+            assert.equals(0.55, at.ns.Get("castSchool.amount"))
+            assert.equals("55%", page.checked("Strength of all decorations"))
+            page.click("Undo the last change")
+            assert.equals(1, at.ns.Get("castSchool.amount"))
+            at.ns.ResetCastBar()
+            assert.equals(false, at.ns.Get("castSchool.on"))
+            assert.equals("school", at.ns.Get("castSchool.frost.color"))
+            assert.equals(true, at.ns.Get("castSchool.frost.art"))
+            assert.same({}, at.seen)
+        end)
+
+        it("has Fel fire for warlocks, on the Fire school", function()
+            local page, at = open(nil, { class = "WARLOCK", school = { on = true } })
+            assert.equals(nil, page.row("Fel fire"))
+            page.click("School", "Fire")
+            page.click("Fel fire")
+            assert.equals(true, at.ns.Get("castSchool.fel"))
+            page = open(nil, { class = "MAGE", school = { on = true } })
+            assert.equals("Fire", page.checked("School"))
+            assert.equals(nil, page.row("Fel fire"))
+        end)
+
+        it("says what stops it", function()
+            local page = open(nil, { enabled = false, school = { on = true } })
+            assert.is_true(page.row("School") ~= nil)
+            local page2, at = open(nil, { school = { on = true } })
+            at.ns.castSchoolError = "x"
+            page2.refresh()
+            assert.equals(nil, page2.row("School"))
+            page = open(nil, { off = true, school = { on = true } })
+            assert.equals(nil, page.row("School"))
+        end)
+
+        it("keeps its words apart at every width", function()
+            local page, at = open(nil, { class = "WARLOCK", school = { on = true } })
+            page.click("School", "Fire")
+            for _, width in ipairs({ 500, 640, 798, 1400 }) do
+                page.resize(width, 204)
+            end
+            assert.same({}, at.seen)
+        end)
+
+        describe("in the example with DaylightUI's own frames", function()
+            local function real(school, opts)
+                opts = opts or {}
+                opts.real, opts.school, opts.tf = true, school or { on = true }, { left = 487, bottom = 200 }
+                opts.class = opts.class or "MAGE"
+                local at = boot(opts.saved, opts)
+                local arts = {}
+                local new = at.ns.CastArt.New
+                at.ns.CastArt.New = function(host)
+                    arts[#arts + 1] = new(host)
+                    return arts[#arts]
+                end
+                at.art = function()
+                    for _, art in ipairs(arts) do
+                        if art.now and art.frame:IsVisible() then
+                            return art.now.id, art.now.share
+                        end
+                    end
+                end
+                at.tick = function(seconds)
+                    local holder = at.samples.player.frame:GetParent()
+                    for _ = 1, math.floor(seconds / 0.05 + 0.5) do
+                        holder:GetScript("OnUpdate")(holder, 0.05)
+                    end
+                end
+                return Pages.open(at.session, at.dui, "Lustre.castbar"),
+                    at,
+                    function()
+                        return at.shown[#at.shown]
+                    end
+            end
+
+            it("plays a cast of a school at the click on it, from the start", function()
+                local page, at, bar = real()
+                page.click("School", "Frost")
+                assert.equals("Frostbolt", bar().text:GetText())
+                assert.equals("icon116", bar().icon:GetTexture())
+                assert.equals("frost", at.art())
+                at.tick(1)
+                near(0.4, bar().bar:GetValue())
+                near(0.4, select(2, at.art()))
+                page.refresh()
+                near(0.4, bar().bar:GetValue())
+                page.click("School", "Frost")
+                near(0, bar().bar:GetValue())
+                page.click("School", "Arcane")
+                assert.equals("Arcane Missiles", bar().text:GetText())
+                at.tick(1)
+                near(0.8, bar().bar:GetValue()) -- a channel runs out
+                near(0.8, select(2, at.art()))
+                assert.same({}, at.seen)
+            end)
+
+            it("shows both looks of nature, one after the other", function()
+                local page, at, bar = real()
+                page.click("School", "Nature")
+                assert.equals("Wrath", bar().text:GetText())
+                assert.equals("nature", at.art())
+                at.tick(3.4)
+                assert.equals("Lightning Bolt", bar().text:GetText())
+                assert.equals("lightning", at.art())
+            end)
+
+            it("takes the decoration away at an interrupt, with its switch, and with the whole look", function()
+                local page, at, bar = real(nil, { saved = { kicker = true } })
+                page.click("School", "Fire")
+                assert.equals("fire", at.art())
+                at.tick(1.6)
+                assert.equals("Interrupted by Defias Magician", bar().text:GetText())
+                assert.equals(nil, at.art())
+                at.tick(2.1)
+                assert.equals("fire", at.art())
+                page.click("Decoration of this school")
+                assert.equals(nil, at.art())
+                page.click("Decoration of this school")
+                assert.equals("fire", at.art())
+                local tall = page.tall
+                page.click("Look by school")
+                assert.equals(nil, at.art())
+                assert.equals("Frostbolt", bar().text:GetText())
+                assert.truthy(page.tall <= tall)
+                assert.same({}, at.seen)
+            end)
+
+            it("works wherever the bar is", function()
+                for _, where in ipairs({ "below", "above", "free", "middle" }) do
+                    local page, at = real(nil, { at = where })
+                    page.click("School", "Fire")
+                    assert.equals("fire", at.art())
+                    assert.same({}, at.seen)
+                end
+            end)
+        end)
     end)
 
     it("opens DaylightUI's own switches", function()

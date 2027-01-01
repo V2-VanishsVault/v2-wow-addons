@@ -184,8 +184,8 @@ IB.Register({
                 tip:Text("A vendor who repairs tells what it costs. It then shows here too.", "OFF")
             end
         end
-        if type(_G[BUTTON]) == "table" and not InCombatLockdown() then
-            tip:Click("Click: open your character")
+        if type(_G[BUTTON]) == "table" then
+            tip:Click("Click: open your character", true)
         end
     end,
     -- The game's own button opens the window: opened by our code, it could be blocked later.

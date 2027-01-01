@@ -600,7 +600,7 @@ ns.Samples.portraits = Kit.Sample({
 
 -- Tiles with a picture. o: words, title, hidden, size, picture(button, size), tiles = { name, id, ... } (or a
 -- function), current() -> an id, paint(picture, tile), pick(tile), width, columns. under: the tiles have a second line,
--- tile.under
+-- tile.under. changed, reset: its reset arrow, from page.Resets
 local function pictureRow(o)
     local function list()
         local out = type(o.tiles) == "function" and o.tiles() or o.tiles
@@ -616,6 +616,8 @@ local function pictureRow(o)
         title = o.title,
         search = WORDS .. " " .. o.words,
         hidden = o.hidden,
+        changed = o.changed,
+        reset = o.reset,
         width = o.width or 110,
         height = o.size + (o.under and 44 or 30),
         columns = o.columns or 6,
@@ -672,6 +674,7 @@ local imageTiles, imageNames = withNone("dragon", Ornaments.STYLES)
 local _, circleNames = withNone("none", Circles.STYLES)
 
 add({
+    Kit.ChangedRow(PAGE),
     Kit.MenuRow({
         label = "Settings for",
         search = table.concat({
@@ -689,23 +692,24 @@ add({
         current = place,
         choose = function(id)
             ns.Set("portraitPlace", id)
-            API.RefreshOptions()
+            Kit.Refresh()
         end,
         nothing = "",
         hidden = gone,
     }),
-    Kit.SwitchRow({
+    Kit.SwitchRow(page.Resets({
         label = "Stack looks",
+        desc = "Ring, your own image and circle together. While it is off, the last one you pick shows.",
         search = WORDS .. " stack looks together ring image animated circle one at a time",
         hidden = gone,
         state = function()
             local on = Looks.Stacked()
-            return on, true, on and "Ring, your own image and circle together" or "One at a time: the last one you pick"
+            return on, true, ""
         end,
         click = function()
             page.Save({ { key = "stackLooks", value = not Looks.Stacked() } })
         end,
-    }),
+    }, "stackLooks")),
     page.UndoRow,
 })
 
@@ -714,7 +718,7 @@ add({
 -- ---------------------------------------------------------------------------------------------
 
 add({
-    pictureRow({
+    pictureRow(page.Resets({
         title = "Ring",
         words = ringNames,
         hidden = unless("ring"),
@@ -730,12 +734,13 @@ add({
         pick = function(tile)
             pickLook("ring", tile, { { key = "ring", value = tile.id } })
         end,
-    }),
+    }, "ring")),
 })
 
--- What else a pick offers, as tiles: one of a style's options (PortraitRings.lua, STYLES).
+-- What else a pick offers, as tiles: one of a style's options (PortraitRings.lua, STYLES). Metal, gemstone and finish
+-- are one setting: the arrow stands at the first of them.
 local function optionRow(option, words, hidden, size, picture, paint)
-    return pictureRow({
+    local o = {
         title = option.label,
         words = words .. " " .. option.label,
         hidden = hidden,
@@ -755,7 +760,11 @@ local function optionRow(option, words, hidden, size, picture, paint)
                 option.set(tile.id)
             end)
         end,
-    })
+    }
+    if option.id ~= "gem" and option.id ~= "finish" then
+        page.Resets(o, option.key)
+    end
+    return pictureRow(o)
 end
 
 for _, style in ipairs(Rings.STYLES) do
@@ -764,7 +773,7 @@ for _, style in ipairs(Rings.STYLES) do
             return ring() == style and not (option.hidden and option.hidden(now))
         end
         if option.color then
-            add(ns.LookColors.Rows({
+            add(ns.LookColors.Rows(page.Resets({
                 words = WORDS .. " " .. option.label,
                 title = option.label,
                 single = true,
@@ -775,7 +784,7 @@ for _, style in ipairs(Rings.STYLES) do
                 set = function(word)
                     page.Save({ { key = option.color, value = word } })
                 end,
-            }))
+            }, option.color)))
         else
             add({
                 optionRow(
@@ -792,7 +801,7 @@ for _, style in ipairs(Rings.STYLES) do
         end
     end
 end
-add(ns.LookColors.Rows({
+add(ns.LookColors.Rows(page.Resets({
     words = WORDS .. " ring",
     title = "Ring color",
     hidden = unless("ring", function()
@@ -804,7 +813,7 @@ add(ns.LookColors.Rows({
     set = function(word)
         page.Save({ { key = "ringColor", value = word } })
     end,
-}))
+}, "ringColor")))
 
 -- ---------------------------------------------------------------------------------------------
 -- Images: elites and bosses, rares, your own portrait
@@ -820,7 +829,7 @@ for i, look in ipairs(Ornaments.LOOKS) do
 end
 
 add({
-    pictureRow({
+    pictureRow(page.Resets({
         title = "Image",
         words = "dragon elite boss rare own " .. imageNames,
         hidden = unless("image"),
@@ -848,8 +857,10 @@ add({
                 page.Save(steps)
             end
         end,
-    }),
-    pictureRow({
+    }, function()
+        return rank() .. "Art"
+    end)),
+    pictureRow(page.Resets({
         title = "Drawn, realistic or metal",
         words = "image drawn realistic metal gemstone look",
         hidden = unless("image", function(now)
@@ -869,7 +880,9 @@ add({
         pick = function(tile)
             page.Save({ { key = rank() .. "Look", value = tile.id } })
         end,
-    }),
+    }, function()
+        return rank() .. "Look"
+    end)),
     {
         type = "text",
         label = "Realistic images keep their own colors. Pick Drawn to choose a color.",
@@ -897,7 +910,7 @@ for _, one in ipairs(PLACES) do
         })
     end
 end
-add(ns.LookColors.Rows({
+add(ns.LookColors.Rows(page.Resets({
     words = WORDS .. " image dragon",
     title = "Color",
     hidden = unless("image", function(now)
@@ -920,7 +933,9 @@ add(ns.LookColors.Rows({
     set = function(word)
         page.Save({ { key = rank() .. "Color", value = word } })
     end,
-}))
+}, function()
+    return rank() .. "Color"
+end)))
 
 -- ---------------------------------------------------------------------------------------------
 -- Animated circle
@@ -948,13 +963,13 @@ local function askForPack()
         ns.Packs.Load("circles")
         -- Still "ready": it waits for the end of a fight. Drawing the page again would only ask again, without end.
         if ns.Packs.State("circles") ~= "ready" then
-            API.RefreshOptions()
+            Kit.Refresh()
         end
     end)
 end
 ns.Packs.OnLoaded("circles", function()
     circleTiles = nil
-    C_Timer.After(0, API.RefreshOptions) -- after Circles.lua has taken them, and once more when it loads after a fight
+    C_Timer.After(0, Kit.Refresh) -- after Circles.lua has taken them, and once more when it loads after a fight
 end)
 
 add({
@@ -965,7 +980,7 @@ add({
             return not hasClass()
         end),
     },
-    pictureRow({
+    pictureRow(page.Resets({
         title = "Circle on your own portrait",
         words = "animated circle mage summoning class " .. circleNames,
         hidden = unless("circle", hasClass),
@@ -999,7 +1014,9 @@ add({
         pick = function(tile)
             pickLook("circle", tile, { { key = circleKey("design"), value = tile.id } })
         end,
-    }),
+    }, function()
+        return hasClass() and circleKey("design") or nil
+    end)),
     {
         type = "text",
         label = "You can use the circle of any class. The circles of your own class come first. Under a circle is the "
@@ -1008,19 +1025,14 @@ add({
     },
 })
 
--- note: words, or a function that gives them.
-local function circleSwitch(key, label, note, test)
-    return Kit.SwitchRow({
+-- Only saves, so it is a row of DaylightUI's.
+local function circleSwitch(key, label, desc, test)
+    return Kit.Toggle({
+        key = "circles." .. key,
         label = label,
+        desc = desc,
         search = WORDS .. " animated circle " .. label,
-        at = 150,
         hidden = unless("circle", test),
-        state = function()
-            return ns.Get("circles." .. key) == true, true, type(note) == "function" and note() or note
-        end,
-        click = function()
-            page.Save({ { key = "circles." .. key, value = ns.Get("circles." .. key) ~= true } })
-        end,
     })
 end
 
@@ -1036,7 +1048,7 @@ local function circleWords(o)
             end,
         }
     end
-    return Kit.TileRow({
+    return Kit.TileRow(page.Resets({
         label = o.title,
         title = o.title,
         search = WORDS .. " animated circle " .. o.words,
@@ -1053,14 +1065,14 @@ local function circleWords(o)
             end
             return nil, true
         end,
-    })
+    }, "circles." .. o.key))
 end
 
--- What "Follow my talents" does now, beside its name.
+-- What "Follow my talents" does now, beside its name: not plain to see, so it stays there.
 local function followNote()
     local on, tree, why = Circles.Following()
     if not on then
-        return "Your own circle is the one of your talent tree"
+        return ""
     elseif tree then
         return "Your talents: " .. ns.TalentTree.Name(Circles.OwnClass(), tree)
     elseif why == "unknown" then
@@ -1080,13 +1092,25 @@ for _, one in ipairs(Circles.CLASSES) do
 end
 
 add({
-    circleSwitch("followTalents", "Follow my talents", followNote, function()
-        return hasClass() and Looks.Picked("circle") and ns.TalentTree.Available()
-    end),
-    circleSwitch("target", "Your target", "When it is a player"),
-    circleSwitch("focus", "Your focus", "When it is a player"),
-    circleSwitch("party", "Party frames", "Round everyone in your party"),
-    circleSwitch("raid", "Raid frames", "Round everyone in your raid"),
+    Kit.SwitchRow(page.Resets({
+        label = "Follow my talents",
+        desc = "Your own circle is the one of your talent tree.",
+        search = WORDS .. " animated circle Follow my talents",
+        at = 150,
+        hidden = unless("circle", function()
+            return hasClass() and Looks.Picked("circle") and ns.TalentTree.Available()
+        end),
+        state = function()
+            return ns.Get("circles.followTalents") == true, true, followNote()
+        end,
+        click = function()
+            page.Save({ { key = "circles.followTalents", value = ns.Get("circles.followTalents") ~= true } })
+        end,
+    }, "circles.followTalents")),
+    circleSwitch("target", "Your target", "When it is a player."),
+    circleSwitch("focus", "Your focus", "When it is a player."),
+    circleSwitch("party", "Party frames", "Round everyone in your party."),
+    circleSwitch("raid", "Raid frames", "Round everyone in your raid."),
     {
         type = "text",
         label = "Players get a circle of their own class. Classes with circles now: "
@@ -1100,44 +1124,41 @@ add({
         words = "size smaller narrow full scale",
         choices = { { "full", "Full" }, { "narrow", "Narrow" } },
     }),
-    circleSwitch("simple", "Two colors only", "A simpler circle, lighter to draw", circleOn),
+    circleSwitch("simple", "Two colors only", "A simpler circle, lighter to draw.", circleOn),
     circleWords({
         key = "sparks",
         title = "Sparks",
         words = "sparks",
         choices = { { "none", "None" }, { "few", "Few" }, { "more", "More" } },
     }),
-    circleSwitch("reverse", "Reverse direction", "Everything turns the other way", circleOn),
-    {
-        type = "slider",
+    circleSwitch("reverse", "Reverse direction", "Everything turns the other way.", circleOn),
+    Kit.Slider({
         key = "circles.speed",
         label = "Turning speed",
-        desc = "1 is the usual speed.",
-        default = 1,
+        desc = "1x is the usual speed.",
         min = 0.25,
         max = 3,
         step = 0.25,
+        unit = "x",
         hidden = unless("circle", circleOn),
-    },
-    {
-        type = "slider",
+    }),
+    Kit.Slider({
         key = "circles.bright",
         label = "Brightness",
         desc = "How strong the circle shines.",
-        default = 1,
         min = 0.2,
         max = 1,
         step = 0.05,
         unit = "%",
         hidden = unless("circle", circleOn),
-    },
+    }),
 })
 
 local made = {}
 for i, gradient in ipairs(Circles.GRADIENTS) do
     made[i] = { name = gradient.name, word = "circle:" .. gradient.key, stops = gradient.stops }
 end
-add(ns.LookColors.Rows({
+add(ns.LookColors.Rows(page.Resets({
     words = WORDS .. " animated circle",
     title = "Color",
     hidden = unless("circle", function()
@@ -1167,7 +1188,9 @@ add(ns.LookColors.Rows({
             Circles.PickGradient(Circles.OwnClass(), word)
         end)
     end,
-}))
+}, function()
+    return hasClass() and circleKey("gradient") or nil
+end)))
 
 -- ---------------------------------------------------------------------------------------------
 -- More circles: how to get the pack
@@ -1249,7 +1272,7 @@ add({
             button:SetScript("OnClick", function()
                 if click then
                     click()
-                    API.RefreshOptions()
+                    Kit.Refresh()
                 end
             end)
             local box = linkBox(host)
@@ -1313,7 +1336,7 @@ for i, size in ipairs(Pop.SIZES) do
     }
 end
 add({
-    Kit.TileRow({
+    Kit.TileRow(page.Resets({
         label = "Step out of the frame",
         title = "Step out of the frame",
         search = WORDS .. " 3d step out of the frame larger bigger head over border off 25% 50% 75%",
@@ -1329,7 +1352,7 @@ add({
                 end
             end
         end,
-    }),
+    }, "portraitPop")),
     {
         type = "text",
         label = "The head rises over the frame, and over a ring, an image or a circle on it. Only 3D portraits can do "
@@ -1339,8 +1362,9 @@ add({
 })
 for _, one in ipairs(POP) do
     add({
-        Kit.SwitchRow({
+        Kit.SwitchRow(page.Resets({
             label = one.label,
+            desc = one.id == "others" and "Party, pet and all others with a 3D portrait." or nil,
             search = WORDS .. " 3d step out of the frame " .. one.label,
             at = 150,
             hidden = unless("pop", function()
@@ -1348,9 +1372,7 @@ for _, one in ipairs(POP) do
             end),
             state = function()
                 local why, note = popStop(one), ""
-                if one.id == "others" then
-                    note = "Party, pet and all others with a 3D portrait"
-                elseif why then
+                if why and one.id ~= "others" then
                     note = why == "flat" and "Not 3D in DaylightUI" or "Nothing to step out of in DaylightUI"
                 end
                 return popOn(one), true, note
@@ -1358,7 +1380,7 @@ for _, one in ipairs(POP) do
             click = function()
                 page.Save({ { key = "portraitPopOn." .. one.id, value = not popOn(one) } })
             end,
-        }),
+        }, "portraitPopOn." .. one.id)),
     })
 end
 

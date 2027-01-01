@@ -8,7 +8,7 @@ if not ns.me or not ns.Media or not ns.ExampleColors or type(ns.me.AddOptionsGro
     return
 end
 
-local API, Tints, Kit, Media, Finishes = ns.API, ns.Tints, ns.PageKit, ns.Media, ns.Finishes
+local Tints, Kit, Media, Finishes = ns.Tints, ns.PageKit, ns.Media, ns.Finishes
 local Example = ns.ExampleColors
 local NONE, SAME = Finishes.NONE, Finishes.SAME
 local WORDS = "bar texture textures 3d look finish light"
@@ -210,6 +210,7 @@ local function noNames()
 end
 
 local items = {
+    Kit.ChangedRow("Lustre.textures"),
     Kit.MenuRow({
         label = "Settings for",
         search = WORDS .. " " .. named(places),
@@ -219,7 +220,7 @@ local items = {
         current = place,
         choose = function(id)
             ns.Set("finishPlace", id)
-            API.RefreshOptions()
+            Kit.Refresh()
         end,
         nothing = "",
     }),
@@ -232,7 +233,7 @@ local items = {
         current = shown,
         choose = function(id)
             ns.Set("texturePreview", id)
-            API.RefreshOptions()
+            Kit.Refresh()
         end,
         nothing = "",
     }),
@@ -241,7 +242,7 @@ local items = {
         label = "The texture and the color of the example change only the pictures on this page, never your bars.",
     },
     page.UndoRow,
-    Kit.TileRow({
+    Kit.TileRow(page.Resets({
         label = "3D look",
         title = "3D look",
         search = WORDS .. " none same " .. named(Finishes.FINISHES),
@@ -265,18 +266,16 @@ local items = {
             item.canvas.Done()
             item.light.Done()
         end,
-    }),
-    {
-        type = "slider",
+    }, key)),
+    Kit.Slider({
         key = "finishStrength",
         label = "Strength",
         desc = "How strong the light is, on all bars.",
-        default = 1,
         min = 0.2,
         max = 1,
         step = 0.05,
         unit = "%",
-    },
+    }),
     {
         type = "text",
         label = "A 3D look is light laid over your bars, whatever texture they have. DaylightUI's Glass and Tube"
@@ -295,19 +294,13 @@ local items = {
             return kind() ~= "cooldown"
         end,
     },
-    Kit.MenuRow({
+    Kit.Dropdown({
+        key = "menuLooks",
         label = "3D versions in the texture menus",
+        desc = "What DaylightUI's menus for a bar texture offer: also the textures with a 3D look in their name, or "
+            .. "only the flat ones.",
         search = WORDS .. " menu list versions all flat",
-        choices = function()
-            return MENUS
-        end,
-        current = function()
-            return find(MENUS, ns.Get("menuLooks"))
-        end,
-        choose = function(id)
-            page.Save({ { key = "menuLooks", value = id } })
-        end,
-        nothing = "",
+        list = MENUS,
         hidden = noNames,
     }),
     {
@@ -338,7 +331,7 @@ local items = {
 
 -- The colors come after "Texture of the example".
 for i, row in ipairs(Example.Rows(WORDS)) do
-    table.insert(items, 2 + i, row)
+    table.insert(items, 3 + i, row)
 end
 
 --- DaylightUI's "Reset page" for this page (Core/Plugin.lua). "Settings for" and the example stay as they are.

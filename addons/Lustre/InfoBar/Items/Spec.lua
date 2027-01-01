@@ -200,8 +200,8 @@ local function tooltip(tip, get)
     end
     Character.Tip(tip, more)
     tip:Head(nil)
-    if count > 1 and not InCombatLockdown() then
-        tip:Click("Right-click: switch talent set")
+    if count > 1 then
+        tip:Click("Right-click: switch talent set", true)
     end
     windows(tip)
 end
@@ -229,9 +229,11 @@ local function nameRow(index)
             view.busy, view.cancel = nil, nil
             C_Timer.After(0, function()
                 if words then
-                    ns.Try(saveName, index, words)
+                    Kit.Record(function()
+                        saveName(index, words)
+                    end)
                 end
-                API.RefreshOptions()
+                Kit.Refresh()
             end)
         end)
         function view.Draw()

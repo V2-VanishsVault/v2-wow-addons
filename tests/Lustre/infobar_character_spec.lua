@@ -331,6 +331,8 @@ describe("the Professions item", function()
         assert.equals(0, #loads)
         fight = true
         has(hover(it, "professions"), "after the fight")
+        has(hover(it, "professions"), "Click: open a profession (after combat)")
+        has(hover(it, "professions"), "Right-click: open the overview (after combat)")
         assert.equals(0, #loads)
         fight = false
         local text = hover(it, "professions")
@@ -495,6 +497,9 @@ describe("the Skills item", function()
 
     it("tells the others and Defense in the tooltip", function()
         local it = boot(on("skills"), skills())
+        it.session:setCombat(true)
+        has(hover(it, "skills"), "Click: open your skills (after combat)")
+        it.session:setCombat(false)
         local text = hover(it, "skills")
         assert.is_true(text:find("Staves", 1, true) < text:find("Daggers", 1, true))
         has(text, "Defense | 58 / 60 (+7)")

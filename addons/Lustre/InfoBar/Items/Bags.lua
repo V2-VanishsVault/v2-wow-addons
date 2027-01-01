@@ -267,8 +267,8 @@ IB.Register({
                 tipAuction(tip, all)
             end
         end
-        if type(_G[BUTTON]) == "table" and not InCombatLockdown() then
-            tip:Click("Click: open your bags")
+        if type(_G[BUTTON]) == "table" then
+            tip:Click("Click: open your bags", true)
         end
     end,
     -- The game's own button opens them. If our code did, the game would block the use of items from them.

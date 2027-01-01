@@ -21,6 +21,7 @@ Status: early development (0.x).
 | Your mouse pointer, easy to find: ten animations around it with no ring needed, eight trails from soft light to smoke, and a ring with your global cooldown and casts. You choose the color, the size and how bright it is | Lustre's Cursor page |
 | Six looks for DaylightUI's banners of a new level, a new zone and reputation: Old scroll, Rune circle, Silk ribbon, Brush stroke, Engraved steel and Constellation. Its fishing, crafting and campfire scenes become photoreal and move; you can also keep DaylightUI's own, lay them above your bars, and add mist, sparks and more | Lustre's Banners and Scenes page |
 | More on your cast bar: spell rank, target, who interrupted you, latency in milliseconds, and the spell icon where DaylightUI leaves it out. Between your frame and the target's, the bar can line up at the top or the bottom | Lustre's Cast Bar page |
+| A picture of the class on the tooltips of players, a dragon on those of elites, rares and bosses, and a large faint icon on items and spells. Needs DaylightUI's tooltip style Rich | Lustre's Tooltips page |
 | The weather on your frames, also on meters, your guide's window and other plugins in DaylightUI's style: snow settles and melts indoors, rain runs down, sand gathers | Lustre's Weather page |
 | Decorations for eight holidays, from Winter Veil to Hallow's End, by themselves on the day or whenever you like | Lustre's Festive page |
 | Gradient palettes for bars: V2 Colors, V2 Color Gradients, V2 Synthwave, V2 Pop and V2 Rare Earth | Lustre's Color page, and Look, Gradients, Gradient palette |
@@ -32,7 +33,7 @@ Status: early development (0.x).
 
 ## The Color page
 
-**Overview** comes first: it says what Lustre does. **Color** is the first of the pages with settings. On each of them the live example stays at the top while you scroll. On this one, below it, are the switch for the V2 swatches and a few lines that say where our other looks are. Below that are the gradients:
+**Overview** comes first: it says what Lustre does. `/dui lustre` opens it. **Color** is the first of the pages with settings. On each of them the live example stays at the top while you scroll. On this one, below it, are the switch for the V2 swatches and a few lines that say where our other looks are. Below that are the gradients:
 
 1. **Settings for**: pick what you want to color. The list has the accent color, the window borders (they take the accent's colors, so this changes the accent too), the border glow (it takes the gradient's first and last color), all bars at once, and each kind of bar and single frame. It leaves out what is switched off in DaylightUI's modules. Lustre remembers your last choice.
 2. **The live example** shows that place as it looks now, also after you change it in DaylightUI's own options. When you may not see the gradient in game, a line under it says why, for example "These frames keep their own color: Target." Where a setting can solve that, there is a button, such as "Use it on these frames too". Some colors DaylightUI does not tell a plugin, such as "By power type": then you see only an outline, and the words say so.
@@ -112,7 +113,7 @@ Five ideas come soft and crisp: Arcane and Arcane Circle, Shadow and Smoke, Holy
 
 Both work like the Color page. Everything on them is off until you pick it.
 
-1. **Settings for**: what you are changing. Borders has nine: all borders, windows, frames, nameplates, small icons, other addons, the minimap, action buttons, and Day and Night. Portraits has five: the ring, elites and bosses, rares, your own portrait, and the animated circle.
+1. **Settings for**: what you are changing. Borders has ten: all borders, windows, frames, nameplates, small icons, buffs and debuffs, other addons, the minimap, action buttons, and Day and Night. Portraits has five: the ring, elites and bosses, rares, your own portrait, and the animated circle.
 2. **The live example** shows your choice at once. If it will not show in game, a line says why, with a button where a setting can fix it.
 3. **Undo** takes back your last click on that page. DaylightUI's **Reset page** button puts everything on the page back as it was at the start, for all your classes.
 4. **The tiles**: click one to use it. **None** gives you DaylightUI's own look back; on Borders that tile is called **Daylight Default**. For an image that includes the color of the dragon. You can still give DaylightUI's dragon a color: click one after None.
@@ -193,11 +194,12 @@ A gradient palette sets the two colors of every bar. Colors you changed yourself
 
 ## Licenses
 
-Lustre is © 2026 DreamScape Visionery, LLC, **All Rights Reserved**. It is free to use in the game. You may not share it or parts of it, or use its code or pictures elsewhere, without permission. The [LICENSE](LICENSE) file has the exact words. The code and the textures are our own work, with four notes:
+Lustre is © 2026 DreamScape Visionery, LLC, **All Rights Reserved**. It is free to use in the game. You may not share it or parts of it, or use its code or pictures elsewhere, without permission. The [LICENSE](LICENSE) file has the exact words. The code and the textures are our own work, with five notes:
 
 - **The photoreal scenes, the scenes of Day and Night and the realistic looks of the Info Bar are AI-made,** from texts of our own, then cut and moved by our code. The realistic bar textures are cut from those looks.
 - **The realistic portrait images are AI-made.** They were made with an AI image tool from our own drawings of the same five creatures, then fitted to those drawings. The other textures are drawn by our own code.
 - **The arrows** are the owner's own art from Dream Arrows Classic.
 - **The metal faces** in `Textures/metal/` hold colors of the V2 Rare Earth Gradients, and keep that pack's license. See `Textures/metal/NOTICE.md`.
+- **The list of spell schools** in `CastBar/Schools.lua` was checked against data of [Talents Forever](https://talentsforever.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and of DaylightAurora (MIT, © 2026 Crystilac). We chose the spells and the looks.
 
 The colors and gradients in `Data/` are by Vanish's Vault and keep their own licenses, listed in `Data/NOTICE.md`. Lustre contains no code, art or text from DaylightUI and is not made by its author.

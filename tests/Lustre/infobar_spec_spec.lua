@@ -384,6 +384,7 @@ describe("a click on it", function()
         local menu = it.fake.menu
         it.fake.menu = nil
         it.session:setCombat(true)
+        assert.truthy(it.tip("spec"):find("Right-click: switch talent set (after combat)", 1, true))
         menu.pick("s2")
         it.click("spec", "RightButton")
         it.click("spec", "LeftButton")

@@ -11,7 +11,8 @@
 --   tip:Source(name)              "Prices from ...": who a helped number comes from (ADR-0140)
 --   tip:Hint(name, adds)          "Glowey's Recipes shows more here: ...", unless the player turned hints off
 --   tip:Rule()                    a thin line across, before what follows it
---   tip:Click(words)              "Click: open your bags"; they all stand at the bottom
+--   tip:Click(words, rests)       "Click: open your bags"; they all stand at the bottom. rests = true for what the game
+--                                 lets us do only out of a fight: in one the line ends with "(after combat)"
 --   tip:Buttons({ one, two })     real buttons at the very bottom, one or two: { text, secure = attributes for a secure
 --                                 button, as an item's, instead = words for tip:Click while no button can be pressed }.
 --                                 The tooltip then stays while the pointer goes to it. None in a fight
@@ -455,8 +456,8 @@ function builder:Hint(name, adds)
     end
 end
 
-function builder.Click(_, words)
-    clicks[#clicks + 1] = words
+function builder.Click(_, words, rests)
+    clicks[#clicks + 1] = rests and InCombatLockdown() and words .. " (after combat)" or words
 end
 
 function builder.Buttons(_, list)

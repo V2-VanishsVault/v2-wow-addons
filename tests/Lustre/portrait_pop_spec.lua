@@ -1,6 +1,7 @@
 -- PortraitPop.lua: 3D portraits that step out of the frame. What is made, where it is cut, that it goes with
--- DaylightUI's model, and that off takes all of it back. Whether the line between the two models is seen, and how the
--- figure looks, only the game shows.
+-- DaylightUI's model, and that off takes all of it back. Nothing here draws: whether both halves are seen over
+-- DaylightUI's disc, whether a line shows between them and how the figure looks, only the game shows. The levels,
+-- anchors, units and alphas checked here are what we think the drawing hangs on.
 local Daylight = dofile("tests/stubs/daylightui.lua")
 local Portraits = dofile("tests/stubs/portraits.lua")
 local CORE = { skipFiles = { "/Animations/", "/Swatches%.lua$" } }
@@ -19,6 +20,12 @@ local function boot(saved, opts)
         local frame = create(kind, ...)
         if kind == "PlayerModel" then
             models[#models + 1] = frame
+            -- As the owner's report says of the game: a model that is not seen takes no unit.
+            local set = frame.SetUnit
+            frame.SetUnit = function(self, unit)
+                self.asked = (self.asked or 0) + 1
+                return self:IsVisible() and set(self, unit)
+            end
         end
         return frame
     end
@@ -48,6 +55,9 @@ local function boot(saved, opts)
         model:Show()
         if UF.SetModel(model, frame.unitToken) then
             frame.portrait.rim:Show()
+            model:SetPortraitZoom(1)
+            model:SetCamDistanceScale(0.92)
+            model:SetFacing(frame.spec.slant == "left" and -0.45 or 0)
             UF.FollowModels(frame)
             return
         end
@@ -61,9 +71,10 @@ local function boot(saved, opts)
         UF[opts.broken] = nil
     end
     local game = { world = world, UF = UF, models = models, session = session, dui = dui }
-    function game.frame(unit, slant)
+    function game.frame(unit, slant, test)
         local frame = world.frame("unit", unit, { width = 100 })
         local p = frame.portrait
+        frame.test = test
         frame.spec, frame.unitToken = { unit = unit, slant = slant }, unit
         p.rim = p:CreateTexture()
         p.rim:SetTexture("rim")
@@ -145,7 +156,8 @@ describe("3D portraits that step out of the frame", function()
         assert.equals("CENTER", top.BOTTOMLEFT[3])
         assert.equals(0, top.BOTTOMLEFT[5])
         assert.truthy(top.TOPRIGHT[5] > p:GetHeight() / 2)
-        assert.equals(p.model, points(lower:GetParent()).BOTTOMLEFT[2])
+        local box = points(lower:GetParent()).BOTTOMLEFT[2]
+        assert.same({ p.model:GetSize() }, { box:GetSize() })
         assert.equals("RIGHT", points(lower:GetParent()).TOPRIGHT[3])
         assert.equals(nil, game.ns.popError)
     end)
@@ -299,6 +311,235 @@ describe("3D portraits that step out of the frame", function()
         assert.equals(1, game.models[1]:GetAlpha())
         assert.equals(1, game.models[2]:GetAlpha())
         assert.equals(nil, game.ns.popError)
+    end)
+
+    it("puts the lower part over the portrait's dark disc, and under images and ring", function()
+        local game = boot({ portraitPop = "25" })
+        local frame = game.frame("player")
+        local lower = game.ours(frame)
+        local level = frame.portrait:GetFrameLevel()
+        -- The frame that cuts, too: the game may draw all that is in it at its level.
+        for _, one in ipairs({ lower, lower:GetParent() }) do
+            assert.truthy(one:GetFrameLevel() > level)
+            assert.truthy(one:GetFrameLevel() < level + 2)
+        end
+    end)
+
+    it("has its levels from the start, also on a frame that is hidden", function()
+        local game = boot()
+        local frame = game.frame("target")
+        frame:Hide()
+        game.ns.Set("portraitPop", "25")
+        -- DaylightUI notes the distances now and keeps to them from then on.
+        local level = frame.portrait:GetFrameLevel()
+        local lower, upper = game.models[2], game.models[3]
+        assert.equals(level, lower:GetParent():GetParent():GetFrameLevel())
+        assert.equals(level + 1, lower:GetParent():GetFrameLevel())
+        assert.equals(level + 1, lower:GetFrameLevel())
+        assert.equals(level + 4, upper:GetParent():GetFrameLevel())
+        assert.equals(level + 4, upper:GetFrameLevel())
+    end)
+
+    it("hangs on a plain frame of ours, where an angled portrait has its model", function()
+        local game = boot({ portraitPop = "25" })
+        local frame = game.frame("player")
+        local p = frame.portrait
+        p.model:SetPoint("CENTER", p, "CENTER", -6, 0)
+        game.UF.LayoutPortrait(frame, 120)
+        local lower, upper = game.ours(frame)
+        local box = points(lower:GetParent()).BOTTOMLEFT[2]
+        assert.equals("Frame", box:GetObjectType())
+        assert.same({ "CENTER", p, "CENTER", -6, 0 }, points(box).CENTER)
+        assert.same({ 84, 84 }, { box:GetSize() })
+        for _, model in ipairs({ lower, upper }) do
+            assert.equals(box, points(model).CENTER[2])
+        end
+    end)
+
+    it("empties DaylightUI's model meanwhile, and gives the figure back as it was", function()
+        local game = boot({ portraitPop = "25" })
+        local frame = game.frame("target", "left")
+        local own = frame.portrait.model
+        assert.equals(nil, own._unit)
+        assert.truthy(own:IsShown())
+        game.UF.UpdatePortrait(frame) -- DaylightUI fills it at each refresh
+        assert.equals(nil, own._unit)
+        own._zoom, own._camera, own._facing = nil, nil, nil
+        game.ns.Set("portraitPop", "off")
+        assert.equals("target", own._unit)
+        assert.equals(1, own._zoom)
+        assert.equals(0.92, own._camera)
+        assert.equals(-0.45, own._facing)
+        assert.equals(1, own:GetAlpha())
+    end)
+
+    it("gives it back when the frame is seen again, if it was hidden at the switch", function()
+        local game = boot({ portraitPop = "25" })
+        local frame = game.frame("target")
+        local own = frame.portrait.model
+        frame:Hide()
+        game.ns.Set("portraitPop", "off")
+        frame:Show()
+        assert.equals("target", own._unit)
+        assert.equals(nil, (game.ours(frame)))
+        assert.equals(nil, game.ns.popError)
+    end)
+
+    it("gives it back after an error of ours", function()
+        local game = boot({ portraitPop = "25" })
+        local frame, hidden = game.frame("player"), game.frame("target")
+        hidden:Hide()
+        frame.portrait.GetHeight = function()
+            error("broken on purpose")
+        end
+        game.UF.LayoutPortrait(frame, 100)
+        assert.truthy(game.ns.popError)
+        assert.equals("player", frame.portrait.model._unit)
+        assert.equals(1, frame.portrait.model:GetAlpha())
+        hidden:Show()
+        assert.equals("target", hidden.portrait.model._unit)
+    end)
+
+    it("asks no model for a unit while the frame is hidden, and does it when it is seen", function()
+        local game = boot({ portraitPop = "25" })
+        local frame = game.frame("target")
+        local lower, upper = game.ours(frame)
+        local asked = lower.asked + upper.asked
+        frame:Hide()
+        game.ns.Set("portraitPop", "50")
+        assert.equals(asked, lower.asked + upper.asked)
+        frame:Show()
+        assert.equals(lower, (game.ours(frame)))
+        assert.equals("target", upper._unit)
+        assert.equals(nil, frame.portrait.model._unit)
+    end)
+
+    it("follows the page's fade on a sample, with a script only there and only while it is seen", function()
+        local game = boot({ portraitPop = "25" })
+        game.UF.alpha = 0.05 -- as DaylightUI's window opens
+        local frame = game.frame("player", nil, {})
+        local lower, upper = game.ours(frame)
+        local root = lower:GetParent():GetParent()
+        assert.equals(0.05, lower:GetAlpha())
+        game.UF.alpha = 1
+        game.session:script(root, "OnUpdate", 0.01)
+        assert.equals(1, lower:GetAlpha())
+        assert.equals(1, upper:GetAlpha())
+        assert.equals(0, frame.portrait.model:GetAlpha())
+        frame.portrait.model:Hide()
+        assert.equals(false, root:IsShown())
+        local real = game.ours(game.frame("target"))
+        assert.equals(nil, real:GetParent():GetParent():GetScript("OnUpdate"))
+    end)
+
+    it("leaves a sample's figure alone when the page is drawn again, and loads anew when it opens", function()
+        local game = boot({ portraitPop = "25" })
+        local frame = game.frame("player", nil, {})
+        local lower, upper = game.ours(frame)
+        local function redraw()
+            game.UF.LayoutPortrait(frame, 100)
+            game.UF.UpdatePortrait(frame)
+        end
+        redraw() -- in the same moment: still loading
+        assert.equals(1, lower.asked)
+        game.world.now = game.world.now + 1
+        redraw() -- it never said that it was loaded
+        assert.equals(2, lower.asked)
+        game.session:script(lower, "OnModelLoaded")
+        game.session:script(upper, "OnModelLoaded")
+        for _ = 1, 4 do
+            game.world.now = game.world.now + 1
+            redraw()
+        end
+        assert.equals(2, lower.asked)
+        assert.equals(2, upper.asked)
+        assert.equals(lower, (game.ours(frame)))
+        frame:Hide()
+        frame:Show() -- the game drops the figure of a hidden model: it is asked for without a redraw of the page
+        assert.equals(3, lower.asked)
+        assert.equals(3, upper.asked)
+        redraw()
+        assert.equals(3, lower.asked)
+        local real = game.frame("target")
+        game.UF.UpdatePortrait(real)
+        assert.equals(2, (game.ours(real)).asked) -- a real frame: each time DaylightUI does
+    end)
+
+    it("shows the normal figure in the page's picture at Off, and both parts again after it", function()
+        local game = boot()
+        local picture = game.ns.PortraitPop.Picture(game.session.env.UIParent, 96)
+        local SIZES = game.ns.PortraitPop.SIZES
+        picture.Set(SIZES[2])
+        local lower, upper = game.models[1], game.models[2]
+        local started = upper._animations
+        picture.Set(SIZES[1])
+        assert.truthy(lower:IsVisible())
+        assert.equals("player", lower._unit)
+        assert.falsy(upper:IsVisible())
+        assert.equals("TOPRIGHT", points(lower:GetParent()).TOPRIGHT[3]) -- all of it, not the half
+        picture.Set(SIZES[2])
+        assert.truthy(lower:IsVisible() and upper:IsVisible())
+        assert.truthy(upper._animations > started) -- it rested meanwhile: both start together
+        assert.equals(nil, game.ns.popError)
+    end)
+
+    it("shows it when it is first drawn at Off, or while the page is hidden", function()
+        local game = boot()
+        local page = game.session.env.CreateFrame("Frame", nil, game.session.env.UIParent)
+        page:Hide()
+        local picture = game.ns.PortraitPop.Picture(page, 96)
+        picture.Set(game.ns.PortraitPop.SIZES[1])
+        page:Show()
+        assert.truthy(game.models[1]:IsVisible())
+        assert.equals("player", game.models[1]._unit)
+        assert.equals(nil, game.ns.popError)
+    end)
+
+    it("loads the page's figure again when it is seen again, and not at each redraw", function()
+        local game = boot()
+        local picture = game.ns.PortraitPop.Picture(game.session.env.UIParent, 96)
+        local size = game.ns.PortraitPop.SIZES[2]
+        picture.Set(size)
+        local lower, upper = game.models[1], game.models[2]
+        game.session:script(lower, "OnModelLoaded")
+        game.session:script(upper, "OnModelLoaded")
+        game.world.now = game.world.now + 1
+        picture.Set(size)
+        assert.equals(1, lower.asked)
+        picture:Hide()
+        picture:Show()
+        assert.equals(2, lower.asked)
+        assert.equals(2, upper.asked)
+        assert.equals(nil, game.ns.popError)
+    end)
+
+    it("has a dark disc in the page's picture, where DaylightUI's portrait has its own", function()
+        local game = boot()
+        local made = {}
+        local create = game.session.env.CreateFrame
+        game.session.env.CreateFrame = function(...)
+            local frame = create(...)
+            local texture = frame.CreateTexture
+            frame.CreateTexture = function(self, ...)
+                local tex = texture(self, ...)
+                made[#made + 1] = tex
+                return tex
+            end
+            return frame
+        end
+        local picture = game.ns.PortraitPop.Picture(game.session.env.UIParent, 96)
+        picture.Set(game.ns.PortraitPop.SIZES[2])
+        local disc
+        for _, tex in ipairs(made) do
+            if string.find(tostring(tex:GetTexture()), "metal-disc", 1, true) then
+                disc = tex
+            end
+        end
+        assert.truthy(disc and disc:IsVisible())
+        assert.equals(1, select(4, disc:GetVertexColor()))
+        local root = game.models[1]:GetParent():GetParent()
+        assert.equals(root:GetParent(), disc:GetParent())
+        assert.equals(disc:GetParent():GetFrameLevel() + 1, game.models[1]:GetParent():GetFrameLevel())
     end)
 
     it("stands down with a DaylightUI that lacks what it needs", function()

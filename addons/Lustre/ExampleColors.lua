@@ -393,7 +393,7 @@ function Example.Rows(words)
             end,
             choose = function(id)
                 ns.Set(key, id)
-                API.RefreshOptions()
+                Kit.Refresh()
             end,
             nothing = "No class can be read",
             hidden = shows and function()
