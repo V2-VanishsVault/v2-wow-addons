@@ -108,9 +108,6 @@ local function resetOf(helpers)
 end
 
 local pages = {}
-if ns.Overview then -- only words and a picture: without it all else works
-    pages[1] = ns.Overview.Page(ns.API)
-end
 for _, page in ipairs(Helpers.PAGES) do
     local groups, here = {}, {}
     for _, helper in ipairs(Helpers.Built()) do
@@ -124,6 +121,13 @@ for _, page in ipairs(Helpers.PAGES) do
         pages[#pages + 1] =
             { id = page.id, label = page.label, desc = page.desc, groups = groups, resetAll = resetOf(here) }
     end
+end
+-- In the sidebar: the Overview first, then the others by their names (ADR-0213).
+table.sort(pages, function(a, b)
+    return string.lower(a.label) < string.lower(b.label)
+end)
+if ns.Overview then -- only words and a picture: without it all else works
+    table.insert(pages, 1, ns.Overview.Page(ns.API))
 end
 
 ns.DUI:RegisterModule(ADDON, {

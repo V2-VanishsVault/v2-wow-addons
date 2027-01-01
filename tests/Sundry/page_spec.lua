@@ -5,21 +5,23 @@ local ROW_TYPES =
     { toggle = true, slider = true, dropdown = true, color = true, button = true, text = true, custom = true }
 
 describe("our pages", function()
-    it("are the Overview, then each page that has a helper", function()
+    it("are the Overview, then by name each page that has a helper", function()
         local game = Boot.start(Harness)
-        local ids, used = {}, {}
+        local ids, used, count = {}, {}, 0
         for i, page in ipairs(game.module.options.pages) do
             ids[i] = page.id
         end
         for _, helper in ipairs(game.ns.Helpers.Built()) do
+            count = count + (used[helper.page] and 0 or 1)
             used[helper.page] = true
         end
         local wanted = { "overview" }
-        for _, page in ipairs(game.ns.Helpers.PAGES) do
-            if used[page.id] then
-                wanted[#wanted + 1] = page.id
+        for _, id in ipairs({ "bags", "moments", "players", "quiet" }) do -- by name: Other players comes before Peace
+            if used[id] then
+                wanted[#wanted + 1] = id
             end
         end
+        assert.equals(count + 1, #wanted) -- no page is missing from the list above
         assert.are.same(wanted, ids)
     end)
 
