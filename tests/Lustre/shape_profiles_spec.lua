@@ -174,6 +174,30 @@ describe("the ends of the unit frames", function()
         assert.equal(40, P.Cut("cut", 100, 0.6))
     end)
 
+    it("cuts a line into as many parts at every depth, joined, along the line, and facing outward", function()
+        for _, shape in ipairs(DRAWN) do
+            for _, H in ipairs({ 20, 31, 60 }) do
+                local cut, count = P.Cut(shape.pick, H), nil
+                for _, d in ipairs({ 0, 1, 3, 4, 7 }) do
+                    local parts, y, x = P.Run(shape.id, H, cut, d), d, nil
+                    count = count or #parts
+                    assert.equals(count, #parts)
+                    for _, one in ipairs(parts) do
+                        assert.is_true(math.abs(one[2] - y) < 1e-6 and (not x or math.abs(one[1] - x) < 1e-6), shape.id)
+                        for i = 1, 3, 2 do
+                            assert.is_true(math.abs(one[i] - P.Across(shape.id, H, cut, d, one[i + 1])) < 1e-6)
+                        end
+                        for i = 5, 7, 2 do
+                            assert.is_true(math.abs(one[i] ^ 2 + one[i + 1] ^ 2 - 1) < 1e-6 and one[i] > -1e-9)
+                        end
+                        x, y = one[3], one[4]
+                    end
+                    assert.is_true(math.abs(y - (H - d)) < 1e-6, shape.id)
+                end
+            end
+        end
+    end)
+
     it("mirrors an end: what is at the left looks the same at the right", function()
         for _, shape in ipairs(P.LIST) do
             local other = P.Mirror(shape.id)

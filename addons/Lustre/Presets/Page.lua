@@ -1,21 +1,34 @@
 -- The Presets page (docs/plan/presets.md): whole looks as tiles, the clicked one as an example with the buttons that
 -- use it, what a look may change, the player's own looks, and looks as text. Core/Plugin.lua declares the page.
 --
--- A click on a tile only shows a look. Nothing of the player's interface changes before "Use this look".
+-- A click on a tile only shows a look. Nothing of the player's interface changes before a button that uses it.
+-- The player's own come in two kinds: Look only, and Full preset, which has the layout too.
 local _, ns = ...
 if not ns.me or not ns.PageKit or not ns.Presets or not ns.PresetPicture or not ns.Presets.ready then
     return
 end
 
 local API, Kit, Presets, Picture, Text = ns.API, ns.PageKit, ns.Presets, ns.PresetPicture, ns.PresetText
+local Layout = ns.Layout
 local PAGE = "Lustre.presets"
 local WORDS = "preset presets look looks theme style whole set "
 local PAD = Kit.PAD
 local SURE, DOUBLE = 3, 0.25 -- seconds a button waits for its second click, and in which one is only a double click
 
 -- None of this is saved: the look the example shows, the line after the last click, the button that wants a second
--- click ({ what = "delete" or "over", at }), and the look whose text is open.
-local shown, message, sure, copied
+-- click ({ what = "delete", "over" or "use", at }), the look whose text is open ({ id, text, full = with its layout }),
+-- the question for a name ({ full = the kind, clash = the look that has the name already, at }), and the kind picked
+-- for Save over ({ id, full }).
+local shown, message, sure, copied, naming, overKind
+
+local KINDS = { { full = false, words = "Look only" }, { full = true, words = "Full preset (includes layout)" } }
+local FULL = "You have " .. Presets.MOST .. " looks. Delete one first."
+local NOT_SAVED = {
+    busy = "Nothing was saved, because your look is still changing. Try again in a moment.",
+    full = FULL,
+    big = "Nothing was saved, because this is too much for one preset.",
+    spots = "Nothing was saved, because Lustre could not read where your frames stand.",
+}
 
 local function look()
     return shown and Presets.Find(shown) or Presets.State().look or ns.PresetLooks[1]
@@ -28,7 +41,31 @@ end
 
 -- Another click: what the last one said and asked is over.
 local function fresh()
-    message, sure, copied, Presets.result = nil, nil, nil, nil
+    message, sure, copied, naming, Presets.result = nil, nil, nil, nil, nil
+end
+
+-- A button that wants a second click, as DaylightUI's do: for 3 seconds, and a fast double click does not count.
+local function waitsFor(what)
+    return sure ~= nil and sure.what == what
+end
+local function twice(what, act)
+    if not waitsFor(what) then
+        fresh()
+        local mine = { what = what, at = GetTime() }
+        sure = mine
+        C_Timer.After(SURE, function()
+            if sure == mine then
+                sure = nil
+                API.RefreshOptions()
+            end
+        end)
+    elseif GetTime() - sure.at < DOUBLE then
+        return
+    else
+        fresh()
+        act()
+    end
+    API.RefreshOptions()
 end
 
 local function show(id)
@@ -49,21 +86,28 @@ local function listed(notes)
     return table.concat(out, ", ")
 end
 
+local WAITS = {
+    fight = "The positions follow after the fight.",
+    unlock = "The positions follow when you lock your frames.",
+}
+
 local function status()
     local state, result = Presets.State(), Presets.result or {}
     if state.busy then
-        return "Changing your look..."
+        return WAITS[state.waits] or "Changing your look..."
     elseif message then
         return message
-    elseif result.undone and not result.refused then
+    elseif result.stopped then
+        return "Stopped, because DaylightUI went to another profile. Nothing was changed in this one."
+    elseif result.undone and not result.refused and not result.halfway then
         local stays = result.stays[1] and " What you changed since then stays: " .. listed(result.stays) .. "." or ""
-        return "Your look is back." .. stays
+        return (result.layout and "Your look and layout are back." or "Your look is back.") .. stays
     elseif not state.look then
         return "You use no look from here now."
     elseif state.changed then
         return state.look.name .. ", with changes of yours."
     end
-    return "Using " .. state.look.name .. "."
+    return "Using " .. state.look.name .. (state.lookOnly and ", look only." or ".")
 end
 
 -- A circle of the pack that is not there, by the look on show.
@@ -96,8 +140,13 @@ end
 
 local function reason()
     local result = Presets.result or {}
-    if InCombatLockdown() then
+    local why = Presets.LayoutWhy(look())
+    if Layout.Waits() then
+        return nil -- the line above says it
+    elseif InCombatLockdown() then
         return { text = "You can change your look after the fight." }
+    elseif Presets.Halfway() then
+        return { text = "Your last layout was not finished. Undo puts all of it back as it was before." }
     elseif result.refused then
         local rest = result.back and "" or " Some settings could not be put back. Look at them on their pages."
         return { text = "Nothing was changed, because " .. result.refused .. "." .. rest }
@@ -106,6 +155,10 @@ local function reason()
             return { text = "Not back yet: " .. listed(result.notes) .. ". You can click Undo again later." }
         end
         return { text = "Not changed: " .. listed(result.notes) .. "." }
+    elseif why == "screen" then
+        return { text = "This preset was made on a screen of another size, so only its look can be used here." }
+    elseif why == "unlock" then
+        return { text = "Lock your frames first. Then you can use the layout." }
     elseif missingCircle(look()) then
         return { text = "This look uses a circle from " .. ns.Packs.About("circles").title .. "." }
     end
@@ -139,6 +192,184 @@ fight:SetScript("OnEvent", function()
     C_Timer.After(0, API.RefreshOptions) -- the lockdown starts after the first of the two events
 end)
 
+-- The accent of DaylightUI's own main buttons (since its API 1.8).
+local function main(button)
+    if type(API.MainButton) == "function" then
+        ns.Try(API.MainButton, button, true)
+    end
+end
+
+-- Gives the words of those buttons the color of a warning, or their own again.
+local function ambers(...)
+    local plain = {}
+    for _, button in ipairs({ ... }) do
+        plain[button] = { button.text:GetTextColor() }
+    end
+    return function(button, on)
+        local color = on and API.Colors().WARN or plain[button]
+        button.text:SetTextColor(color[1], color[2], color[3])
+    end
+end
+
+-- Puts buttons side by side from a height on, in as many lines as they need. Returns where the last line ends.
+local function flow(host, buttons, top, wide)
+    local left = 0
+    for _, button in ipairs(buttons) do
+        local width = button:GetWidth()
+        if left > 0 and left + width > wide then
+            left, top = 0, top + 30
+        end
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", host, "TOPLEFT", left, -(top + (24 - button:GetHeight()) / 2))
+        button:Show()
+        left = left + width + 6
+    end
+    return top + 24
+end
+
+-- Two buttons for the kind, a check on the picked one. pick(full) on a click. Returns them and draw(full).
+local function kindButtons(host, pick)
+    local buttons = {}
+    for i, kind in ipairs(KINDS) do
+        buttons[i] = API.Button(host, "", 24)
+        buttons[i]:SetScript("OnClick", function()
+            pick(kind.full)
+        end)
+    end
+    return buttons,
+        function(full)
+            for i, kind in ipairs(KINDS) do
+                local picked = kind.full == full
+                fit(buttons[i], (picked and "|A:common-icon-checkmark:12:12|a " or "") .. kind.words)
+                buttons[i]:SetAlpha(picked and 1 or 0.7)
+            end
+        end
+end
+
+-- What a Full preset does not hold, for the question and for Save over.
+local function fullHint()
+    return "The look, and where your frames stand and how large they are. "
+        .. (Layout.CanMove() and "" or "This version of DaylightUI shows Lustre only the sizes, not the positions. ")
+        .. "The direction in which party and raid frames grow is not saved."
+end
+
+-- "Save my look": asks for the name and the kind, in place of the buttons. Nothing is saved before Save or Enter.
+local function nameStep(stage)
+    local step = CreateFrame("Frame", nil, stage)
+    step:SetAllPoints(stage)
+    step:Hide()
+    local box = API.Input(step, { maxLetters = Presets.NAME_LETTERS })
+    box:SetHeight(26)
+    local save, cancel = API.Button(step, "", 24), API.Button(step, "", 24)
+    main(save)
+    local hint = Kit.Text(step, "small", "LABEL")
+    hint:SetWordWrap(true)
+    local kinds, drawKinds = kindButtons(step, function(full)
+        if naming then
+            naming.full, naming.clash = full, nil
+            API.RefreshOptions()
+        end
+    end)
+
+    local function words()
+        return ns.InfoBar.CleanText(box:GetText(), Presets.NAME_LETTERS)
+    end
+    local function close()
+        box:ClearFocus()
+        fresh()
+    end
+    local function keep(over)
+        local new, why = Presets.Save({ name = words(), full = naming.full, id = over and over.id or nil })
+        close()
+        if new then
+            shown = new.id
+            message = over and new.name .. " is saved over."
+                or "Saved as " .. new.name .. ". You can use it on all your characters."
+        else
+            message = NOT_SAVED[why] or NOT_SAVED.busy
+        end
+    end
+    -- byEnter: a name that is taken needs a click, so that a second Enter never saves over something.
+    local function go(byEnter)
+        if not naming or words() == "" then
+            return
+        end
+        local clash = Presets.ByName(words())
+        if not clash then
+            keep()
+        elseif naming.clash ~= clash.id then
+            naming.clash, naming.at = clash.id, GetTime()
+        elseif not byEnter and GetTime() - naming.at >= DOUBLE then
+            keep(clash)
+        end
+        API.RefreshOptions()
+    end
+    save:SetScript("OnClick", function()
+        go(false)
+    end)
+    box:SetScript("OnEnterPressed", function()
+        go(true)
+    end)
+    cancel:SetScript("OnClick", function()
+        if naming and naming.clash then
+            naming.clash = nil
+            box:SetFocus()
+            box:HighlightText()
+        else
+            close()
+        end
+        API.RefreshOptions()
+    end)
+    box:SetScript("OnEscapePressed", function()
+        close()
+        API.RefreshOptions()
+    end)
+    box:HookScript("OnTextChanged", function(_, byPlayer)
+        if naming and byPlayer then
+            if naming.clash then
+                naming.clash = nil
+                API.RefreshOptions()
+            end
+            enable(save, words() ~= "")
+        end
+    end)
+
+    function step.Open()
+        naming = { full = false }
+        step:Show()
+        box:SetText(Presets.Suggest())
+        box:SetFocus()
+        box:HighlightText()
+    end
+    function step.Draw(top, wide)
+        local clash = naming.clash and Presets.Find(naming.clash)
+        fit(save, clash and "Save over it" or "Save")
+        fit(cancel, clash and "Change the name" or "Cancel")
+        enable(save, words() ~= "")
+        drawKinds(naming.full)
+        box:ClearAllPoints()
+        box:SetPoint("TOPLEFT", step, "TOPLEFT", 0, -top)
+        box:SetWidth(math.min(wide, 260))
+        top = flow(step, kinds, top + 32, wide) + 6
+        top = flow(step, { save, cancel }, top, wide) + 6
+        local text = naming.full and fullHint() or "Colors, borders, bars, rings and circles. Using it moves nothing."
+        if clash then
+            text = "You already have a preset called "
+                .. clash.name
+                .. ". Save over it? What it was before is lost"
+                .. (clash.layout and not naming.full and ", its layout too." or ".")
+        end
+        local color = API.Colors()[clash and "WARN" or "LABEL"]
+        hint:SetTextColor(color[1], color[2], color[3])
+        hint:SetText(text)
+        hint:SetWidth(wide)
+        hint:ClearAllPoints()
+        hint:SetPoint("TOPLEFT", step, "TOPLEFT", 0, -top)
+        return top + math.max(12, math.ceil(hint:GetStringHeight()))
+    end
+    return step
+end
+
 ns.Samples.presets = Kit.Sample({
     wraps = true,
     title = function()
@@ -150,62 +381,107 @@ ns.Samples.presets = Kit.Sample({
     reason = reason,
     onHide = function()
         fight:UnregisterAllEvents()
-        sure = nil -- back on the page it asks again
+        sure, naming = nil, nil -- back on the page it asks again
     end,
     make = function(stage)
         local picture = Picture.New(stage)
         picture:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
-        local use, undo, save = API.Button(stage, "", 24), API.Button(stage, "", 24), API.Button(stage, "", 24)
-        fit(use, "Use this look")
+        local layoutUse, use = API.Button(stage, "", 24), API.Button(stage, "", 24)
+        local undo, save, delete = API.Button(stage, "", 24), API.Button(stage, "", 24), API.Button(stage, "", 24)
+        main(layoutUse)
+        local amber = ambers(layoutUse, delete)
         fit(undo, "Undo")
         fit(save, "Save my look")
-        undo:SetPoint("LEFT", use, "RIGHT", 6, 0)
-        save:SetPoint("LEFT", undo, "RIGHT", 6, 0)
-        use:SetScript("OnClick", function()
+        local function start(full)
             local now = look()
             fresh()
             shown = now.id
-            Presets.Use(now)
+            Presets.Use(now, nil, full)
             API.RefreshOptions()
+        end
+        layoutUse:SetScript("OnClick", function()
+            if look().sent then
+                twice("use", function()
+                    start(true)
+                end)
+            else
+                start(true)
+            end
+        end)
+        use:SetScript("OnClick", function()
+            start(false)
         end)
         undo:SetScript("OnClick", function()
             fresh()
-            if Presets.BringBack() then
+            local back, name = Presets.BringBack()
+            if name then
+                local again = Presets.ByName(name)
+                shown, message = again and again.id or shown, name .. " is back."
+            elseif back then
                 message = "Your looks are back."
-            else
-                Presets.Undo()
+            elseif not Presets.Undo() and API.IsUnlocked() then
+                message = "Lock your frames first. Then click Undo."
             end
             API.RefreshOptions()
         end)
+        delete:SetScript("OnClick", function()
+            local now = own()
+            twice("delete", function()
+                Presets.Delete(now.id)
+                shown = nil
+                message = now.name .. " is deleted. Undo brings it back."
+            end)
+        end)
+        local step = nameStep(stage)
         save:SetScript("OnClick", function()
             fresh()
             if Presets.IsFull() then
-                message = "You have " .. Presets.MOST .. " looks. Delete one first."
+                message = FULL
             else
-                local new = Presets.Save()
-                message = new and "Saved as " .. new.name .. ". You can use it on all your characters." or nil
+                step.Open()
             end
             API.RefreshOptions()
         end)
+
         local high
         return function(wide)
             fight:RegisterEvent("PLAYER_REGEN_DISABLED")
             fight:RegisterEvent("PLAYER_REGEN_ENABLED")
-            local busy = Presets.State().busy == true
+            local state, now = Presets.State(), look()
+            local busy = state.busy == true
             -- DaylightUI draws the page again and again while a look is written.
             if not (busy and high) then
                 local scale = math.min(1, wide / Picture.WIDE)
                 picture:SetScale(scale)
-                picture.Set(look())
+                picture.Set(now)
                 high = math.ceil(Picture.HIGH * scale) + 10
-                use:ClearAllPoints()
-                use:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, -high)
+            end
+            step:SetShown(naming ~= nil)
+            for _, button in ipairs({ layoutUse, use, undo, save, delete }) do
+                button:Hide()
+            end
+            if naming then
+                return step.Draw(high, wide), now.line .. "\n" .. status()
             end
             local free = not busy and not InCombatLockdown()
+            local why = Presets.LayoutWhy(now)
+            local offers = why == nil or why == "unlock"
+            fit(layoutUse, waitsFor("use") and "Click again to move your frames" or "Use look and layout")
+            amber(layoutUse, waitsFor("use"))
+            enable(layoutUse, free and why == nil)
+            fit(use, now.layout and "Use look only" or "Use this look")
+            use:SetHeight(offers and 20 or 24)
             enable(use, free)
             enable(undo, free and (Presets.Removed() or Presets.CanUndo()) ~= nil)
             enable(save, not busy)
-            return high + 24, look().line .. "\n" .. status()
+            fit(delete, waitsFor("delete") and "Click again to delete" or "Delete")
+            amber(delete, waitsFor("delete"))
+            enable(delete, not busy)
+            local list = offers and { layoutUse, use, undo, save } or { use, undo, save }
+            if now.own then
+                list[#list + 1] = delete
+            end
+            return flow(stage, list, high, wide), now.line .. "\n" .. status()
         end
     end,
 })
@@ -277,46 +553,6 @@ parts[#parts + 1] = Kit.Toggle({
 })
 Kit.AddCard(PAGE, { label = "What a look changes", items = parts })
 
--- A name and a button that wants a second click, as DaylightUI's do: amber while it waits, for 3 seconds, and a fast
--- double click does not count. o = { what = its word in sure, first, second = what it says, search, desc, act(look) }.
-local function buttonRow(label, o)
-    return Kit.Row(label, WORDS .. o.search, function(view, host)
-        Kit.Line(host)
-        local button = API.Button(host, "", 24)
-        button:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
-        view.Follow(button)
-        Kit.Label(host, label, button)
-        local plain = { button.text:GetTextColor() }
-        button:SetScript("OnClick", function()
-            local armed = sure
-            if not armed or armed.what ~= o.what then
-                fresh()
-                local mine = { what = o.what, at = GetTime() }
-                sure = mine
-                C_Timer.After(SURE, function()
-                    if sure == mine then
-                        sure = nil
-                        API.RefreshOptions()
-                    end
-                end)
-            elseif GetTime() - armed.at < DOUBLE then
-                return
-            else
-                fresh()
-                o.act(own())
-            end
-            API.RefreshOptions()
-        end)
-        function view.Draw()
-            local waits = sure ~= nil and sure.what == o.what
-            local color = waits and API.Colors().WARN or plain
-            fit(button, waits and o.second or o.first)
-            button.text:SetTextColor(color[1], color[2], color[3])
-            return 40
-        end
-    end, o.hidden, { desc = o.desc, light = true })
-end
-
 local function notOwn()
     return own() == nil
 end
@@ -342,7 +578,10 @@ local nameRow = Kit.Row("Name", WORDS .. "name rename call title", function(view
         view.id, view.cancel = nil, nil
         C_Timer.After(0, function()
             if id and words then
-                ns.Try(Presets.Rename, id, words)
+                local ok, done = ns.Try(Presets.Rename, id, words)
+                if ok and not done then
+                    message = "You already have a preset with that name."
+                end
             end
             API.RefreshOptions()
         end)
@@ -382,24 +621,44 @@ local copyRow = Kit.Row("Copy as text", WORDS .. "copy text share send export st
     box:SetScript("OnEscapePressed", function(self)
         self:ClearFocus()
     end)
+    -- Off every time: the layout is the player's own, and not everybody wants to send it along.
+    local with = API.Switch(host)
+    with:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -76)
+    local withLabel = Kit.Text(host, "small", "TEXT")
+    withLabel:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -79)
+    withLabel:SetText("With the layout")
+    local function pack(now, full)
+        local text = Text.Pack(now, full)
+        copied = text and { id = now.id, text = text, full = full } or nil
+        if not text then
+            message = "This preset could not be made into a text."
+        end
+    end
+    with:SetScript("OnClick", function()
+        if copied then
+            pack(own(), not copied.full)
+            API.RefreshOptions()
+        end
+    end)
     local hint = Kit.Text(host, "small", "LABEL")
     hint:SetWordWrap(true)
     hint:SetText("Press " .. (IsMacClient() and "Command" or "Ctrl") .. "+C to copy, then send it to a friend.")
     button:SetScript("OnClick", function()
         local open, now = copied, own()
         fresh()
-        local text = not open and Text.Pack(now)
-        copied = text and { id = now.id, text = text } or nil
-        if not open and not text then
-            message = "This look could not be made into a text."
+        if not open then
+            pack(now, false)
         end
         API.RefreshOptions()
     end)
     function view.Draw(width)
         local open = copied ~= nil and copied.id == own().id
         fit(button, open and "Close" or "Show the text")
+        local full = open and own().layout ~= nil
         box:SetShown(open)
         hint:SetShown(open)
+        with:SetShown(full)
+        withLabel:SetShown(full)
         if not open then
             view.text = nil
             return 40
@@ -409,7 +668,8 @@ local copyRow = Kit.Row("Copy as text", WORDS .. "copy text share send export st
         box:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -40)
         box:SetWidth(room)
         hint:ClearAllPoints()
-        hint:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -72)
+        local top = full and 102 or 72
+        hint:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -top)
         hint:SetWidth(room)
         if view.text ~= copied.text then
             view.text = copied.text
@@ -417,40 +677,108 @@ local copyRow = Kit.Row("Copy as text", WORDS .. "copy text share send export st
             box:SetFocus()
             box:HighlightText()
         end
-        return 72 + math.max(12, math.ceil(hint:GetStringHeight())) + 10
+        with.SetOn(copied.full)
+        return top + math.max(12, math.ceil(hint:GetStringHeight())) + 10
     end
 end, function()
     return notOwn() or not Text.ready
 end)
 
-local over = {
-    what = "over",
-    first = "Save over",
-    second = "Click again to save over it",
-    search = "save over replace update",
-    desc = "The look you picked becomes what you use now. What it was before is lost.",
-    hidden = notOwn,
-    act = function(now)
-        if Presets.Save(now.id) then
-            message = now.name .. " is now as your look is."
-        else
-            message = "Nothing was saved, because your look is still changing. Try again in a moment."
+-- Saves over the preset on show. The kind starts at its own, and can be turned into the other one.
+local overRow = Kit.Row(
+    "Save how it is now in this preset",
+    WORDS .. "save over replace update kind layout",
+    function(view, host)
+        Kit.Line(host)
+        local button = API.Button(host, "", 24)
+        button:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -8)
+        view.Follow(button)
+        local label = Kit.Text(host, "body", "TEXT")
+        label:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -13)
+        label:SetText("Save how it is now in this preset")
+        local amber = ambers(button)
+        local hint = Kit.Text(host, "small", "LABEL")
+        hint:SetWordWrap(true)
+        local holder = CreateFrame("Frame", nil, host)
+        holder:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, 0)
+        holder:SetSize(1, 1)
+        local kinds, drawKinds = kindButtons(holder, function(full)
+            sure, overKind = nil, { id = own().id, full = full }
+            API.RefreshOptions()
+        end)
+        local function kind(now)
+            if overKind and overKind.id == now.id then
+                return overKind.full
+            end
+            return now.layout ~= nil
+        end
+        button:SetScript("OnClick", function()
+            twice("over", function()
+                local now = own()
+                local new, why = Presets.Save({ id = now.id, full = kind(now) })
+                overKind = nil
+                message = new and now.name .. " is now as your look is" .. (new.layout and ", with the layout." or ".")
+                    or NOT_SAVED[why]
+                    or NOT_SAVED.busy
+            end)
+        end)
+        function view.Draw(width)
+            local now = own()
+            local full, room = kind(now), width - 2 * PAD
+            fit(button, waitsFor("over") and "Click again to save over it" or "Save over")
+            amber(button, waitsFor("over"))
+            drawKinds(full)
+            local top = flow(holder, kinds, 40, room) + 6
+            local words = "What it was before is lost."
+            if full then
+                words = fullHint() .. " " .. words
+            elseif now.layout then
+                words = "It becomes a Look only preset. The layout in it is lost."
+            end
+            hint:SetText(words)
+            hint:SetWidth(room)
+            hint:ClearAllPoints()
+            hint:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -top)
+            return top + math.max(12, math.ceil(hint:GetStringHeight())) + 10
         end
     end,
-}
-local delete = {
-    what = "delete",
-    first = "Delete",
-    second = "Click again to delete",
-    search = "delete remove",
-    desc = "Only the saved look goes. Your interface stays as it is.",
-    hidden = notOwn,
-    act = function(now)
-        Presets.Delete(now.id)
-        shown = nil
-        message = now.name .. " is deleted."
-    end,
-}
+    notOwn,
+    {
+        desc = "The preset you picked becomes what you use now.",
+        light = true,
+    }
+)
+
+-- The player's own of one kind.
+local function ofKind(full)
+    local out = {}
+    for _, one in ipairs(Presets.Own()) do
+        if (one.layout ~= nil) == full then
+            out[#out + 1] = one
+        end
+    end
+    return out
+end
+
+local function ownTiles(label, full, search)
+    return Kit.TileRow({
+        label = label,
+        title = label,
+        search = WORDS .. "own my saved " .. search,
+        tiles = function()
+            return tiles(ofKind(full))
+        end,
+        state = function()
+            return at(ofKind(full))
+        end,
+        width = 150,
+        height = Picture.TILE_HEIGHT,
+        paint = Picture.Tile,
+        hidden = function()
+            return ofKind(full)[1] == nil
+        end,
+    })
+end
 
 Kit.AddCard(PAGE, {
     label = "My looks",
@@ -462,26 +790,11 @@ Kit.AddCard(PAGE, {
                 return Presets.Own()[1] ~= nil
             end,
         },
-        Kit.TileRow({
-            label = "My looks",
-            search = WORDS .. "own my saved",
-            tiles = function()
-                return tiles(Presets.Own())
-            end,
-            state = function()
-                return at(Presets.Own())
-            end,
-            width = 150,
-            height = Picture.TILE_HEIGHT,
-            paint = Picture.Tile,
-            hidden = function()
-                return Presets.Own()[1] == nil
-            end,
-        }),
+        ownTiles("Look only", false, ""),
+        ownTiles("Full presets", true, "full layout positions sizes"),
         nameRow,
-        buttonRow("Save how it is now in this look", over),
+        overRow,
         copyRow,
-        buttonRow("Delete this look", delete),
     },
 })
 
@@ -497,14 +810,22 @@ local answer -- { text, good } after a click on the button
 
 local function bringIn(text)
     if Presets.IsFull() then
-        return { text = "You have " .. Presets.MOST .. " looks. Delete one first." }
+        return { text = FULL }
     end
     local found, left = Text.Unpack(text)
     if not found then
         return { text = BAD[left] }
     end
-    local new = Presets.Add(found.name, found.set)
+    local new, why = Presets.Add(found.name, found.set, { layout = found.layout, full = found.full })
+    if not new then
+        return { text = NOT_SAVED[why] or NOT_SAVED.busy }
+    end
     local words = "Added: " .. new.name .. ". Click it to see it."
+    if new.layout then
+        words = words .. " It is a Full preset: its layout moves your frames only when you use it."
+    elseif new.lacks then
+        words = words .. " It was a Full preset, sent without its layout."
+    end
     if left == 1 then
         words = words .. " 1 setting in it is not known here and was left out."
     elseif left > 1 then

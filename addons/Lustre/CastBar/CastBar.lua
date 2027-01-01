@@ -219,9 +219,15 @@ end
 -- The icon and the number
 -- ---------------------------------------------------------------------------------------------
 
+-- How many anchors a piece has: none while the game keeps that secret.
+local function anchors(piece)
+    local count = piece:GetNumPoints()
+    return not issecretvalue(count) and count or 0
+end
+
 -- Moves the end of the spell's name that hangs on this piece. Answers whether one does.
 local function shift(text, piece, by)
-    for i = 1, text:GetNumPoints() do
+    for i = 1, anchors(text) do
         local point, to, toPoint, x, y = text:GetPoint(i)
         if issecretvalue(point) then
             return false
@@ -361,7 +367,7 @@ local function makeRoom(bar, atRight, edge, taken, had, lean)
     if type(bar.timeAt) == "table" and bar.timeAt.point == "CENTER" then
         local by = -way * (taken - had) / 2
         bar.timeAt.x = (plainNumber(bar.timeAt.x) or 0) + by -- DaylightUI places the time by this, often
-        for i = 1, bar.time:GetNumPoints() do
+        for i = 1, anchors(bar.time) do
             local point, to, toPoint, x, y = bar.time:GetPoint(i)
             if to == fill then
                 bar.time:SetPoint(point, to, toPoint, (x or 0) + by, y or 0)
@@ -370,7 +376,7 @@ local function makeRoom(bar, atRight, edge, taken, had, lean)
     end
     local first, last -- where the name begins and ends, when both hang on the fill
     local y = 0
-    for i = 1, text:GetNumPoints() do
+    for i = 1, anchors(text) do
         local point, to, toPoint, x, up = text:GetPoint(i)
         if issecretvalue(point) then
             return

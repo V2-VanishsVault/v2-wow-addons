@@ -382,25 +382,36 @@ text(function()
 end, function()
     return here(Shapes.Other)
 end)
-text(
-    "Lustre's border styles do not follow these shapes yet. They fit DaylightUI's own border, on the Borders page.",
-    function()
-        local Borders = ns.Borders
-        if not (Borders and Borders.PlaceStyle and Borders.Follows) then
-            return false
+-- Whether one of two ends is no single straight line: Glass has no pieces for those (Glass.lua). frame: whose ends,
+-- where a portrait can keep one straight.
+local function bent(ends, frame)
+    for _, side in ipairs({ "left", "right" }) do
+        local drawing = ends and ends[side] and ends[side].drawing
+        local line = not drawing or drawing == "flat" or drawing == "upper" or drawing == "lower"
+        if not line and not (frame and Shapes.Covered(frame, side)) then
+            return true
         end
-        local style = Borders.PlaceStyle("frame")
-        if style == "same" then
-            style = Borders.PlaceStyle(Borders.Follows("frame"))
-        end
-        return style ~= nil
-            and style ~= "daylight"
-            and here(function(id)
-                local kind = string.match(id, "^cast%.(.+)$")
-                return (kind and ns.CastShapes.Ends(kind) or not kind and Shapes.Want(id)) ~= nil
-            end)
     end
-)
+    return false
+end
+text("The border style Glass cannot follow this shape. Frames with it have DaylightUI's border for now.", function()
+    local Borders = ns.Borders
+    if not (Borders and Borders.PlaceStyle and Borders.Follows) then
+        return false
+    end
+    local style = Borders.PlaceStyle("frame")
+    if style == "same" then
+        style = Borders.PlaceStyle(Borders.Follows("frame"))
+    end
+    return style == "glass"
+        and here(function(id)
+            local kind = string.match(id, "^cast%.(.+)$")
+            if kind then
+                return bent(ns.CastShapes.Ends(kind))
+            end
+            return bent(Shapes.Want(id), id)
+        end)
+end)
 text("A cast bar inside its frame has the frame's shape.", function()
     return place().id == "cast"
         and (

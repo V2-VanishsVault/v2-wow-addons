@@ -2,6 +2,7 @@
 -- until a style is picked, when the card comes and when not, where it opens from, the short one from the second landing
 -- of the day, what the zone banner does before and after it, and that DaylightUI's places are always given back.
 local Daylight = dofile("tests/stubs/daylightui.lua")
+local Postcards = dofile("tests/stubs/postcards.lua")
 
 local FRAME = 0.02
 
@@ -209,6 +210,7 @@ local function qualityOfLife(it)
     return qol
 end
 
+-- Lustre Postcards is installed, unless more.pack is false.
 local function boot(arrival, more, change)
     local session = Harness.new({ skipFiles = { "/Animations/", "/Swatches%.lua$" } })
     local env, world = session.env, session.world
@@ -255,7 +257,9 @@ local function boot(arrival, more, change)
     end
     local saved = { banners = { arrival = arrival }, flights = { look = "standard" } }
     for key, value in pairs(more or {}) do
-        if key == "zoneStyle" then
+        if key == "pack" then
+            it.bare = not value
+        elseif key == "zoneStyle" then
             saved.banners.zone = { style = value }
         else
             saved.flights[key] = value
@@ -263,6 +267,9 @@ local function boot(arrival, more, change)
     end
     local dui = Daylight.install(session, { saved = { Lustre = saved } })
     it.dui, it.fake = dui, dui.fake
+    if not it.bare then
+        Postcards.install(session)
+    end
     dui.DB = {
         Character = function()
             return it.char
@@ -847,6 +854,46 @@ describe("only one greeting", function()
         it.run(4)
         assert.is_nil(next(it.world.events.PLAYER_REGEN_DISABLED or {}))
         clean(it)
+    end)
+
+    it("shows a landscape without the pack, first as the window had it, and never asks the game for it", function()
+        local it = boot({ style = "postcard" }, { pack = false })
+        it.fly()
+        local function up()
+            return (select(5, it.card.land:GetPoint(1)))
+        end
+        local box = it.ns.FlightWindow.SIZES.standard
+        it.run(0.16)
+        assert.near(45 / 512 * box.pw / 2, up(), 2)
+        it.run(1.2)
+        assert.equals("rest", it.card.Showing())
+        assert.near(0, up(), 0.01)
+        assert.falsy(it.card.art:IsShown())
+        assert.truthy(it.card.land:IsShown())
+        assert.matches("land%-forest", it.card.land:GetTexture())
+        for _, call in ipairs(it.world.addonCalls) do
+            assert.truthy(call[1] ~= "LoadAddOn", call[2])
+        end
+        it.run(6)
+        clean(it)
+    end)
+
+    it("loads the pack when a flight begins, and not before", function()
+        local it = boot({ style = "postcard" }, { look = "daylight" })
+        assert.equals("ready", it.ns.Packs.State("postcards"))
+        it.takeOff()
+        it.run(0.1)
+        assert.equals("loaded", it.ns.Packs.State("postcards"))
+        clean(it)
+    end)
+
+    it("leaves the pack alone while both looks are DaylightUI's own", function()
+        local it = boot(nil, { look = "daylight" })
+        it.takeOff()
+        it.run(5)
+        it.land()
+        it.run(6)
+        assert.equals("ready", it.ns.Packs.State("postcards"))
     end)
 
     it("shows the landscape while the picture is not loaded, and lets the creature fly out", function()

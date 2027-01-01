@@ -221,6 +221,48 @@ describe("the width of a border", function()
         assert.equals(nil, t.ns.bordersError)
     end)
 
+    it("waits for the end of a fight when the game keeps the anchors of contents secret", function()
+        for _, part in ipairs({ "GetNumPoints", "GetPoint" }) do
+            local t = boot("Lustre:bezel")
+            local s, frame = t.shell()
+            frame:SetSize(24, 24)
+            local icon = frame:CreateTexture(nil, "ARTWORK")
+            icon:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -8)
+            icon:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, 8)
+            rawset(frame, "GetRegions", function()
+                return icon
+            end)
+            local hidden, real = true, icon[part]
+            local secret = setmetatable({}, { -- as the client's: whoever does more than pass it on gets an error
+                __lt = function()
+                    error("attempt to compare a secret number value")
+                end,
+            })
+            local known = t.env.issecretvalue
+            t.env.issecretvalue = function(value)
+                return rawequal(value, secret) or known(value)
+            end
+            local read = 0
+            rawset(icon, part, function(...)
+                if hidden then
+                    read = read + 1
+                    return secret, secret, secret, secret, secret
+                end
+                return real(...)
+            end)
+            t.dui.fake.world.combat = true
+            t.Style.LayoutShell(s)
+            t.session:flush()
+            assert.is_true(read > 0)
+            hidden = false
+            assert.equals(8, (select(4, icon:GetPoint(1)))) -- not moved, and not forgotten
+            t.dui.fake.world.combat = false
+            t.session:fire("PLAYER_REGEN_ENABLED")
+            assert.equals(2, (select(4, icon:GetPoint(1))))
+            assert.equals(nil, t.ns.bordersError)
+        end
+    end)
+
     it("has nameplates laid out again when their style goes on or off with a width of its own", function()
         local count = 0
         local t = B.plateBoot("Lustre:bezel", {

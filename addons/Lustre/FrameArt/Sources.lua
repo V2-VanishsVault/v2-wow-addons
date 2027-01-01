@@ -164,16 +164,22 @@ local function room(frame)
     end
 end
 
--- The slanted ends of a shell: how much each edge loses on the left and on the right.
-local function slant(frame)
+--- The slanted ends of a shell: which side, and how much each edge loses on the left and on the right. An end of the
+--- Shapes page takes from each edge what its drawing does (Shapes.lua).
+function FrameArt.Slant(frame)
     local sl = type(Style.GetSlant) == "function" and Style.GetSlant(frame)
-    if type(sl) ~= "table" or not sl.side or type(sl.cut) ~= "number" or sl.cut <= 0 then
+    if type(sl) ~= "table" or not sl.side or type(sl.cut) ~= "number" or not plain(sl.cut) or sl.cut <= 0 then
         return nil
     end
     local cuts = { top = { 0, 0 }, bottom = { 0, 0 } }
     for i, side in ipairs({ "left", "right" }) do
         if sl.side == side or sl.side == "both" then
-            cuts[(sl.under == side or sl.under == "both") and "top" or "bottom"][i] = sl.cut
+            local own = ns.Shapes and ns.Shapes.EndAt(frame, side)
+            if own then
+                cuts.top[i], cuts.bottom[i] = own.top, own.bottom
+            else
+                cuts[(sl.under == side or sl.under == "both") and "top" or "bottom"][i] = sl.cut
+            end
         end
     end
     return sl.side, cuts
@@ -203,7 +209,7 @@ local function shellShape(id)
         if w and h and w >= 1 and h >= 1 and (w < WIDE or h < HIGH) then
             return nil
         end
-        local side, cuts = slant(frame)
+        local side, cuts = FrameArt.Slant(frame)
         return {
             parent = s, -- so it goes when DaylightUI hides the border
             base = frame,

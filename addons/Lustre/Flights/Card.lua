@@ -267,20 +267,27 @@ function Card.New(parent, guard)
 
     -- The picture stands over the landscape of its kind once the game has loaded it.
     local function showArt()
-        local loaded = o.place.art ~= nil and art:IsObjectLoaded()
+        local loaded = o.art ~= nil and art:IsObjectLoaded()
         art:SetShown(loaded)
         land:SetShown(not loaded)
-        return loaded or o.place.art == nil
+        return loaded or o.art == nil
     end
 
-    local function picture(x, y, w, h, full, up)
+    -- up, landUp: how much higher the picture and the landscape lie, so that the best part is in the middle.
+    local function picture(x, y, w, h, full, up, landUp)
         view:SetSize(w, h)
         view:SetPoint("CENTER", body, "TOP", x, -y)
         for i = 1, 2 do
             local one = i == 1 and land or art
             one:SetSize(full, full / 2)
-            one:SetPoint("CENTER", view, "CENTER", 0, up)
+            one:SetPoint("CENTER", view, "CENTER", 0, i == 1 and landUp or up)
         end
+    end
+
+    -- As much as the window has it: box = { h, pw }.
+    local function higher(box, bare)
+        local low, high = Places.Rows(o.place, box.h / box.pw, bare)
+        return ((low + high) / 2 - 0.5) * box.pw / 2
     end
 
     local function draw(u)
@@ -309,7 +316,8 @@ function Card.New(parent, guard)
         local w, h = from and mix(from.w, form.w, open) or form.w, from and mix(from.h, form.h, open) or form.h
         local x, y = from and mix(from.x, 0, open) or 0, from and mix(from.y, form.y, open) or form.y
         local full = from and mix(from.pw, form.full, open) or form.full
-        picture(x, y, w, h, full, from and from.up * (1 - open) or 0)
+        local rest = from and 1 - open or 0
+        picture(x, y, w, h, full, from and from.up * rest or 0, from and from.landUp * rest or 0)
         rim:SetAlpha(from and 1 - smooth(BEGIN, BEGIN + form.edge, u) or 0)
         if o.form == "postcard" then
             local rand, lower = 12 * framed, 70 * framed
@@ -393,8 +401,9 @@ function Card.New(parent, guard)
         land:SetTexture(ns.Texture(Places.Land(o.place), "blp"))
         land:SetTexCoord(turned and 1 or 0, turned and 0 or 1, 0, 1)
         land:SetVertexColor(r, g, b)
-        if o.place.art then
-            art:SetTexture(ns.Texture(o.place.art, "blp"))
+        o.art = Places.Art(o.place)
+        if o.art then
+            art:SetTexture(o.art)
         end
         art:SetVertexColor(r, g, b)
 
@@ -423,9 +432,8 @@ function Card.New(parent, guard)
             foot:SetVertexColor(dark[1], dark[2], dark[3], 0.8)
             foot:SetHeight(o.box.h < 100 and o.box.h or o.box.h * 0.66)
             rim:SetAlpha(1)
-            local low = Places.Rows(o.place, o.box.h / o.box.pw)
-            local middle = low + o.box.h / o.box.pw
-            picture(0, o.box.h / 2, o.box.w, o.box.h, o.box.pw, (middle - 0.5) * o.box.pw / 2)
+            local box = o.box
+            picture(0, box.h / 2, box.w, box.h, box.pw, higher(box), higher(box, true))
             shadow:SetSize(o.box.w + 20, o.box.h + 20)
             shadow:SetPoint("TOP", body, "TOP", 0, 10)
         end
@@ -434,8 +442,7 @@ function Card.New(parent, guard)
     local function begin(now)
         from = o.begin and o.begin() or nil
         if from and form then
-            local low, high = Places.Rows(o.place, from.h / from.pw)
-            from.up = ((low + high) / 2 - 0.5) * from.pw / 2
+            from.up, from.landUp = higher(from), higher(from, true)
         end
         said, born, state = false, now, "come"
         lay()

@@ -1146,6 +1146,7 @@ function Daylight.install(session, opts)
             fake.fire("FramePlaced", key)
         end, "mover:" .. key)
     end
+    function fake.moverChanged() end -- tests/stubs/layouts.lua keeps what is saved of a mover
     -- The player drags a frame in unlock mode.
     function fake.moveFrame(key, ...)
         fake.movers[key].at = { ... }
@@ -1671,6 +1672,7 @@ function Daylight.install(session, opts)
             local mover = fake.movers[full(key)]
             if mover then
                 mover.saves = mover.saves + 1
+                fake.moverChanged("save", mover)
             end
             return mover ~= nil
         end
@@ -1678,6 +1680,7 @@ function Daylight.install(session, opts)
             local mover = fake.movers[full(key)]
             if mover then
                 mover.resets, mover.at, mover.size = mover.resets + 1, nil, 1
+                fake.moverChanged("reset", mover)
                 fake.placeMover(mover.key)
             end
             return mover ~= nil
@@ -1686,6 +1689,7 @@ function Daylight.install(session, opts)
             local mover = fake.movers[full(key)]
             if mover then
                 mover.size = math.max(0.5, math.min(2, scale))
+                fake.moverChanged("scale", mover)
                 fake.placeMover(mover.key)
             end
             return mover ~= nil

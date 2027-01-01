@@ -131,17 +131,22 @@ local CORNERS = {
 }
 
 -- How far in something lies at its top and bottom when that is the same, else nil; and whether it is so on all four
--- sides.
+-- sides. "secret" while the game keeps its anchors to itself: in a fight even their number.
 local function inset(object, frame)
-    if object:GetNumPoints() ~= 2 then
+    local points = object:GetNumPoints()
+    if issecretvalue(points) then
+        return "secret"
+    elseif points ~= 2 then
         return nil
     end
     local far, first
     local whole = true
     for i = 1, 2 do
         local point, to, at, x, y = object:GetPoint(i)
-        if issecretvalue(x) or issecretvalue(y) or issecretvalue(point) then
-            return nil
+        if issecretvalue(point) or issecretvalue(to) or issecretvalue(at) then
+            return "secret"
+        elseif issecretvalue(x) or issecretvalue(y) then
+            return "secret"
         end
         local sign = CORNERS[point]
         if not sign or to ~= frame or at ~= point or type(x) ~= "number" or type(y) ~= "number" then
@@ -188,6 +193,17 @@ local function fit(s, k)
     for _, child in ipairs({ frame:GetChildren() }) do
         list[#list + 1] = child
     end
+    -- All is read before anything is changed: what the game keeps secret in a fight is looked at after it.
+    local places = {}
+    for i, object in ipairs(list) do
+        if object ~= s and not closed(object, i <= regions) then
+            local far, whole = inset(object, frame)
+            if far == "secret" and DUI.Restricted() then
+                return again(s, k)
+            end
+            places[object] = { far = far, whole = whole }
+        end
+    end
     local one = DUI.Pixel.Px(frame, 1)
     local from, to = k.base * one, k.px * one
     local last = k.last and k.last * one -- where contents lie that asked when the box had another size
@@ -196,9 +212,10 @@ local function fit(s, k)
     k.moved = moved
     -- Two rounds: nothing is moved in a box that measures more than an even edge by the old number.
     local found
-    for i, object in ipairs(list) do
-        if object ~= s and not closed(object, i <= regions) then
-            local far, whole = inset(object, frame)
+    for _, object in ipairs(list) do
+        local place = places[object]
+        if place and place.far ~= "secret" then -- (one that stays secret is left where it is)
+            local far, whole = place.far, place.whole
             local ours = far and moved[object]
             moved[object] = nil -- (its maker may have put it elsewhere)
             if

@@ -1,5 +1,6 @@
 -- Packs.lua: how a pack stands, when it loads, what is taken from it, and the circles that come with it.
 local Daylight = dofile("tests/stubs/daylightui.lua")
+local Postcards = dofile("tests/stubs/postcards.lua")
 local Portraits = dofile("tests/stubs/portraits.lua")
 local FOLDER = "Interface\\AddOns\\LustreCircles\\Textures\\"
 local GUID = "Player-1-000A"
@@ -186,6 +187,66 @@ describe("Packs: loading", function()
             assert.equals("error", (it.ns.Packs.State("circles")))
             assert.equals("astral", it.ns.Circles.OwnStyle("MAGE").id)
         end
+    end)
+end)
+
+describe("Packs: the postcards", function()
+    local function cards(more, saved)
+        local session = Harness.new()
+        local env, seen, said = session.env, {}, {}
+        env.geterrorhandler = function()
+            return function(message)
+                seen[#seen + 1] = message
+            end
+        end
+        env.UnitGUID = function()
+            return GUID
+        end
+        local dui = Daylight.install(session, { saved = { Lustre = saved or {} } })
+        Postcards.install(session, more)
+        local ns = session:load("Lustre")
+        ns.Say = function(text)
+            said[#said + 1] = text
+        end
+        dui.fake.login()
+        return ns, session, seen, said
+    end
+
+    it("do not load at login, and load beside the circles", function()
+        local ns, _, seen = cards()
+        assert.equals("ready", ns.Packs.State("postcards"))
+        assert.equals("missing", ns.Packs.State("circles"))
+        assert.is_true(ns.Packs.Load("postcards"))
+        assert.equals("loaded", ns.Packs.State("postcards"))
+        assert.equals("missing", ns.Packs.State("circles"))
+        assert.same({}, seen)
+    end)
+
+    it("leave out a place that Lustre does not know, say so, and take the rest", function()
+        local ns, _, seen = cards({
+            onLoad = function()
+                return {
+                    api = 1,
+                    kind = "postcards",
+                    folder = "Pack\\",
+                    designs = { { id = "nowhere" }, "stormwind", { id = 4 }, { id = "ironforge" } },
+                }
+            end,
+        })
+        assert.is_true(ns.Packs.Load("postcards"))
+        assert.equals(3, #seen)
+        assert.equals("Pack\\ironforge.blp", ns.FlightPlaces.Art(ns.FlightPlaces.Find("ironforge")))
+        assert.is_nil(ns.FlightPlaces.Art(ns.FlightPlaces.Find("stormwind")))
+    end)
+
+    it("name themselves when a fight is in the way", function()
+        local ns, session, _, said = cards()
+        session.world.disabledAddOns.LustrePostcards = { [GUID] = true }
+        session:setCombat(true)
+        assert.is_false(ns.Packs.SwitchOn("postcards"))
+        assert.same({ "Lustre Postcards can be switched on after the fight." }, said)
+        session:setCombat(false)
+        assert.is_true(ns.Packs.SwitchOn("postcards"))
     end)
 end)
 

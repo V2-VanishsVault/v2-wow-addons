@@ -4,7 +4,8 @@
 --   1. the band's resting color, where DaylightUI would use its own dark one (wraps of Style.RestColorsOf and
 --      RestColors);
 --   2. eight shading pieces laid over the band (one more on a portrait's ring). No masks: angled ends are
---      moved corners (SetVertexOffset).
+--      moved corners (SetVertexOffset), and so are the ends of the Shapes page, in several pieces
+--      (Shapes/Pieces.lua).
 -- Colors are never on the shading, so a band turned red by DaylightUI is red under the same shading.
 -- Two styles draw more, in files of their own: Brushed metal lies between the band and the shading (Metal.lua),
 -- and Glass puts DaylightUI's border away and draws a clear one (Glass.lua). Nothing about the band is Glass's.
@@ -52,14 +53,24 @@ local LIT_ALPHA, LIT_BAND = 0.3, 0.8 -- a border lit by DaylightUI: our shading 
 -- parent: the frame that draws the band, so our edges take their place between its layers (the portrait's
 -- join is on the same frame, one sublevel up, and stays over them). over: a frame above the contents, for
 -- the corners, as DaylightUI's own corner caps in the band's color are up there.
-local function newRing(parent, over, sublevel)
+-- dress(texture, isCorner): sees each texture once, when it is made.
+-- An end of ours adds pieces along it, "LEFT1" and on, when it is first laid (Shapes/Pieces.lua).
+local function newRing(parent, over, sublevel, dress)
     local ring = {}
+    dress = dress or function() end
+    local function edge()
+        local tex = parent:CreateTexture(nil, "BORDER", nil, sublevel)
+        dress(tex, false)
+        return tex
+    end
     for _, key in ipairs(EDGES) do
-        ring[key] = parent:CreateTexture(nil, "BORDER", nil, sublevel)
+        ring[key] = edge()
     end
     for _, key in ipairs(CORNERS) do
         ring[key] = over:CreateTexture(nil, "OVERLAY", nil, 7)
+        dress(ring[key], true)
     end
+    ring.TOP.lustreMore = edge -- makes one more piece
     return ring
 end
 
@@ -100,6 +111,8 @@ end
 local function inAt(e, y, d, H)
     if not e.angled then
         return d
+    elseif e.shape then
+        return ns.ShapeProfiles.Across(e.shape, H, e.own, d, y)
     end
     local lean = e.bottom - e.top
     return e.top + lean * y / H + d * math.sqrt(H * H + lean * lean) / H
@@ -117,14 +130,19 @@ local function coverAt(c, y)
 end
 
 -- g: T, R, one (border, corner curve and a pixel, in the frame's units), W, H (nil when secret),
--- l, r (each end: angled, top, bottom = how far in its line is there), bare (an end with no corner), cover (its
--- portrait, as coverAt takes it: the long edges then begin at the portrait's ring, and the end has no side).
+-- l, r (each end: angled, top, bottom = how far in its line is there, shape = it is no straight line: EndPieces),
+-- bare (an end with no corner), cover (its portrait, as coverAt takes it: the long edges then begin at the portrait's
+-- ring, and the end has no side).
 -- face: a metal face goes under it.
 local function layoutRing(ring, s, style, g, face)
     local d0, d1 = g.one, g.T - g.one
     local t = d1 - d0
     local H = g.H
-    if t < SHADE_MIN * g.one * 0.99 or ((g.l.angled or g.r.angled) and not H) then
+    if
+        t < SHADE_MIN * g.one * 0.99
+        or ((g.l.angled or g.r.angled) and not H)
+        or ((g.l.shape or g.r.shape) and H <= 2 * g.T)
+    then
         hideRing(ring)
         return
     end
@@ -217,6 +235,17 @@ local function layoutRing(ring, s, style, g, face)
     right:SetTexCoord(rr, 1, rr, 1, rr, 0, rr, 0)
     for _, key in ipairs(EDGES) do
         ring[key]:SetShown(not (shape and shape.skip == key))
+    end
+    for key, e in pairs({ LEFT = g.l, RIGHT = g.r }) do
+        if e.shape then
+            ring[key]:Hide()
+            ns.EndPieces.Lay(ring, key, s, e, H, d0, d1, top.lustreMore, function(tex, o)
+                tex:SetTexture(ns.Texture(style.art .. "-corner"), "CLAMP", "CLAMP")
+                ns.EndPieces.Shade(tex, o, key, fine)
+            end)
+        elseif ring[key .. 1] then
+            ns.EndPieces.Hide(ring, key)
+        end
     end
 
     local cell = C > 0 and nearest(RATIOS, r / t) or 1
@@ -884,8 +913,10 @@ end
 -- face: which, or nil for none. tint: its colors, when it has none of its own.
 local function layoutMetal(ring, parent, over, g, sublevel, face, tint)
     local shape = face and ring.TOP:IsShown() and quadsOf[ring]
-    for _, key in ipairs(EDGES) do
-        ring[key]:SetDrawLayer("BORDER", face and sublevel + 2 or sublevel - 1)
+    for key, tex in pairs(ring) do
+        if not (key:find("^TOP.") or key:find("^BOTTOM.")) then -- (all but the corners)
+            tex:SetDrawLayer("BORDER", face and sublevel + 2 or sublevel - 1)
+        end
     end
     if shape then
         Metal.Layout(ring, parent, over, shape, g, sublevel, face, tint)
@@ -1005,8 +1036,14 @@ local function known(size)
 end
 
 local function endsOf(s, H)
-    local sl = Style.GetSlant and Style.GetSlant(s:GetParent())
-    return endOf(sl, "left", H), endOf(sl, "right", H)
+    local frame = s:GetParent()
+    local sl = Style.GetSlant and Style.GetSlant(frame)
+    local left, right = endOf(sl, "left", H), endOf(sl, "right", H)
+    if ns.EndPieces then
+        ns.EndPieces.Read(left, frame, "left")
+        ns.EndPieces.Read(right, frame, "right")
+    end
+    return left, right
 end
 
 -- shell -> { over, style, g }: its last layout, laid again when its portrait or its size changes

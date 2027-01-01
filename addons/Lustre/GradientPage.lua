@@ -46,11 +46,14 @@ local function example(host, canvas)
             return
         end
         local mid = colors == "accent" and { API.Accent() } or colors[math.ceil(#colors / 2)]
-        plain(canvas, { mid[1] * 0.3, mid[2] * 0.3, mid[3] * 0.3 }, 0, top, width, BAR_HEIGHT)
+        local lean, leanLeft = look.lean * BAR_HEIGHT, (look.leanLeft or 0) * BAR_HEIGHT
+        local dark = { mid[1] * 0.3, mid[2] * 0.3, mid[3] * 0.3 }
+        blend(canvas, { dark }, 0, top, width, BAR_HEIGHT, { under = true, lean = lean, leanLeft = leanLeft })
         blend(canvas, colors, 0, top, math.floor(width * FILLED), BAR_HEIGHT, {
             texture = look.texture,
             vertical = look.vertical,
-            lean = look.lean * BAR_HEIGHT,
+            lean = lean,
+            leanLeft = leanLeft,
         })
     end
 

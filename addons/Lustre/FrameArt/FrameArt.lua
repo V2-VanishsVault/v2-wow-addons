@@ -322,7 +322,8 @@ end
 -- Each finder calls add(key, region, parent, shape). parent = the frame our root is made on: DaylightUI's holder, or a
 -- frame of DaylightUI's that comes and goes with that piece. It may answer what covers the box, for holes().
 local function whole(frame, _, add)
-    add("box", frame, API.Attach(frame))
+    local side, cuts = FrameArt.Slant(frame)
+    add("box", frame, API.Attach(frame), side and { angled = side, cuts = cuts } or nil)
 end
 
 -- A panel of DaylightUI's. Our root hangs on the panel itself: DaylightUI hides only that when the player wants none.

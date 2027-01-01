@@ -365,6 +365,7 @@ local function welcomed()
         return
     end
     drop()
+    Places.Ask() -- its pictures come now at the latest; until then the landscape shows
     watch(f)
     local goal = route and route.goal or 1
     local point = route and route.points[goal] or { id = PREVIEW, place = Places.Of(PREVIEW) }
@@ -402,6 +403,7 @@ local function note()
     if flight and (flew or UnitOnTaxi("player")) then
         flew = true
         if Flights.Status() ~= "works" then
+            Places.Ask()
             mine = Route.Make(flight) or nil
         end
     elseif flew then

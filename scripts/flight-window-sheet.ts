@@ -1,7 +1,11 @@
 #!/usr/bin/env bun
 /**
- * The flight window and the postcard as the AddOn draws them: `bun scripts/flight-window-sheet.ts`, into
- * dist/sheets/flight-window.png and flight-card.png.
+ * The flight window and the postcard as the AddOn draws them, into dist/sheets/:
+ *   bun scripts/flight-window-sheet.ts          flight-window.png and flight-card.png, with Lustre Postcards
+ *   bun scripts/flight-window-sheet.ts bare     the same two without it: -bare.png
+ *   bun scripts/flight-window-sheet.ts places   every picture of the pack in the Standard and the Small window, to
+ *                                               choose its row in Places.lua: flight-places-<1, 2, ...>.png
+ *   bun scripts/flight-window-sheet.ts joins    neighbors on real flights, halfway between them: flight-joins.png
  * scripts/flight-window-sheet.lua runs the real Lua on the stubs of the specs and says where each texture lies; here
  * they are only laid down with the shipped files. To compare with the mockup of scripts/flight-sheet.ts.
  *
@@ -91,6 +95,7 @@ function font(): string {
 function paint(c: Canvas, left: number, top: number, k: number, args: string[]): void {
   const run = Bun.spawnSync(["luajit", "scripts/flight-window-sheet.lua", ...args], {
     cwd: ROOT,
+    env: { ...process.env },
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -98,7 +103,7 @@ function paint(c: Canvas, left: number, top: number, k: number, args: string[]):
   let cut = [0, 0, 0, 0];
   for (const line of run.stdout.toString().trim().split("\n")) {
     const [what, name = "", ...rest] = line.split("\t");
-    if (what === "box") continue;
+    if (what === "box" || !name) continue; // or a word of the stubs
     if (what === "clip") cut = [Number(name), ...rest.map(Number)];
     else if (what === "text") {
       const [x = 0, y = 0, size = 0, r = 0, g = 0, b = 0, a = 0, outline = 0] = rest
@@ -154,50 +159,121 @@ function paint(c: Canvas, left: number, top: number, k: number, args: string[]):
 }
 
 const [NOON, DAWN, DUSK, NIGHT] = ["0.5", "0.25", "0.75", "0"];
-const c = new Canvas(2200, 1850);
-for (let i = 0; i < c.px.length; i += 4) c.px.set([70, 84, 62, 255], i);
-const moments = ["5", "88", "176", "305", "407"];
-moments.forEach((m, i) => {
-  paint(c, 30 + i * 430, 30, 1, ["standard", m, NOON]);
-});
-moments.slice(0, 3).forEach((m, i) => {
-  paint(c, 30 + i * 720, 200, 2, ["standard", m, NOON]);
-});
-["240", "380", "unknown"].forEach((m, i) => {
-  paint(c, 30 + i * 720, 480, 2, ["standard", m, NOON]);
-});
-[DAWN, DUSK, NIGHT].forEach((hour, i) => {
-  paint(c, 30 + i * 720, 760, 2, ["standard", "311", hour, "windrider"]);
-});
-paint(c, 30, 1040, 2, ["large", "176", NOON]);
-paint(c, 30, 1380, 1, ["small", "176", NOON]);
-paint(c, 920, 1040, 2, ["small", "300", NOON]);
-paint(c, 920, 1200, 2, ["small", "20", NOON]);
-// A long name beside the longest words for the time.
-const LONG = ["gryphon", "Stonetalon Peak, Stonetalon Mountains", "Almost there"];
-paint(c, 30, 1540, 2, ["standard", "300", NOON, ...LONG]);
-paint(c, 740, 1540, 1.6, ["large", "300", NOON, ...LONG]);
-paint(c, 1440, 1540, 2, ["small", "300", NOON, ...LONG]);
-mkdirSync(join(ROOT, "dist", "sheets"), { recursive: true });
-await Bun.write(join(ROOT, "dist", "sheets", "flight-window.png"), encodePng(c.w, c.h, c.px));
-
-// The postcard: as it opens (seconds after touchdown), at rest, by night, and the short one.
-const d = new Canvas(2400, 2300);
-for (let i = 0; i < d.px.length; i += 4) {
-  const left = ((i / 4) % d.w) * 2 < d.w;
-  d.px.set(left ? [70, 84, 62, 255] : [214, 222, 232, 255], i);
+const green = (w: number, h: number): Canvas => {
+  const c = new Canvas(w, h);
+  for (let i = 0; i < c.px.length; i += 4) c.px.set([70, 84, 62, 255], i);
+  return c;
+};
+async function save(name: string, c: Canvas): Promise<void> {
+  mkdirSync(join(ROOT, "dist", "sheets"), { recursive: true });
+  await Bun.write(join(ROOT, "dist", "sheets", `${name}.png`), encodePng(c.w, c.h, c.px));
 }
-["postcard", "runes"].forEach((form, row) => {
-  ["0.12", "0.3", "0.45", "0.6", "0.75"].forEach((m, i) => {
-    paint(d, 60 + i * 470, 40 + row * 360, 1, ["card", m, NOON, form, "theramore"]);
+
+/** Neighbors on flights of the game, with the sharpest changes: snow, forest, desert, sea and night. */
+const JOINS = [
+  ["ironforge", "thelsamar"],
+  ["ironforge", "southshore"],
+  ["everlook", "talrendis"],
+  ["everlook", "orgrimmar"],
+  ["everlook", "moonglade"],
+  ["ratchet", "theramore"],
+  ["gadgetzan", "theramore"],
+  ["thalanaar", "theramore"],
+  ["orgrimmar", "splintertree"],
+  ["sentinel-hill", "stormwind"],
+  ["stormwind", "darkshire"],
+  ["darkshire", "sentinel-hill"],
+  ["darkshire", "booty-bay"],
+  ["darkshire", "nethergarde"],
+  ["undercity", "sepulcher"],
+  ["undercity", "tarren-mill"],
+  ["undercity", "hammerfall"],
+  ["cenarion-hold", "marshals-refuge"],
+  ["gadgetzan", "feathermoon"],
+  ["thorium-point", "ironforge"],
+  ["lakeshire", "morgans-vigil"],
+  ["bloodvenom", "everlook"],
+  ["rutheran", "auberdine"],
+  ["kargath", "stonard"],
+  ["chillwind", "aerie-peak"],
+  ["ironforge", "rogmar"],
+  ["darkshire", "farholde"],
+] as const;
+
+async function places(): Promise<void> {
+  const all = [...new Bun.Glob("*.blp").scanSync(join(ROOT, "addons/LustrePostcards/Textures"))]
+    .map((name) => name.slice(0, -4))
+    .sort();
+  for (let sheet = 0; sheet * 15 < all.length; sheet++) {
+    const c = green(3 * 530, 5 * 300);
+    all.slice(sheet * 15, sheet * 15 + 15).forEach((id, i) => {
+      const [x, y] = [10 + (i % 3) * 530, 10 + Math.floor(i / 3) * 300];
+      paint(c, x, y, 1.5, [`standard@${id},${id}`, "0", NOON]);
+      paint(c, x, y + 195, 1.3, [`small@${id},${id}`, "0", NOON]);
+    });
+    await save(`flight-places-${sheet + 1}`, c);
+  }
+}
+
+async function joins(): Promise<void> {
+  const c = green(3 * 530, 9 * 200);
+  JOINS.forEach((pair, i) => {
+    const at = [10 + (i % 3) * 530, 10 + Math.floor(i / 3) * 200] as const;
+    paint(c, ...at, 1.5, [`standard@${pair.join(",")}`, "0.5", NOON]);
   });
-  ["theramore", "everlook"].forEach((place, i) => {
-    paint(d, 60 + i * 1200, 780 + row * 590, 2, ["card", "2", NOON, form, place]);
+  await save("flight-joins", c);
+}
+
+async function all(bare: string): Promise<void> {
+  const c = green(2200, 1850);
+  const moments = ["5", "88", "176", "305", "407"];
+  moments.forEach((m, i) => {
+    paint(c, 30 + i * 430, 30, 1, ["standard", m, NOON]);
   });
-});
-paint(d, 860, 1370, 1, ["card", "2", NIGHT, "postcard", "ratchet"]);
-paint(d, 860, 1660, 1, ["card", "2", DUSK, "postcard", "talrendis"]);
-["standard", "large", "small"].forEach((size, i) => {
-  paint(d, 60 + i * 720, 2020, 1.6, ["card", "1", NOON, "short", "theramore", size]);
-});
-await Bun.write(join(ROOT, "dist", "sheets", "flight-card.png"), encodePng(d.w, d.h, d.px));
+  moments.slice(0, 3).forEach((m, i) => {
+    paint(c, 30 + i * 720, 200, 2, ["standard", m, NOON]);
+  });
+  ["240", "380", "unknown"].forEach((m, i) => {
+    paint(c, 30 + i * 720, 480, 2, ["standard", m, NOON]);
+  });
+  [DAWN, DUSK, NIGHT].forEach((hour, i) => {
+    paint(c, 30 + i * 720, 760, 2, ["standard", "311", hour, "windrider"]);
+  });
+  paint(c, 30, 1040, 2, ["large", "176", NOON]);
+  paint(c, 30, 1380, 1, ["small", "176", NOON]);
+  paint(c, 920, 1040, 2, ["small", "300", NOON]);
+  paint(c, 920, 1200, 2, ["small", "20", NOON]);
+  // A long name beside the longest words for the time.
+  const LONG = ["gryphon", "Stonetalon Peak, Stonetalon Mountains", "Almost there"];
+  paint(c, 30, 1540, 2, ["standard", "300", NOON, ...LONG]);
+  paint(c, 740, 1540, 1.6, ["large", "300", NOON, ...LONG]);
+  paint(c, 1440, 1540, 2, ["small", "300", NOON, ...LONG]);
+  await save(`flight-window${bare}`, c);
+
+  // The postcard: as it opens (seconds after touchdown), at rest, by night, and the short one.
+  const d = new Canvas(2400, 2300);
+  for (let i = 0; i < d.px.length; i += 4) {
+    const left = ((i / 4) % d.w) * 2 < d.w;
+    d.px.set(left ? [70, 84, 62, 255] : [214, 222, 232, 255], i);
+  }
+  ["postcard", "runes"].forEach((form, row) => {
+    ["0.12", "0.3", "0.45", "0.6", "0.75"].forEach((m, i) => {
+      paint(d, 60 + i * 470, 40 + row * 360, 1, ["card", m, NOON, form, "theramore"]);
+    });
+    ["theramore", "everlook"].forEach((place, i) => {
+      paint(d, 60 + i * 1200, 780 + row * 590, 2, ["card", "2", NOON, form, place]);
+    });
+  });
+  paint(d, 860, 1370, 1, ["card", "2", NIGHT, "postcard", "ratchet"]);
+  paint(d, 860, 1660, 1, ["card", "2", DUSK, "postcard", "talrendis"]);
+  ["standard", "large", "small"].forEach((size, i) => {
+    paint(d, 60 + i * 720, 2020, 1.6, ["card", "1", NOON, "short", "theramore", size]);
+  });
+  await save(`flight-card${bare}`, d);
+}
+
+const what = process.argv[2];
+if (what === "bare") process.env.NO_PACK = "1";
+if (what === "places") await places();
+else if (what === "joins") await joins();
+else await all(what === "bare" ? "-bare" : "");

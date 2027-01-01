@@ -1,6 +1,7 @@
 -- Packs (docs/plan/lustre-packs.md, ADR-0152): AddOns of ours with more art for Lustre. A pack is data: a list and its
 -- pictures. It loads on demand, and only Lustre asks for it: when a design of it is picked, or when its page opens.
--- Never in a fight. There is one, Lustre Circles.
+-- Never in a fight. There are two kinds: "circles" (Lustre Circles) and "postcards" (Lustre Postcards, the painted
+-- places of Flights).
 --
 -- Its folder name never changes once shipped: it is in the paths of the pictures. Its list is checked entry by entry,
 -- because a pack and a Lustre of different ages meet here. What is wrong is left out and reported.
@@ -47,6 +48,14 @@ local PACKS = {
             { id = "windfury", label = "Windfury", class = "SHAMAN", tree = 2 },
             { id = "tidecaller", label = "Tidecaller", class = "SHAMAN", tree = 3 },
         },
+    },
+    postcards = {
+        addon = "LustrePostcards",
+        title = "Lustre Postcards",
+        global = "LustrePostcardsPack",
+        api = 1,
+        out = false,
+        designs = {}, -- nobody picks one, so Lustre names none. Flights/Places.lua has the places
     },
 }
 
@@ -124,6 +133,7 @@ local CLASSES = {
     WARLOCK = true,
     DRUID = true,
 }
+local NO_TABLE = "it is no table"
 local KINDS = { glow = true, line = true, orbit = true, bloom = true, warm = true, hot = true } -- of Circles.lua
 local MOST_LAYERS = 8 -- the sublevels below the shimmer
 
@@ -181,7 +191,7 @@ end
 --- there are no more kinds than its own, the wedge and one veil.
 function Packs.CircleProblem(design)
     if type(design) ~= "table" then
-        return "it is no table"
+        return NO_TABLE
     elseif type(design.id) ~= "string" or not string.find(design.id, "^[%l%d]+$") then
         return "id"
     elseif type(design.label) ~= "string" or design.label == "" then
@@ -239,6 +249,19 @@ function Packs.CircleProblem(design)
     end
 end
 
+--- The same for a postcard: { id = a place of Flights/Places.lua }. Its picture is <folder><id>.blp, 1024 x 512.
+function Packs.PostcardProblem(design)
+    if type(design) ~= "table" then
+        return NO_TABLE
+    elseif type(design.id) ~= "string" then
+        return "id"
+    elseif not ns.FlightPlaces.Find(design.id) then
+        return "Lustre does not know this place"
+    end
+end
+
+local PROBLEM = { circles = Packs.CircleProblem, postcards = Packs.PostcardProblem }
+
 -- ---------------------------------------------------------------------------------------------
 -- Loading
 -- ---------------------------------------------------------------------------------------------
@@ -276,7 +299,7 @@ local function take(kind, pack)
     end
     local good, taken = {}, {}
     for i, design in ipairs(list.designs) do
-        local problem = Packs.CircleProblem(design)
+        local problem = PROBLEM[kind](design)
         if not problem and taken[design.id] then
             problem = "the id is there twice"
         end
@@ -340,7 +363,7 @@ end
 --- Switches a pack on in the AddOn list, for this character, and loads it. Not in a fight.
 function Packs.SwitchOn(kind)
     if InCombatLockdown() then
-        ns.Say("Lustre Circles can be switched on after the fight.")
+        ns.Say(PACKS[kind].title .. " can be switched on after the fight.")
         return false
     end
     C_AddOns.EnableAddOn(PACKS[kind].addon, character())

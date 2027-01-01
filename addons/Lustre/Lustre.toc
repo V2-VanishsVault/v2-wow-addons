@@ -46,6 +46,7 @@ BorderWidth.lua
 ActionBorders.lua
 # Ends of their own for unit frames and cast bars (docs/plan/unit-shapes.md). Borders ask for them.
 Shapes\Profiles.lua
+Shapes\Pieces.lua
 Shapes\Shapes.lua
 Shapes\CastShapes.lua
 Borders.lua
@@ -54,12 +55,13 @@ PortraitLooks.lua
 PortraitRings.lua
 Ornaments.lua
 TalentTree.lua
-# Lustre Circles, the AddOn with more circles (docs/plan/lustre-packs.md).
+# Lustre Circles and Lustre Postcards, the AddOns with more art (docs/plan/lustre-packs.md).
 Packs.lua
 CircleDesigns.lua
 Circles.lua
 BorderPage.lua
 PortraitPop.lua
+PackRow.lua
 PortraitPage.lua
 ArrowTilt.lua
 ArrowArt.lua
@@ -176,6 +178,8 @@ CombatText\Lines.lua
 CombatText\Page.lua
 # Whole looks with one click (docs/plan/presets.md). After everything they can change.
 Presets\Rules.lua
+Presets\LayoutRules.lua
+Presets\Layout.lua
 Presets\Looks.lua
 Presets\Text.lua
 Presets\Presets.lua

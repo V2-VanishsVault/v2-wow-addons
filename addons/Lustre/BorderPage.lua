@@ -200,6 +200,57 @@ local function bare()
     return names[1] and table.concat(names, " and "), steps
 end
 
+-- How many pixels wide DaylightUI lays the border of a nameplate (Plate.BORDER and the layout in its Plate.lua, in our
+-- words), with a Border width of ours on top. nil without its settings. The target's extra size is left out.
+local function platePx(percent)
+    local function get(path)
+        local saved = API.GetSetting("Nameplates", path)
+        return type(saved) == "number" and saved or nil
+    end
+    local Pixel = ns.DUI.Pixel
+    local w, h, base = get("width"), get("height"), shape("borderPx")
+    if not (w and h and type(base) == "number" and Pixel and Pixel.Px) then
+        return nil
+    end
+    if not plateOwn() then
+        base = math.max(3, math.floor(base * 0.5 + 0.5))
+    end
+    base = math.min(base, math.max(1, math.floor((h - 2) / 2))) -- (by the setting itself, not in pixels)
+    local scale = (get("scale") or 1) / Pixel.Px(UIParent, 1)
+    w, h = w * scale, h * scale
+    local px = math.min(base, math.max(0, math.floor((h - 1) / 2)))
+    return percent == 100 and px or ns.BorderWidth.Px(px, w, h, percent)
+end
+
+-- A nameplate's border under 3 pixels has no band to shade: DaylightUI's own shows, and the player sees no reason.
+local function thinPlate()
+    local now = platePx(Borders.WidthOf("plate"))
+    if not now or now >= THIN then
+        return nil
+    elseif platePx(100) >= THIN then
+        -- The width for all borders counts too: this one makes up for it, as far as it goes.
+        local all = Borders.WidthOf("all")
+        local wide = math.min(2, math.ceil(2000 / all) / 20)
+        if platePx(math.floor(all * wide + 0.5)) < THIN then
+            return {
+                text = "Border width under All borders is so low that nameplates show DaylightUI's own border. "
+                    .. "Raise it there.",
+            }
+        end
+        return {
+            text = "At this Border width the border is under 3 pixels, so nameplates show DaylightUI's own.",
+            button = "Make it wider",
+            fix = function()
+                page.Save({ { key = Borders.SettingKey("plate", "width"), value = wide } })
+            end,
+        }
+    end
+    return {
+        text = "Your nameplates are so low that their border is under 3 pixels. They show DaylightUI's own. Raise "
+            .. "Health bar height in DaylightUI to see this one.",
+    }
+end
+
 local function lasting()
     local style = picked()
     if unused() then
@@ -219,7 +270,9 @@ local function lasting()
         return nil -- (action buttons take nothing but the style from the settings asked for below)
     end
     local px = shape("borderPx")
-    local thin = type(px) == "number" and px < THIN
+    -- Nameplates that follow the general thickness never take less than 3 pixels from it.
+    local thin = type(px) == "number" and px < THIN and (place().id ~= "plate" or plateOwn())
+    local low = place().id == "plate" and not thin and thinPlate() or nil
     if shape("heavyBorder") == false then
         return {
             text = "Heavy border is off in DaylightUI, so this border does not show.",
@@ -236,6 +289,8 @@ local function lasting()
                 page.Save({ setShape("borderPx", THICK) })
             end,
         }
+    elseif low then
+        return low
     elseif Borders.LightIsOff(source()) then
         return {
             text = "You turned Border glow off in DaylightUI, so this border has no light.",
@@ -283,21 +338,13 @@ local function reason()
     return why
 end
 
--- How the ends of a nameplate lean, as Borders.Picture takes it: DaylightUI's own settings for the health bar on enemy
--- nameplates. Friendly ones have straight ends there, whatever is set. nil for another place.
+-- How the ends of a nameplate lean, as Borders.Picture takes it. nil for another place.
 local function ends()
-    local function get(path)
-        return API.GetSetting("Nameplates", path)
-    end
     if place().id ~= "plate" then
         return nil
     end
-    local lean = get("slantAngle")
-    lean = type(lean) == "number" and lean > 0 and lean or 0.6
-    local function at(on, flipped)
-        return get(on) == true and (get(flipped) == true and -lean or lean) or 0
-    end
-    return { left = at("slantLeft", "slantUnderLeft"), right = at("slant", "slantUnder") }
+    local left, right = Tints.PlateLean()
+    return { left = left, right = right }
 end
 
 -- How wide the border of the example is: as in game on a box of its size, with the player's width.

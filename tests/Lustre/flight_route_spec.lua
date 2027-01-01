@@ -1,7 +1,9 @@
 -- The route of a flight, its places and the strip of pictures (Flights/Places.lua, Route.lua, Strip.lua).
 local Daylight = dofile("tests/stubs/daylightui.lua")
+local Postcards = dofile("tests/stubs/postcards.lua")
 
-local function boot()
+-- pack: with Lustre Postcards beside Lustre, not loaded yet.
+local function boot(pack)
     local session =
         Harness.new({ skipFiles = { "/Animations/", "/Swatches%.lua$", "/InfoBar/", "/DayArc/Arc", "/DayArc/Page" } })
     local env = session.env
@@ -12,6 +14,9 @@ local function boot()
         end,
     }
     Daylight.install(session, { saved = { Lustre = {} } })
+    if pack then
+        Postcards.install(session)
+    end
     local ns = session:load("Lustre")
     return { session = session, env = env, world = session.world, ns = ns, R = ns.FlightRoute, P = ns.FlightPlaces }
 end
@@ -58,22 +63,50 @@ describe("the places", function()
     end)
 
     it("names files that are there, each with its dark", function()
-        local P = boot().P
-        local names = { P.LAND.forest, P.LAND.mountains, P.LAND.desert }
-        for _, place in ipairs(P.LIST) do
-            names[#names + 1] = P.Art(place)
+        local P = boot(true).P
+        local files = {}
+        for _, name in pairs(P.LAND) do
+            files[name] = "addons/Lustre/Textures/" .. name .. ".blp"
         end
-        for _, name in ipairs(names) do
-            local file = io.open("addons/Lustre/Textures/" .. name .. ".blp", "rb")
-            assert.truthy(file, name)
+        for _, place in ipairs(P.LIST) do
+            assert.is_nil(P.Art(place), place.id)
+            assert.equals(P.DARK[P.Land(place)], P.Dark(place))
+        end
+        P.Ask()
+        local bare = {}
+        for _, place in ipairs(P.LIST) do
+            local art = P.Art(place)
+            if art then
+                files[place.id] = string.gsub(string.gsub(art, "^Interface\\AddOns\\", "addons/"), "\\", "/")
+                assert.equals(P.DARK[place.id], P.Dark(place))
+            else
+                bare[#bare + 1] = place.id
+            end
+        end
+        assert.same({ "rogmar", "farholde", "summit", "foothills" }, bare)
+        for name, path in pairs(files) do
+            local file = io.open(path, "rb")
+            assert.truthy(file, path)
             file:close()
             assert.equals(3, #P.DARK[name])
         end
-        local count = 0
-        for _ in pairs(P.DARK) do
-            count = count + 1
+        for name in pairs(P.DARK) do
+            assert.truthy(files[name], name)
         end
-        assert.equals(#names, count)
+    end)
+
+    it("asks for the pack only when it is there, and not in a fight", function()
+        local it = boot()
+        it.P.Ask()
+        assert.equals("missing", it.ns.Packs.State("postcards"))
+        it = boot(true)
+        assert.equals("ready", it.ns.Packs.State("postcards")) -- it does not load by itself
+        it.session:setCombat(true)
+        it.P.Ask()
+        assert.is_nil(it.P.Art(it.P.Find("stormwind")))
+        it.session:setCombat(false)
+        assert.equals("loaded", it.ns.Packs.State("postcards"))
+        assert.truthy(it.P.Art(it.P.Find("stormwind")))
     end)
 
     it("cuts a picture around its row, and never beyond its edge", function()
@@ -83,6 +116,8 @@ describe("the places", function()
             assert.near(want[1], top, 0.001)
             assert.near(want[2], foot, 0.001)
         end
+        local top = P.Rows({ row = -250, land = "forest" }, 0.3, true) -- the landscape, whatever its picture has
+        assert.near(0.2 + 45 / 512, top, 0.001)
     end)
 
     it("knows whether a map is the place's, and says when it cannot tell", function()
@@ -306,7 +341,8 @@ describe("the strip", function()
     end)
 
     it("shows the landscape until the picture is loaded", function()
-        local it = boot()
+        local it = boot(true)
+        it.P.Ask()
         local made = it.ns.FlightStrip.New(it.env.CreateFrame("Frame"))
         made.Lay(it.ns.FlightWindow.SIZES.standard)
         for _, slot in ipairs(made.slots) do
@@ -330,6 +366,29 @@ describe("the strip", function()
         assert.equals(1, (select(4, slot.art:GetVertexColor())))
         assert.falsy(slot.land:IsShown())
         assert.falsy(made.Coming())
+    end)
+
+    it("takes the pictures of a pack that comes while it shows, each with its own rows", function()
+        local it = boot(true)
+        local made = it.ns.FlightStrip.New(it.env.CreateFrame("Frame"))
+        local S = it.ns.FlightWindow.SIZES.standard
+        made.Lay(S)
+        made.Set(flight(it.R, { 43, 32 }, {}), false) -- Aerie Peak, Theramore: both have a row
+        local slot = made.slots[1]
+        made.Tick(1)
+        assert.falsy(slot.art:IsShown())
+        assert.truthy(slot.land:IsShown())
+        -- The landscape has rows of its own, below its sky.
+        assert.near(0.5 + 90 / 512, (slot.land._texCoord[3] + slot.land._texCoord[4]) / 2, 0.001)
+        it.P.Ask()
+        made.Tick(2)
+        assert.matches("LustrePostcards\\Textures\\aerie%-peak%.blp$", slot.art:GetTexture())
+        local top, foot = it.P.Rows(it.P.Find("aerie-peak"), S.h / S.pw)
+        assert.near(top, slot.art._texCoord[3], 0.001)
+        assert.near(foot, slot.art._texCoord[4], 0.001)
+        assert.truthy(made.Coming())
+        made.Tick(3)
+        assert.falsy(slot.land:IsShown())
     end)
 
     it("mirrors the second of two equal landscapes", function()

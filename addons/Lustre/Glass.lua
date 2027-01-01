@@ -10,7 +10,7 @@
 --   caps   a curve wider than the border: the same three, over the contents' square corners
 --   sheen, two sparkles                                        (over the contents)
 -- Shells we cannot follow (no band, a cut corner, a size the game keeps secret on an angled frame, a frame that
--- paints its own border corners) keep DaylightUI's border whole.
+-- paints its own border corners, an end of the Shapes page that is no straight line) keep DaylightUI's border whole.
 local _, ns = ...
 if not ns.me then
     return
@@ -276,8 +276,17 @@ local function layoutSet(set, s, g, kind, stops)
                 bo, bi = inAt(e, H - yo, -one, H), inAt(e, H - yi, T + one, H)
             end
             if side == "LEFT" then
-                quad(tex, s, "LEFT", "LEFT", "TOP", "BOTTOM", xo, -yo, bo, yo, xi, -yi, bi, yi)
+                if e.ours then -- (its lower corner may be out: then the corners below would give no rectangle)
+                    ns.EndPieces.Place(tex, s, side, H, { xo, yo, bo, H - yo }, { xi, yi, bi, H - yi })
+                    tex:Show()
+                else
+                    quad(tex, s, "LEFT", "LEFT", "TOP", "BOTTOM", xo, -yo, bo, yo, xi, -yi, bi, yi)
+                end
                 tex:SetTexCoord(u, v0, u, v0, u, vT, u, vT)
+            elseif e.ours then
+                ns.EndPieces.Place(tex, s, side, H, { xo, yo, bo, H - yo }, { xi, yi, bi, H - yi })
+                tex:Show()
+                tex:SetTexCoord(u, vT, u, vT, u, v0, u, v0)
             else
                 quad(tex, s, "RIGHT", "RIGHT", "TOP", "BOTTOM", -xi, -yi, -bi, yi, -xo, -yo, -bo, yo)
                 tex:SetTexCoord(u, vT, u, vT, u, v0, u, v0)
@@ -467,7 +476,7 @@ local function cutCorners(p, set, hollow)
         local tex = set[key]
         local e = isLeft(key) and g.l or g.r
         local top = key:find("TOP") ~= nil
-        if tex and hollow and g.R > g.T and not e.angled then
+        if tex and (e.ours or hollow and g.R > g.T and not e.angled) then -- (ours is clear inside: Shapes.lua)
             unmask(p.masks, tex, "corner")
         elseif tex then
             local E = e.angled and g.T or math.max(g.T, g.R)
@@ -589,6 +598,7 @@ end
 
 local panes = setmetatable({}, { __mode = "k" }) -- shell -> its pane
 local joins = setmetatable({}, { __mode = "k" }) -- shell -> its portrait's ring { side, half, off, y, ... }
+local sockets = setmetatable({}, { __mode = "k" }) -- shell -> { geo, Socket, join }: its portrait's last layout
 
 local function put(list, tex)
     if tex and tex:IsShown() then
@@ -682,8 +692,13 @@ end
 
 -- A shell's two ends, with the portrait that stands there.
 local function endsOf(s, H)
-    local sl = Style.GetSlant(s:GetParent())
+    local frame = s:GetParent()
+    local sl = Style.GetSlant(frame)
     local l, r = endOf(sl, "left", H), endOf(sl, "right", H)
+    if ns.EndPieces then
+        ns.EndPieces.Read(l, frame, "left")
+        ns.EndPieces.Read(r, frame, "right")
+    end
     if s.opts.coveredEnd then
         (s.opts.coveredEnd == "left" and l or r).bare = true
     end
@@ -726,6 +741,8 @@ local function resize(s, w, h)
     end
 end
 
+local layoutPortrait -- below
+
 --- Borders.lua calls this from the style's layout, with what DaylightUI hands a shell style.
 --- watchSize(over, s, fn): fn(s, w, h) runs when over gets another size.
 function Glass.Layout(layer, look, watchSize)
@@ -734,6 +751,7 @@ function Glass.Layout(layer, look, watchSize)
     local p, H, colors = panes[s], known(look.h), shellColors(s)
     local sl = Style.GetSlant(frame)
     local slanted = sl and sl.cut and sl.cut > 0 and sl.side
+    local l, r = endsOf(s, H)
     if
         not (Glass.active and colors)
         or not look.heavy
@@ -742,10 +760,20 @@ function Glass.Layout(layer, look, watchSize)
         or s.opts.onPaint
         or type(s.styleHid) ~= "table"
         or (slanted and not H)
+        or l.shape
+        or r.shape
     then
         ns.Shine.Hide(s)
+        -- Between two ends as deep as each other DaylightUI lays the portrait before the shell, while our pane is still
+        -- on: then its ring would stay glass.
+        local socket = p and p.on and sockets[s]
+        if socket then
+            joins[s] = nil
+            Glass.ClearJoin(socket[3])
+        end
         return hidePane(p)
     end
+    local was = p and p.on
     if not p then
         local over = CreateFrame("Frame", nil, layer)
         over:SetAllPoints(layer)
@@ -756,13 +784,15 @@ function Glass.Layout(layer, look, watchSize)
         watchSize(over, s, resize)
     end
     p.over:SetFrameLevel(frame:GetFrameLevel() + 11)
-    local l, r = endsOf(s, H)
     local g = { T = look.borderPx, R = look.cornerPx, one = DUI.Pixel.Px(s, 1), W = known(look.w), H = H, l = l, r = r }
     layoutPane(p, g, colors)
     cutOutside(p, s.shadow or {}, s.glow, true)
     putAway(s, p, s.styleHid)
     paintShell(s)
     ns.Shine.Lay(s, p.over, g)
+    if not was and sockets[s] then -- the other way round: the portrait was laid while there was no pane
+        layoutPortrait(frame, sockets[s][1], sockets[s][2])
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -972,9 +1002,12 @@ local function newRing(home, sub)
     return r
 end
 
-local function layoutPortrait(f, geo, Socket)
+function layoutPortrait(f, geo, Socket)
     local s = Style.GetShell(f)
     local j = s and geo and Socket.Join(f)
+    if s then
+        sockets[s] = j and { geo, Socket, j } or nil
+    end
     if s and s.join and s.join ~= j then
         hideRing(ringsOf[s.join])
     end

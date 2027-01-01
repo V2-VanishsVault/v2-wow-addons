@@ -6,30 +6,47 @@
 -- keys this Lustre does not know }.
 --
 --   Presets.All(), Presets.Find(id)   ours, then the player's
---   Presets.Use(look, done)           done() runs when it is over. False when it cannot start now
---   Presets.Undo(done)                the same. One step; it works after a reload too
+--   Presets.Use(look, done, full)     done() runs when it is over. False when it cannot start now. full = with its
+--                                     layout: Layout.lua writes that after the look
+--   Presets.LayoutWhy(look)           why its layout cannot be used now: "none", "screen", "unlock", or nil
+--   Presets.Undo(done)                the same. One step, look and layout together; it works after a reload too
+--   Presets.Halfway()                 whether a layout was not written to its end: only Undo helps then
 --   Presets.CanUndo()                 the name of the look it would take back, or nil
---   Presets.State()                   { busy } or { look, changed }: the look in use, and whether it is so still
+--   Presets.State()                   { busy, waits } or { look, changed, lookOnly }: the look in use, whether it
+--                                     is no longer so, and whether its layout was not used. waits = "fight" or
+--                                     "unlock": the positions follow after it
 --   Presets.result                    what the last click came to, for the page's line: see finish and Undo
---   Presets.Save(id)                  the look as it is now, as a new one or over one of the player's. Its look, or nil
---   Presets.Add(name, set), Presets.Rename(id, name), Presets.Delete(id), Presets.IsFull()
+--   Presets.Save(o)                   the look as it is now. o = { name, id = the one it goes over, full = with the
+--                                     layout }, or just an id: that one keeps its kind. Its look, or nil and why:
+--                                     "busy", "full" (too many), "big", "spots" (could not be read)
+--   Presets.Add(name, set, o)         one from a text. o = { layout, full }
+--   Presets.Rename(id, name)          false when another of the player's has that name
+--   Presets.Suggest(), Presets.FreeName(name), Presets.ByName(name)
+--   Presets.Delete(id), Presets.IsFull()
 --   Presets.RemoveOwn()               all of the player's own looks go, for "Reset page"
 --   Presets.Removed()                 how many of them Undo brings back before it takes a look back, or nil
---   Presets.BringBack()               brings those back
+--   Presets.BringBack()               brings those back. The name, when it was a single one that was deleted
+--
+-- One of the player's has more: layout (LayoutRules.lua; without it the look is all there is), sent = true for one that
+-- came as a text, lacks = true for a Full preset that was sent without its layout.
 --
 -- Saved in DaylightUI's profile: presets.parts.<part>, presets.readyBars, presets.used (an id), presets.left (what that
--- look did not set: keys, and "part:<id>" for a part that was off), presets.before (the way back) and presets.removed
--- (the number of the last reset). The player's own looks are in LustrePresetsDB, for every character and profile, and
--- so are those a reset removed: removed = { { n = its number, was = presets.removed before it, list }, ... }, and
--- resets = the highest such number there ever was.
+-- look did not set: keys, "part:<id>" for a part that was off, "layout" when only the look was used, and "ours:",
+-- "sizes:" or "spots:" with a key of the layout), presets.before (the way back; its layout = { old, new, pending =
+-- true until all was written }) and presets.removed (the number of the last reset or delete). The player's own
+-- looks are in
+-- LustrePresetsDB, for every character and profile, and so are those that were removed: removed = { { n = its number,
+-- was = presets.removed before it, list, at = where the one stood that was deleted }, ... }, and resets = the highest
+-- such number there ever was.
 local _, ns = ...
-if not ns.me or not ns.PresetRules then
+if not ns.me or not ns.PresetRules or not ns.Layout then
     return
 end
 
 local API, me, Places, Rules = ns.API, ns.me, ns.Places, ns.PresetRules
 local Presets = { MOST = 30, NAME_LETTERS = 30 }
-local RESETS = 3 -- so many resets can be taken back
+local Layout, LayoutRules = ns.Layout, ns.LayoutRules
+local RESETS, DELETES = 3, 10 -- so many can be taken back
 ns.Presets = Presets
 
 Presets.ready = Places.ready
@@ -102,6 +119,17 @@ local function db()
     return all
 end
 
+local function ownLine(full, entry)
+    if full and entry.from == "text" then
+        return "A Full preset from somebody else: a look, and where the frames stand and how large they are."
+    elseif full then
+        return "A Full preset of your own: the look, and where your frames stand and how large they are."
+    elseif entry.full == true then
+        return "A Full preset that was sent without its layout. Only its look is here."
+    end
+    return "A look of your own."
+end
+
 -- A saved entry as a look, or nil when it is not in order: then it stays saved, and is not shown.
 local function asLook(entry)
     local n = type(entry) == "table" and entry.n
@@ -111,14 +139,18 @@ local function asLook(entry)
         return nil
     end
     local set, gone = Rules.Clean(entry.set)
+    local layout = LayoutRules.Clean(entry.layout)
     local name = cleanName(entry.name)
     return {
         id = "own:" .. n,
         name = name ~= "" and name or "My look " .. n,
-        line = "A look of your own.",
+        line = ownLine(layout ~= nil, entry),
         set = set,
         gone = gone,
         own = true,
+        layout = layout,
+        sent = entry.from == "text",
+        lacks = entry.full == true and not layout,
     }
 end
 
@@ -171,16 +203,56 @@ function Presets.IsFull()
     return #Presets.Own() >= Presets.MOST
 end
 
-local function put(name, set)
+-- more = { layout, from, full } of the entry. Nothing is kept that could not be shown again.
+local function put(name, set, more)
     if Presets.IsFull() then
-        return nil
+        return nil, "full"
     end
     local all = db()
     local entry = { n = all.next, name = name, set = set }
+    for key, value in pairs(more or {}) do
+        entry[key] = value
+    end
+    if not ns.PresetText.Plain(entry) then
+        return nil, "big"
+    end
     all.next = all.next + 1
     all.list[#all.list + 1] = entry
     Presets.Forget()
     return Presets.Find("own:" .. entry.n)
+end
+
+--- The player's look with that name. Large and small letters are the same.
+function Presets.ByName(name)
+    local wanted = string.lower(cleanName(name))
+    for _, look in ipairs(Presets.Own()) do
+        if string.lower(look.name) == wanted then
+            return look
+        end
+    end
+end
+
+local function numbered(base, n)
+    while Presets.ByName(base .. " " .. n) do
+        n = n + 1
+    end
+    return base .. " " .. n
+end
+
+--- "My look 1", or the next that is free.
+function Presets.Suggest()
+    return numbered("My look", 1)
+end
+
+--- That name, or with a number behind it when the player has it already.
+function Presets.FreeName(name)
+    name = cleanName(name)
+    if name == "" then
+        return Presets.Suggest()
+    elseif not Presets.ByName(name) then
+        return name
+    end
+    return numbered(ns.InfoBar.CleanText(name, Presets.NAME_LETTERS - 4), 2)
 end
 
 -- All parts as they are now, also those that are switched off. What is the default is not named, but for the colors of
@@ -202,56 +274,98 @@ local function current()
     return set
 end
 
-function Presets.Save(id)
-    if Places.Busy() then
+local working = false -- a look or its layout is being written, or waits for the end of a fight
+
+function Presets.Save(o)
+    if type(o) ~= "table" then
+        o = { id = o }
+    end
+    if working or Places.Busy() then
+        return nil, "busy"
+    end
+    local known = o.id and own().entries[o.id]
+    if o.id and not known then
         return nil
-    elseif not id then
-        local taken, n = {}, 1
-        for _, look in ipairs(Presets.Own()) do
-            taken[look.name] = true
-        end
-        while taken["My look " .. n] do
-            n = n + 1
-        end
-        return put("My look " .. n, current())
     end
-    local known = own().entries[id]
-    if known then
-        known.entry.set = current()
-        Presets.Forget()
-        if ns.Get("presets.used") == id then
-            ns.Set("presets.left", {}) -- now all of it is as the look says
-        end
-        return Presets.Find(id)
+    local full = o.full
+    if full == nil and known then
+        full = Presets.Find(o.id).layout ~= nil
     end
+    local couldMove = full and Layout.CanMove()
+    local set, layout = current(), full and Layout.Now() or nil
+    if couldMove and not Layout.CanMove() then
+        return nil, "spots" -- it failed while they were read: a Full preset without them would be half of one
+    end
+    if not known then
+        return put(Presets.FreeName(o.name or Presets.Suggest()), set, { layout = layout })
+    end
+    local entry = { n = known.entry.n, name = known.entry.name, set = set, layout = layout }
+    if o.name and cleanName(o.name) ~= "" then
+        entry.name = cleanName(o.name)
+    end
+    if not ns.PresetText.Plain(entry) then
+        return nil, "big"
+    end
+    db().list[known.at] = entry
+    Presets.Forget()
+    if ns.Get("presets.used") == o.id then
+        ns.Set("presets.left", {}) -- now all of it is as the look says
+    end
+    return Presets.Find(o.id)
 end
 
---- Keeps a look from elsewhere. set must be clean (Rules.Clean).
-function Presets.Add(name, set)
-    return put(cleanName(name), set)
+--- Keeps a look from elsewhere. set and o.layout must be clean (Rules.Clean, LayoutRules.Clean).
+function Presets.Add(name, set, o)
+    o = o or {}
+    return put(Presets.FreeName(name), set, { layout = o.layout, full = o.full == true or nil, from = "text" })
 end
 
 --- Nothing, or only codes, leaves the old name.
 function Presets.Rename(id, name)
     local known, clean = own().entries[id], cleanName(name)
     if known and clean ~= "" then
+        local other = Presets.ByName(clean)
+        if other and other.id ~= id then
+            return false
+        end
         known.entry.name = clean
         Presets.Forget()
     end
+    return true
+end
+
+-- Keeps looks that were removed, so that Undo can bring them back.
+local function removed(batch)
+    local all = db()
+    local was = number(ns.Get("presets.removed")) or 0
+    batch.n, batch.was = math.max(was, number(all.resets) or 0) + 1, was
+    all.removed, all.resets = all.removed or {}, batch.n
+    table.insert(all.removed, batch)
+    local left = batch.at and DELETES or RESETS
+    for i = #all.removed, 1, -1 do
+        if (all.removed[i].at ~= nil) == (batch.at ~= nil) then
+            left = left - 1
+            if left < 0 then
+                table.remove(all.removed, i)
+            end
+        end
+    end
+    Presets.Forget()
+    ns.Set("presets.removed", batch.n)
 end
 
 function Presets.Delete(id)
     local known = own().entries[id]
     if known then
-        table.remove(db().list, known.at)
-        Presets.Forget()
+        local entry = table.remove(db().list, known.at)
+        removed({ list = { entry }, at = known.at })
     end
 end
 
--- The last reset that can still be taken back.
+-- The last reset or delete that can still be taken back.
 local function lastRemoved()
-    local removed = db().removed
-    return removed and removed[#removed]
+    local all = db().removed
+    return all and all[#all]
 end
 
 function Presets.RemoveOwn()
@@ -265,26 +379,20 @@ function Presets.RemoveOwn()
     for i, entry in ipairs(all.list) do
         table.insert(entries[i] and gone or keep, entry) -- what is not in order is not shown, so it stays
     end
-    local was = number(ns.Get("presets.removed")) or 0
-    local n = math.max(was, number(all.resets) or 0) + 1
-    all.list, all.removed, all.resets = keep, all.removed or {}, n
-    table.insert(all.removed, { n = n, was = was, list = gone })
-    if #all.removed > RESETS then
-        table.remove(all.removed, 1)
-    end
-    Presets.Forget()
-    ns.Set("presets.removed", n)
+    all.list = keep
+    removed({ list = gone })
 end
 
 -- batch = one of db().removed. Looks that were saved since stay, behind those that come back.
 local function bringBack(batch)
-    local all, list = db(), {}
-    for _, entries in ipairs({ batch.list, all.list }) do
-        for _, entry in ipairs(entries) do
-            list[#list + 1] = entry
+    local all = db()
+    local first = number(batch.at) or 1
+    for i, entry in ipairs(batch.list) do
+        if type(entry) == "table" and Presets.ByName(entry.name) then
+            entry.name = Presets.FreeName(entry.name) -- another one got that name since
         end
+        table.insert(all.list, math.min(first + i - 1, #all.list + 1), entry)
     end
-    all.list = list
     for i, one in ipairs(all.removed or {}) do
         if one == batch then
             table.remove(all.removed, i)
@@ -300,7 +408,7 @@ function Presets.Removed()
     local last, before = lastRemoved(), ns.Get("presets.before")
     if not last then
         return nil
-    elseif type(before) == "table" and type(before.steps) == "table" and before.steps[1] then
+    elseif type(before) == "table" and (type(before.layout) == "table" or (before.steps or {})[1]) then
         if (number(before.resets) or 0) >= last.n then
             return nil
         end
@@ -313,7 +421,7 @@ function Presets.BringBack()
     if last then
         bringBack(last)
     end
-    return last ~= nil
+    return last ~= nil, last and last.at and last.list[1] and cleanName(last.list[1].name) or nil
 end
 
 -- DaylightUI's Undo puts only settings back. So a reset changes one of ours, and when its Undo puts that back, the
@@ -323,10 +431,10 @@ me.On("SettingChanged", function(scope, path, value)
     if scope ~= "Lustre" or path ~= "presets.removed" or type(undo) ~= "table" or undo.busy ~= true then
         return
     end
-    local removed = db().removed or {}
-    for i = #removed, 1, -1 do
-        if (number(removed[i].was) or 0) == (number(value) or 0) then
-            bringBack(removed[i])
+    local all = db().removed or {}
+    for i = #all, 1, -1 do
+        if not all[i].at and (number(all[i].was) or 0) == (number(value) or 0) then
+            bringBack(all[i])
             return
         end
     end
@@ -471,12 +579,15 @@ local function saved(key)
 end
 
 local function canStart()
-    return Presets.ready and not InCombatLockdown() and not Places.Busy()
+    return Presets.ready and not working and not InCombatLockdown() and not Places.Busy()
 end
 
 -- Presets.result: { undone = true after Undo, notes = what was not changed, stays = what the player changed since,
--- refused = why nothing was changed, back = whether all could be put back then }.
+-- refused = why nothing was changed, back = whether all could be put back then, stopped = another profile came in
+-- between, halfway = an error stopped it and not all could be put back, layout = true when the layout was written
+-- too }.
 local function finish(result, done)
+    working = false
     Presets.result = result
     if done then
         done()
@@ -484,8 +595,69 @@ local function finish(result, done)
     API.RefreshOptions()
 end
 
-function Presets.Use(look, done)
-    if not canStart() then
+-- fn, run as the next part of a use or an Undo. After an error in it the page must not wait for it for ever.
+local function safely(done, fn)
+    return function(...)
+        if not ns.Try(fn, ...) then
+            finish({ halfway = true }, done)
+        end
+    end
+end
+
+function Presets.LayoutWhy(look)
+    if not look.layout then
+        return "none"
+    elseif not Layout.SameScreen(look.layout) then
+        return "screen"
+    elseif API.IsUnlocked() then
+        return "unlock"
+    end
+end
+
+local wayBack, writeLayout -- further down
+local KINDS = { "ours", "sizes", "spots" }
+
+local function sameIn(kind, a, b)
+    if a == nil or b == nil then
+        return a == b
+    elseif kind == "spots" then
+        return LayoutRules.SameSpot(a, b)
+    end
+    return LayoutRules.Equal(a, b)
+end
+
+-- Whether the player changed something after a layout that was not written to its end: it is as neither of the two.
+-- Our own bars and Day and Night change by themselves when only half of theirs is written, so there nobody can tell.
+local function changedSince(kind, key, is, old, new)
+    if is == nil or sameIn(kind, is, old) or sameIn(kind, is, new) then
+        return false
+    elseif kind == "spots" then
+        return not LayoutRules.MINE[key]
+    end
+    return string.find(key, "^infoBar%.") == nil
+end
+
+-- What the layout is now, for the way back. half = the way back of a layout that was not written to its end: what it
+-- kept counts more than what is there now, which may be half of the one and half of the other. But what the player
+-- arranged since is theirs, and counts most.
+local function oldLayout(layout, half)
+    local old = Layout.Read(layout)
+    local now = half and Layout.Read(half.old)
+    for _, kind in ipairs(half and KINDS or {}) do
+        for key, value in pairs(half.old[kind]) do
+            local is = now[kind][key]
+            old[kind][key] = value
+            if changedSince(kind, key, is, value, half.new[kind][key]) then
+                old[kind][key] = is
+            end
+        end
+    end
+    return old
+end
+
+function Presets.Use(look, done, full)
+    local layout = full and look.layout or nil
+    if not canStart() or layout and Presets.LayoutWhy(look) then
         return false
     end
     Presets.result = nil
@@ -495,37 +667,70 @@ function Presets.Use(look, done)
         local key = "place:" .. pick.place.id
         places[pick.place.id] = look.set[key] and Rules.Check(Rules.Find(key), look.set[key]) or false
     end
-    return Places.Apply(o, function(result, journal, why, back, was)
-        if result == "refused" then
-            finish({ refused = why, back = back }, done)
-            return
-        end
-        if result == "changed" then
-            local steps = {}
-            for i, entry in ipairs(journal) do
-                steps[i] = {
-                    key = entry.key,
-                    scope = not entry.key and entry.scope or nil,
-                    path = not entry.key and entry.path or nil,
-                    place = entry.place.id,
-                    old = entry.old,
-                    new = entry.new,
-                }
+    if look.layout and not layout then
+        left[#left + 1] = "layout"
+    end
+    local profile = Layout.Profile()
+    local earlier = {
+        before = ns.InfoBar.Copy(saved("presets.before")),
+        left = ns.InfoBar.Copy(saved("presets.left")),
+        used = ns.Get("presets.used"),
+    }
+    local half = (wayBack() or {}).layout
+    half = half and half.pending and half or nil
+    working = true
+    local started = Places.Apply(
+        o,
+        safely(done, function(result, journal, why, back, was)
+            if Layout.Profile() ~= profile then
+                finish({ stopped = true }, done)
+                return
+            elseif result == "refused" then
+                finish({ refused = why, back = back }, done)
+                return
             end
-            ns.Set("presets.before", {
-                name = look.name,
-                used = ns.Get("presets.used"),
-                left = saved("presets.left"),
-                steps = steps,
-                places = places,
-                ours = was,
-                resets = db().resets,
-            })
-        end
-        ns.Set("presets.left", left)
-        ns.Set("presets.used", look.id)
-        finish({ notes = notes }, done)
-    end)
+            if result == "changed" or layout then
+                local steps = {}
+                for i, entry in ipairs(journal) do
+                    steps[i] = {
+                        key = entry.key,
+                        scope = not entry.key and entry.scope or nil,
+                        path = not entry.key and entry.path or nil,
+                        place = entry.place.id,
+                        old = entry.old,
+                        new = entry.new,
+                    }
+                end
+                local before = {
+                    name = look.name,
+                    used = earlier.used,
+                    left = earlier.left,
+                    steps = steps,
+                    places = places,
+                    ours = was,
+                    resets = db().resets,
+                }
+                if layout then
+                    -- Saved before the first write: after a reload in the middle Undo still knows the way.
+                    before.layout = { old = oldLayout(layout, half), new = ns.InfoBar.Copy(layout), pending = true }
+                else
+                    before.layout = half
+                end
+                ns.Set("presets.before", before)
+            end
+            ns.Set("presets.left", left)
+            ns.Set("presets.used", look.id)
+            if layout then
+                writeLayout(layout, { left = left, notes = notes, earlier = earlier, done = done, half = half })
+            else
+                finish({ notes = notes }, done)
+            end
+        end)
+    )
+    if not started then
+        working = false
+    end
+    return started
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -590,9 +795,11 @@ end
 
 -- The saved way back, or nil. It may come from a DaylightUI profile of somebody else, so what is not in order is left
 -- out: a step can only be for a setting a look can change.
-local function wayBack()
+function wayBack()
     local before = saved("presets.before")
-    if type(before.steps) ~= "table" or not before.steps[1] then
+    local steps = type(before.steps) == "table" and before.steps or {}
+    local layout = type(before.layout) == "table" and before.layout or nil
+    if not steps[1] and not layout then
         return nil
     end
     local out = {
@@ -604,7 +811,7 @@ local function wayBack()
         ours = {},
     }
     local was = type(before.places) == "table" and before.places or {}
-    for _, step in ipairs(before.steps) do
+    for _, step in ipairs(steps) do
         local good = type(step) == "table" and simple(step.old) and simple(step.new)
         if good and step.place ~= nil then
             local rule = Rules.Find("place:" .. tostring(step.place))
@@ -632,7 +839,18 @@ local function wayBack()
             out.ours[key] = { before = list or false, invert = old.invert == true }
         end
     end
-    return out.steps[1] and out or nil
+    local old = layout and LayoutRules.Clean(layout.old)
+    if old then
+        local empty = { ours = {}, sizes = {}, spots = {} }
+        out.layout = { old = old, new = LayoutRules.Clean(layout.new) or empty, pending = layout.pending == true }
+    end
+    return (out.steps[1] or out.layout) and out or nil
+end
+
+--- True when a layout was not written to its end: a reload or an error came in between. Undo puts all of it back.
+function Presets.Halfway()
+    local before = not working and wayBack()
+    return before and before.layout ~= nil and before.layout.pending or false
 end
 
 function Presets.CanUndo()
@@ -752,29 +970,247 @@ local function planBack(before)
     return o, wait, stays, notes
 end
 
+local function emptyLayout()
+    return { ours = {}, sizes = {}, spots = {} }
+end
+
+local function isEmpty(layout)
+    return next(layout.ours) == nil and next(layout.sizes) == nil and next(layout.spots) == nil
+end
+
+-- Calls fn when Places can take it: the Color page may be at work.
+local function whenIdle(fn)
+    if Places.Busy() then
+        C_Timer.After(0.1, function()
+            whenIdle(fn)
+        end)
+    else
+        fn()
+    end
+end
+
+-- An error stopped the layout halfway. All goes back to how it was before the click, the look too. What cannot go back
+-- stays in presets.before, and Undo tries it again.
+local function rollBack(old, use)
+    Layout.Write(
+        old,
+        safely(use.done, function(result)
+            if result.why == "profile" then
+                finish({ stopped = true }, use.done)
+                return
+            elseif result.why or result.failed then
+                finish({ halfway = true }, use.done)
+                return
+            end
+            local function over(back)
+                if not back then
+                    finish({ halfway = true }, use.done) -- the look is still the other one: its way back has to stay
+                    return
+                end
+                ns.Set("presets.before", use.earlier.before)
+                ns.Set("presets.left", use.earlier.left)
+                ns.Set("presets.used", use.earlier.used)
+                finish({ refused = ERROR, back = true }, use.done)
+            end
+            local before = wayBack()
+            if not before or not before.steps[1] then
+                over(true)
+                return
+            end
+            whenIdle(safely(use.done, function()
+                local started = Places.Apply(
+                    (planBack(before)),
+                    safely(use.done, function(look)
+                        over(look ~= "refused")
+                    end)
+                )
+                if not started then
+                    over(false)
+                end
+            end))
+        end),
+        true
+    )
+end
+
+-- The second half of using a Full preset. use = { left, notes, earlier, done, half }.
+function writeLayout(layout, use)
+    local old = (wayBack() or {}).layout
+    old = old and old.old or emptyLayout()
+    Layout.Write(
+        layout,
+        safely(use.done, function(result)
+            if result.why == "profile" then
+                finish({ stopped = true }, use.done) -- the way back is in the other profile, and stays there
+                return
+            elseif result.why then
+                rollBack(old, use)
+                return
+            end
+            for _, note in ipairs(result.notes) do
+                use.notes[#use.notes + 1] = note
+            end
+            -- Read again: DaylightUI may have rounded a value, and what was not written is no change of ours.
+            local new = Layout.Read(old)
+            local listsChanged = false
+            for key, value in pairs(old.ours) do
+                listsChanged = listsChanged or LayoutRules.IsList(key) and value ~= new.ours[key]
+            end
+            for _, kind in ipairs(KINDS) do
+                for key in pairs(result.left[kind]) do
+                    use.left[#use.left + 1] = kind .. ":" .. key
+                    old[kind][key] = nil
+                end
+                for key, value in pairs(old[kind]) do
+                    -- The lists of the Info Bar stay together: Undo has to see an item that went to another one since.
+                    local keep = kind == "spots" or listsChanged and LayoutRules.IsList(key)
+                    if not keep and sameIn(kind, value, new[kind][key]) then
+                        old[kind][key] = nil
+                    end
+                end
+                for key in pairs(new[kind]) do
+                    if old[kind][key] == nil then
+                        new[kind][key] = nil
+                    end
+                end
+            end
+            local before = ns.InfoBar.Copy(saved("presets.before"))
+            before.layout = (result.wrote or use.half) and not isEmpty(old) and { old = old, new = new } or nil
+            if before.layout or (before.steps or {})[1] then
+                ns.Set("presets.before", before)
+            else
+                ns.Set("presets.before", use.earlier.before) -- nothing changed: the earlier way back counts still
+            end
+            ns.Set("presets.left", use.left)
+            finish({ notes = use.notes, layout = true }, use.done)
+        end)
+    )
+end
+
+-- What of a layout goes back: what to write, what waits for another try, and what the player changed since.
+local function planLayoutBack(layout, stay)
+    local now = Layout.Read(layout.old)
+    local want, wait = emptyLayout(), { old = emptyLayout(), new = emptyLayout() }
+    -- The items of the Info Bar are one thing: half of them put back could take one off the bar.
+    local itemsMoved = false
+    for key, old in pairs(layout.old.ours) do
+        if LayoutRules.IsList(key) and now.ours[key] ~= old and now.ours[key] ~= layout.new.ours[key] then
+            itemsMoved = not layout.pending
+        end
+    end
+    for _, kind in ipairs(KINDS) do
+        for key, old in pairs(layout.old[kind]) do
+            local is, new = now[kind][key], layout.new[kind][key]
+            if is == nil then
+                wait.old[kind][key], wait.new[kind][key] = old, new
+            elseif not sameIn(kind, is, old) then
+                local moved = not layout.pending and not sameIn(kind, is, new)
+                if moved or itemsMoved and LayoutRules.IsList(key) then
+                    stay(Layout.Words(kind, key))
+                else
+                    want[kind][key] = old
+                end
+            end
+        end
+    end
+    return want, wait
+end
+
 function Presets.Undo(done)
     local before = canStart() and wayBack()
-    if not before then
+    if not before or before.layout and API.IsUnlocked() then
         return false
     end
     Presets.result = nil
     local o, wait, stays, notes = planBack(before)
-    return Places.Apply(o, function(result, _, why, back)
-        if result == "refused" then
-            finish({ undone = true, refused = why, back = back }, done)
-            return
-        end
-        if wait.steps[1] then
-            wait.name, wait.used, wait.left = before.name, before.used, before.left
-            wait.resets = saved("presets.before").resets
-            ns.Set("presets.before", wait)
-        else
-            ns.Set("presets.before", {})
-        end
+    local profile = Layout.Profile()
+    wait.name, wait.used, wait.left = before.name, before.used, before.left
+    wait.resets = saved("presets.before").resets
+    local function over()
+        ns.Set("presets.before", (wait.steps[1] or wait.layout) and wait or {})
         ns.Set("presets.left", before.left)
         ns.Set("presets.used", before.used)
-        finish({ undone = true, notes = notes, stays = stays }, done)
-    end)
+        finish({ undone = true, notes = notes, stays = stays, layout = before.layout ~= nil }, done)
+    end
+    working = true
+    local started = Places.Apply(
+        o,
+        safely(done, function(result, _, why, back)
+            if Layout.Profile() ~= profile then
+                finish({ stopped = true }, done)
+                return
+            elseif result == "refused" then
+                finish({ undone = true, refused = why, back = back }, done)
+                return
+            elseif not before.layout then
+                over()
+                return
+            end
+            local seen = {}
+            for _, one in ipairs(stays) do
+                seen[one.words] = true
+            end
+            local want, later = planLayoutBack(before.layout, function(words)
+                if not seen[words] then
+                    seen[words] = true
+                    stays[#stays + 1] = { words = words }
+                end
+            end)
+            -- The look is back. The layout is still to come: a reload from here on must not lose it.
+            -- What the player changed since is not in there, so a second try leaves it too.
+            local rest = emptyLayout()
+            for _, kind in ipairs(KINDS) do
+                for _, from in ipairs({ later.old, want }) do
+                    for key, value in pairs(from[kind]) do
+                        rest[kind][key] = value
+                    end
+                end
+            end
+            wait.layout = not isEmpty(rest) and { old = rest, new = before.layout.new, pending = true } or nil
+            ns.Set("presets.before", ns.InfoBar.Copy(wait))
+            local couldMove = Layout.CanMove()
+            Layout.Write(
+                want,
+                safely(done, function(answer)
+                    if answer.why == "profile" then
+                        finish({ stopped = true }, done)
+                        return
+                    elseif answer.why then
+                        finish({ undone = true, halfway = true }, done) -- all of it waits for another try
+                        return
+                    end
+                    local now = Layout.Read(want)
+                    for _, kind in ipairs(KINDS) do
+                        for key in pairs(answer.left[kind]) do
+                            -- As it is now: when the player changes it before the next try, that stays.
+                            later.old[kind][key] = want[kind][key]
+                            later.new[kind][key] = now[kind][key]
+                            if now[kind][key] == nil then
+                                later.new[kind][key] = before.layout.new[kind][key]
+                            end
+                        end
+                    end
+                    for _, note in ipairs(answer.notes) do
+                        notes[#notes + 1] = note
+                    end
+                    if next(later.old.sizes) ~= nil and not next(answer.left.sizes) then
+                        notes[#notes + 1] = { words = "Some sizes", why = "that part of DaylightUI is off" }
+                    end
+                    if next(later.old.spots) ~= nil and not couldMove then
+                        notes[#notes + 1] =
+                            { words = "Positions", why = "this version of DaylightUI does not let Lustre move frames" }
+                    end
+                    wait.layout = not isEmpty(later.old) and later or nil
+                    over()
+                end),
+                true
+            )
+        end)
+    )
+    if not started then
+        working = false
+    end
+    return started
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -782,8 +1218,8 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 function Presets.State()
-    if Places.Busy() then
-        return { busy = true }
+    if working or Places.Busy() then
+        return { busy = true, waits = Layout.Waits() }
     end
     local used = ns.Get("presets.used")
     local look = type(used) == "string" and used ~= "" and Presets.Find(used)
@@ -799,8 +1235,12 @@ function Presets.State()
     for _, rule in ipairs(Rules.LIST) do
         local skipped = left[rule.key] or left["part:" .. rule.part] or Rules.Leaves(rule, look)
         if not skipped and not Rules.Holds(rule, look.set[rule.key]) then
-            return { look = look, changed = true }
+            return { look = look, changed = true, lookOnly = left.layout }
         end
     end
-    return { look = look, changed = false }
+    return {
+        look = look,
+        changed = look.layout ~= nil and not left.layout and not Layout.Holds(look.layout, left),
+        lookOnly = left.layout,
+    }
 end

@@ -2,27 +2,59 @@
 -- the lines that say what happened, the switches, the player's own looks and looks as text.
 local P = dofile("tests/stubs/presets.lua")
 local Pages = dofile("tests/stubs/pages.lua")
+local L = dofile("tests/stubs/layouts.lua")
 
-local SHOWS = "Save how it is now in this look"
+local SHOWS = "Save how it is now in this preset"
 
-local function open(opts)
-    local t = P.boot(Harness, opts)
+-- layouts = true: with frames that can be moved (tests/stubs/layouts.lua).
+local function open(opts, layouts)
+    local t = (layouts and L or P).boot(Harness, opts)
     t.page = Pages.open(t.session, t.dui, "Lustre.presets")
-    -- A button of the example, by its words.
-    function t.button(words)
+    -- A button of the example, by its words, or nil. A picked kind has a check before them.
+    function t.find(words)
         t.page.refresh()
         for _, button in ipairs(t.dui.fake.buttons) do
-            if button.text:GetText() == words and button:GetParent() == t.page.stage then
+            local parent = button:GetParent()
+            local inside = parent == t.page.stage or parent and parent:GetParent() == t.page.stage
+            local own = (button.text:GetText() or ""):gsub("^|A.-|a ", "")
+            if own == words and inside and button:IsShown() and parent:IsShown() then
                 return button
             end
         end
-        error("no button " .. words)
+    end
+    function t.button(words)
+        return t.find(words) or error("no button " .. words)
+    end
+    -- The box for the name of a new one.
+    function t.naming()
+        t.page.refresh()
+        for _, input in ipairs(t.dui.fake.inputs) do
+            local parent = input:GetParent()
+            if parent:GetParent() == t.page.stage and parent:IsShown() then
+                return input
+            end
+        end
+    end
+    function t.save(name, full)
+        t.press("Save my look")
+        if name then
+            t.session:type(t.naming(), name)
+        end
+        if full then
+            t.press("Full preset (includes layout)")
+        end
+        t.press("Save")
     end
     function t.press(words)
         local button = t.button(words)
         assert(button:IsEnabled(), words .. " is gray")
         t.session:script(button, "OnClick")
         t.session:flush(200)
+        t.page.refresh()
+    end
+    -- A click without the time after it: a button that wants a second click still waits for it.
+    function t.tap(words)
+        t.session:script(t.button(words), "OnClick")
         t.page.refresh()
     end
     -- Later: past the moment in which a second click is only a double click.
@@ -179,11 +211,11 @@ describe("The Presets page", function()
     it("removes the player's own looks with Reset page, and its Undo brings them back", function()
         local t = open()
         t.ns.Set("ring", "gem")
-        t.press("Save my look")
+        t.save()
         t.ns.Set("presets.parts.borders", false)
         resetPage(t)
         assert.equals(0, #t.ns.Presets.Own())
-        assert.is_nil(t.page.row("My looks"))
+        assert.is_nil(t.page.row("Look only"))
         assert.equals("Your looks were removed. Undo brings them back.", t.status())
         assert.equals("gem", t.ns.Get("ring"))
         t.press("Undo")
@@ -195,10 +227,10 @@ describe("The Presets page", function()
 
     it("brings them back with DaylightUI's own Undo too, each reset with its looks", function()
         local t = open()
-        t.press("Save my look")
+        t.save()
         t.ns.Set("presets.parts.borders", false)
         resetPage(t)
-        t.press("Save my look")
+        t.save()
         local undo = resetPage(t)
         assert.equals(0, #t.ns.Presets.Own())
         undo.Back()
@@ -258,7 +290,7 @@ describe("The Presets page", function()
 
     it("says when a look was saved without the colors of health and power", function()
         local t = open({ db = { v = 1, next = 2, list = { { n = 1, name = "Old", set = { ring = "gem" } } } } })
-        t.page.click("My looks", "Old")
+        t.page.click("Look only", "Old")
         assert.truthy(t.page.why():find("without the colors of your health and power bars", 1, true))
         t.page.click(SHOWS)
         t.wait()
@@ -268,12 +300,12 @@ describe("The Presets page", function()
 
     it("saves, names, saves over and deletes a look of the player's", function()
         local t = open()
-        assert.is_nil(t.page.row("My looks"))
+        assert.is_nil(t.page.row("Look only"))
         assert.is_nil(t.page.row("Name"))
         t.ns.Set("ring", "rope")
-        t.press("Save my look")
+        t.save()
         assert.equals("Saved as My look 1. You can use it on all your characters.", t.status())
-        t.page.click("My looks", "My look 1")
+        t.page.click("Look only", "My look 1")
         local box = t.box("Name")
         assert.equals("My look 1", box:GetText())
         box:SetFocus()
@@ -295,39 +327,47 @@ describe("The Presets page", function()
         t.page.click(SHOWS)
         assert.equals("gem", t.ns.Presets.Own()[1].set.ring)
 
-        t.page.click("Delete this look")
-        t.page.click("My looks", "Rope") -- another click in between: it asks again
+        t.tap("Delete")
+        t.page.click("Look only", "Rope") -- another click in between: it asks again
         t.wait()
-        t.page.click("Delete this look")
+        t.tap("Delete")
         assert.equals(1, #t.ns.Presets.Own())
         t.wait()
-        t.page.click("Delete this look")
+        t.press("Click again to delete")
         assert.equals(0, #t.ns.Presets.Own())
-        assert.equals("Rope is deleted.", t.status())
+        assert.equals("Rope is deleted. Undo brings it back.", t.status())
         assert.is_nil(t.page.row("Name"))
+        assert.is_nil(t.find("Delete")) -- ours cannot be deleted
+        t.press("Undo")
+        assert.equals("Rope is back.", t.status())
+        assert.equals("Rope", t.page.title())
+        assert.equals("gem", t.ns.Presets.Own()[1].set.ring)
         assert.equals("", t.errors())
     end)
 
     it("asks for the second click as DaylightUI does: amber, for 3 seconds, and not for a double click", function()
         local t = open()
-        t.press("Save my look")
-        t.page.click("My looks", "My look 1")
+        t.save()
+        t.page.click("Look only", "My look 1")
         local after = {}
         t.env.C_Timer.After = function(seconds, fn)
             after[#after + 1] = { seconds, fn }
         end
-        local button = t.page.row("Delete this look").control
+        local button = t.button("Delete")
         local function color()
             return table.concat({ button.text:GetTextColor() }, ",", 1, 3)
         end
         local plain, amber = color(), table.concat(t.ns.API.Colors().WARN, ",", 1, 3)
         assert.is_true(plain ~= amber)
-        t.page.click("Delete this look")
+        t.session:script(button, "OnClick")
+        t.page.refresh()
         assert.equals("Click again to delete", button.text:GetText())
         assert.equals(amber, color())
-        t.page.click("Delete this look") -- a double click
+        t.session:script(button, "OnClick")
+        t.page.refresh() -- a double click
         t.wait(0.2)
-        t.page.click("Delete this look")
+        t.session:script(button, "OnClick")
+        t.page.refresh()
         assert.equals(1, #t.ns.Presets.Own())
         assert.equals("Click again to delete", button.text:GetText())
         assert.equals(1, #after)
@@ -337,7 +377,8 @@ describe("The Presets page", function()
         assert.equals("Delete", button.text:GetText())
         assert.equals(plain, color())
         t.wait()
-        t.page.click("Delete this look") -- it asks anew
+        t.session:script(button, "OnClick")
+        t.page.refresh() -- it asks anew
         assert.equals(1, #t.ns.Presets.Own())
         after[1][2]() -- an old timer does not end the new question
         t.page.refresh()
@@ -345,9 +386,11 @@ describe("The Presets page", function()
         t.page.close()
         t.page.reopen()
         assert.equals("Delete", button.text:GetText())
-        t.page.click("Delete this look")
+        t.session:script(button, "OnClick")
+        t.page.refresh()
         t.wait()
-        t.page.click("Delete this look")
+        t.session:script(button, "OnClick")
+        t.page.refresh()
         assert.equals(0, #t.ns.Presets.Own())
         assert.equals("", t.errors())
     end)
@@ -355,8 +398,8 @@ describe("The Presets page", function()
     it("does not say that a look was saved over while another is still being written", function()
         local t = open()
         t.ns.Set("ring", "rope")
-        t.press("Save my look")
-        t.page.click("My looks", "My look 1")
+        t.save()
+        t.page.click("Look only", "My look 1")
         t.page.click(SHOWS)
         local Places = t.ns.Places
         local busy = Places.Busy
@@ -385,7 +428,7 @@ describe("The Presets page", function()
         local t = open()
         t.ns.Set("ring", "rope")
         t.ns.Presets.Save()
-        t.page.click("My looks", "My look 1")
+        t.page.click("Look only", "My look 1")
         local box = t.box("Copy as text")
         assert.equals(false, box:IsShown())
         t.page.click("Copy as text")
@@ -416,7 +459,7 @@ describe("The Presets page", function()
 
     it("names the pack of a circle that is not there", function()
         local t = open({ db = { v = 1, next = 2, list = { { n = 1, name = "P", set = { circle = "pyre" } } } } })
-        t.page.click("My looks", "P")
+        t.page.click("Look only", "P")
         assert.equals("This look uses a circle from Lustre Circles.", t.page.why())
     end)
 
@@ -426,16 +469,252 @@ describe("The Presets page", function()
                 session.env.C_EncodingUtil = nil
             end,
         })
-        t.press("Save my look")
-        t.page.click("My looks", "My look 1")
+        t.save()
+        t.page.click("Look only", "My look 1")
         assert.is_nil(t.page.row("Copy as text"))
         assert.is_nil(t.page.row("Bring in a look"))
+    end)
+
+    it("asks for a name: Enter saves, Escape does not, and no name saves nothing", function()
+        local t = open()
+        t.press("Save my look")
+        local box = t.naming()
+        assert.equals("My look 1", box:GetText())
+        assert.truthy(t.button("Look only").text:GetText():find("checkmark", 1, true))
+        assert.is_nil(t.find("Use this look"))
+        t.session:type(box, "Half")
+        t.page.refresh()
+        assert.equals("Half", box:GetText()) -- drawing the page leaves what was typed
+        t.session:script(box, "OnEscapePressed")
+        assert.is_nil(t.naming())
+        assert.equals(0, #t.ns.Presets.Own())
+
+        t.press("Save my look")
+        assert.equals("My look 1", box:GetText())
+        t.session:type(box, "  ")
+        assert.equals(false, t.button("Save"):IsEnabled())
+        t.session:script(box, "OnEnterPressed")
+        assert.equals(0, #t.ns.Presets.Own())
+        t.session:type(box, "Evening")
+        assert.equals(true, t.button("Save"):IsEnabled())
+        t.session:script(box, "OnEnterPressed")
+        assert.equals("Saved as Evening. You can use it on all your characters.", t.status())
+        assert.equals("Evening", t.page.title())
+        assert.is_nil(t.naming())
+        t.press("Save my look")
+        t.page.click("Looks", "Neon Nights") -- another look: the question is over
+        assert.is_nil(t.naming())
+        t.press("Save my look")
+        t.press("Cancel")
+        assert.is_nil(t.naming())
+        assert.equals(1, #t.ns.Presets.Own())
+        assert.equals("", t.errors())
+    end)
+
+    it("asks before it saves over a name that is taken, and never with Enter", function()
+        local t = open()
+        t.ns.Set("ring", "rope")
+        t.save("Evening")
+        t.ns.Set("ring", "gem")
+        t.press("Save my look")
+        local box = t.naming()
+        t.session:type(box, "evening")
+        t.session:script(box, "OnEnterPressed")
+        t.wait()
+        t.session:script(box, "OnEnterPressed")
+        assert.equals("rope", t.ns.Presets.Own()[1].set.ring)
+        t.press("Change the name")
+        assert.truthy(t.naming())
+        t.session:script(t.button("Save"), "OnClick")
+        t.session:script(t.button("Save over it"), "OnClick") -- a double click
+        assert.equals("rope", t.ns.Presets.Own()[1].set.ring)
+        t.wait()
+        t.press("Save over it")
+        assert.equals(1, #t.ns.Presets.Own())
+        assert.equals("gem", t.ns.Presets.Own()[1].set.ring)
+        assert.equals("evening is saved over.", t.status())
+
+        t.save("Morning")
+        box = t.box("Name")
+        box:SetFocus()
+        t.session:type(box, "Evening")
+        box:ClearFocus()
+        t.session:flush()
+        assert.equals("Morning", t.page.title())
+        assert.equals("You already have a preset with that name.", t.status())
+    end)
+
+    it("has the two kinds in two groups, and starts on Look only every time", function()
+        local t = open(nil, true)
+        t.save("One", true)
+        t.save("Two")
+        assert.equals("Two", table.concat(t.page.tiles("Look only"), ","))
+        assert.equals("One", table.concat(t.page.tiles("Full presets"), ","))
+        assert.truthy(t.ns.Presets.ByName("One").layout)
+        assert.is_nil(t.find("Use look and layout"))
+        assert.truthy(t.find("Use this look"))
+        t.page.click("Full presets", "One")
+        assert.is_nil(t.find("Use this look"))
+        assert.equals(true, t.button("Use look and layout").main)
+        assert.truthy(t.button("Use look only"):GetHeight() < t.button("Use look and layout"):GetHeight())
+        for _, ready in ipairs(t.ns.PresetLooks) do
+            assert.is_nil(ready.layout)
+        end
+    end)
+
+    it("uses a Full preset with its layout or without, and says which", function()
+        local t = open(nil, true)
+        t.move("chat", 10, 20)
+        t.ns.Set("ring", "gem")
+        t.save("One", true)
+        t.ns.Set("ring", "rope")
+        t.move("chat", 50, 60)
+        t.press("Use look only")
+        assert.equals("Using One, look only.", t.status())
+        assert.equals(50, t.positions.chat[1])
+        t.press("Undo")
+        t.press("Use look and layout")
+        assert.equals("Using One.", t.status())
+        assert.equals(10, t.positions.chat[1])
+        t.press("Undo")
+        assert.equals("Your look and layout are back.", t.status())
+        assert.equals(50, t.positions.chat[1])
+        assert.equals("rope", t.ns.Get("ring"))
+
+        t.dui.fake.unlocked = true
+        assert.equals(false, t.button("Use look and layout"):IsEnabled())
+        assert.equals("Lock your frames first. Then you can use the layout.", t.page.why())
+        t.dui.fake.unlocked = false
+        t.env.UIParent:SetSize(t.env.UIParent:GetWidth() * 1.2, t.env.UIParent:GetHeight())
+        assert.is_nil(t.find("Use look and layout"))
+        assert.truthy(t.page.why():find("a screen of another size", 1, true))
+        assert.equals(true, t.button("Use look only"):IsEnabled())
+        assert.equals("", t.errors())
+    end)
+
+    it("says that the positions follow after a fight, and what was not finished", function()
+        local t = open(nil, true)
+        t.move("chat", 10, 20)
+        t.save("One", true)
+        t.move("chat", 50, 60)
+        local hold = t.ns.InfoBar.Hold
+        t.ns.InfoBar.Hold = function(on)
+            hold(on)
+            if on then
+                t.session:setCombat(true)
+            end
+        end
+        t.press("Use look and layout")
+        t.ns.InfoBar.Hold = hold
+        assert.equals("The positions follow after the fight.", t.status())
+        assert.is_nil(t.page.why())
+        assert.equals(false, t.button("Use look only"):IsEnabled())
+        t.session:setCombat(false)
+        t.session:flush(400)
+        assert.equals("Using One.", t.status())
+        local before = P.copy(t.ns.Get("presets.before"))
+        before.layout.pending = true
+        t.ns.Set("presets.before", before)
+        assert.equals("Your last layout was not finished. Undo puts all of it back as it was before.", t.page.why())
+    end)
+
+    it(
+        "copies a text without the layout unless it is switched in, and asks twice before a foreign one moves",
+        function()
+            local t = open(nil, true)
+            t.move("chat", 10, 20)
+            t.save("One", true)
+            local box, into = t.box("Copy as text"), t.box("Bring in a look")
+            t.page.click("Copy as text")
+            local short = box:GetText()
+            local switch = t.dui.fake.switches[#t.dui.fake.switches]
+            for _, one in ipairs(t.dui.fake.switches) do
+                if one:GetParent() == t.page.row("Copy as text").host then
+                    switch = one
+                end
+            end
+            assert.equals(false, switch.on)
+            t.session:script(switch, "OnClick")
+            t.page.refresh()
+            local long = box:GetText()
+            assert.equals(true, switch.on)
+            assert.is_true(long ~= short)
+
+            t.session:type(into, short)
+            t.page.click("Bring in a look")
+            assert.truthy(t.said("Bring in a look"):find("It was a Full preset, sent without its layout.", 1, true))
+            assert.truthy(t.ns.Presets.ByName("One 2").lacks)
+            assert.is_nil(t.ns.Presets.ByName("One 2").layout)
+            t.session:type(into, long)
+            t.page.click("Bring in a look")
+            assert.truthy(t.ns.Presets.ByName("One 3").layout)
+            t.page.click("Full presets", "One 3")
+            t.move("chat", 50, 60)
+            t.tap("Use look and layout")
+            t.session:script(t.button("Click again to move your frames"), "OnClick") -- a double click
+            assert.equals(50, t.positions.chat[1])
+            t.wait()
+            t.press("Click again to move your frames")
+            assert.equals(10, t.positions.chat[1])
+            assert.equals("", t.errors())
+        end
+    )
+
+    it("turns one kind into the other with Save over", function()
+        local t = open(nil, true)
+        t.save("One")
+        local function kind(words)
+            for _, button in ipairs(t.dui.fake.buttons) do
+                local parent = button:GetParent()
+                local text = button.text:GetText() or ""
+                if parent and parent:GetParent() == t.page.row(SHOWS).host and text:find(words, 1, true) then
+                    return button
+                end
+            end
+            error("no kind " .. words)
+        end
+        local function over()
+            t.page.click(SHOWS)
+            t.wait()
+            t.page.click(SHOWS)
+        end
+        over()
+        assert.is_nil(t.ns.Presets.ByName("One").layout)
+        t.session:script(kind("Full preset"), "OnClick")
+        over()
+        assert.truthy(t.ns.Presets.ByName("One").layout)
+        assert.equals("One is now as your look is, with the layout.", t.status())
+        over() -- it starts at its own kind
+        assert.truthy(t.ns.Presets.ByName("One").layout)
+        t.session:script(kind("Look only"), "OnClick")
+        t.page.refresh()
+        assert.truthy(t.said(SHOWS):find("The layout in it is lost.", 1, true))
+        over()
+        assert.is_nil(t.ns.Presets.ByName("One").layout)
+        assert.equals("", t.errors())
+    end)
+
+    it("draws a Full preset and the question for a name at every width", function()
+        local t = open(nil, true)
+        t.save("One", true)
+        t.page.click("Copy as text")
+        for _, naming in ipairs({ false, true }) do
+            if naming then
+                t.press("Save my look")
+                t.press("Full preset (includes layout)")
+            end
+            for _, width in ipairs({ 300, 500, 640, 798, 1400 }) do
+                t.page.resize(width, 120)
+                assert.truthy(t.page.tall >= 96)
+            end
+        end
+        assert.equals("", t.errors())
     end)
 
     it("draws at every width", function()
         local t = open()
         t.ns.Presets.Save()
-        t.page.click("My looks", "My look 1")
+        t.page.click("Look only", "My look 1")
         t.page.click("Copy as text")
         for _, width in ipairs({ 300, 500, 640, 798, 1400 }) do
             t.page.resize(width, 120)

@@ -2,8 +2,11 @@
 -- specs, and prints what each texture and text would be on the screen, one line each, from behind to the front.
 --   luajit scripts/flight-window-sheet.lua <look> <seconds of 416, or "unknown"> <hour 0 to 1> [flyer] [name]
 -- [words for the time]
+--   luajit scripts/flight-window-sheet.lua <look>@<place>,<place>,... <part of the way, 0 to 1> <hour>
+-- The same for a route of our own, by the ids of Places.lua, each leg as long as the other.
 --   luajit scripts/flight-window-sheet.lua card <seconds after touchdown> <hour> <form> <place> [window's look]
--- The second one is the postcard (Flights/Card.lua) as it opens from the window.
+-- The last one is the postcard (Flights/Card.lua) as it opens from the window.
+-- With NO_PACK=1 in the environment, Lustre Postcards is not installed.
 -- box, width, height
 -- clip, left, top, right, foot: what the clipped ones are cut to
 -- art, file, left, top, right, foot, cut (left, right, top, foot), red, green, blue, strength, clipped 0|1, sliced 0|1,
@@ -11,7 +14,10 @@
 -- text, words, left|right|middle, x, top, size, red, green, blue, strength, outline 0|1
 _G.Harness = dofile("tests/lib/harness.lua")
 local Daylight = dofile("tests/stubs/daylightui.lua")
+local Postcards = dofile("tests/stubs/postcards.lua")
 local look, moment, phase, flyer = arg[1], arg[2], tonumber(arg[3]), arg[4]
+local own
+look, own = string.match(look, "^(%a+)@?(.*)$")
 
 local session =
     _G.Harness.new({ skipFiles = { "/Animations/", "/Swatches%.lua$", "/InfoBar/", "/DayArc/Arc", "/DayArc/Page" } })
@@ -25,7 +31,11 @@ env.C_Map = {
     GetMapInfo = function() end,
 }
 Daylight.install(session, { saved = { Lustre = {} } })
+if not os.getenv("NO_PACK") then
+    Postcards.install(session)
+end
 local ns = session:load("Lustre")
+ns.FlightPlaces.Ask()
 ns.DayTime.Sky = function()
     return phase
 end
@@ -109,6 +119,18 @@ else
     local known = moment ~= "unknown"
     local part = (tonumber(moment) or 100) / 416
     local route = ns.FlightRoute.Sample("long")
+    if own ~= "" then
+        part = tonumber(moment)
+        route.points, route.shares = {}, {}
+        for id in string.gmatch(own, "[^,]+") do
+            local place = assert(ns.FlightPlaces.Find(id), id)
+            route.points[#route.points + 1] = { id = place.nodes[1], place = place, name = id }
+        end
+        for i = 1, #route.points do
+            route.shares[i] = (i - 1) / math.max(1, #route.points - 1)
+        end
+        route.goal = #route.points
+    end
     math.randomseed(4)
     w = ns.FlightWindow.New(env.UIParent, function(fn)
         return fn
@@ -136,7 +158,7 @@ else
             local left = math.ceil((known and 1 - part or part) * 416)
             local amber = left <= 10
             return "FLYING TO",
-                arg[5] or "Theramore",
+                arg[5] or own ~= "" and route.points[#route.points].name or "Theramore",
                 arg[6] or string.format("%d:%02d", math.floor(left / 60), left % 60),
                 1,
                 amber and 0.72 or 0.96,

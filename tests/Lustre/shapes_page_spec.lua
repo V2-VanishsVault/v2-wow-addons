@@ -105,19 +105,36 @@ describe("the Shapes page", function()
         assert.equals(false, has(other, "Where a portrait sits on a frame"))
     end)
 
-    it("says that Lustre's border styles do not follow, only with both, and when cast bars cannot", function()
+    it("does not speak of Glass for an end that the portrait keeps straight", function()
+        for _, on in ipairs({ true, false }) do
+            local page, t = open({ place = "player", player = { left = "spear", right = "rise" } }, {
+                prepare = function(t)
+                    t.frames.player.portraitOn = on
+                end,
+            })
+            t.dui.fake.general.shellStyle = "Lustre:glass"
+            page.refresh()
+            assert.equals(not on, has(page, "Glass cannot follow"))
+        end
+    end)
+
+    it("says when Glass is picked and cannot follow, and when cast bars cannot", function()
         local page, t = open()
-        t.dui.fake.general.shellStyle = "Lustre:bezel"
+        t.dui.fake.general.shellStyle = "Lustre:glass"
         page.refresh()
-        assert.equals(false, has(page, "do not follow these shapes yet"))
+        assert.equals(false, has(page, "Glass cannot follow"))
+        t.click("Right end", "Angled /")
+        assert.equals(false, has(page, "Glass cannot follow"))
         t.click("Right end", "Spearhead")
-        assert.is_true(has(page, "do not follow these shapes yet"))
+        assert.is_true(has(page, "Glass cannot follow"))
         t.ns.Set("shapes.place", "cast")
         page.refresh()
-        assert.is_true(has(page, "do not follow these shapes yet"))
-        t.dui.fake.general.shellStyle = "daylight"
-        page.refresh()
-        assert.equals(false, has(page, "do not follow these shapes yet"))
+        assert.is_true(has(page, "Glass cannot follow"))
+        for _, style in ipairs({ "Lustre:metal", "daylight" }) do -- these follow
+            t.dui.fake.general.shellStyle = style
+            page.refresh()
+            assert.equals(false, has(page, "Glass cannot follow"))
+        end
         t.CB.EdgeInset = nil
         page.refresh()
         assert.equals("Shapes do not work on the cast bars of this version of DaylightUI.", page.why())

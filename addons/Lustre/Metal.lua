@@ -328,6 +328,35 @@ local function layoutSteps(set, parent, key, p, uv, one)
     end
 end
 
+-- An end of ours that is no single straight line (Shapes/Pieces.lua): face and brushing in pieces along it, short of
+-- both rims as on an angled end, where DaylightUI's own strip shows the same image, smooth.
+local function layoutEnd(set, parent, key, e, g, uv, hairs)
+    local d0, d1 = (1 + TRIM) * g.one, g.T - (1 + TRIM) * g.one
+    for name, sub in pairs({ face = set.sublevel, brush = set.sublevel + 1 }) do
+        local home = name == "face" and set.tint and set.gates[1] or parent
+        ns.EndPieces.Lay(set[name], key, parent, e, g.H, d0, d1, function()
+            return home:CreateTexture(nil, "BORDER", nil, sub)
+        end, function(tex, o, i)
+            dress(tex, name, set.metal)
+            local a, b = key == "LEFT" and o or i, key == "LEFT" and i or o
+            local function at(x, y)
+                return uv(name, key == "LEFT" and x or set.w - x, y)
+            end
+            local u1, v1 = at(a[1], a[2])
+            local u2, v2 = at(a[3], a[4])
+            local u3, v3 = at(b[1], b[2])
+            local u4, v4 = at(b[3], b[4])
+            tex:SetTexCoord(u1, v1, u2, v2, u3, v3, u4, v4)
+            if name == "face" and set.tint then
+                set.spans[tex] = key == "LEFT" and { 0, 0 } or { 1, 1 }
+            end
+        end)
+    end
+    if not hairs then
+        ns.EndPieces.Hide(set.brush, key)
+    end
+end
+
 -- The tinted face's colors at a strength. What each texture spans of the gradient was noted when it was laid.
 local function paintFace(set, a)
     if set.painted ~= a then
@@ -386,6 +415,10 @@ function Metal.Layout(ring, parent, over, shape, g, sublevel, faceKey, tint)
     for _, key in ipairs(EDGES) do
         local q, o = shape.q[key], shape.o[key]
         local flat = key == "TOP" or key == "BOTTOM"
+        local own = key == "LEFT" and g.l or key == "RIGHT" and g.r
+        if own and own.shape then
+            layoutEnd(set, parent, key, own, g, uv, hairs)
+        end
         -- A shell's angled end is cut by masks, smooth. This face has none, so it stops short of both rims and
         -- DaylightUI's own piece shows there, wearing the same image (Metal.PaintSlant). A nameplate's angled
         -- end has hard rims of its own, and the face takes the same line.
@@ -425,7 +458,7 @@ function Metal.Layout(ring, parent, over, shape, g, sublevel, faceKey, tint)
                 for i = 1, 4 do
                     tex:SetVertexOffset(i, move[i * 2 - 1], move[i * 2])
                 end
-                tex:SetShown(shape.skip ~= key and (name == "face" or hairs))
+                tex:SetShown(shape.skip ~= key and not (own and own.shape) and (name == "face" or hairs))
                 if name == "face" and tint then
                     set.spans[tex] = flat and { 0, 1 } or key == "LEFT" and { 0, 0 } or { 1, 1 }
                 end

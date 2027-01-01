@@ -572,8 +572,8 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetPresets()
                     end
                 end,
-                desc = "A whole look with one click. Click one to see it first. Your positions and bar "
-                    .. "sizes stay.",
+                desc = "A whole look with one click. Click one to see it first. Your positions and sizes stay, "
+                    .. "unless you use the layout of a Full preset.",
                 sample = sampleOf("presets"),
                 groups = {
                     noneYet("Presets do not work with this version of DaylightUI.", function()

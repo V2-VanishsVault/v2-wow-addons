@@ -1,11 +1,13 @@
 -- The Flights page (Flights/Page.lua): its rows, its example that flies, lands and starts again, the line that says
 -- what is in the way, Polestar's timer, the preview and Reset page.
 local Daylight = dofile("tests/stubs/daylightui.lua")
+local Postcards = dofile("tests/stubs/postcards.lua")
 local Pages = dofile("tests/stubs/pages.lua")
 
 local CALLS = { "Update", "OnTake", "Hops", "Welcoming", "LandEarly", "LeaveTip", "Welcome", "StopWelcome" }
 
-local function boot(saved, change)
+-- pack = nil: Lustre Postcards is not installed; else how it differs, {} = as it ships.
+local function boot(saved, change, pack)
     local session = Harness.new()
     local env, world = session.env, session.world
     local it = { session = session, env = env, world = world, seen = {}, previews = 0 }
@@ -33,6 +35,9 @@ local function boot(saved, change)
     end
     local dui = Daylight.install(session, { saved = { Lustre = saved or {} } })
     it.dui = dui
+    if pack then
+        Postcards.install(session, pack)
+    end
     dui.fake.addScope("QoL", { flightTimer = true, flightWelcome = true, zoneTitle = true })
     local Flight = {}
     for _, name in ipairs(CALLS) do
@@ -170,6 +175,42 @@ describe("the Flights page", function()
         it.run(45)
         assert.is_nil(it.landings)
         assert.equals("fly", it.window.State())
+        assert.same({}, it.seen)
+    end)
+
+    it("says truthfully that the pictures are not out, and flies over landscapes until then", function()
+        local ROW = "Pictures of the places"
+        local it = boot()
+        assert.falsy(has(it.page.shown(), ROW)) -- no look of ours: nothing to have pictures for
+        it = boot({ flights = { look = "standard" }, banners = { arrival = { style = "postcard" } } })
+        assert.truthy(has(it.page.shown(), ROW))
+        local said = {}
+        for i, text in ipairs(it.page.row(ROW).texts) do
+            said[i] = text:GetText() or ""
+        end
+        assert.matches("Lustre Postcards will be an AddOn of its own%. It is not out yet", table.concat(said, "|"))
+        it.run(22)
+        assert.equals("Theramore", it.card.name:GetText())
+        assert.truthy(it.card.land:IsShown())
+        assert.falsy(it.card.art:IsShown())
+        assert.same({}, it.seen)
+    end)
+
+    it("loads the pack for its example, and the row goes", function()
+        local ROW = "Pictures of the places"
+        local it = boot({ flights = { look = "standard" } }, nil, {})
+        it.session:flush()
+        assert.equals("loaded", it.ns.Packs.State("postcards"))
+        assert.falsy(has(it.page.shown(), ROW))
+        it.run(1)
+        assert.matches("everlook%.blp$", it.window.strip.slots[1].art:GetTexture())
+        it = boot(nil, nil, {})
+        it.session:flush()
+        assert.equals("ready", it.ns.Packs.State("postcards")) -- with both looks DaylightUI's own it stays away
+        it = boot({ flights = { look = "standard" } }, nil, { ["X-Lustre-Pack-Api"] = "2" })
+        it.session:flush()
+        assert.truthy(has(it.page.shown(), ROW))
+        assert.equals("newer", it.ns.Packs.State("postcards"))
         assert.same({}, it.seen)
     end)
 

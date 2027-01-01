@@ -41,7 +41,8 @@ function Shine.Known(id)
     return BY_ID[id] and id or "off"
 end
 
--- From Borders.lua: newRing and layoutRing as there. ask(s): the choice for a shell (nil: it has no border of ours),
+-- From Borders.lua: newRing and layoutRing as there; newRing's last argument sees each texture, also one made later.
+-- ask(s): the choice for a shell (nil: it has no border of ours),
 -- the border's color, how see-through it is, and the portrait set into it.
 local newRing, layoutRing, ask
 function Shine.Use(new, layout, about)
@@ -87,11 +88,11 @@ end
 local function newSet(parent, over, own)
     -- The edges lie among the border's own layers, the corners over the contents, as the shading does.
     local edges, corners = newSheet(parent), newSheet(over)
-    local set = { sheets = { edges, corners }, ring = own and {} or newRing(edges.frame, corners.frame, 6) }
-    for key, tex in pairs(set.ring) do
+    local function dress(tex, isCorner)
         tex:SetBlendMode("ADD")
-        tex:AddMaskTexture((#key > 6 and corners or edges).mask) -- "TOPLEFT" is a corner, "BOTTOM" an edge
+        tex:AddMaskTexture((isCorner and corners or edges).mask)
     end
+    local set = { sheets = { edges, corners }, ring = own and {} or newRing(edges.frame, corners.frame, 6, dress) }
     edges.frame:SetScript("OnShow", function()
         ns.Try(play, set)
     end)

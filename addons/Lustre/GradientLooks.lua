@@ -123,8 +123,13 @@ local function textureOf(place)
     return LSM and LSM:Fetch("statusbar", name, true) or "Interface\\Buttons\\WHITE8X8"
 end
 
--- How far the end of a unit frame's bar leans, as a share of its height. Below 0 its foot sticks out.
+-- How far the right and the left end of a bar lean, as shares of its height. Below 0 its foot sticks out. Of a unit
+-- frame only the inner end is shown. On nameplates it is the health bar of enemies: friendly ones have straight ends.
 local function leanOf(place)
+    if place.scope == "Nameplates" and place.mode == "healthColor" then
+        local left, right = ns.Tints.PlateLean()
+        return right, left
+    end
     local frame = place.frame or (place.scope == "UnitFrames" and string.find(place.mode, "^colors%.") and "player")
     if not frame or get("UnitFrames", frame .. ".slant") ~= true then
         return 0
@@ -153,7 +158,7 @@ end
 ---   colors    a list of colors, "accent", or nil when there are none to show
 ---             (in the order they are drawn: DaylightUI turns the target's bars round)
 ---   unknown   true when the place has colors that DaylightUI does not tell a plugin
----   vertical, texture, lean = how a bar is drawn; lit = whether the box has its glow
+---   vertical, texture, lean, leanLeft (or nil) = how a bar is drawn; lit = whether the box has its glow
 ---   word      what it wears: our gradient's name, or DaylightUI's word for its color
 function Places.Look(place)
     local state, gradient, inverted = Places.Current(place)
@@ -165,7 +170,7 @@ function Places.Look(place)
     end
     if place.bar then
         look.shape = "bar"
-        look.texture, look.lean = textureOf(place), leanOf(place)
+        look.texture, look.lean, look.leanLeft = textureOf(place), leanOf(place)
         -- The accent always runs from left to right, and is not turned round on the target.
         look.vertical = not accent and get("general", "gradients.orientation") == "VERTICAL"
         local mirrored = place.frame == "target" or place.frame == "targettarget"

@@ -28,7 +28,7 @@ if not ns.me then
 end
 
 local API, me, Tints = ns.API, ns.me, ns.Tints
-local Route, Flyer, FlightWindow = ns.FlightRoute, ns.Flyer, ns.FlightWindow
+local Route, Places, Flyer, FlightWindow = ns.FlightRoute, ns.FlightPlaces, ns.Flyer, ns.FlightWindow
 local Flights = {}
 ns.Flights = Flights
 
@@ -358,6 +358,7 @@ local function refuse(why, key)
 end
 
 local function fly(kind, new)
+    Places.Ask()
     route = new
     if flying ~= kind then
         began = GetTime()
@@ -490,6 +491,7 @@ local function begin()
                 Route.Pick(theirs().Hops(slot))
                 local ahead = Route.Ahead()
                 if ahead and switchedOn() and not flying then
+                    Places.Ask()
                     make()
                     window.Ahead(ahead)
                 end
@@ -590,7 +592,7 @@ function Flights.Done()
 end
 
 function Flights.Arrived(one)
-    return ns.FlightPlaces.Holds(one.points[one.goal].place, map())
+    return Places.Holds(one.points[one.goal].place, map())
 end
 
 function Flights.Dim(on)
@@ -646,7 +648,7 @@ function Flights.Example(parent)
         end
         return "Flying to", play.points[#play.points].name, text, nil, nil, nil, false
     end
-    --- key: "long" (Everlook to Theramore, the four drafts) or "theirs" (DaylightUI's sample).
+    --- key: "long" (Everlook to Theramore) or "theirs" (DaylightUI's sample).
     --- ends: it flies once and waits at the destination, for the page to land it. from: the share it has flown already.
     function example.Play(which, seconds, ends, from)
         key, long, once = which or "long", seconds or SECONDS, ends == true

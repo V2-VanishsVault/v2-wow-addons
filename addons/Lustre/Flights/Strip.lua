@@ -8,7 +8,8 @@
 --   strip.At(spot)                 1 = the first picture is in the middle (Route.Along). This runs each frame
 --   strip.Still(number, fade)      one picture alone, for a flight nobody knows the time of
 --   strip.Light(r, g, b, calm)     the light of the hour, and how bright the calm leaves it, 0 to 1
---   strip.Tick(now)                shows pictures that have loaded since. A few times a second
+--   strip.Tick(now)                shows pictures that have loaded since, also of a pack that came late. A few times a
+--                                  second
 --   strip.Fade(alpha)              the pictures with their mist, not the clouds
 --   strip.Dark()                   the dark of what is in the middle: red, green, blue
 --   strip.Drift(on)                whether the clouds drift
@@ -184,11 +185,23 @@ function Strip.New(parent)
         slot.art:Hide()
     end
 
+    -- The picture of a place. There is one as soon as its pack is loaded, which can be in the middle of a flight.
+    local function dress(slot)
+        local place = route.points[slot.number].place
+        local file = Places.Art(place)
+        if slot.file ~= file then
+            slot.file = file
+            slot.art:SetTexture(file)
+            slot.art:SetTexCoord(0, 1, Places.Rows(place, size.h / size.pw))
+            slot.art:SetShown(file ~= nil)
+        end
+    end
+
     local function fill(slot, number)
         local place = route.points[number].place
-        local low, high = Places.Rows(place, size.h / size.pw)
+        local half = size.h / size.pw
         local x = (number - 1) * size.step
-        slot.number, slot.file = number, Places.Art(place)
+        slot.number, slot.file = number, nil
         for _, texture in ipairs({ slot.land, slot.art }) do
             texture:SetSize(size.pw, size.h)
             texture:ClearAllPoints()
@@ -198,11 +211,8 @@ function Strip.New(parent)
         slot.mask:ClearAllPoints()
         slot.mask:SetPoint("CENTER", band, "CENTER", x, 0)
         slot.land:SetTexture(ns.Texture(Places.Land(place), "blp"))
-        slot.land:SetTexCoord(mirrored[number] and 1 or 0, mirrored[number] and 0 or 1, low, high)
-        if slot.file then
-            slot.art:SetTexture(ns.Texture(slot.file, "blp"))
-            slot.art:SetTexCoord(0, 1, low, high)
-        end
+        slot.land:SetTexCoord(mirrored[number] and 1 or 0, mirrored[number] and 0 or 1, Places.Rows(place, half, true))
+        dress(slot)
         slot.since = nil
         come(slot, 0)
         soften(slot, number > 1 and not still)
@@ -350,6 +360,9 @@ function Strip.New(parent)
 
     function strip.Tick(now)
         for _, slot in ipairs(slots) do
+            if slot.number and not slot.file then
+                dress(slot)
+            end
             if slot.number and slot.file and slot.shown < 1 and slot.art:IsObjectLoaded() then
                 if not now or not view:IsVisible() then
                     come(slot, 1) -- nobody has seen the landscape yet

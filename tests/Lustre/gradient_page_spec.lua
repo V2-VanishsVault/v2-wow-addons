@@ -623,6 +623,35 @@ describe("the example", function()
         assert.equals(0, shown[#shown]._vertexOffset[4][1])
     end)
 
+    it("leans the example of nameplate health at both ends, and a friendly one at none", function()
+        local ns, dui, session = boot()
+        local plates = { slant = true, slantUnder = true, slantLeft = true, slantAngle = 0.5 }
+        plates.healthColor, plates.friendly = "class", { healthColor = "class" }
+        dui.fake.addScope("Nameplates", plates)
+        local function leanOf(mode)
+            local look = ns.Places.Look(ns.Places.Find("Nameplates:" .. mode))
+            return look.lean, look.leanLeft
+        end
+        local right, left = leanOf("healthColor")
+        assert.equals(-0.5, right)
+        assert.equals(0.5, left)
+        assert.equals(0, (leanOf("friendly.healthColor")))
+        local frame = session.env.CreateFrame("Frame")
+        local canvas = ns.Tints.Canvas(frame)
+        local taken = {}
+        local take = canvas.Take
+        function canvas.Take(...)
+            taken[#taken + 1] = take(...)
+            return taken[#taken]
+        end
+        local colors = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }
+        ns.Tints.Blend(canvas, colors, 0, 0, 100, 18, { lean = -9, leanLeft = 9 })
+        assert.equals(0, taken[1]._vertexOffset[1][1])
+        assert.equals(9, taken[1]._vertexOffset[2][1])
+        assert.equals(-9, taken[2]._vertexOffset[3][1])
+        assert.equals(0, taken[2]._vertexOffset[4][1])
+    end)
+
     it("stacks the colors when DaylightUI's gradients run upward", function()
         local _, dui, session = boot()
         dui.fake.general.gradients.orientation = "VERTICAL"

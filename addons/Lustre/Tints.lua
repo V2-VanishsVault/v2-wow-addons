@@ -267,12 +267,13 @@ end
 
 --- Fills a rectangle (from the frame's top left corner) with colors blending into each other: a list, or
 --- "accent". The game blends two colors per texture, so five colors are four textures side by side.
---- o: texture, vertical (bottom to top), alpha, lean = how far the right end leans, in units; reach = the share of the
---- texture that shows, from the left, for the fill of a bar that is not full (not with vertical); under = true when
---- something else on this canvas lies over it.
+--- o: texture, vertical (bottom to top), alpha, lean, leanLeft = how far the right and the left end lean, in units;
+--- reach = the share of the texture that shows, from the left, for the fill of a bar that is not full (not with
+--- vertical); under = true when something else on this canvas lies over it.
 function Tints.Blend(canvas, colors, left, top, width, height, o)
     o = o or {}
     local alpha, lean, reach = o.alpha or 1, o.lean or 0, o.reach or 1
+    local leanLeft = o.leanLeft or 0
     local count = colors == "accent" and 1 or math.max(1, #colors - 1)
     for i = 1, count do
         local texture = canvas.Take(o.texture, o.under)
@@ -299,16 +300,34 @@ function Tints.Blend(canvas, colors, left, top, width, height, o)
                 CreateColor(b[1], b[2], b[3], alpha)
             )
         end
-        -- Corners 3 and 4 are the upper and lower right one. The top reaches out, or the foot when
-        -- lean is below 0.
+        -- Corners 1 and 2 are the upper and lower left one, 3 and 4 the right ones. The top reaches out, or the foot
+        -- when the lean is below 0.
+        local function back(by, share)
+            return by > 0 and by * (1 - share) or -by * share
+        end
+        if leanLeft ~= 0 and (o.vertical or i == 1) then
+            texture:SetVertexOffset(1, back(leanLeft, high), 0)
+            texture:SetVertexOffset(2, back(leanLeft, low), 0)
+        end
         if lean ~= 0 and (o.vertical or i == count) then
-            local function back(share)
-                return lean > 0 and -lean * (1 - share) or lean * share
-            end
-            texture:SetVertexOffset(3, back(high), 0)
-            texture:SetVertexOffset(4, back(low), 0)
+            texture:SetVertexOffset(3, -back(lean, high), 0)
+            texture:SetVertexOffset(4, -back(lean, low), 0)
         end
     end
+end
+
+--- How the left and the right end of an enemy's nameplate lean, as shares of its height, from DaylightUI's settings.
+--- Above 0 the upper corner is out, below 0 the lower one. Friendly nameplates have straight ends there.
+function Tints.PlateLean()
+    local function get(path)
+        return API.GetSetting("Nameplates", path)
+    end
+    local lean = get("slantAngle")
+    lean = type(lean) == "number" and lean > 0 and lean or 0.6
+    local function at(on, flipped)
+        return get(on) == true and (get(flipped) == true and -lean or lean) or 0
+    end
+    return at("slantLeft", "slantUnderLeft"), at("slant", "slantUnder")
 end
 
 --- A strip painted from pieces, each { from, to }. strip.Set(pieces) paints it again.

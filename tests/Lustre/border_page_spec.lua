@@ -710,6 +710,39 @@ describe("the Borders page", function()
         end
     end)
 
+    it("says when a nameplate's border is under 3 pixels, and makes up for a small Border width", function()
+        local plates = { frameStyle = { global = true }, width = 170, height = 16, scale = 1 }
+        local page, ns = boot({
+            general = { shellStyle = "Lustre:bezel", borderPx = 2 },
+            before = function(dui)
+                dui.fake.addScope("Nameplates", plates)
+            end,
+        })
+        assert.truthy(page.why():find("too thin", 1, true))
+        ns.Set("borderPlace", "plate")
+        page.refresh()
+        assert.equals(nil, page.why()) -- DaylightUI gives nameplates 3 pixels at least
+        plates.height = 6
+        page.refresh()
+        assert.truthy(page.why():find("so low that their border is under 3 pixels", 1, true))
+        plates.height = 16
+        ns.Set(ns.Borders.SettingKey("plate", "width"), 0.5)
+        page.refresh()
+        assert.truthy(page.why():find("At this Border width", 1, true))
+        page.fix()
+        assert.equals(1, ns.Get(ns.Borders.SettingKey("plate", "width")))
+        assert.equals(nil, page.why())
+        -- DaylightUI goes by the height as it is set, however many pixels that is.
+        plates.height, plates.scale = 7, 2
+        page.refresh()
+        assert.truthy(page.why():find("so low that their border is under 3 pixels", 1, true))
+        -- Twice a quarter is still too thin, so there is no button that does nothing.
+        plates.height, plates.scale = 16, 1
+        ns.Set(ns.Borders.SettingKey("all", "width"), 0.25)
+        page.refresh()
+        assert.truthy(page.why():find("Border width under All borders is so low", 1, true))
+    end)
+
     it("gives the line that is right for the place", function()
         local page, ns, dui = boot({
             general = { shellStyle = "Lustre:bezel" },

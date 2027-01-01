@@ -23,6 +23,10 @@
 --   ns.ShapeProfiles.Line(id, height, cut, d)        the line that lies d inside the outline: how far its box begins
 --                                                    in from the end, from the top and from the bottom, and its own cut
 --   ns.ShapeProfiles.Across(id, height, cut, d, y)   how far in that line lies, y below the top of the frame
+--   ns.ShapeProfiles.Run(id, height, cut, d)         that line in straight parts, from the top border (y = d) to the
+--                                                    lower one: { x, y, x, y, then where the border faces at its upper
+--                                                    and at its lower point, each out and up }. As many for every d, so
+--                                                    that the nth part of two lines bound one piece of border
 --   ns.ShapeProfiles.Mask(id, stop, height, cut, d)  the box of the mask for that line: in from the end, from the top
 --                                                    and from the bottom, and its width. Below 0: outside the frame
 --   ns.ShapeProfiles.Picture(id, stop, side, pixels) the name of its picture; pixels: how wide it is on the screen
@@ -170,6 +174,76 @@ end
 function Profiles.Across(id, height, cut, d, y)
     local x, top, bottom, own = Profiles.Line(id, height, cut, d)
     return x + own * Profiles.At(id, (y - top) / (height - top - bottom))
+end
+
+-- Where the parts of a line meet, as shares of its height: the corners of a straight drawing. A curve is cut into parts
+-- that turn by the same angle each: a part and the real curve are at most a fifth of a pixel apart at a height of 50.
+local BREAKS = { spear = { 0.5 }, notch = { 0.5 }, cut = { CORNER, 1 - CORNER } }
+local TURNS = { round = 12, saber = 8, saberup = 8 }
+-- t -> the angle turned since the upper end, and back.
+local ANGLE_AT = {
+    round = function(t)
+        return math.acos(1 - 2 * t)
+    end,
+    saber = math.asin,
+    saberup = function(t)
+        return -math.asin(1 - t)
+    end,
+}
+local AT_ANGLE = {
+    round = function(a)
+        return (1 - math.cos(a)) / 2
+    end,
+    saber = math.sin,
+    saberup = function(a)
+        return 1 + math.sin(a)
+    end,
+}
+-- Where a curve faces at t, out and up, for a box of w by h.
+local FACES = {
+    round = function(t, w, h)
+        return sqrt(max(0, 1 - (2 * t - 1) ^ 2)) / w, (1 - 2 * t) * 2 / h
+    end,
+    saber = function(t, w, h)
+        return sqrt(max(0, 1 - t * t)) / w, -t / h
+    end,
+    saberup = function(t, w, h)
+        return sqrt(max(0, 1 - (1 - t) ^ 2)) / w, (1 - t) / h
+    end,
+}
+
+function Profiles.Run(id, height, cut, d)
+    local x, top, bottom, own = Profiles.Line(id, height, cut, d)
+    local h = height - top - bottom
+    local from, to = max(0, (d - top) / h), min(1, 1 - (d - bottom) / h)
+    local spots = { from }
+    local turns = TURNS[id]
+    if turns then
+        local a, b = ANGLE_AT[id](from), ANGLE_AT[id](to)
+        for i = 1, turns - 1 do
+            spots[i + 1] = AT_ANGLE[id](a + (b - a) * i / turns)
+        end
+    end
+    for _, t in ipairs(BREAKS[id] or {}) do
+        spots[#spots + 1] = max(from, min(to, t))
+    end
+    spots[#spots + 1] = to
+    local out = {}
+    for i = 1, #spots - 1 do
+        local t, u = spots[i], spots[i + 1]
+        local x0, y0, x1, y1 = x + own * AT[id](t), top + h * t, x + own * AT[id](u), top + h * u
+        local part = { x0, y0, x1, y1 }
+        for j = 1, 2 do
+            local side, up = y1 - y0, x0 - x1
+            if turns then
+                side, up = FACES[id](j == 1 and t or u, own, h)
+            end
+            local length = max(sqrt(side * side + up * up), 1e-9)
+            part[3 + 2 * j], part[4 + 2 * j] = side / length, up / length
+        end
+        out[i] = part
+    end
+    return out
 end
 
 function Profiles.Mask(id, stop, height, cut, d)

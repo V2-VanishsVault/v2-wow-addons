@@ -265,6 +265,8 @@ local function example(stage)
             return TALL, "Pick a look below and it plays here. DaylightUI's own timer and welcome have no example."
         end
 
+        ns.AskForPack("postcards") -- the strip and the card take its pictures once they are there
+
         -- As large as it is on the screen, unless that is more than there is room for.
         local across, down = 0, 0
         if windowed then
@@ -308,6 +310,10 @@ ns.Samples.flights = Kit.Sample({
     make = example,
     reason = reason,
 })
+
+ns.Packs.OnLoaded("postcards", function()
+    C_Timer.After(0, Kit.Refresh) -- the row about the pack goes
+end)
 
 -- ---------------------------------------------------------------------------------------------
 -- Rows
@@ -432,6 +438,16 @@ air.add({
         return not switched or polestarOn() ~= false
     end,
 })
+
+air.add(ns.PackRow({
+    kind = "postcards",
+    title = "Pictures of the places",
+    search = LAND .. " postcards places towns paintings",
+    what = "A painted picture for each of 54 flight points. Without them, landscapes show.",
+    hidden = function()
+        return noWindow() and noCard()
+    end,
+}))
 
 local land = card(LAND)
 land.menu(

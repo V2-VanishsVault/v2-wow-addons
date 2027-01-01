@@ -1,11 +1,13 @@
 /**
- * The icons of Lustre, Lustre Circles, Guide Tandem and Sundry (ADR-0130, ADR-0131): a photorealistic, colorless object, tinted from top to
+ * The icons of Lustre, Lustre Circles, Lustre Postcards, Guide Tandem and Sundry (ADR-0130, ADR-0131): a photorealistic, colorless object, tinted from top to
  * bottom with the orange, coral, purple and blue of DaylightUI's plugins, on the dark rounded tile
- * they share. The gem has a glint. Only the light and dark of the picture count; the colors are ours, so they match exactly.
+ * they share. The gem has a glint. The icon of Lustre Postcards is one of its own pictures as a card, with the
+ * colors on its edge. Only the light and dark of the picture count; the colors are ours, so they match exactly.
  * scripts/icons.ts writes and checks the files.
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { decodeBlp } from "./blp.ts";
 import { shrink } from "./picture.ts";
 import { decodePng } from "./png.ts";
 
@@ -214,6 +216,45 @@ function picture(subject: Subject): Float64Array {
   return out;
 }
 
+/** The picture on the card: where its left edge and its top are in the file, and how many of its pixels are one of ours. */
+const CARD = { art: "aerie-peak.blp", left: 318, top: 82, step: 1.28 };
+/** Half of the card's sides, the radius of its corners, its edge, and how far it is turned. */
+const [WIDE, TALL, ROUND, EDGE, TURN] = [146, 112, 16, 15, (-8 * Math.PI) / 180];
+
+/** A postcard, a little turned, on the tile: the same form as picture(). */
+function card(): Float64Array {
+  const file = join(TOOLS, "..", "addons", "LustrePostcards", "Textures", CARD.art);
+  const art = decodeBlp(new Uint8Array(readFileSync(file)));
+  const out = new Float64Array(SIZE * SIZE * 4);
+  for (let y = 0; y < SIZE; y++)
+    for (let x = 0; x < SIZE; x++) {
+      const ground = tile(x, y);
+      if (ground <= 0) continue;
+      const [dx, dy] = [x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2];
+      const u = dx * Math.cos(TURN) + dy * Math.sin(TURN);
+      const v = dy * Math.cos(TURN) - dx * Math.sin(TURN);
+      // How far outside the card's rounded edge; inside it is less than 0.
+      const [ox, oy] = [Math.abs(u) - WIDE + ROUND, Math.abs(v) - TALL + ROUND];
+      const away =
+        Math.hypot(Math.max(0, ox), Math.max(0, oy)) + Math.min(0, Math.max(ox, oy)) - ROUND;
+      const px = Math.round(CARD.left + (u + WIDE) * CARD.step);
+      const py = Math.round(CARD.top + (v + TALL) * CARD.step);
+      const i = (Math.min(art.height - 1, py) * art.width + Math.min(art.width - 1, px)) * 4;
+      const own = blend([0.12, 0.38, 0.62, 0.88], y / SIZE);
+      const solid = Math.max(0, Math.min(1, 0.5 - away));
+      const inner = Math.max(0, Math.min(1, 0.5 - away - EDGE));
+      for (let k = 0; k < 3; k++) {
+        const shown = (own[k] ?? 0) * (1 - inner) + (art.rgba[i + k] ?? 0) * inner;
+        out[(y * SIZE + x) * 4 + k] =
+          (((TILE[k] ?? 0) * (1 - solid) + shown * solid) / 255) * ground;
+      }
+      out[(y * SIZE + x) * 4 + 3] = ground;
+    }
+  return out;
+}
+
+/** The icon of Lustre Postcards at size x size as RGBA bytes. */
+export const postcard = (size: number): Uint8Array => shrink(card(), SIZE, size);
 /** Lustre's icon at size x size as RGBA bytes. */
 export const jewel = (size: number): Uint8Array => shrink(picture(GEM), SIZE, size);
 /** Guide Tandem's icon at size x size as RGBA bytes. */

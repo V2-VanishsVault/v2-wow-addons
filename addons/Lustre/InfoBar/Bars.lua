@@ -915,14 +915,37 @@ local function apply()
     end
 end
 
+local held, asked = false, false -- see IB.Hold
+
 local run = IB.Guard(function()
     queued = false
-    apply()
+    if held then
+        asked = true
+    else
+        apply()
+    end
 end)
+
+--- Holds the bars as they are while Presets/Layout.lua writes their settings and their spots: on the way a bar would
+--- drop its spot, or stand on the old one. Whoever holds them lets go again, whatever happens.
+function IB.Hold(on)
+    if held == on then
+        return
+    end
+    held = on
+    if on then
+        wipe(newSpot) -- the layout says where each bar stands
+    elseif asked then
+        asked = false
+        IB.Apply()
+    end
+end
 
 --- Draws everything again, in the next frame. Many calls are one.
 function IB.Apply()
-    if loggedIn and not queued and not ns.infoBarError and (running or waits or IB.IsOn()) then
+    if held then
+        asked = true
+    elseif loggedIn and not queued and not ns.infoBarError and (running or waits or IB.IsOn()) then
         queued = true
         C_Timer.After(0, run)
     end
@@ -989,7 +1012,7 @@ me.On("SettingChanged", function(scope, path, value, source)
     end
     local bar, name = string.match(path, "^infoBar%.bars%.(b%d)%.(%a+)$")
     if name == "place" then
-        if not IB.stays then
+        if not IB.stays and not held then
             forgetSpot(bar)
         end
     elseif bar and QUIET[name] then

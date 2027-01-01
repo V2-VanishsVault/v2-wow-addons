@@ -3,11 +3,13 @@
 -- and it only becomes a look in the list; the player still has to use it.
 --
 --   Text.ready            false when this client cannot pack
---   Text.Pack(look)       the text, or nil
---   Text.Unpack(text)     { name, set }, how many settings were left out; or nil and why: "bad", "newer"
+--   Text.Pack(look, withLayout)  the text, or nil. The layout of a Full preset is only in it when withLayout is true;
+--                         without it the text still says which kind it is
+--   Text.Unpack(text)     { name, set, layout, full }, how many settings were left out; or nil and why: "bad", "newer".
+--                         full = it was a Full preset, with its layout or without
 --   Text.Plain(value)     whether a table holds only plain values, and no more of them than a look can have
 local _, ns = ...
-if not ns.me or not ns.PresetRules then
+if not ns.me or not ns.PresetRules or not ns.LayoutRules then
     return
 end
 
@@ -18,7 +20,8 @@ ns.PresetText = Text
 local VERSION = 1 -- a new number only when a key or a value changes its meaning
 local START, NAMED = "!LUSTRE%d!", "^!LUSTRE(%d%d?%d?)!"
 -- A look is a list of settings of one or two levels; a gradient of the player's own is { set { place { stops { color.
-local MOST = { letters = 16000, bytes = 64000, depth = 5, entries = 1600, word = 120 } -- a name: 30 letters of 4 bytes
+-- The items of one section of the Info Bar are one word of a layout: that is why a word may be long.
+local MOST = { letters = 24000, bytes = 96000, depth = 5, entries = 2400, word = 1000, name = 120 }
 Text.MOST = MOST
 
 local coder = C_EncodingUtil
@@ -69,13 +72,18 @@ function Text.Plain(value)
     return type(value) == "table" and plain(value, 1)
 end
 
-function Text.Pack(look)
+function Text.Pack(look, withLayout)
     if not Text.ready then
         return nil
     end
     local ok, out = ns.Try(function()
         local packed = coder.CompressString(
-            coder.SerializeCBOR({ name = look.name, set = look.set }),
+            coder.SerializeCBOR({
+                name = look.name,
+                set = look.set,
+                full = (look.layout ~= nil or look.lacks == true) or nil,
+                layout = withLayout and look.layout or nil,
+            }),
             Enum.CompressionMethod.Deflate
         )
         return string.format(START, VERSION) .. coder.EncodeBase64(packed)
@@ -99,7 +107,10 @@ local function unpacked(body)
         return nil
     end
     local look = step(coder.DeserializeCBOR, "table", bytes)
-    return look and Text.Plain(look) and type(look.set) == "table" and look or nil
+    if not look or not Text.Plain(look) or type(look.set) ~= "table" then
+        return nil
+    end
+    return not (type(look.name) == "string" and #look.name > MOST.name) and look or nil
 end
 
 function Text.Unpack(text)
@@ -126,5 +137,12 @@ function Text.Unpack(text)
         return nil, "bad" -- nothing of it is a setting of a look
     end
     local name = ns.InfoBar.CleanText(look.name, 30)
-    return { name = name ~= "" and name or "Shared look", set = set }, count
+    local layout, gone = ns.LayoutRules.Clean(look.layout)
+    return {
+        name = name ~= "" and name or "Shared look",
+        set = set,
+        layout = layout,
+        full = layout ~= nil or look.full == true,
+    },
+        count + gone
 end

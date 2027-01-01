@@ -951,22 +951,6 @@ local function circleOn()
 end
 
 local circleTiles, circleTilesFor
--- The pack loads when its circles are looked at, and not while the page is being drawn.
-local packAsked = false
-local function askForPack()
-    if packAsked or ns.Packs.State("circles") ~= "ready" then
-        return
-    end
-    packAsked = true
-    C_Timer.After(0, function()
-        packAsked = false
-        ns.Packs.Load("circles")
-        -- Still "ready": it waits for the end of a fight. Drawing the page again would only ask again, without end.
-        if ns.Packs.State("circles") ~= "ready" then
-            Kit.Refresh()
-        end
-    end)
-end
 ns.Packs.OnLoaded("circles", function()
     circleTiles = nil
     C_Timer.After(0, Kit.Refresh) -- after Circles.lua has taken them, and once more when it loads after a fight
@@ -991,7 +975,7 @@ add({
         picture = Circles.Picture,
         tiles = function()
             local class = Circles.OwnClass()
-            askForPack()
+            ns.AskForPack("circles")
             if class ~= circleTilesFor or not circleTiles then
                 circleTiles, circleTilesFor = withNone("none", Circles.AllFor(class)), class
                 for _, tile in ipairs(circleTiles) do
@@ -1196,130 +1180,14 @@ end)))
 -- More circles: how to get the pack
 -- ---------------------------------------------------------------------------------------------
 
-local linkOpen = false
-
-local COPY = "Press %s+C to copy the link, then open it in your browser."
-    .. (PACK.out and " Restart the game after you install it." or "")
-
--- The words of the card, and its button: { text, button, click }. nil: no card.
-local function packWords()
-    local state, why = ns.Packs.State("circles")
-    if state == "missing" then
-        local text = #PACK.designs .. " more circles, so that every talent tree has its own. "
-        if PACK.out then
-            text = text .. "They are an AddOn of their own, " .. PACK.title .. ". You can use Lustre without it."
-        else
-            text = text
-                .. PACK.title
-                .. " will be an AddOn of its own. It is not out yet. Once it is, the link leads to it."
-        end
-        return text, linkOpen and "Hide link" or "Show link", function()
-            linkOpen = not linkOpen
-        end
-    elseif state == "off" then
-        return PACK.title .. " is installed but switched off.",
-            "Switch on",
-            function()
-                ns.Packs.SwitchOn("circles")
-            end
-    elseif state == "newer" then
-        return PACK.title .. " needs a newer Lustre. Your version of Lustre cannot read it."
-    elseif state == "older" then
-        return "This Lustre needs a newer " .. PACK.title .. "."
-    elseif state == "error" then
-        return PACK.title .. " could not be loaded. " .. (why and why .. " " or "") .. "If it stays so, type /reload.",
-            "Try again",
-            function()
-                ns.Packs.Retry("circles")
-            end
-    end
-end
-
--- The link to copy: selected as it opens, and whatever is typed gives way to it again. AddOns may not open a browser.
-local function linkBox(host)
-    local box = API.Input(host, {})
-    box:SetHeight(26)
-    box:HookScript("OnTextChanged", function(self, byPlayer)
-        if byPlayer then
-            self:SetText(ns.Packs.LINK)
-            self:HighlightText()
-        end
-    end)
-    box:HookScript("OnEditFocusGained", function(self)
-        self:HighlightText()
-    end)
-    box:SetScript("OnEscapePressed", function(self)
-        self:ClearFocus()
-    end)
-    return box
-end
-
 add({
-    Kit.Row(
-        "More circles",
-        WORDS .. " animated circle more circles pack download link talent tree " .. string.lower(PACK.title),
-        function(view, host)
-            Kit.Line(host)
-            local head = Kit.Text(host, "body", "TITLE")
-            head:SetPoint("TOPLEFT", host, "TOPLEFT", Kit.PAD, -8)
-            head:SetText("More circles")
-            local words = Kit.Text(host, "small", "TEXT")
-            words:SetWordWrap(true)
-            words:SetPoint("TOPLEFT", host, "TOPLEFT", Kit.PAD, -30)
-            local button = API.Button(host, "", 24)
-            button:SetPoint("TOPRIGHT", host, "TOPRIGHT", -Kit.PAD, -26)
-            local click
-            button:SetScript("OnClick", function()
-                if click then
-                    click()
-                    Kit.Refresh()
-                end
-            end)
-            local box = linkBox(host)
-            local hint = Kit.Text(host, "small", "LABEL")
-            hint:SetWordWrap(true)
-            hint:SetText(string.format(COPY, IsMacClient() and "Command" or "Ctrl"))
-            local open = false
-
-            function view.Draw(width)
-                local text, label
-                text, label, click = packWords()
-                local side = 0
-                button:SetShown(label ~= nil)
-                if label then
-                    button.text:SetText(label)
-                    side = math.ceil(button.text:GetStringWidth()) + 24
-                    button:SetWidth(side)
-                end
-                local room = width - 2 * Kit.PAD
-                words:SetWidth(room - (side > 0 and side + 16 or 0))
-                words:SetText(text or "")
-                local tall = 30 + math.max(label and 22 or 12, math.ceil(words:GetStringHeight()))
-                local shown = linkOpen and ns.Packs.State("circles") == "missing"
-                box:SetShown(shown)
-                hint:SetShown(shown)
-                if shown then
-                    box:ClearAllPoints()
-                    box:SetPoint("TOPLEFT", host, "TOPLEFT", Kit.PAD, -(tall + 8))
-                    box:SetWidth(room)
-                    hint:ClearAllPoints()
-                    hint:SetPoint("TOPLEFT", host, "TOPLEFT", Kit.PAD, -(tall + 40))
-                    hint:SetWidth(room)
-                    if not open then
-                        box:SetText(ns.Packs.LINK)
-                        box:SetFocus()
-                        box:HighlightText()
-                    end
-                    tall = tall + 40 + math.max(12, math.ceil(hint:GetStringHeight()))
-                end
-                open = shown
-                return tall + 10
-            end
-        end,
-        unless("circle", function()
-            return packWords() ~= nil
-        end)
-    ),
+    ns.PackRow({
+        kind = "circles",
+        title = "More circles",
+        search = WORDS .. " animated circle more circles talent tree",
+        what = #PACK.designs .. " more circles, so that every talent tree has its own.",
+        hidden = unless("circle"),
+    }),
 })
 
 -- ---------------------------------------------------------------------------------------------

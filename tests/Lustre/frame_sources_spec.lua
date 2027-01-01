@@ -182,6 +182,22 @@ describe("FrameArt's sources", function()
         assert.same({}, at.seen)
     end)
 
+    it("take from each edge what an end of the Shapes page cuts away, on a unit frame too", function()
+        local at = boot()
+        function at.ns.Shapes.EndAt(_, side) -- Rounded at the left, Swallowtail at the right
+            local cut = side == "left" and 20 or 0
+            return { shape = side == "left" and "round" or "notch", cut = 20, top = cut, bottom = cut }
+        end
+        local unit = at.frame("DaylightUI", 200, 60, nil, false)
+        unit.slant = { side = "both", cut = 20 }
+        at.made("unit", unit)
+        local spot = at.spots()[unit]
+        assert.equals("both", spot.angled)
+        assert.same({ { 20, 200 } }, spot:Runs("top"))
+        assert.same({ { 20, 200 } }, spot:Runs("bottom"))
+        assert.same({}, at.seen)
+    end)
+
     it("dress Polestar's window once, with Guide Tandem's border on it or without, and never a bare one", function()
         local at = boot()
         local minimal, clear = false, false

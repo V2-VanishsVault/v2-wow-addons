@@ -306,6 +306,41 @@ describe("the Glass border", function()
         end
     end)
 
+    it("takes a portrait's ring along when an end of the Shapes page comes or goes after the portrait", function()
+        for _, free in ipairs({ false, true }) do
+            local t, s, frame, Socket = B.socketBoot("Lustre:glass", { lustre = BLUE })
+            local join = free and frame.portrait.own or s.join
+            join.outline, join.shadow = s:CreateTexture(nil, "BORDER"), s:CreateTexture(nil, "BACKGROUND")
+            s.shadow = {}
+            local drawing = "upper"
+            function t.Style.GetSlant()
+                return { side = "left", cut = 20 }
+            end
+            function t.ns.Shapes.EndAt(_, side)
+                return side == "left" and { shape = drawing, cut = 20, top = 0, bottom = 20 } or nil
+            end
+            layout(t, s)
+            local made = B.record(t, frame.socket, frame.portrait)
+            local geo = { half = 30, wide = 0, off = 4, outerRight = true, free = free or nil }
+            Socket.Layout(frame, geo)
+            assert.truthy(made.shown() > 0)
+            drawing = "round" -- as deep as before, so DaylightUI lays the portrait first
+            join.outline:Show()
+            Socket.Layout(frame, geo)
+            layout(t, s)
+            assert.equals(0, made.shown())
+            assert.is_true(join.band:IsShown() and join.outline:IsShown())
+            assert.equals(0, join.shadow:GetNumMaskTextures())
+            drawing = "upper"
+            Socket.Layout(frame, geo)
+            assert.equals(0, made.shown())
+            layout(t, s)
+            assert.truthy(made.shown() > 0)
+            assert.equals(false, join.band:IsShown())
+            assert.equals(nil, t.ns.bordersError)
+        end
+    end)
+
     it("is not offered when an internal it needs is missing, and the other styles are", function()
         local t = B.boot("Lustre:bezel", {
             lustre = BLUE,
