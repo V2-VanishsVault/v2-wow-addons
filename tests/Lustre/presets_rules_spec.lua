@@ -120,6 +120,9 @@ local LEFT = {
     { "flights.light", FLIGHT },
     { "flights.clouds", FLIGHT },
     { "flights.opacity", TASTE },
+    { "shapes.place", PAGE },
+    { "shapes.kept", NOTE },
+    { "shapes.*.*", "the form of the frames, as their size is: that stays the player's" },
     { "castBar.align", SIZE },
     { "castBar.rank", "what the bar tells" },
     { "castBar.target", SWITCH },
@@ -414,6 +417,8 @@ describe("The later settings of a look", function()
                 for i = 1, 5 do
                     set[rule.key].stops[i] = { 0.123456789, 0.5, i / 7 }
                 end
+                local place = t.ns.PresetRules.Place(rule)
+                set[rule.key].stops2 = place.stops[2] and set[rule.key].stops
             else
                 set[rule.key] = string.rep("a", 40)
             end

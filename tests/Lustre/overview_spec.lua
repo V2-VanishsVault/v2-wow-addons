@@ -123,7 +123,7 @@ describe("the Overview page", function()
         session:load("Lustre")
         dui.fake.login()
         local pages = dui.fake.modules.Lustre.options.pages
-        assert.equals(16, #pages)
+        assert.equals(17, #pages)
         assert.equals("presets", pages[1].id)
     end)
 end)

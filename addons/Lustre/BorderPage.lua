@@ -283,6 +283,23 @@ local function reason()
     return why
 end
 
+-- How the ends of a nameplate lean, as Borders.Picture takes it: DaylightUI's own settings for the health bar on enemy
+-- nameplates. Friendly ones have straight ends there, whatever is set. nil for another place.
+local function ends()
+    local function get(path)
+        return API.GetSetting("Nameplates", path)
+    end
+    if place().id ~= "plate" then
+        return nil
+    end
+    local lean = get("slantAngle")
+    lean = type(lean) == "number" and lean > 0 and lean or 0.6
+    local function at(on, flipped)
+        return get(on) == true and (get(flipped) == true and -lean or lean) or 0
+    end
+    return { left = at("slantLeft", "slantUnderLeft"), right = at("slant", "slantUnder") }
+end
+
 -- How wide the border of the example is: as in game on a box of its size, with the player's width.
 local function samplePx(size)
     local id = place().id
@@ -324,7 +341,7 @@ ns.Samples.borders = Kit.Sample({
             -- Only here and on the tiles that pick it does the shine run: a page full of it would be too much.
             local options = details(source())
             options.shine = shines() and value("shine") or nil
-            options.px = samplePx(size)
+            options.px, options.ends = samplePx(size), ends()
             local plain = place().id == "action" and follows() -- its tile's border, not that of what it follows
             picture.Set(not plain and style or nil, stops(), options)
             return EXAMPLE_HEIGHT + 16, words(style)
@@ -345,6 +362,7 @@ local function paint(item, style, each, more, where)
     backdrop(item.canvas, style, 6, 5, each - 12, PICTURE_HEIGHT + 8)
     item.canvas.Done()
     local options = details(where or source())
+    options.ends = ends()
     for name, one in pairs(more or {}) do
         options[name] = one
     end
@@ -457,7 +475,11 @@ local items = {
         "Frames: unit frames, bars, chat, meters, the quest tracker, the minimap, tooltips and menus. All but windows "
             .. "and nameplates."
     ),
-    about("plate", "Nameplates: the bars over the heads of players and creatures."),
+    about(
+        "plate",
+        "Nameplates: the bars over the heads of players and creatures. The border follows the ends you set in "
+            .. "DaylightUI, on its page Nameplates. DaylightUI keeps friendly nameplates straight."
+    ),
     about(
         "small",
         "Small icons: square icons and buttons up to 56 wide, in windows, on bars and in other addons. The smaller the "

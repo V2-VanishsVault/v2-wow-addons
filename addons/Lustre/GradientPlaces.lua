@@ -42,6 +42,7 @@ Places.ready = type(API.SettingRows) == "function"
 -- For GradientLooks.lua: one = the setting with its single color, frame = its unit frame, on = settings
 -- that must not be off, switch = its own gradient switch, flat = "last" when that switch leaves the last
 -- color instead of the middle one, fx = its bar animations, when = when the player sees it.
+-- For whole looks: more = { a choice of its mode = the settings that color the bar with that choice }.
 local LIST = {
     {
         id = "accent",
@@ -94,7 +95,19 @@ Places.SHARED_HEALTH, Places.SHARED_POWER = "UnitFrames:colors.health", "UnitFra
 bar("UnitFrames", "Health bars", "colors.health", "colors.healthGradient", { one = "colors.healthColor" })
 bar("UnitFrames", "Power bars", "colors.power", "colors.powerGradient", { one = "colors.powerColor" })
 -- One color choice with two sets of colors: your cast bar, and the target's, focus's and party's.
+local CAST_CLASS = { "casts.classColor", "targetCasts.classColor" }
 bar("UnitFrames", "Cast bars", "casts.fill", { "casts.customGradient", "targetCasts.customGradient" }, {
+    more = {
+        plain = {
+            "casts.cast",
+            "casts.channel",
+            "targetCasts.cast",
+            "targetCasts.channel",
+            CAST_CLASS[1],
+            CAST_CLASS[2],
+        },
+        pair = CAST_CLASS,
+    },
     fx = {
         { "Your cast bar", "playerCastbar.barFx" },
         { "Target cast bar", "targetCastbar.barFx" },
@@ -132,13 +145,16 @@ bar("Nameplates", "Nameplate health", "healthColor", "healthGradient", {
     when = "You see it on nameplates near you.",
 })
 bar("Nameplates", "Friendly nameplate health", "friendly.healthColor", "friendly.healthGradient", {
+    one = "friendly.healthCustom",
     when = "You see it on friendly nameplates near you.",
 })
 bar("Nameplates", "Nameplate power", "powerColor", "powerGradient", {
+    one = "powerCustom",
     fx = { { "Nameplate power", "barFx.power" } },
     when = "You see it on nameplates with a power bar.",
 })
 bar("Nameplates", "Nameplate cast bars", "castFill", "castGradient", {
+    more = { plain = { "castColor" } },
     fx = { { "Nameplate cast bars", "barFx.cast" } },
     when = "You see it while an enemy near you is casting.",
 })
@@ -450,15 +466,17 @@ function Places.StopsOf(gradient, inverted)
     return out
 end
 
--- The settings that put a gradient in a place, in the order they must be written.
-local function steps(place, stops, out)
+-- The settings that put a gradient in a place, in the order they must be written. second = other colors for its second
+-- set of them, if it has one.
+local function steps(place, stops, out, second)
     local function step(path, value)
         out[#out + 1] = { place = place, scope = place.scope, path = path, value = value }
     end
     step(place.mode, modeValue(place))
-    for _, base in ipairs(place.stops or {}) do
-        step(base .. ".count", #stops)
-        for i, color in ipairs(stops) do
+    for at, base in ipairs(place.stops or {}) do
+        local colors = at > 1 and second or stops
+        step(base .. ".count", #colors)
+        for i, color in ipairs(colors) do
             step(base .. ".c" .. i, { color[1], color[2], color[3] })
         end
     end
@@ -1193,16 +1211,24 @@ function Places.Busy()
 end
 
 -- The steps for what a whole look wants in a place: { gradient = one of ours, invert }, { mode = a choice of
--- DaylightUI's, stops = its colors or color = its one color }, or nil for DaylightUI's default.
+-- DaylightUI's, stops = its colors (stops2 = those of its second set, when they differ) or color = its one color,
+-- more = { setting = value } for the others that color it }, or nil for DaylightUI's default.
 local function wanted(place, value)
     if value and value.gradient then
         return steps(place, Places.StopsOf(value.gradient, value.invert), {})
     elseif value and value.stops then
-        return steps(place, value.stops, {})
+        return steps(place, value.stops, {}, value.stops2)
     end
     local out = { { place = place, scope = place.scope, path = place.mode, value = value and value.mode } }
     if value and value.color and place.one then
         out[2] = { place = place, scope = place.scope, path = place.one, value = copy(value.color) }
+    end
+    -- In the place's own order. One that this DaylightUI does not have must not refuse the whole look.
+    for _, path in ipairs(value and value.more and place.more and place.more[value.mode] or {}) do
+        if value.more[path] ~= nil then
+            out[#out + 1] =
+                { place = place, scope = place.scope, path = path, value = copy(value.more[path]), soft = true }
+        end
     end
     return out
 end
@@ -1217,21 +1243,42 @@ function Places.Holds(place, value, default)
     return true
 end
 
---- What a place has now, in the same form; its stops and its color only where its mode uses them.
+-- The colors in one of a place's sets.
+local function stopsIn(place, base)
+    local out = {}
+    for i = 1, API.GetSetting(place.scope, base .. ".count") or 0 do
+        out[i] = copy(API.GetSetting(place.scope, base .. ".c" .. i))
+    end
+    return out
+end
+
+local function sameStops(a, b)
+    for i = 1, math.max(#a, #b) do
+        if not same(a[i], b[i]) then
+            return false
+        end
+    end
+    return true
+end
+
+--- What a place has now, in the same form; its stops and its colors only where its mode uses them.
 function Places.Now(place)
     local gradient, inverted = colored(place)
     if gradient then
         return { gradient = gradient, invert = inverted or nil }
     end
     local out = { mode = API.GetSetting(place.scope, place.mode) }
-    local base = place.stops and place.stops[1]
-    if base and out.mode == modeValue(place) then
-        out.stops = {}
-        for i = 1, API.GetSetting(place.scope, base .. ".count") or 0 do
-            out.stops[i] = copy(API.GetSetting(place.scope, base .. ".c" .. i))
-        end
+    local bases = place.stops or {}
+    if bases[1] and out.mode == modeValue(place) then
+        out.stops = stopsIn(place, bases[1])
+        local second = bases[2] and stopsIn(place, bases[2])
+        out.stops2 = second and second[1] and not sameStops(out.stops, second) and second or nil
     elseif place.one and out.mode == "custom" then
         out.color = copy(API.GetSetting(place.scope, place.one))
+    end
+    for _, path in ipairs(place.more and place.more[out.mode] or {}) do
+        out.more = out.more or {}
+        out.more[path] = copy(API.GetSetting(place.scope, path))
     end
     return out
 end

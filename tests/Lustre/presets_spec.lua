@@ -80,7 +80,10 @@ describe("The looks of Lustre", function()
                 assert(at.absent ~= nil, rule.key .. " has no default")
                 assert(t.ns.PresetRules.Check(rule, at.absent) ~= nil, rule.key .. ": its default is no value")
             end
-            assert(t.ns.PresetRules.Holds(rule, nil), rule.key .. " is not the default at the start")
+            local place = t.ns.PresetRules.Place(rule)
+            if not place or t.get(place.scope, place.mode) ~= nil then -- (the double has two of DaylightUI's frames)
+                assert(t.ns.PresetRules.Holds(rule, nil), rule.key .. " is not the default at the start")
+            end
         end
         for part, count in pairs(parts) do
             assert(count > 0, part .. " is empty")
@@ -133,10 +136,10 @@ describe("Using a look", function()
         assert.equals("", differ(straight.values(), over.values()))
     end)
 
-    it("colors health bars once that part is on, and touches nothing of a part that is off", function()
+    it("colors health bars once the player asks for it, and touches nothing of a part that is off", function()
         local t = P.boot(Harness)
-        t.ns.Set("presets.parts.health", true)
-        for _, part in ipairs({ "colors", "casts", "texture", "borders", "portraits", "cursor" }) do
+        t.ns.Set("presets.readyBars", true)
+        for _, part in ipairs({ "colors", "casts", "texture", "borders", "portraits", "cursor", "power" }) do
             t.ns.Set("presets.parts." .. part, false)
         end
         local before = t.values()
@@ -276,7 +279,7 @@ describe("Undo of a look", function()
 
     it("gives back every value, for every look", function()
         local t = P.boot(Harness, MINE)
-        t.ns.Set("presets.parts.health", true)
+        t.ns.Set("presets.readyBars", true)
         local before = t.values()
         for _, look in ipairs(t.ns.PresetLooks) do
             t.use(look.id)
@@ -433,9 +436,9 @@ describe("Undo of a look", function()
 end)
 
 describe("The player's own looks", function()
-    it("keep all ten parts, and work on another character and another class", function()
+    it("keep every part, and work on another character and another class", function()
         local t = P.boot(Harness)
-        t.ns.Set("presets.parts.health", true)
+        t.ns.Set("presets.readyBars", true)
         t.use("arcana")
         t.ns.Set("borderWidth", 1.5)
         t.dui.fake.playerSets("UnitFrames", "casts.fill", "customGradient")
@@ -447,14 +450,11 @@ describe("The player's own looks", function()
         assert.equals("rare-earth-celestial-amethyst", look.set["place:UnitFrames:colors.health"].gradient)
         local before = t.values()
         t = P.boot(Harness, { class = "PRIEST", db = P.copy(t.env.LustrePresetsDB) })
-        t.ns.Set("presets.parts.health", true)
         t.use(look.id)
         local now = t.values()
         assert.equals(t.ns.Circles.StylesFor("PRIEST")[1].id, now["circles.Priest.design"])
         now["circles.Priest.design"], now["circles.Priest.gradient"] = nil, nil
         before["circles.Mage.design"], before["circles.Mage.gradient"] = nil, nil
-        -- Both cast bars take the one set of colors a look holds.
-        before["UnitFrames:targetCasts.customGradient.c1"] = before["UnitFrames:casts.customGradient.c1"]
         assert.equals("", differ(before, now))
         assert.equals(false, t.ns.Presets.State().changed)
     end)
@@ -474,7 +474,9 @@ describe("The player's own looks", function()
         assert.equals("Sturm\195\188berg", Presets.Find(first.id).name)
         Presets.Rename(first.id, "|cffff0000|r")
         assert.equals("Sturm\195\188berg", Presets.Find(first.id).name)
-        assert.is_nil(next(Presets.Find(first.id).set))
+        for key in pairs(Presets.Find(first.id).set) do -- all is as DaylightUI has it, but the bars are saved always
+            assert(t.ns.PresetRules.Find(key).always, key)
+        end
         t.ns.Set("ring", "gem")
         Presets.Save(first.id)
         assert.equals("gem", Presets.Find(first.id).set.ring)
@@ -501,6 +503,195 @@ describe("The player's own looks", function()
             local back = assert(t.ns.PresetText.Unpack(t.ns.PresetText.Pack(look)))
             assert.equals(name, back.name)
         end
+    end)
+
+    it("bring every color of health, power and cast bars back, in all of DaylightUI's ways to color them", function()
+        local A, B, C, D = { 0.1, 0.9, 0.2 }, { 0.8, 0.1, 0.7 }, { 0.2, 0.3, 0.4 }, { 0.6, 0.5, 0.1 }
+        local ways = {
+            { -- one color each
+                { "UnitFrames", "colors.health", "custom" },
+                { "UnitFrames", "colors.healthColor", A },
+                { "UnitFrames", "colors.power", "custom" },
+                { "UnitFrames", "colors.powerColor", B },
+                { "UnitFrames", "casts.fill", "plain" },
+                { "UnitFrames", "casts.cast", A },
+                { "UnitFrames", "casts.channel", B },
+                { "UnitFrames", "targetCasts.cast", C },
+                { "UnitFrames", "targetCasts.channel", D },
+                { "Nameplates", "healthColor", "custom" },
+                { "Nameplates", "healthCustom", C },
+                { "Nameplates", "friendly.healthColor", "custom" },
+                { "Nameplates", "friendly.healthCustom", D },
+                { "Nameplates", "powerColor", "custom" },
+                { "Nameplates", "powerCustom", A },
+                { "Nameplates", "castColor", B },
+            },
+            { -- the class, the power type
+                { "UnitFrames", "colors.health", "class" },
+                { "UnitFrames", "colors.power", "gradient" },
+                { "UnitFrames", "casts.classColor", true },
+                { "Nameplates", "castFill", "pair" },
+            },
+            { -- gradients of the player's own, another for the target's cast bar, and frames of their own
+                { "UnitFrames", "colors.health", "customGradient" },
+                { "UnitFrames", "colors.healthGradient.count", 3 },
+                { "UnitFrames", "colors.healthGradient.c1", A },
+                { "UnitFrames", "colors.healthGradient.c3", B },
+                { "UnitFrames", "colors.power", "customGradient" },
+                { "UnitFrames", "colors.powerGradient.c2", C },
+                { "UnitFrames", "casts.fill", "customGradient" },
+                { "UnitFrames", "casts.customGradient.c1", D },
+                { "UnitFrames", "targetCasts.customGradient.c2", A },
+                { "UnitFrames", "player.colorHealth", "accent" },
+                { "UnitFrames", "target.colorPower", "custom" },
+                { "UnitFrames", "target.colorPowerCustom", D },
+                { "Nameplates", "castFill", "customGradient" },
+                { "Nameplates", "castGradient.c1", B },
+            },
+            {}, -- all as DaylightUI has it
+        }
+        for i, way in ipairs(ways) do
+            local t = P.boot(Harness)
+            for _, one in ipairs(way) do
+                t.dui.fake.playerSets(one[1], one[2], one[3])
+            end
+            local mine = t.values()
+            local id = t.ns.Presets.Save().id
+            for j, other in ipairs(ways) do
+                if i ~= j then
+                    local u = P.boot(Harness, { db = P.copy(t.env.LustrePresetsDB) })
+                    for _, one in ipairs(other) do
+                        u.dui.fake.playerSets(one[1], one[2], one[3])
+                    end
+                    local theirs = u.values()
+                    u.use(id)
+                    -- Colors that the bars do not use now may be left: only what the look names has to be right.
+                    assert.equals(false, u.ns.Presets.State().changed)
+                    for _, one in ipairs(way) do
+                        local key = one[1] .. ":" .. one[2]
+                        assert(u.values()[key] == mine[key], i .. " over " .. j .. ": " .. key)
+                    end
+                    for _, mode in ipairs({
+                        "UnitFrames:colors.health",
+                        "UnitFrames:colors.power",
+                        "UnitFrames:casts.fill",
+                        "UnitFrames:player.colorHealth",
+                        "UnitFrames:target.colorPower",
+                        "Nameplates:healthColor",
+                        "Nameplates:castFill",
+                    }) do
+                        assert(u.values()[mode] == mine[mode], i .. " over " .. j .. ": " .. mode)
+                    end
+                    u = u.reload()
+                    u.undo()
+                    assert.equals("", differ(theirs, u.values()))
+                    assert.equals("", table.concat(u.session.world.errors, "\n"))
+                end
+            end
+        end
+    end)
+
+    it("go through a text with the colors of their bars, and a text cannot bring in other settings", function()
+        local t = P.boot(Harness)
+        t.dui.fake.playerSets("UnitFrames", "casts.fill", "plain")
+        t.dui.fake.playerSets("UnitFrames", "casts.cast", { 0.1, 0.9, 0.2 })
+        local look = t.ns.Presets.Save()
+        local back, left = t.ns.PresetText.Unpack(t.ns.PresetText.Pack(look))
+        assert.equals(0, left)
+        assert.equals(0.9, back.set["place:UnitFrames:casts.fill"].more["casts.cast"][2])
+        local Rules = t.ns.PresetRules
+        local casts = Rules.Find("place:UnitFrames:casts.fill")
+        local value =
+            Rules.Check(casts, { mode = "plain", more = { ["player.enabled"] = false, ["casts.cast"] = { 1, 0, 0 } } })
+        assert.is_nil(value.more["player.enabled"])
+        assert.equals(1, value.more["casts.cast"][1])
+        for _, bad in ipairs({
+            { mode = "plain", more = 5 },
+            { mode = "plain", more = { ["casts.cast"] = { 2, 0, 0 } } },
+            { mode = "plain", more = { ["casts.classColor"] = "yes" } },
+            { mode = "customGradient", stops = { { 0, 0, 0 }, { 1, 1, 1 } }, stops2 = { { 0, 0, 0 } } },
+        }) do
+            assert.is_nil(Rules.Check(casts, bad))
+        end
+    end)
+
+    it("from before the bars were saved leave health and power alone, until they are saved over", function()
+        local db = {
+            v = 1,
+            next = 3,
+            list = {
+                { n = 1, name = "Old", set = { ring = "gem" } },
+                { n = 2, name = "Colored", set = { ["place:UnitFrames:colors.health"] = { mode = "class" } } },
+            },
+        }
+        local t = P.boot(Harness, { db = db })
+        t.dui.fake.playerSets("UnitFrames", "colors.health", "custom")
+        t.dui.fake.playerSets("UnitFrames", "colors.power", "gradient")
+        t.dui.fake.playerSets("UnitFrames", "player.colorHealth", "accent")
+        t.use("own:1")
+        assert.equals("gem", t.ns.Get("ring"))
+        assert.equals("custom", t.get("UnitFrames", "colors.health"))
+        assert.equals("gradient", t.get("UnitFrames", "colors.power"))
+        assert.equals("accent", t.get("UnitFrames", "player.colorHealth"))
+        assert.equals(false, t.ns.Presets.State().changed)
+        t.dui.fake.playerSets("UnitFrames", "colors.health", "class")
+        assert.equals(false, t.ns.Presets.State().changed)
+        t.ns.Presets.Save("own:1")
+        assert.equals(false, t.ns.Presets.State().changed)
+        t.dui.fake.playerSets("UnitFrames", "colors.health", "custom")
+        assert.equals(true, t.ns.Presets.State().changed)
+        t.use("own:2") -- what an old look does hold is used
+        assert.equals("class", t.get("UnitFrames", "colors.health"))
+        assert.equals("gradient", t.get("UnitFrames", "colors.power"))
+    end)
+
+    it("do not touch health or power while that switch is off", function()
+        local t = P.boot(Harness)
+        t.dui.fake.playerSets("UnitFrames", "colors.health", "class")
+        t.dui.fake.playerSets("UnitFrames", "colors.power", "gradient")
+        local id = t.ns.Presets.Save().id
+        t.dui.fake.playerSets("UnitFrames", "colors.health", "custom")
+        t.dui.fake.playerSets("UnitFrames", "colors.power", "custom")
+        t.ns.Set("presets.parts.health", false)
+        t.ns.Set("presets.parts.power", false)
+        t.ns.Set("presets.readyBars", true)
+        for _, one in ipairs({ id, "forge" }) do
+            t.use(one)
+            assert.equals("custom", t.get("UnitFrames", "colors.health"))
+            assert.equals("custom", t.get("UnitFrames", "colors.power"))
+            assert.equals(false, t.ns.Presets.State().changed)
+        end
+    end)
+
+    it("all go with a reset, and come back with their numbers, also after a reload", function()
+        local t = P.boot(Harness)
+        local Presets = t.ns.Presets
+        t.ns.Set("ring", "gem")
+        Presets.Save()
+        Presets.Save()
+        Presets.RemoveOwn()
+        assert.equals(0, #Presets.Own())
+        assert.equals(2, Presets.Removed())
+        assert.equals("own:3", Presets.Save().id)
+        t = t.reload()
+        Presets = t.ns.Presets
+        assert.equals(2, Presets.Removed())
+        assert.equals(true, Presets.BringBack())
+        assert.equals("own:1", Presets.Own()[1].id)
+        assert.equals("gem", Presets.Own()[1].set.ring)
+        assert.equals("own:3", Presets.Own()[3].id)
+        assert.is_nil(Presets.Removed())
+        assert.equals(false, Presets.BringBack())
+        -- A look used after the reset is taken back first.
+        Presets.RemoveOwn()
+        t.use("forge")
+        assert.is_nil(Presets.Removed())
+        t.undo()
+        assert.equals(3, Presets.Removed())
+        -- Nothing but an Undo brings them back: not a reset of all of Lustre, or another profile.
+        t.ns.Set("presets.removed", 0)
+        assert.equals(0, #Presets.Own())
+        assert.equals("", table.concat(t.session.world.errors, "\n"))
     end)
 
     it("survive damaged saved data, which stays saved", function()

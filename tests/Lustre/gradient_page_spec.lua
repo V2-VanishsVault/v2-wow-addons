@@ -7,6 +7,7 @@ local CORE = {
         "/Animations/",
         "/Swatches%.lua$",
         "/BorderPage%.lua$",
+        "/Shapes/",
         "/PortraitPage%.lua$",
         "/TexturePage%.lua$",
         "/ArrowPage%.lua$",

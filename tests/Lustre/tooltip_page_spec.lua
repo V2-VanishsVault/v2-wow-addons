@@ -137,6 +137,102 @@ describe("The Tooltips page", function()
         assert.is_true(before ~= it.page.colors(it.page.stage, PICTURE))
     end)
 
+    it("shows the card a change is seen on: a creature for the dragon, an item for the icon", function()
+        local it = boot({ on = true })
+        local function tags()
+            return it.drawn[1][2].tags[1][1]
+        end
+        assert.equals("Player", it.page.checked("The example shows"))
+        assert.equals("A player's tooltip", it.page.title())
+
+        local shown = it.fake.openPage("Lustre.tooltips")
+        local function flip(label, value)
+            it.dui.Options.Set(shown, it.page.row(label).item, value)
+        end
+        flip("Dragon on elites, rares and bosses", false)
+        assert.equals("Elite", it.page.checked("The example shows"))
+        assert.equals(nil, it.pictures():find("ornament-drake", 1, true))
+        assert.truthy(it.page.now():find("The dragon is off", 1, true))
+        flip("Dragon on elites, rares and bosses", true)
+        assert.truthy(it.pictures():find("ornament-drake", 1, true))
+        assert.equals("An elite's tooltip", it.page.title())
+
+        local colors = {}
+        for _, name in ipairs({ "Elite", "Rare", "Boss" }) do
+            it.page.click("The example shows", name)
+            assert.equals(name, tags())
+            colors[it.page.colors(it.page.stage, "ornament-drake")] = true
+        end
+        local count = 0
+        for _ in pairs(colors) do
+            count = count + 1
+        end
+        assert.equals(3, count)
+
+        local function icons()
+            local _, found = it.pictures():gsub("Lantern", "")
+            return found
+        end
+        flip("Large icon on items and spells", true)
+        assert.equals("Item", it.page.checked("The example shows"))
+        assert.equals(1, icons()) -- the stub's card draws no icon of its own
+        flip("Large icon on items and spells", false)
+        assert.equals(0, icons())
+        flip("Large icon on items and spells", true)
+        it.page.click("The example shows", "Spell")
+        assert.truthy(it.pictures():find("FlameBolt", 1, true))
+
+        it.page.click("Class in the example", "Mage")
+        assert.equals("Player", it.page.checked("The example shows"))
+        assert.equals("Mage", tags())
+        it.page.click("The example shows", "Item")
+        it.page.click("Color of the picture", "Accent")
+        assert.equals("Player", it.page.checked("The example shows"))
+        it.page.click("The example shows", "Item")
+        it.ns.ResetTooltips()
+        assert.equals("Player", it.page.checked("The example shows"))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("shows each step of the strength at once", function()
+        local it = boot({ on = true })
+        local function alpha()
+            it.page.refresh()
+            for _, texture in ipairs(it.card.testTextures) do
+                if texture:IsShown() and tostring(texture:GetTexture()):find(PICTURE, 1, true) then
+                    return texture:GetAlpha()
+                end
+            end
+        end
+        for _, percent in ipairs({ 10, 30, 15 }) do
+            it.page.click("Strength", percent .. "%")
+            assert.equals(percent / 100, alpha())
+        end
+    end)
+
+    it("leaves a card without a picture when the strength or the look changes", function()
+        local it = boot({ on = true, icon = false })
+        it.page.click("The example shows", "Item")
+        it.page.click("Strength", "30%")
+        assert.equals("Player", it.page.checked("The example shows"))
+        assert.truthy(it.pictures():find("warrior-swords", 1, true))
+        it.page.click("The example shows", "Boss")
+        it.page.click("Strength", "10%")
+        assert.equals("Boss", it.page.checked("The example shows"))
+        it.ns.Set("tooltips.on", false)
+        it.page.click("The example shows", "Spell")
+        it.page.click("Lustre's look on tooltips")
+        assert.equals("Player", it.page.checked("The example shows"))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("keeps the picture of the example when DaylightUI runs the painters with nothing to show", function()
+        local it = boot({ on = true })
+        assert.truthy(it.pictures():find("warrior-swords", 1, true))
+        it.fake.paint("tooltip", it.card, { panel = it.card }, nil)
+        assert.truthy(it.page.files(it.page.stage):find("warrior-swords", 1, true))
+    end)
+
     it("makes the card fit the room it has", function()
         local it = boot()
         it.page.resize(800, 120)

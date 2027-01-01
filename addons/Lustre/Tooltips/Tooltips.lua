@@ -8,7 +8,7 @@
 --
 --   ns.Tooltips.PICTURES           the classes with their pictures, in the page's order
 --   ns.Tooltips.Status()           who draws, in one word: see there
---   ns.Tooltips.Example(card, c)   the picture of class c on a card of the page, or none for nil
+--   ns.Tooltips.Example(card, x)   the picture on a card of the page: see there
 --
 -- Nothing is written onto a frame of the game or of DaylightUI. Off: no painter, no hook, no texture is seen. An error
 -- does the same (ns.tooltipsError).
@@ -52,6 +52,7 @@ local GOLD, SILVER, RED = { 1, 0.867, 0.098 }, { 0.8, 0.84, 0.9 }, { 0.93, 0.25,
 local RANKS = { elite = GOLD, worldboss = RED, rare = SILVER, rareelite = SILVER }
 
 local layers = setmetatable({}, { __mode = "k" }) -- card -> its texture and two masks
+local examples = setmetatable({}, { __mode = "k" }) -- the cards of the page: only the page says what is on them
 local running, starting, refused = false, false, false
 local hook, painter
 
@@ -199,8 +200,12 @@ local function pick(info)
 end
 
 -- After DaylightUI laid out a card. It also runs once for every card there is when a painter starts, with what the card
--- showed last or nothing: the next tooltip comes soon enough.
+-- showed last or nothing: the next tooltip comes soon enough. The same comes when another plugin's painter stops. To
+-- DaylightUI the page's example is a card like any other, so without the first line that took its picture off.
 local function paint(card, _, info)
+    if examples[card] then
+        return
+    end
     clear(card)
     local what = not starting and type(info) == "table" and pick(info)
     if what then
@@ -256,10 +261,15 @@ end
 
 local refresh = guard(function()
     local wanted = Tooltips.ready and get("on") == true and API.TooltipStyle() == "rich"
-    if wanted and not running then
-        start()
-    elseif running and not wanted then
-        stop()
+    if wanted ~= running then
+        if wanted then
+            start()
+        else
+            stop()
+        end
+        -- DaylightUI hides every card of a painter that stops, the page's example too. After a fight this comes long
+        -- after the click, so nothing else would draw it again. Without an open page it does nothing.
+        API.RefreshOptions()
     end
 end)
 
@@ -290,10 +300,19 @@ function Tooltips.Status()
     return "off"
 end
 
---- Draws on a card of the page, with the code of the game's cards. class: nil takes the picture off.
-function Tooltips.Example(card, class)
+--- Draws on a card of the page, with the code of the game's cards. made = what the made-up card is about: { class = },
+--- { rank = } (a word of RANKS) or { icon = }, or nil for a card without a picture. The page looks at the switches.
+function Tooltips.Example(card, made)
+    examples[card] = true
     clear(card)
-    local what = class and classPicture(class)
+    local what
+    if made and made.class then
+        what = classPicture(made.class)
+    elseif made and made.rank then
+        what = { file = DRAGON, square = true, color = RANKS[made.rank] }
+    elseif made then
+        what = icon(made.icon)
+    end
     if what then
         show(card, what)
     end

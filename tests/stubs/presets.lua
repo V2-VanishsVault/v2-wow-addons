@@ -45,8 +45,79 @@ local function addPlace(dui, scope, mode, stops, default, value, more)
     end
 end
 
+-- A single color of a place, shown while its mode is one of these.
+local function addColor(dui, scope, path, mode, default, ...)
+    local with = { ... }
+    dui.fake.addRow(scope, {
+        path = path,
+        type = type(default) == "boolean" and "toggle" or "color",
+        default = default,
+        hidden = function(get)
+            for _, one in ipairs(with) do
+                if get(mode) == one then
+                    return false
+                end
+            end
+            return true
+        end,
+    })
+end
+
 local function stops()
     return { count = 2, c1 = { 0.1, 0.2, 0.3 }, c2 = { 0.4, 0.5, 0.6 } }
+end
+
+-- DaylightUI's unit frames (two of its frames) and nameplates, as far as they color bars.
+local FRAMES = { "player", "target" }
+local function units()
+    local out = {
+        colors = {
+            health = "classGradient",
+            healthGradient = stops(),
+            healthColor = { 0.3, 0.7, 0.3 },
+            power = "type",
+            powerGradient = stops(),
+            powerColor = { 0.3, 0.3, 0.9 },
+        },
+        casts = {
+            fill = "pair",
+            customGradient = stops(),
+            cast = { 0.7, 0.6, 0.3 },
+            channel = { 0.7, 0.6, 0.3 },
+            classColor = false,
+        },
+        targetCasts = {
+            customGradient = stops(),
+            cast = { 0.7, 0.6, 0.3 },
+            channel = { 0.7, 0.6, 0.3 },
+            classColor = false,
+        },
+    }
+    for _, id in ipairs(FRAMES) do
+        out[id] = {
+            colorHealth = "global",
+            colorHealthCustom = { 0.3, 0.7, 0.3 },
+            colorHealthGradient = stops(),
+            colorPower = "global",
+            colorPowerCustom = { 0.3, 0.3, 0.9 },
+            colorPowerGradient = stops(),
+        }
+    end
+    return out
+end
+local function plates()
+    return {
+        healthColor = "class",
+        healthCustom = { 0.9, 0.2, 0.2 },
+        healthGradient = stops(),
+        powerColor = "type",
+        powerCustom = { 0.3, 0.3, 0.9 },
+        powerGradient = stops(),
+        castFill = "plain",
+        castColor = { 0.7, 0.6, 0.3 },
+        castGradient = stops(),
+        friendly = { healthColor = "class", healthCustom = { 0.2, 0.9, 0.2 }, healthGradient = stops() },
+    }
 end
 
 function P.general()
@@ -79,11 +150,8 @@ function P.boot(Harness, opts)
     env.UnitClassBase = function()
         return opts.class or "MAGE"
     end
-    dui.fake.addScope("UnitFrames", copy(opts.units) or {
-        colors = { health = "classGradient", healthGradient = stops() },
-        casts = { fill = "pair", customGradient = stops() },
-        targetCasts = { customGradient = stops() },
-    })
+    dui.fake.addScope("UnitFrames", copy(opts.units) or units())
+    dui.fake.addScope("Nameplates", copy(opts.plates) or plates())
     dui.fake.addScope("InfoPanel", copy(opts.panel) or { xp = { color = "accent", customGradient = stops() } })
     local function row(path, kind, default, more)
         local one = { path = path, type = kind, default = default }
@@ -114,7 +182,33 @@ function P.boot(Harness, opts)
     local shell = row("shellStyle", "dropdown", "daylight", { choices = { "daylight" } })
     local motion = row("windowMotion", "dropdown", "glide", { choices = { "glide" }, disabled = still })
     local glow = row("buttonGlow", "dropdown", "circle", { choices = { "circle", "off" }, disabled = still })
-    addPlace(dui, "UnitFrames", "colors.health", "colors.healthGradient", "classGradient")
+    addPlace(
+        dui,
+        "UnitFrames",
+        "colors.health",
+        "colors.healthGradient",
+        "classGradient",
+        nil,
+        { "custom", "gradient" }
+    )
+    addColor(dui, "UnitFrames", "colors.healthColor", "colors.health", nil, "custom")
+    addPlace(dui, "UnitFrames", "colors.power", "colors.powerGradient", "type", nil, { "custom", "gradient" })
+    addColor(dui, "UnitFrames", "colors.powerColor", "colors.power", nil, "custom")
+    for _, id in ipairs(FRAMES) do
+        for _, kind in ipairs({ "Health", "Power" }) do
+            local mode = id .. ".color" .. kind
+            addPlace(dui, "UnitFrames", mode, mode .. "Gradient", "global", nil, { "custom", "gradient", "accent" })
+            addColor(dui, "UnitFrames", mode .. "Custom", mode, nil, "custom")
+        end
+    end
+    addPlace(dui, "Nameplates", "healthColor", "healthGradient", "class", nil, { "custom" })
+    addColor(dui, "Nameplates", "healthCustom", "healthColor", nil, "custom")
+    addPlace(dui, "Nameplates", "friendly.healthColor", "friendly.healthGradient", "class", nil, { "custom" })
+    addColor(dui, "Nameplates", "friendly.healthCustom", "friendly.healthColor", nil, "custom")
+    addPlace(dui, "Nameplates", "powerColor", "powerGradient", "type", nil, { "custom" })
+    addColor(dui, "Nameplates", "powerCustom", "powerColor", nil, "custom")
+    addPlace(dui, "Nameplates", "castFill", "castGradient", "plain", nil, { "pair", "daylight" })
+    addColor(dui, "Nameplates", "castColor", "castFill", nil, "plain")
     addPlace(
         dui,
         "UnitFrames",
@@ -124,6 +218,11 @@ function P.boot(Harness, opts)
         nil,
         { "plain", "daylight" }
     )
+    for _, one in ipairs({ "casts", "targetCasts" }) do
+        addColor(dui, "UnitFrames", one .. ".cast", "casts.fill", nil, "plain")
+        addColor(dui, "UnitFrames", one .. ".channel", "casts.fill", nil, "plain")
+        addColor(dui, "UnitFrames", one .. ".classColor", "casts.fill", false, "plain", "pair")
+    end
     addPlace(dui, "InfoPanel", "xp.color", "xp.customGradient", "accent", "custom")
     if opts.before then
         opts.before(dui, session)
@@ -160,8 +259,20 @@ function P.boot(Harness, opts)
                     out[at.key] = at.absent
                 end
             else
-                out[place.scope .. ":" .. place.mode] = it.get(place.scope, place.mode)
-                for _, base in ipairs(place.stops) do
+                local function keep(path)
+                    local value = it.get(place.scope, path)
+                    out[place.scope .. ":" .. path] = type(value) == "table" and table.concat(value, ",") or value
+                end
+                keep(place.mode)
+                if place.one then
+                    keep(place.one)
+                end
+                for _, paths in pairs(place.more or {}) do
+                    for _, path in ipairs(paths) do
+                        keep(path)
+                    end
+                end
+                for _, base in ipairs(it.get(place.scope, place.mode) ~= nil and place.stops or {}) do
                     local count = it.get(place.scope, base .. ".count")
                     out[place.scope .. ":" .. base .. ".count"] = count
                     for i = 1, count do
@@ -190,8 +301,9 @@ function P.boot(Harness, opts)
         local next = copy(opts)
         next.general = copy(dui.fake.general)
         next.lustre = copy(dui.fake.saved.Lustre)
-        next.units = copy(dui.fake.saved.UnitFrames)
-        next.panel = copy(dui.fake.saved.InfoPanel)
+        next.units = copy(dui.fake.modules.UnitFrames.db)
+        next.panel = copy(dui.fake.modules.InfoPanel.db)
+        next.plates = copy(dui.fake.modules.Nameplates.db)
         next.db = copy(env.LustrePresetsDB)
         for key, value in pairs(changes or {}) do
             next[key] = value

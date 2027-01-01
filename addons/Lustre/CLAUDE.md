@@ -118,7 +118,7 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | `Packs.lua`, `TalentTree.lua` | Finds and loads Lustre Circles; which talent tree leads | hand |
 | `FrameArt/` | The layer that hangs art on frames. Its top explains the calls. `Sources.lua` finds the frames DaylightUI does not tell of: meters, plugins, Polestar's window, Day and Night | hand |
 | `Weather/`, `Festive/` | Two features on that layer, each with a page. "Weather and Festive" below | hand |
-| `Shapes/` | The shapes of the unit frames, not in the `.toc` yet: only `Profiles.lua`, the outlines and where a border's line lies. `scripts/shape-textures.ts` has the same numbers. Plan: `docs/plan/unit-shapes.md` | hand |
+| `Shapes/` | The ends of the unit frames and cast bars. `Profiles.lua`: the outlines and where a border's line lies; `scripts/shape-textures.ts` has the same numbers. `Shapes.lua`: holds DaylightUI's settings and gives its masks our pictures (`maskOf` is the one place that says how); `ns.Shapes.EndAt(frame, side)` is for what draws along an end. `CastShapes.lua`: the cast bars; `CastBar.lua` owns the change to `CB.Middle` and asks it first. `Page.lua`: the page. Plan: `docs/plan/unit-shapes.md` | hand |
 | `Animations/` | Bar animations, window animations, button glows | hand |
 | `Swatches.lua` | The panel beside the color picker | hand |
 | `Media/icon.png` | The AddOn-list icon: a photorealistic gem (ADR-0130) | `bun scripts/icons.ts build` |

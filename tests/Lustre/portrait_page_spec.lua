@@ -621,7 +621,7 @@ describe("the Portraits page", function()
             assert.equals(designs[#designs].id, ns.Circles.Picked(class.id))
             assert.equals("circle:ember", ns.Circles.GradientWord(class.id))
         end
-        dui.fake.modules.Lustre.options.pages[7].resetAll()
+        dui.fake.modules.Lustre.options.pages[8].resetAll()
         page.refresh()
         for _, key in ipairs({ "stackLooks", "portraitLast", "ring", "ringColor", "ringMetal", "studs", "studsColor" }) do
             assert.equals(ns.Default(key), ns.Get(key))

@@ -1,9 +1,7 @@
 /** Tests for the shapes of the unit frames: the pictures, against the AddOn's own Profiles.lua, and the border they make. */
 import { describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
 import { alphaAt, type End, ends, layers, lua } from "./shape-sheet.ts";
-import { DRAWINGS, END, REACHES, RIM, SHAPES, SIZES, type Side } from "./shape-textures.ts";
+import { check, DRAWINGS, END, REACHES, RIM, SHAPES, SIZES, type Side } from "./shape-textures.ts";
 
 const drawing = (name: string) => {
   const d = DRAWINGS.find((one) => one.name === name);
@@ -194,8 +192,7 @@ describe("a frame with shaped ends", () => {
     expect(alphaAt(box, "right", W - 1.5, 30, W, 60)).toBeGreaterThan(0.8);
   });
 
-  test("does not ship before the owner has tried the masks in the game", () => {
-    // When they ship: OUT in shape-textures.ts becomes this folder, and this test runs check().
-    expect(existsSync(resolve(import.meta.dir, "../addons/Lustre/Textures/shapes"))).toBe(false);
-  });
+  test("ships as it is drawn now, and no picture too many", () => {
+    expect(check().problems).toEqual([]);
+  }, 60_000);
 });

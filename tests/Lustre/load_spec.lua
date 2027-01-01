@@ -47,11 +47,11 @@ describe("Core/Plugin.lua", function()
     end)
 
     it(
-        "has an Overview and sixteen more pages; the second of those, Color: a toggle for a setting that exists, then labeled text rows",
+        "has an Overview and seventeen more pages; the second of those, Color: a toggle for a setting that exists, then labeled text rows",
         function()
             local _, dui = boot()
             local def = dui.fake.modules.Lustre
-            assert.equals(17, #def.options.pages)
+            assert.equals(18, #def.options.pages)
             assert.equals("overview", def.options.pages[1].id)
             assert.equals("presets", def.options.pages[2].id)
             assert.equals("Presets", def.options.pages[2].label)
@@ -61,29 +61,31 @@ describe("Core/Plugin.lua", function()
             assert.equals("Textures", def.options.pages[4].label)
             assert.equals("borders", def.options.pages[5].id)
             assert.equals("Borders", def.options.pages[5].label)
-            assert.equals("tooltips", def.options.pages[6].id)
-            assert.equals("Tooltips", def.options.pages[6].label)
-            assert.equals("portraits", def.options.pages[7].id)
-            assert.equals("Portraits", def.options.pages[7].label)
-            assert.equals("arrows", def.options.pages[8].id)
-            assert.equals("Arrows", def.options.pages[8].label)
-            assert.equals("infobar", def.options.pages[9].id)
-            assert.equals("Info Bar", def.options.pages[9].label)
-            assert.equals("daynight", def.options.pages[10].id)
-            assert.equals("flights", def.options.pages[11].id)
-            assert.equals("Flights", def.options.pages[11].label)
-            assert.equals("cursor", def.options.pages[12].id)
-            assert.equals("Day and Night", def.options.pages[10].label)
-            assert.equals("banners", def.options.pages[13].id)
-            assert.equals("Banners and Scenes", def.options.pages[13].label)
-            assert.equals("weather", def.options.pages[14].id)
-            assert.equals("Weather", def.options.pages[14].label)
-            assert.equals("festive", def.options.pages[15].id)
-            assert.equals("Festive", def.options.pages[15].label)
-            assert.equals("castbar", def.options.pages[16].id)
-            assert.equals("Cast Bar", def.options.pages[16].label)
-            assert.equals("combattext", def.options.pages[17].id)
-            assert.equals("Combat Text", def.options.pages[17].label)
+            assert.equals("shapes", def.options.pages[6].id)
+            assert.equals("Shapes", def.options.pages[6].label)
+            assert.equals("tooltips", def.options.pages[7].id)
+            assert.equals("Tooltips", def.options.pages[7].label)
+            assert.equals("portraits", def.options.pages[8].id)
+            assert.equals("Portraits", def.options.pages[8].label)
+            assert.equals("arrows", def.options.pages[9].id)
+            assert.equals("Arrows", def.options.pages[9].label)
+            assert.equals("infobar", def.options.pages[10].id)
+            assert.equals("Info Bar", def.options.pages[10].label)
+            assert.equals("daynight", def.options.pages[11].id)
+            assert.equals("flights", def.options.pages[12].id)
+            assert.equals("Flights", def.options.pages[12].label)
+            assert.equals("cursor", def.options.pages[13].id)
+            assert.equals("Day and Night", def.options.pages[11].label)
+            assert.equals("banners", def.options.pages[14].id)
+            assert.equals("Banners and Scenes", def.options.pages[14].label)
+            assert.equals("weather", def.options.pages[15].id)
+            assert.equals("Weather", def.options.pages[15].label)
+            assert.equals("festive", def.options.pages[16].id)
+            assert.equals("Festive", def.options.pages[16].label)
+            assert.equals("castbar", def.options.pages[17].id)
+            assert.equals("Cast Bar", def.options.pages[17].label)
+            assert.equals("combattext", def.options.pages[18].id)
+            assert.equals("Combat Text", def.options.pages[18].label)
             assert.equals("Color picker", def.options.pages[3].groups[1].label)
             local toggles, texts = 0, 0
             for _, group in ipairs(def.options.pages[3].groups) do
@@ -106,7 +108,7 @@ describe("Core/Plugin.lua", function()
 
     it("gives every page a card, without which DaylightUI refuses it, seen only when nothing works", function()
         local ns, dui = boot()
-        for i = 4, 9 do
+        for i = 4, 10 do
             local groups = dui.fake.modules.Lustre.options.pages[i].groups
             assert.equals(1, #groups)
             assert.equals(2, #groups[1].items) -- the second is for an error of ours
@@ -132,21 +134,21 @@ describe("Core/Plugin.lua", function()
         end
         ns.PortraitRings.ready, ns.Ornaments.ready, ns.Circles.ready = false, false, true
         ns.PortraitPop.ready = false
-        assert.equals("", line(7))
-        ns.Circles.ready = false
-        assert.equals("1", line(7))
-        ns.circlesError = "x"
-        assert.equals("2", line(7))
         assert.equals("", line(8))
-        ns.ResetArrows = nil -- as when an error stopped ArrowPage.lua while it loaded
+        ns.Circles.ready = false
+        assert.equals("1", line(8))
+        ns.circlesError = "x"
         assert.equals("2", line(8))
+        assert.equals("", line(9))
+        ns.ResetArrows = nil -- as when an error stopped ArrowPage.lua while it loaded
+        assert.equals("2", line(9))
         assert.equals("", line(4))
         ns.ResetTextures = nil
         assert.equals("2", line(4))
-        assert.equals("", line(9))
+        assert.equals("", line(10))
         ns.infoBarError = "x"
-        assert.equals("2", line(9))
-        for i = 4, 9 do
+        assert.equals("2", line(10))
+        for i = 4, 10 do
             local ours = pages[i].groups[1].items[2].label
             assert.truthy(ours:find("error in Lustre", 1, true) and ours:find("/lbug", 1, true))
         end
@@ -301,11 +303,12 @@ describe("Core/Plugin.lua", function()
         -- kit to DaylightUI's raises its number here.
         local KINDS = #ns.FrameArt.KINDS
         assert.equals(
-            #ns.PresetRules.PARTS
+            (#ns.PresetRules.PARTS + 1) -- Presets: and whether our looks color health and power
                 + 2 -- Textures: the strength, and 3D versions in the menus
                 + (1 + #ns.BorderLooks.PLACES)
                 + 3 -- Tooltips
                 + 8 -- Portraits: six switches of the circles, their speed and brightness
+                + 17 -- Shapes: a depth for each end of each place, and the mirror
                 + 4 -- Cast Bar
                 + (1 + #ns.Arrows.TARGETS)
                 + 16 -- Day and Night

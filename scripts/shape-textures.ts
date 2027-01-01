@@ -2,12 +2,11 @@
 /**
  * The pictures of Lustre's shapes for the unit frames (docs/plan/unit-shapes.md), drawn by code and our own work.
  *
- *   bun scripts/shape-textures.ts build    write them into dist/shapes/
+ *   bun scripts/shape-textures.ts build    write them into addons/Lustre/Textures/shapes/
  *   bun scripts/shape-textures.ts check    draw them again and fail when a file there is missing, stale or too many
  *   bun scripts/shape-textures.ts sheet    draw every end in its border into dist/sheets/shapes*.png
  *
- * They do not ship yet: the owner first tries in the game whether DaylightUI's masks take another picture at all. Then OUT
- * becomes addons/Lustre/Textures/shapes, and shape-textures.test.ts runs check().
+ * They are not in Textures/Manifest.lua: Shapes/Profiles.lua knows their names. shape-textures.test.ts runs check().
  *
  * Masks: per shape, end and size one that keeps what lies inside the outline and one that stops short of it. The shape
  * lies in a quarter of the picture, beside a clear rim; the rest is solid. Shadows: per shape and reach one picture of
@@ -28,7 +27,7 @@ import { join, resolve } from "node:path";
 import { decodePng, packPng } from "./png.ts";
 import { clamp01, once, sdSegment, smoothstep } from "./texture-kit.ts";
 
-export const OUT = resolve(import.meta.dir, "../dist/shapes");
+export const OUT = resolve(import.meta.dir, "../addons/Lustre/Textures/shapes");
 /** What all files together may take: 0.25 MiB. */
 export const BUDGET = Math.floor(0.25 * 1024 * 1024);
 

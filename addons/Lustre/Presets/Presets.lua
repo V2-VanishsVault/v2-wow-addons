@@ -13,17 +13,23 @@
 --   Presets.result                    what the last click came to, for the page's line: see finish and Undo
 --   Presets.Save(id)                  the look as it is now, as a new one or over one of the player's. Its look, or nil
 --   Presets.Add(name, set), Presets.Rename(id, name), Presets.Delete(id), Presets.IsFull()
+--   Presets.RemoveOwn()               all of the player's own looks go, for "Reset page"
+--   Presets.Removed()                 how many of them Undo brings back before it takes a look back, or nil
+--   Presets.BringBack()               brings those back
 --
--- Saved in DaylightUI's profile: presets.parts.<part>, presets.used (an id), presets.left (what that look did not set:
--- keys, and "part:<id>" for a part that was off) and presets.before (the way back). The player's own looks are in
--- LustrePresetsDB, for every character and profile.
+-- Saved in DaylightUI's profile: presets.parts.<part>, presets.readyBars, presets.used (an id), presets.left (what that
+-- look did not set: keys, and "part:<id>" for a part that was off), presets.before (the way back) and presets.removed
+-- (the number of the last reset). The player's own looks are in LustrePresetsDB, for every character and profile, and
+-- so are those a reset removed: removed = { { n = its number, was = presets.removed before it, list }, ... }, and
+-- resets = the highest such number there ever was.
 local _, ns = ...
 if not ns.me or not ns.PresetRules then
     return
 end
 
-local API, Places, Rules = ns.API, ns.Places, ns.PresetRules
+local API, me, Places, Rules = ns.API, ns.me, ns.Places, ns.PresetRules
 local Presets = { MOST = 30, NAME_LETTERS = 30 }
+local RESETS = 3 -- so many resets can be taken back
 ns.Presets = Presets
 
 Presets.ready = Places.ready
@@ -58,6 +64,10 @@ local function cleanName(text)
 end
 Presets.CleanName = cleanName
 
+local function number(value)
+    return type(value) == "number" and value >= 1 and value < 1e9 and math.floor(value) or nil -- (no NaN either)
+end
+
 local function db()
     if type(LustrePresetsDB) ~= "table" then
         LustrePresetsDB = { v = 1 }
@@ -66,13 +76,25 @@ local function db()
     if type(all.list) ~= "table" then
         all.list = {}
     end
-    local highest = 0
-    for _, entry in pairs(all.list) do
-        local n = type(entry) == "table" and entry.n
-        -- Also keeps out NaN and the endless number.
-        if type(n) == "number" and n >= 1 and n < 1e9 then
-            highest = math.max(highest, math.floor(n))
+    local removed = {}
+    for _, batch in pairs(type(all.removed) == "table" and all.removed or {}) do
+        if type(batch) == "table" and number(batch.n) and type(batch.list) == "table" then
+            removed[#removed + 1] = batch
         end
+    end
+    table.sort(removed, function(a, b)
+        return a.n < b.n
+    end)
+    all.removed = removed[1] and removed or nil
+    local highest = 0
+    local function count(list)
+        for _, entry in pairs(list) do
+            highest = math.max(highest, type(entry) == "table" and number(entry.n) or 0)
+        end
+    end
+    count(all.list)
+    for _, batch in ipairs(removed) do
+        count(batch.list) -- a look that comes back keeps its number
     end
     if type(all.next) ~= "number" or not (all.next > highest and all.next < 2e9) then
         all.next = highest + 1
@@ -161,7 +183,8 @@ local function put(name, set)
     return Presets.Find("own:" .. entry.n)
 end
 
--- All ten parts as they are now. What is the default is not named.
+-- All parts as they are now, also those that are switched off. What is the default is not named, but for the colors of
+-- bars: a look without those was saved before they were in looks.
 local function current()
     local set = {}
     for _, rule in ipairs(Rules.LIST) do
@@ -196,6 +219,9 @@ function Presets.Save(id)
     if known then
         known.entry.set = current()
         Presets.Forget()
+        if ns.Get("presets.used") == id then
+            ns.Set("presets.left", {}) -- now all of it is as the look says
+        end
         return Presets.Find(id)
     end
 end
@@ -221,6 +247,90 @@ function Presets.Delete(id)
         Presets.Forget()
     end
 end
+
+-- The last reset that can still be taken back.
+local function lastRemoved()
+    local removed = db().removed
+    return removed and removed[#removed]
+end
+
+function Presets.RemoveOwn()
+    local all, keep, gone, entries = db(), {}, {}, {}
+    for _, known in pairs(own().entries) do
+        entries[known.at] = true
+    end
+    if next(entries) == nil then
+        return
+    end
+    for i, entry in ipairs(all.list) do
+        table.insert(entries[i] and gone or keep, entry) -- what is not in order is not shown, so it stays
+    end
+    local was = number(ns.Get("presets.removed")) or 0
+    local n = math.max(was, number(all.resets) or 0) + 1
+    all.list, all.removed, all.resets = keep, all.removed or {}, n
+    table.insert(all.removed, { n = n, was = was, list = gone })
+    if #all.removed > RESETS then
+        table.remove(all.removed, 1)
+    end
+    Presets.Forget()
+    ns.Set("presets.removed", n)
+end
+
+-- batch = one of db().removed. Looks that were saved since stay, behind those that come back.
+local function bringBack(batch)
+    local all, list = db(), {}
+    for _, entries in ipairs({ batch.list, all.list }) do
+        for _, entry in ipairs(entries) do
+            list[#list + 1] = entry
+        end
+    end
+    all.list = list
+    for i, one in ipairs(all.removed or {}) do
+        if one == batch then
+            table.remove(all.removed, i)
+            break
+        end
+    end
+    Presets.Forget()
+    API.RefreshOptions()
+end
+
+--- nil also when a look was used after the reset: Undo takes that back first.
+function Presets.Removed()
+    local last, before = lastRemoved(), ns.Get("presets.before")
+    if not last then
+        return nil
+    elseif type(before) == "table" and type(before.steps) == "table" and before.steps[1] then
+        if (number(before.resets) or 0) >= last.n then
+            return nil
+        end
+    end
+    return #last.list
+end
+
+function Presets.BringBack()
+    local last = Presets.Removed() and lastRemoved()
+    if last then
+        bringBack(last)
+    end
+    return last ~= nil
+end
+
+-- DaylightUI's Undo puts only settings back. So a reset changes one of ours, and when its Undo puts that back, the
+-- looks come back with it. Only then: another profile, or a reset of all of Lustre, changes that setting too.
+me.On("SettingChanged", function(scope, path, value)
+    local undo = ns.DUI.Options and ns.DUI.Options.Undo -- an internal: without it the page's own Undo is left
+    if scope ~= "Lustre" or path ~= "presets.removed" or type(undo) ~= "table" or undo.busy ~= true then
+        return
+    end
+    local removed = db().removed or {}
+    for i = #removed, 1, -1 do
+        if (number(removed[i].was) or 0) == (number(value) or 0) then
+            bringBack(removed[i])
+            return
+        end
+    end
+end)
 
 -- ---------------------------------------------------------------------------------------------
 -- Using a look
@@ -304,6 +414,8 @@ local function plan(look)
         local value = look.set[rule.key]
         if not isOn(rule.part) then
             keys[rule.key] = true
+        elseif Rules.Leaves(rule, look) then
+            left[#left + 1] = rule.key
         elseif look.gone and look.gone[rule.key] then
             skip(rule, "this Lustre does not know it")
         elseif not Rules.Holds(rule, value) then
@@ -407,6 +519,7 @@ function Presets.Use(look, done)
                 steps = steps,
                 places = places,
                 ours = was,
+                resets = db().resets,
             })
         end
         ns.Set("presets.left", left)
@@ -450,9 +563,21 @@ local function ruleFor(step)
     return rule and not (rule.scope or rule.place or rule.saved) and rule or nil
 end
 
+-- True for one of the other settings that color a place (more in GradientPlaces.lua).
+local function isMore(place, path)
+    for _, paths in pairs(place.more or {}) do
+        for _, one in ipairs(paths) do
+            if one == path then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 -- True for a setting a place itself has.
 local function partOf(place, path)
-    if path == place.mode or path == place.one then
+    if path == place.mode or path == place.one or isMore(place, path) then
         return true
     end
     for _, base in ipairs(place.stops or {}) do
@@ -610,7 +735,8 @@ local function planBack(before)
             if step.path == place.mode and not (Places.CanTake(place, { mode = old })) then
                 old = nil -- an accent of an AddOn that is gone
             end
-            o.first[#o.first + 1] = { place = place, scope = step.scope, path = step.path, value = old }
+            o.first[#o.first + 1] =
+                { place = place, scope = step.scope, path = step.path, value = old, soft = isMore(place, step.path) }
         end
     end
     if o.light and not o.keepsFinish then
@@ -640,6 +766,7 @@ function Presets.Undo(done)
         end
         if wait.steps[1] then
             wait.name, wait.used, wait.left = before.name, before.used, before.left
+            wait.resets = saved("presets.before").resets
             ns.Set("presets.before", wait)
         else
             ns.Set("presets.before", {})
@@ -670,7 +797,7 @@ function Presets.State()
         end
     end
     for _, rule in ipairs(Rules.LIST) do
-        local skipped = left[rule.key] or left["part:" .. rule.part]
+        local skipped = left[rule.key] or left["part:" .. rule.part] or Rules.Leaves(rule, look)
         if not skipped and not Rules.Holds(rule, look.set[rule.key]) then
             return { look = look, changed = true }
         end

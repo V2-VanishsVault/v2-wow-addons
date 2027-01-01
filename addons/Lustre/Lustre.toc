@@ -44,6 +44,10 @@ Glass.lua
 BorderLooks.lua
 BorderWidth.lua
 ActionBorders.lua
+# Ends of their own for unit frames and cast bars (docs/plan/unit-shapes.md). Borders ask for them.
+Shapes\Profiles.lua
+Shapes\Shapes.lua
+Shapes\CastShapes.lua
 Borders.lua
 AuraBorders.lua
 PortraitLooks.lua
@@ -144,6 +148,7 @@ Flights\Page.lua
 CastBar\Words.lua
 CastBar\CastBar.lua
 CastBar\Example.lua
+Shapes\Page.lua
 CastBar\Schools.lua
 CastBar\SchoolArt.lua
 CastBar\SchoolLook.lua

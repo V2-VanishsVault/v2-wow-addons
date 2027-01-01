@@ -2142,17 +2142,27 @@ local function newHalo(frame)
         local tex = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
         tex:SetTexture(ns.Texture("soft-radial"), "CLAMP", "CLAMP")
         tex:SetTexCoord(piece[2], piece[3], piece[4], piece[5])
-        tex:SetPoint(OPPOSITE[key], frame, key, 0, 0)
         halo[key] = tex
     end
     return halo
 end
 
-local function setHalo(halo, stops, px, a, width, height)
+-- g: the picture's measures, as layoutRing takes them. At an angled end the light stands along its line.
+local function setHalo(halo, stops, px, a, g)
     local lo, hi = stops[1], stops[#stops]
     for key, tex in pairs(halo) do
-        local long = key == "TOP" or key == "BOTTOM"
-        tex:SetSize(long and width or px, (key == "LEFT" or key == "RIGHT") and height or px)
+        local long, upright = key == "TOP" or key == "BOTTOM", key == "LEFT" or key == "RIGHT"
+        local row = key:find("TOP") and "top" or "bottom"
+        local l, r = g.l[row], g.r[row]
+        tex:SetSize(long and g.W - l - r or px, upright and g.H or px)
+        tex:ClearAllPoints()
+        if upright then
+            local e, way = key == "LEFT" and g.l or g.r, key == "LEFT" and 1 or -1
+            tex:SetPoint(OPPOSITE[key], tex:GetParent(), key, 0, 0)
+            offsets(tex, way * e.top, 0, way * e.bottom, 0, way * e.top, 0, way * e.bottom, 0)
+        else
+            tex:SetPoint(OPPOSITE[key], tex:GetParent(), key, long and (l - r) / 2 or isLeftKey(key) and l or -r, 0)
+        end
         if long then
             tex:SetGradient("HORIZONTAL", CreateColor(lo[1], lo[2], lo[3], a), CreateColor(hi[1], hi[2], hi[3], a))
         else
@@ -2262,20 +2272,53 @@ end
 --- A picture, width by height. picture.Set(style, stops, options): one of STYLES in these colors, or nil for
 --- DaylightUI's own border as its settings have it now. options: { glow = "off", "soft" or "neon" } for Glass,
 --- { face = a metal face's key } for Brushed metal, { finish = as saved } for a style with a color, { gems = their
---- colors }, { shine = the id of one of Shine.Choices() }, { px = how many pixels wide it is }. Without a glow or a
---- face it shows the one picked for all borders, without the others none. Glass is clear: what lies behind the picture
---- shows through its edge.
+--- colors }, { shine = the id of one of Shine.Choices() }, { px = how many pixels wide it is }, { ends = { left,
+--- right } }, how far each end leans as a share of the height: 0 is straight, below 0 the lower corner sticks out, and
+--- without it both are straight. Without a glow or a face it shows the one picked for all borders, without the others
+--- none. Glass is clear: what lies behind the picture shows through its edge.
 function Borders.Picture(parent, width, height)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetSize(width, height)
-    local back = ns.Tints.Strip(frame, width, height)
-    back:SetPoint("CENTER", frame, "CENTER", 0, 0)
-    back:SetFrameLevel(frame:GetFrameLevel())
     local one = onePixel(frame)
     local T = SAMPLE_BORDER * one
-    local band = ns.Tints.Strip(frame, width - 2 * one, height - 2 * one)
-    band:SetPoint("CENTER", frame, "CENTER", 0, 0)
-    band:SetFrameLevel(frame:GetFrameLevel() + 1)
+    local g = { T = T, R = 0, one = one, W = width, H = height, l = FLAT_END, r = FLAT_END }
+    -- Where the corners of a piece that lies d in on all sides have to go, as offsets() takes them.
+    local function lean(d)
+        local low = height - d
+        return inAt(g.l, d, d, height) - d,
+            inAt(g.l, low, d, height) - d,
+            d - inAt(g.r, d, d, height),
+            d - inAt(g.r, low, d, height)
+    end
+    -- A box of color d in, from left to right through its pieces, with its two ends along the picture's.
+    local function newFill(d, level)
+        local fill = CreateFrame("Frame", nil, frame)
+        fill:SetPoint("TOPLEFT", frame, "TOPLEFT", d, -d)
+        fill:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -d, d)
+        fill:SetFrameLevel(frame:GetFrameLevel() + level)
+        local canvas, W = ns.Tints.Canvas(fill), width - 2 * d
+        local take, first, last = canvas.Take, nil, nil
+        function canvas.Take(...)
+            last = take(...)
+            first = first or last
+            return last
+        end
+        function fill.Set(pieces)
+            first = nil
+            for i, piece in ipairs(pieces) do
+                local left, right = math.floor(W * (i - 1) / #pieces), math.floor(W * i / #pieces)
+                ns.Tints.Blend(canvas, piece, left, 0, right - left, height - 2 * d)
+            end
+            canvas.Done()
+            local ul, ll, ur, lr = lean(d)
+            first:SetVertexOffset(1, ul, 0)
+            first:SetVertexOffset(2, ll, 0)
+            last:SetVertexOffset(3, ur, 0)
+            last:SetVertexOffset(4, lr, 0)
+        end
+        return fill
+    end
+    local back, band = newFill(0, 0), newFill(one, 1)
     local top = CreateFrame("Frame", nil, frame)
     top:SetAllPoints(frame)
     top:SetFrameLevel(frame:GetFrameLevel() + 2)
@@ -2285,6 +2328,8 @@ function Borders.Picture(parent, width, height)
     local function setMiddle(thick) -- thick: how wide the border is before the picture's middle begins
         inner:SetPoint("TOPLEFT", top, "TOPLEFT", thick, -thick)
         inner:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -thick, thick)
+        local ul, ll, ur, lr = lean(thick)
+        offsets(inner, ul, 0, ll, 0, ur, 0, lr, 0)
     end
     setMiddle(T - one)
     -- line, bandColors: the outline's and the band's colors, left to right; no band without them.
@@ -2297,7 +2342,13 @@ function Borders.Picture(parent, width, height)
         setMiddle(thick)
     end
     local ring, gems = newRing(top, top, 2), newGems(top)
-    local g = { T = T, R = 0, one = one, W = width, H = height, l = FLAT_END, r = FLAT_END }
+    local function endAt(share)
+        local cut = math.floor((share or 0) * height / one + 0.5) * one
+        if cut == 0 then
+            return FLAT_END
+        end
+        return { angled = true, top = math.max(0, -cut), bottom = math.max(0, cut) }
+    end
     local pane, halo -- made when Glass is first shown
 
     local function setGlass(style, stops, glow)
@@ -2315,7 +2366,7 @@ function Borders.Picture(parent, width, height)
             Glass.PaintSample(pane, g, on and stops or nil, light ~= nil and light ~= false)
             hideRing(halo)
             if light then
-                setHalo(halo, stops, light.px * one, light.a, width, height)
+                setHalo(halo, stops, light.px * one, light.a, g)
             end
         end
         return on
@@ -2325,6 +2376,8 @@ function Borders.Picture(parent, width, height)
         options = options or {}
         T = (options.px or SAMPLE_BORDER) * one
         g.T = T
+        local ends = options.ends or {}
+        g.l, g.r = endAt(ends.left), endAt(ends.right)
         local face = style and style.metal and Metal.Known(options.face or ns.Get("borderMetal"))
         local tint
         if face then

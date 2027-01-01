@@ -370,6 +370,21 @@ local function castBarDefaults()
     }
 end
 
+-- Shapes (docs/plan/unit-shapes.md, ADR-0193): an end of its own for the left and the right of each frame.
+-- "daylight" = DaylightUI's own end, "same" = as all frames (for cast: as its frame). A depth of 0 is the end's own.
+local function shapesDefaults()
+    local defaults = {
+        place = "all", -- what the page is about
+        kept = "", -- the frames whose ends the player took back on DaylightUI's page (Shapes/Shapes.lua)
+    }
+    for _, place in ipairs({ "all", "player", "target", "focus", "targettarget", "pet", "party", "cast" }) do
+        local id = place == "all" and "daylight" or "same"
+        defaults[place] = { left = id, right = id, leftDepth = 0, rightDepth = 0 }
+    end
+    defaults.all.mirror = true -- the other way round on frames that face you
+    return defaults
+end
+
 -- Look by school, on the Cast Bar page (docs/plan/cast-schools.md, ADR-0182).
 local function castSchoolDefaults()
     local defaults = {
@@ -415,13 +430,14 @@ local function combatTextDefaults()
     }
 end
 
--- Presets (docs/plan/presets.md): whole looks. Coloring health bars hides the class colors, so that part is off.
+-- Presets (docs/plan/presets.md): whole looks.
 local function presetsDefaults()
     return {
         parts = {
             colors = true,
             casts = true,
-            health = false,
+            health = true,
+            power = true,
             texture = true,
             borders = true,
             portraits = true,
@@ -430,6 +446,8 @@ local function presetsDefaults()
             banners = true,
             windows = true,
         },
+        readyBars = false, -- whether our looks color health and power: that hides the class and power colors
+        removed = 0, -- the number of the last "Reset page" that took the player's own looks away
         used = "", -- the id of the look in use
         -- Both empty, because DaylightUI takes default values out of saved lists.
         left = {}, -- what that look did not set
@@ -519,6 +537,7 @@ local DEFAULTS = {
     flights = flightsDefaults(),
     weather = weatherDefaults(),
     festive = festiveDefaults(),
+    shapes = shapesDefaults(),
     castBar = castBarDefaults(),
     castSchool = castSchoolDefaults(),
     presets = presetsDefaults(),
@@ -640,6 +659,24 @@ DUI:RegisterModule(MODULE, {
                     end, function()
                         -- Without the internals it needs, Borders.lua says so with ready = false.
                         return ns.bordersError ~= nil or not ns.Borders or ns.Borders.ready == true
+                    end),
+                },
+            },
+            {
+                id = "shapes",
+                label = "Shapes",
+                resetAll = function()
+                    if ns.ResetShapes then
+                        ns.ResetShapes()
+                    end
+                end,
+                desc = "Ends for your unit frames and cast bars, left and right apart. DaylightUI's own at first.",
+                sample = sampleOf("shapes"),
+                groups = {
+                    noneYet("Shapes do not work with this version of DaylightUI.", function()
+                        return ns.ResetShapes ~= nil
+                    end, function()
+                        return ns.me ~= nil and type(ns.me.AddOptionsGroup) == "function"
                     end),
                 },
             },

@@ -18,7 +18,7 @@ ns.PresetText = Text
 local VERSION = 1 -- a new number only when a key or a value changes its meaning
 local START, NAMED = "!LUSTRE%d!", "^!LUSTRE(%d%d?%d?)!"
 -- A look is a list of settings of one or two levels; a gradient of the player's own is { set { place { stops { color.
-local MOST = { letters = 8000, bytes = 32000, depth = 5, entries = 400, word = 120 } -- a name: 30 letters of 4 bytes
+local MOST = { letters = 16000, bytes = 64000, depth = 5, entries = 1600, word = 120 } -- a name: 30 letters of 4 bytes
 Text.MOST = MOST
 
 local coder = C_EncodingUtil

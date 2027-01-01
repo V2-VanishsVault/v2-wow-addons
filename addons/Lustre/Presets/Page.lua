@@ -80,6 +80,20 @@ local function missingCircle(now)
     return true
 end
 
+-- A look of the player's from before the colors of health and power were saved: the words for what it lacks, or nil.
+local function missingBars(now)
+    local out = {}
+    for _, one in ipairs({ { "health", ns.Places.SHARED_HEALTH }, { "power", ns.Places.SHARED_POWER } }) do
+        local rule = ns.PresetRules.Find("place:" .. one[2])
+        local place = ns.PresetRules.Place(rule)
+        local there = place and API.GetSetting(place.scope, place.mode) ~= nil -- else Save over would not add it
+        if there and now.own and now.set[rule.key] == nil and Presets.PartIsOn(one[1]) then
+            out[#out + 1] = one[1]
+        end
+    end
+    return out[1] and table.concat(out, " and ") or nil
+end
+
 local function reason()
     local result = Presets.result or {}
     if InCombatLockdown() then
@@ -94,6 +108,14 @@ local function reason()
         return { text = "Not changed: " .. listed(result.notes) .. "." }
     elseif missingCircle(look()) then
         return { text = "This look uses a circle from " .. ns.Packs.About("circles").title .. "." }
+    end
+    local missing = missingBars(look())
+    if missing then
+        return {
+            text = "This look was saved without the colors of your "
+                .. missing
+                .. " bars, so those stay as they are. To add the colors you have now, click Save over, under My looks.",
+        }
     end
 end
 
@@ -148,7 +170,11 @@ ns.Samples.presets = Kit.Sample({
         end)
         undo:SetScript("OnClick", function()
             fresh()
-            Presets.Undo()
+            if Presets.BringBack() then
+                message = "Your looks are back."
+            else
+                Presets.Undo()
+            end
             API.RefreshOptions()
         end)
         save:SetScript("OnClick", function()
@@ -177,7 +203,7 @@ ns.Samples.presets = Kit.Sample({
             end
             local free = not busy and not InCombatLockdown()
             enable(use, free)
-            enable(undo, free and Presets.CanUndo() ~= nil)
+            enable(undo, free and (Presets.Removed() or Presets.CanUndo()) ~= nil)
             enable(save, not busy)
             return high + 24, look().line .. "\n" .. status()
         end
@@ -239,6 +265,16 @@ for i, part in ipairs(ns.PresetRules.PARTS) do
         desc = part.desc .. ".",
     })
 end
+parts[#parts + 1] = Kit.Toggle({
+    key = "presets.readyBars",
+    label = "Lustre's looks color health and power",
+    search = WORDS .. "health power class color bars",
+    desc = "Then you no longer see class colors and power type colors there. "
+        .. "Your own looks always bring the colors you saved.",
+    disabled = function()
+        return not Presets.PartIsOn("health") and not Presets.PartIsOn("power")
+    end,
+})
 Kit.AddCard(PAGE, { label = "What a look changes", items = parts })
 
 -- A name and a button that wants a second click, as DaylightUI's do: amber while it waits, for 3 seconds, and a fast
@@ -531,10 +567,19 @@ Kit.AddCard(PAGE, {
     },
 })
 
---- "Reset page": the switches. The look in use and the player's own looks stay.
+--- "Reset page": the switches, and the player's own looks go. What is on the screen now stays. The page's Undo brings
+--- the looks back, DaylightUI's Undo the looks and the switches.
 function ns.ResetPresets()
+    fresh()
+    local count = #Presets.Own()
+    Presets.RemoveOwn()
     for _, part in ipairs(ns.PresetRules.PARTS) do
         local key = "presets.parts." .. part.id
         ns.Set(key, ns.Default(key))
     end
+    ns.Set("presets.readyBars", ns.Default("presets.readyBars"))
+    if count > 0 then
+        shown, message = nil, "Your looks were removed. Undo brings them back."
+    end
+    API.RefreshOptions()
 end

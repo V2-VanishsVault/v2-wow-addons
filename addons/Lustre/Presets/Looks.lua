@@ -17,7 +17,8 @@ local function look(id, name, line, o)
             "accent",
             "UnitFrames:casts.fill",
             "InfoPanel:xp.color",
-            "UnitFrames:colors.health",
+            "UnitFrames:colors.health", -- this and power only with the switch for it (Rules.Leaves)
+            "UnitFrames:colors.power",
         }) do
             set["place:" .. place] = { gradient = o.gradient }
         end

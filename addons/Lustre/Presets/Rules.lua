@@ -6,19 +6,24 @@
 --     key                     its name in a look: one of our settings, "general:<path>" or "place:<id>" (DaylightUI's)
 --     part, words             the part it belongs to, and what the page calls it
 --     fault                   the field of ns that is set when what draws it stopped after an error
+--     always                  saved with its value also when that is the default
+--     keeps                   a look without it leaves it alone: "own" = only a look of the player's, "all" = ours too
+--     bars                    the color of health or power: one of our looks sets it only with presets.readyBars
 --   Rules.Find(key)
 --   Rules.Setting(rule)       { key, absent } or { scope, path }: where it is saved. nil for a place, and for a circle
 --                             while the class is not known
 --   Rules.Place(rule)         its entry of GradientPlaces.lua, or nil
 --   Rules.Wanted(rule, value) what is saved for a value of a look; nil stands for the default
 --   Rules.Holds(rule, value)  whether it is so now
---   Rules.Now(rule)           its value now as a look has it, or nil for the default
+--   Rules.Leaves(rule, look)  whether this look leaves it as it is
+--   Rules.Now(rule)           its value now as a look has it, or nil for the default (but see always)
+--   Rules.Normal(rule)        DaylightUI's default of one of its settings
 --   Rules.Check(rule, value)  the value, cleaned, or nil when it is none
 --   Rules.Clean(set)          a clean copy, the keys that were left out, and how many
 --
--- A later Lustre can add a key: a look without it stands for its default. A key keeps its name and meaning once
--- shipped. What is left out on purpose, and why, is a list in tests/Lustre/presets_rules_spec.lua: a new setting of
--- Lustre has to be here or there.
+-- A later Lustre can add a key: a look without it stands for its default, or the key gets keeps. A key keeps its name
+-- and meaning once shipped. What is left out on purpose, and why, is a list in tests/Lustre/presets_rules_spec.lua: a
+-- new setting of Lustre has to be here or there.
 local _, ns = ...
 if not ns.me or not ns.Places then
     return
@@ -31,7 +36,8 @@ ns.PresetRules = Rules
 Rules.PARTS = {
     { id = "colors", label = "Colors", desc = "The accent color, and all that follows it" },
     { id = "casts", label = "Cast and experience bars", desc = "Colors, look by school, spell icon" },
-    { id = "health", label = "Health bars", desc = "Their color. It hides the class colors" },
+    { id = "health", label = "Health bars", desc = "Their color" },
+    { id = "power", label = "Power bars", desc = "Their color" },
     { id = "texture", label = "Bar texture", desc = "With its 3D look" },
     { id = "borders", label = "Borders", desc = "Style, metal, gems, glow and shine" },
     { id = "portraits", label = "Portraits", desc = "Ring, circle and dragons" },
@@ -134,8 +140,25 @@ for _, gradient in ipairs(ns.GradientData.gradients) do
     gradients[gradient.key] = gradient
 end
 
--- { gradient = key, invert } or { mode, stops or color }.
-local function placeValue(value)
+-- Two to five colors, as a new table.
+local function colorList(value)
+    local count = type(value) == "table" and #value or 0
+    if count < 2 or count > 5 then
+        return nil
+    end
+    local out = {}
+    for i = 1, count do
+        out[i] = rgb(value[i])
+        if not out[i] then
+            return nil
+        end
+    end
+    return out
+end
+
+-- { gradient = key, invert } or { mode, stops (and stops2) or color, more }. entry = its place, which says what more
+-- may hold.
+local function placeValue(value, entry)
     if type(value) ~= "table" then
         return nil
     elseif value.gradient ~= nil then
@@ -150,21 +173,35 @@ local function placeValue(value)
     end
     local out = { mode = mode }
     if value.stops ~= nil then
-        out.stops = {}
-        local count = type(value.stops) == "table" and #value.stops or 0
-        if count < 2 or count > 5 then
+        out.stops = colorList(value.stops)
+        out.stops2 = value.stops2 ~= nil and colorList(value.stops2) or nil
+        if not out.stops or value.stops2 ~= nil and not out.stops2 then
             return nil
-        end
-        for i = 1, count do
-            out.stops[i] = rgb(value.stops[i])
-            if not out.stops[i] then
-                return nil
-            end
         end
     elseif value.color ~= nil then
         out.color = rgb(value.color)
         if not out.color then
             return nil
+        end
+    end
+    if value.more ~= nil then
+        if type(value.more) ~= "table" then
+            return nil
+        end
+        for _, path in ipairs(entry and entry.more and entry.more[mode] or {}) do
+            local one = value.more[path]
+            if one ~= nil then
+                out.more = out.more or {}
+                -- A switch or a color, by its name: "casts.classColor" is the only kind of switch there.
+                if string.find(path, "classColor$") then
+                    out.more[path] = flag(one)
+                else
+                    out.more[path] = rgb(one)
+                end
+                if out.more[path] == nil then
+                    return nil
+                end
+            end
         end
     end
     return out
@@ -378,13 +415,37 @@ local function theirs(part, path, words, normal, check)
     add(part, "general:" .. path, words, check or word, { scope = "general", path = path, normal = normal })
 end
 theirs("texture", "barTexture", "Bar texture", "daylight")
-local function place(part, id, words, normal)
-    add(part, "place:" .. id, words, placeValue, { place = id, normal = normal, fault = "gradientsError" })
+-- The places of bars are fixed, so each is looked up once.
+local function placeOf(rule)
+    rule.entry = rule.entry or Places.Find(rule.place)
+    return rule.entry
+end
+local function place(part, id, words, normal, more)
+    local key = "place:" .. id
+    local function check(value)
+        return placeValue(value, placeOf(byKey[key]))
+    end
+    add(part, key, words, check, { place = id, normal = normal, fault = "gradientsError" })
+    for name, value in pairs(more or {}) do
+        byKey[key][name] = value
+    end
 end
 place("colors", "accent", "Accent color", "classGradient")
-place("casts", "UnitFrames:casts.fill", "Cast bars", "pair")
+place("casts", "UnitFrames:casts.fill", "Cast bars", "pair", { always = true })
+place("casts", "Nameplates:castFill", "Nameplate cast bars", "plain", { always = true, keeps = "all" })
 place("casts", "InfoPanel:xp.color", "Experience bar", "accent")
-place("health", "UnitFrames:colors.health", "Health bars", "classGradient")
+-- The bars of health and power. Looks were saved without them once, and ours never name a frame.
+local SHARED, ALONE = { always = true, bars = true, keeps = "own" }, { always = true, bars = true, keeps = "all" }
+place("health", Places.SHARED_HEALTH, "Health bars", "classGradient", SHARED)
+place("power", Places.SHARED_POWER, "Power bars", "type", SHARED)
+for _, frame in ipairs(Places.FRAMES) do
+    local normal = frame[1] == "personal" and "player" or "global"
+    place("health", "UnitFrames:" .. frame[1] .. ".colorHealth", frame[2] .. " health", normal, ALONE)
+    place("power", "UnitFrames:" .. frame[1] .. ".colorPower", frame[2] .. " power", normal, ALONE)
+end
+place("health", "Nameplates:healthColor", "Nameplate health", "class", ALONE)
+place("health", "Nameplates:friendly.healthColor", "Friendly nameplate health", "class", ALONE)
+place("power", "Nameplates:powerColor", "Nameplate power", "type", ALONE)
 theirs("windows", "windowMotion", "Window motion", "glide")
 theirs("windows", "buttonGlow", "Button glow", "circle")
 theirs("borders", "borderColor", "DaylightUI's border color", "shell")
@@ -412,7 +473,7 @@ function Rules.Setting(rule)
 end
 
 function Rules.Place(rule)
-    return rule.place and Places.Find(rule.place) or nil
+    return rule.place and placeOf(rule) or nil
 end
 
 -- DaylightUI's default of a setting, asked once: a later DaylightUI may have another.
@@ -432,6 +493,7 @@ local function normal(rule)
     end
     return normals[rule.key]
 end
+Rules.Normal = normal
 
 -- The value of a place for GradientPlaces.lua, with the gradient itself.
 local function full(value)
@@ -493,9 +555,16 @@ function Rules.Holds(rule, value)
     return equal(read(at), Rules.Wanted(rule, value))
 end
 
+function Rules.Leaves(rule, look)
+    if rule.bars and not look.own and ns.Get("presets.readyBars") ~= true then
+        return true
+    end
+    return look.set[rule.key] == nil and (rule.keeps == "all" or rule.keeps == "own" and look.own == true)
+end
+
 function Rules.Now(rule)
     local at, entry = Rules.Setting(rule), Rules.Place(rule)
-    if Rules.Holds(rule, nil) then
+    if not rule.always and Rules.Holds(rule, nil) then
         return nil
     elseif entry then
         local now = Places.Now(entry)

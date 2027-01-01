@@ -11,8 +11,9 @@
 --   ns.CastBar.IsRound(), HasBorder() how the spell icon is to look; Round(...) cuts a texture to a circle
 --
 -- Off means nothing of ours is there: no hook, no painter, no event, no frame. DaylightUI places its bar only outside
--- combat, and our two hooks run right after it does. Putting anything back is asking it to lay the bar out once more,
--- which waits for the end of a fight.
+-- combat, and our two hooks run right after it does. The one on its place between the frames is also the one of the
+-- shapes (Shapes/CastShapes.lua): they go first, then "Bottom". Putting anything back is asking it to lay
+-- the bar out once more, which waits for the end of a fight.
 local _, ns = ...
 if not ns.me or not ns.CastWords then
     return
@@ -183,7 +184,9 @@ local function toBottom(bar)
     local y = tonumber(API.GetSetting(UNITS, "playerCastbar.y")) or 0
     local mine = measure(pf, scale)
     local low = mine.tall + mine.foot - y
-    local gap = gapTo(CB, mine, "right", low, tall, cut)
+    -- With a shape in it the bar stands beside the boxes of the frames (Shapes/CastShapes.lua).
+    local boxed = ns.CastShapes ~= nil and ns.CastShapes.CutOf(bar) ~= nil
+    local gap = boxed and BETWEEN or gapTo(CB, mine, "right", low, tall, cut)
 
     if type(tf) ~= "table" or API.GetSetting(UNITS, "target.enabled") == false then
         bar:ClearAllPoints() -- it keeps the width DaylightUI gave it
@@ -194,7 +197,7 @@ local function toBottom(bar)
     local theirs = measure(tf, scale)
     -- How much higher the target's frame ends.
     local higher = mine.bottom and theirs.bottom and (theirs.bottom - theirs.foot) - (mine.bottom - mine.foot) or 0
-    local far = gapTo(CB, theirs, "left", theirs.tall + theirs.foot - y + higher, tall, cut)
+    local far = boxed and BETWEEN or gapTo(CB, theirs, "left", theirs.tall + theirs.foot - y + higher, tall, cut)
     if math.abs(higher) < SAME or not mine.right or not theirs.left then
         bar:ClearAllPoints() -- between two anchors, so it follows both frames by itself
         bar:SetPoint("BOTTOMLEFT", pf, "BOTTOMRIGHT", gap, y - mine.foot)
@@ -543,18 +546,34 @@ local function stop()
 end
 local guard = ns.Guard("castBarError", stop)
 
-local afterMiddle = guard(function(bar)
+-- DaylightUI has placed the bar between the frames. Its answer is how far the bar's ends reach in, for the words on it.
+local shape -- what a shape makes of that, or nil
+local afterMiddle = guard(function(bar, tall)
+    if ns.CastShapes then
+        ns.CastShapes.Middle(bar, tall)
+        shape = ns.CastShapes.CutOf(bar)
+    end
     if get("align") == "bottom" then
         toBottom(bar)
     end
 end)
+local function aroundMiddle(original, bar, cfg, edge, tall, ...)
+    local cut = original(bar, cfg, edge, tall, ...)
+    shape = nil
+    afterMiddle(bar, tall)
+    return shape or cut
+end
 
 local afterLayout = guard(function(bar)
     if bar ~= barNow() then
         return
     end
     local lent = badges[bar] and badges[bar].lent
-    layIcon(bar, bar.middle and (bar.fanRate or 0) * bar:GetHeight() or nil, atLeft(bar))
+    local cut
+    if bar.middle then
+        cut = ns.CastShapes and ns.CastShapes.CutOf(bar) or (bar.fanRate or 0) * bar:GetHeight()
+    end
+    layIcon(bar, cut, atLeft(bar))
     placed = false
     if get("latency") == true then
         number = number or newNumber(bar)
@@ -630,11 +649,15 @@ local run = guard(function()
     end
     local bottom = get("align") == "bottom"
     local dressed = get("icon") == true or get("latency") == true or isBadge()
-    if not bottom then
+    local shapes = ns.CastShapes ~= nil and ns.CastShapes.On()
+    if not bottom and not shapes then
         unhook("Middle")
-        stopMoves()
     elseif not hooks.Middle then
-        hooks.Middle = me.Hook(CB, "Middle", afterMiddle) or nil
+        hooks.Middle = me.Wrap(CB, "Middle", aroundMiddle) or nil
+    end
+    if not bottom then
+        stopMoves()
+    elseif #moves == 0 then
         moves[1] = me.On("FramePlaced", moved)
         moves[2] = me.On("UnlockChanged", function()
             moved()
@@ -665,7 +688,10 @@ local run = guard(function()
     end
 
     -- Last: outside a fight DaylightUI does this at once, with the hooks that are on now.
-    local now = (bottom and "bottom" or "") .. (get("icon") and " icon" or "") .. (get("latency") and " latency" or "")
+    local now = (bottom and "bottom" or "")
+        .. (shapes and " shapes" or "")
+        .. (get("icon") and " icon" or "")
+        .. (get("latency") and " latency" or "")
     now = now
         .. " "
         .. iconScale()

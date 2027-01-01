@@ -366,6 +366,9 @@ function Example.New(stage)
             bar, barScale = own, mine
             local tall = number(cfg.height, 27)
             local slope = number(pf.slope, SLOPE)
+            -- With a shape in it the bar stands beside the boxes of the frames, as in the game.
+            local boxed = ns.CastShapes and ns.CastShapes.Boxed(pf, both and tf or nil, tall)
+            slope = boxed and 0 or slope
             cut = cfg.slant ~= false and slope * tall or 0
             local near, far = BETWEEN - cut, BETWEEN - cut
             barTop = -y * mine
@@ -374,6 +377,9 @@ function Example.New(stage)
                 local ends = both and (targetTop + (tf:GetHeight() + number(tf.foot, 0)) * theirs) / mine or foot
                 near, far = CastBar.Ends(pf, both and tf or nil, pf:GetEffectiveScale(), tall, cut, y, foot - ends)
                 barTop = (foot - y - tall) * mine
+            end
+            if boxed then
+                near, far, cut = BETWEEN, BETWEEN, boxed
             end
             if both then
                 -- As far apart as in the game where there is room for it. With less, the bar gives way before the

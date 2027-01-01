@@ -345,7 +345,7 @@ describe("the Arrows page", function()
 
         -- What DaylightUI's "Reset page" does: the page's own part first, then every row that saves, hidden or not.
         local function resetPage(page, ns, dui)
-            dui.fake.modules.Lustre.options.pages[8].resetAll()
+            dui.fake.modules.Lustre.options.pages[9].resetAll()
             for _, row in ipairs(page.rows) do
                 local item = row.item
                 if item.key then
@@ -643,7 +643,7 @@ describe("the Arrows page", function()
         page.click("Body color", "Gold")
         page.click("Its own look")
         assert.equals(true, ns.Get("arrows.map.kept"))
-        local ours = dui.fake.modules.Lustre.options.pages[8]
+        local ours = dui.fake.modules.Lustre.options.pages[9]
         assert.equals("arrows", ours.id)
         ours.resetAll()
         page.refresh()

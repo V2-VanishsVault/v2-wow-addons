@@ -146,7 +146,7 @@ describe("The Presets page", function()
         local t = open()
         local shown, first = t.dui.fake.openPage("Lustre.presets"), t.page.rows[1].item
         assert.is_true(first.hidden())
-        for label, on in pairs({ Borders = false, ["Health bars"] = true }) do
+        for label, on in pairs({ Borders = false, ["Lustre's looks color health and power"] = true }) do
             local item = t.page.row(label).item
             assert.equals("toggle", item.type)
             assert.equals(not on, item.default)
@@ -154,7 +154,7 @@ describe("The Presets page", function()
         end
         assert.equals("2 settings on this page are changed", first.label())
         assert.equals(false, t.ns.Presets.PartIsOn("borders"))
-        assert.equals(true, t.ns.Presets.PartIsOn("health"))
+        assert.equals(true, t.ns.Get("presets.readyBars"))
         t.press("Use this look")
         assert.equals("daylight", t.get("general", "shellStyle"))
         for _, page in ipairs(t.dui.fake.modules.Lustre.options.pages) do
@@ -163,8 +163,107 @@ describe("The Presets page", function()
             end
         end
         assert.equals(true, t.ns.Presets.PartIsOn("borders"))
-        assert.equals(false, t.ns.Presets.PartIsOn("health"))
+        assert.equals(true, t.ns.Presets.PartIsOn("health"))
+        assert.equals(false, t.ns.Get("presets.readyBars"))
         assert.equals("forge", t.ns.Get("presets.used"))
+    end)
+
+    local function resetPage(t)
+        local shown, undo = t.dui.fake.openPage("Lustre.presets"), t.dui.Options.Undo
+        undo.Run(shown, nil, "reset", shown.resetAll)
+        t.session:flush()
+        t.page.refresh()
+        return undo
+    end
+
+    it("removes the player's own looks with Reset page, and its Undo brings them back", function()
+        local t = open()
+        t.ns.Set("ring", "gem")
+        t.press("Save my look")
+        t.ns.Set("presets.parts.borders", false)
+        resetPage(t)
+        assert.equals(0, #t.ns.Presets.Own())
+        assert.is_nil(t.page.row("My looks"))
+        assert.equals("Your looks were removed. Undo brings them back.", t.status())
+        assert.equals("gem", t.ns.Get("ring"))
+        t.press("Undo")
+        assert.equals("Your looks are back.", t.status())
+        assert.equals("gem", t.ns.Presets.Own()[1].set.ring)
+        assert.equals(false, t.button("Undo"):IsEnabled())
+        assert.equals("", t.errors())
+    end)
+
+    it("brings them back with DaylightUI's own Undo too, each reset with its looks", function()
+        local t = open()
+        t.press("Save my look")
+        t.ns.Set("presets.parts.borders", false)
+        resetPage(t)
+        t.press("Save my look")
+        local undo = resetPage(t)
+        assert.equals(0, #t.ns.Presets.Own())
+        undo.Back()
+        assert.equals("own:2", t.ns.Presets.Own()[1].id)
+        assert.equals(1, #t.ns.Presets.Own())
+        undo.Back()
+        assert.equals(2, #t.ns.Presets.Own())
+        assert.equals(false, t.ns.Presets.PartIsOn("borders"))
+        assert.equals("", t.errors())
+    end)
+
+    it("draws health, power and casts in the colors of the look, not in the accent", function()
+        local t = open()
+        local fake = t.dui.fake
+        local red, green, blue = { 0.9, 0.1, 0.1 }, { 0.1, 0.9, 0.1 }, { 0.1, 0.1, 0.9 }
+        fake.playerSets("UnitFrames", "colors.health", "custom")
+        fake.playerSets("UnitFrames", "colors.healthColor", red)
+        fake.playerSets("UnitFrames", "colors.power", "custom")
+        fake.playerSets("UnitFrames", "colors.powerColor", green)
+        fake.playerSets("UnitFrames", "casts.fill", "plain")
+        fake.playerSets("UnitFrames", "casts.cast", blue)
+        local drawn
+        local blend = t.ns.Tints.Blend
+        t.ns.Tints.Blend = function(canvas, stops, left, top, width, height, more)
+            if more and more.texture == nil and not more.under or more and more.texture then
+                drawn[#drawn + 1] = table.concat(stops[1], ",")
+            end
+            return blend(canvas, stops, left, top, width, height, more)
+        end
+        local picture = t.ns.PresetPicture.New(t.env.UIParent)
+        local function colors(look)
+            drawn = {}
+            picture.Set(look)
+            return table.concat(drawn, " ")
+        end
+        local all = "0.9,0.1,0.1 0.1,0.9,0.1 0.1,0.1,0.9"
+        local mine = t.ns.Presets.Save()
+        assert.equals(all, colors(mine))
+        -- Another look for now: the saved one still shows its own.
+        for _, path in ipairs({ "colors.healthColor", "colors.powerColor", "casts.cast" }) do
+            fake.playerSets("UnitFrames", path, { 0.5, 0.5, 0.5 })
+        end
+        assert.equals(all, colors(mine))
+        -- What a look leaves alone is drawn as it is now.
+        local ready = colors(t.ns.Presets.Find("forge"))
+        assert.equals("0.5,0.5,0.5 0.5,0.5,0.5", string.match(ready, "^%S+ %S+"))
+        t.ns.Set("presets.readyBars", true)
+        ready = colors(t.ns.Presets.Find("forge"))
+        assert.falsy(string.find(ready, "0.5,0.5,0.5", 1, true))
+        -- The bar on the tile of the player's look too; ours have their gradient there.
+        drawn = {}
+        t.page.refresh()
+        assert.truthy(string.find(table.concat(drawn, " "), "0.9,0.1,0.1", 1, true))
+        t.ns.Tints.Blend = blend
+        assert.equals("", t.errors())
+    end)
+
+    it("says when a look was saved without the colors of health and power", function()
+        local t = open({ db = { v = 1, next = 2, list = { { n = 1, name = "Old", set = { ring = "gem" } } } } })
+        t.page.click("My looks", "Old")
+        assert.truthy(t.page.why():find("without the colors of your health and power bars", 1, true))
+        t.page.click(SHOWS)
+        t.wait()
+        t.page.click(SHOWS)
+        assert.is_nil(t.page.why())
     end)
 
     it("saves, names, saves over and deletes a look of the player's", function()

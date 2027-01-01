@@ -74,7 +74,7 @@ Run from the repository root. `bun install` once installs Biome, StyLua, rumdl a
 | `bun scripts/cursor-textures.ts build`, `check`, `sheet` | Draw the Cursor page's textures again, compare them with the shipped files, or draw every look on snow, grass and in a cave into `dist/sheets/` |
 | `bun scripts/arrow-layout-textures.ts build`, `check`, `sheet` | The same for the Ring and the Pill of the Arrows page, into `dist/sheets/arrow-layouts.png` |
 | `bun scripts/banner-textures.ts build`, `check`, `sheet` | The same for the art of Banners and Scenes, into `dist/sheets/banners.png` |
-| `bun scripts/frame-art-textures.ts build`, `check`, `sheet`; `bun scripts/festive-textures.ts build`, `check`, `sheet`; `bun scripts/shape-textures.ts build`, `check`, `sheet` | The same for the weather, for the festive decorations, and for the shapes of the unit frames (into `dist/shapes/` until they ship) |
+| `bun scripts/frame-art-textures.ts build`, `check`, `sheet`; `bun scripts/festive-textures.ts build`, `check`, `sheet`; `bun scripts/shape-textures.ts build`, `check`, `sheet` | The same for the weather, for the festive decorations, and for the shapes of the unit frames |
 | `bun scripts/circles/pack.ts build [id...]`, `check`, `draw`; `bun scripts/circles/pack-a-sheet.ts`, `pack-b-sheet.ts` | Draw and pin the circles of Lustre Circles; check the files; draw all again and compare (about two minutes); draw their sheets |
 | `bun tools/bar-texture-art/build.ts build`, `check` | Cut the realistic bar textures and pin them; cut them again and compare (needs ImageMagick) |
 | `bun scripts/sheet.ts bar`, `bun scripts/sheet.ts portrait` | Draw textures as the game shows them, on bars or portraits, into `dist/sheets/` |

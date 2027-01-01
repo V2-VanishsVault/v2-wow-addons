@@ -1,5 +1,5 @@
 -- The ends a unit frame or a cast bar can have (docs/plan/unit-shapes.md): what each looks like, and where the line
--- of its border lies. Only numbers: nothing here calls the game. It is not in the .toc before the rest of Shapes/ is.
+-- of its border lies. Only numbers: nothing here calls the game. Shapes.lua lays them on the frames.
 --
 -- The left and the right end are picked on their own (ADR-0193), so there are two kinds of id:
 --
