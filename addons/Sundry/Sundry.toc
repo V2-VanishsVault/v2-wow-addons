@@ -1,0 +1,40 @@
+## Interface: 16001
+## Title: Sundry (DaylightUI Plugin)
+## Notes: Small helpers for everyday things. Each one is off until you turn it on.
+## Author: DreamScape Visionery, LLC
+## Category: DaylightUI Plugins
+## Group: Sundry
+## IconTexture: Interface\AddOns\Sundry\Media\icon.png
+## Dependencies: DaylightUI
+## OptionalDeps: BigWigs, DaylightArmory, Manners
+## SavedVariables: SundryWelcomeDB
+## SavedVariablesPerCharacter: SundryCharDB
+# x-release-please-start-version
+## Version: 0.0.0
+# x-release-please-end
+## X-License: All Rights Reserved (see LICENSE)
+## X-Website: https://github.com/V2-VanishsVault/v2-wow-addons
+## X-LightningBug-Report: https://github.com/V2-VanishsVault/v2-wow-addons
+## X-LightningBug-Note: Say which settings you changed last.
+
+# Plugin.lua sets the shared fields every later file reads. Page.lua reads what the helpers have registered: it is the last.
+Core\Version.lua
+Overview.lua
+Core\Plugin.lua
+Core\Helpers.lua
+# One file for each helper. On a page their cards stand in this order.
+Macros.lua
+Riding.lua
+Invite.lua
+Trades.lua
+LevelPicture.lua
+Thanks.lua
+ThanksCard.lua
+ThanksBack.lua
+ThanksPage.lua
+Page.lua
+# The window for the welcome, the news and the overlaps (ADR-0198). It stays last.
+Welcome\Window.lua
+Welcome\Words.lua
+Welcome\Kit.lua
+Welcome\Offer.lua
