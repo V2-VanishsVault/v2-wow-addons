@@ -37,8 +37,8 @@ Owner, 2026-12-31 ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds
 
 - [ ] Tooltips: our look on DaylightUI's rich card, with a picture for each class ([lustre-tooltips.md](lustre-tooltips.md)). Page built, class circles stand in; the nine pictures are open (ADR-0188).
 - [ ] The cast bar by school, with moving decorations ([cast-schools.md](cast-schools.md)).
-- [ ] Presets: whole looks with one click ([presets.md](presets.md)). Built (ADR-0187).
-- [ ] New shapes for unit frames ([unit-shapes.md](unit-shapes.md)). Built for unit frames and cast bars, the probe is answered, not seen in the game (ADR-0209). Left: Lustre's own borders follow them (step 6).
+- [ ] Presets: whole looks with one click ([presets.md](presets.md)). Built, with Full presets that hold the layout (ADR-0187, ADR-0208, ADR-0210). Not seen in the game.
+- [ ] New shapes for unit frames ([unit-shapes.md](unit-shapes.md)). Built for unit frames and cast bars, the probe is answered, not seen in the game (ADR-0209). Lustre's own borders follow them (ADR-0211).
 - [ ] Combat text with spell icons and new animations ([combat-text.md](combat-text.md)). On you: built. On the target: waits for the probe (ADR-0189).
 - [ ] The Info Bar SDK, for items of other AddOns ([info-bar-sdk.md](info-bar-sdk.md)). Built; three questions for the owner (ADR-0190).
 - [ ] The AddOn of small helpers ([helpers-addon.md](helpers-addon.md)). It is Sundry (ADR-0183). Five helpers built (ADR-0194); three wait for the probe.
@@ -47,7 +47,7 @@ Owner, 2026-12-31 ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds
 - [ ] Arrows in two more layouts, Ring and Pill ([lustre.md](lustre.md), "Two more layouts"). Owner, 2026-12-31. Built, not seen in the game (ADR-0203).
 - [ ] Border styles on the icons of buffs and debuffs ([lustre.md](lustre.md), "Buff and debuff icons"). Owner, 2026-12-31. Built, not seen in the game (ADR-0204).
 - [ ] A thank-you when somebody buffs you, in Sundry ([helpers-addon.md](helpers-addon.md), "Thanks for a buff"). Owner, 2026-12-31. Built, not seen in the game (ADR-0206).
-- [ ] Flights with pictures of the places, and a postcard on landing ([flights.md](flights.md)). Steps 1 to 8 built, not seen in the game (ADR-0199). Left: the pictures and their pack.
+- [ ] Flights with pictures of the places, and a postcard on landing ([flights.md](flights.md)). Steps 1 to 9 built, not seen in the game (ADR-0199): 54 pictures are in the pack Lustre Postcards. Left: the owner looks at them, four pictures (Rogmar, Farholde, Summit, Foothills), and the other five styles.
 
 ## Then: the store pages
 
@@ -88,6 +88,7 @@ Our own info bar in place of DaylightUI's Data bar, as a page of Lustre with **o
 - [x] Fourteen realistic gray bar textures (ADR-0162). Not seen in the game yet.
 - [x] Weather and festive decorations on the frames (ADR-0163). Not seen in the game yet. Then: the real numbers from `/dui weather` and `/dui festive`.
 - [ ] When Lustre Circles is released: set `out = true` in `addons/Lustre/Packs.lua`. Before that, the owner adds the check "LustreCircles CI" to the branch rules.
+- [ ] The same for Lustre Postcards: `out = true` of `postcards`, and the check "LustrePostcards CI".
 - [x] Cast Bar page (not seen in the game yet): top or bottom between the frames, spell rank, target, interrupter, icon, latency ([cast-bar.md](cast-bar.md), ADR-0160). Owner, 2026-12-30.
 
 ## Lightning Bug: the details

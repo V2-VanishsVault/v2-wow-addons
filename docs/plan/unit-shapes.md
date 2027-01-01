@@ -4,7 +4,7 @@ Owner: "New unit frame shape options (if possible)". They are in the first relea
 
 Then, on 2026-12-31: "what we really want is each of those ends as options for left side and right side." So **left and right end are picked on their own** ([ADR-0193](../decisions/ADR-0193-an-end-for-each-side.md)).
 
-**It is possible.** Six new ends for the frames beside DaylightUI's straight and angled ones, and the same for the cast bars. Build steps 1 to 5 and 7 are done, and the pictures ship. Step 6, Lustre's own borders and lights, is not: see there. **Probe 1 is answered (owner, 2027-01-01): the end became round,** so the game shows a new picture on DaylightUI's masks. The shapes themselves were not seen in the game yet. As built: [ADR-0209](../decisions/ADR-0209-how-the-end-shapes-are-built.md). Facts were read on 2026-12-31 from the installed DaylightUI **3.5.3**; line numbers are of that version. `UF` is `UnitFrames.lua` and `CB` is `CastBar.lua`, both in `DaylightUI_UnitFrames`. `Style` is `DaylightUI/Style.lua`.
+**It is possible.** Six new ends for the frames beside DaylightUI's straight and angled ones, and the same for the cast bars. Build steps 1 to 7 are done, and the pictures ship. **Probe 1 is answered (owner, 2027-01-01): the end became round,** so the game shows a new picture on DaylightUI's masks. The shapes themselves were not seen in the game yet. As built: [ADR-0209](../decisions/ADR-0209-how-the-end-shapes-are-built.md). Facts were read on 2026-12-31 from the installed DaylightUI **3.5.3**; line numbers are of that version. `UF` is `UnitFrames.lua` and `CB` is `CastBar.lua`, both in `DaylightUI_UnitFrames`. `Style` is `DaylightUI/Style.lua`.
 
 ## What DaylightUI has already
 
@@ -68,10 +68,9 @@ Lines that show only when they apply:
 - "You set this frame's ends on DaylightUI's page. Pick the shape again to use it."
 - "Another plugin holds the ends of this frame."
 - "This cast bar is inside its frame, so it has the frame's shape."
-- "Glass cannot follow this shape. The frame has DaylightUI's border for now."
+- "The border style Glass cannot follow this shape. Frames with it have DaylightUI's border for now."
 - "Shapes do not work with this version of DaylightUI."
 - "Shapes do not work on the cast bars of this version of DaylightUI."
-- "Lustre's border styles do not follow these shapes yet. They fit DaylightUI's own border, on the Borders page." Goes away with step 6.
 
 ## How it works
 
@@ -157,15 +156,15 @@ Party, arena and boss cast bars keep DaylightUI's look.
 
 ### 7. Lustre's own borders
 
-Our border styles draw a straight lean (`endOf` in `Borders.lua`, `Glass.lua`; `slant` in `FrameArt/Sources.lua`). They ask `ns.Shapes.EndAt(frame, side)`, which answers `nil` or `{ shape, cut, top, bottom }`.
+Built. Our border styles ask `ns.Shapes.EndAt(frame, side)`, which answers `nil` or `{ shape, cut, top, bottom }`. "Angled /" and "Angled \" are one straight line, which the code for DaylightUI's slant draws. The other ends are drawn in pieces (`Shapes/Pieces.lua`, `ns.EndPieces`): textures with moved corners (`SetVertexOffset`) between the outer and the inner line of the border, 2 for Spearhead and Swallowtail, 3 for Cut corners, 12 for Rounded and 8 for Saber. They need no mask, so DaylightUI's three stay all there are. `bun scripts/shape-border-sheet.ts` draws them into `dist/sheets/shapes-lustre-borders*.png`.
 
 | Style | On a shaped frame |
 | --- | --- |
-| Bezel, Neon, Double, Jeweled | The band has the color all the way round. The fine shading stops before the shaped end |
-| Brushed metal | The metal stops there too; the end has the metal's plain color |
-| Glass | Not drawn: the frame gets DaylightUI's border, and the page says so |
-| Shine | Off on that frame |
-| Weather, Festive | Nothing is hung on an edge where the shape has cut it away |
+| Bezel, Neon, Double, Jeweled | The shading goes round the whole end and turns with it, sampled from the corner picture of the style |
+| Brushed metal | Face and brushing go round too, over DaylightUI's strip, which wears the same picture |
+| Glass | Follows the angled ends. At the others the frame gets DaylightUI's border, and the page says so |
+| Shine | Goes round like the shading |
+| Weather, Festive | Nothing is hung on an edge where the shape has cut it away (`FrameArt.Slant`) |
 
 ### On, off and errors
 
@@ -242,6 +241,7 @@ The first line gives a red square to compare with; the second draws green over i
 | --- | --- | --- |
 | `addons/Lustre/Shapes/Profiles.lua` | Yes | Built. The nine ends: names, depth, `Inward(id, side)`, `At(id, t)` (how far in at a height from 0 to 1), how a line moves in by `d`, the boxes of masks and shadows. No game calls |
 | `addons/Lustre/Shapes/Shapes.lua` | Yes | `ns.Shapes`: `Works()`, `Of(frame)`, `EndAt(frame, side)`, `Apply()`, the holds, steps 1 to 5 |
+| `addons/Lustre/Shapes/Pieces.lua` | Yes | `ns.EndPieces`: step 7 of "How it works", the pieces of our borders along an end |
 | `addons/Lustre/Shapes/CastShapes.lua` | Yes | `ns.CastShapes`: step 6 |
 | `addons/Lustre/Shapes/Page.lua` | Yes | The page |
 | `addons/Lustre/Textures/shapes/` | Yes | The art |
@@ -262,7 +262,7 @@ The first line gives a red square to compare with; the second draws green over i
 3. Done: shadow and glow.
 4. Done: focus, target of target, pet and party.
 5. Done: cast bars, with "Bottom" between the frames.
-6. Lustre's borders, weather and festive decorations, with `ns.Shapes.EndAt`. Until then they follow DaylightUI's straight line.
+6. Done: Lustre's borders, weather and festive decorations, with `ns.Shapes.EndAt`. Glass follows the angled ends only.
 7. Done: the page, with Undo and the live example.
 8. ADR, docs, `bun run check`, then the test in the game.
 

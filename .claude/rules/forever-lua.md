@@ -99,7 +99,7 @@ During combat, AddOn code cannot change **protected frames**: frames built from 
 5. Call `frame:IsForbidden()` before touching any frame we did not create. Forbidden nameplates are never touched.
 6. Hide Blizzard art with `SetAlpha(0)`, not `Hide()`. Park whole Blizzard frames (reparent to a hidden parent, unregister their events) out of combat only.
 7. Never move an Edit Mode system with `SetPoint`, and never register frames with `EditModeManagerFrame`.
-8. No `loadstring`, `RunScript`, `setfenv` or `getfenv`, and no `## AllowAddOnTableAccess` (ADR-0008), except in the data-only pack `LustreCircles` (ADR-0161). `bun run lint:forbidden` fails on them outside its reviewed allowlist.
+8. No `loadstring`, `RunScript`, `setfenv` or `getfenv`, and no `## AllowAddOnTableAccess` (ADR-0008), except in the data-only packs `LustreCircles` and `LustrePostcards` (ADR-0161, ADR-0212). `bun run lint:forbidden` fails on them outside its reviewed allowlist.
 
 ## TOC files
 

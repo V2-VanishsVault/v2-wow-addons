@@ -1,6 +1,6 @@
 # In-game test run
 
-This page is one ordered run through every in-game checklist in [in-game-smoke.md](in-game-smoke.md), for the four AddOns of this repository: Lightning Bug, Lustre (with its pack Lustre Circles), Guide Tandem and Sundry.
+This page is one ordered run through every in-game checklist in [in-game-smoke.md](in-game-smoke.md), for the four AddOns of this repository: Lightning Bug, Lustre (with its packs Lustre Circles and Lustre Postcards), Guide Tandem and Sundry.
 
 [in-game-smoke.md](in-game-smoke.md) stays the source for each feature's checklist, its setup and its "Last passed" date. This page puts the steps in an order that needs few restarts and few AddOn changes. The "From" column names the checklist and step each row comes from, or the decision it checks, so the agent can record a pass in the right place.
 
@@ -210,7 +210,7 @@ Goal: Lustre's textures, gradients, animations, swatches, borders, portrait art 
 
 Setup: DaylightUI 3.4 on, BugGrabber off. An easy hostile mob is a low-level hostile creature, grey or green to your level.
 
-`bun run dev:link` links the four AddOns and the pack Lustre Circles to this repository, for example `AddOns/Lustre` to `addons/Lustre` in your checkout. It also turns an old link of the same name around. Links of AddOns that are not in this repository stay, so look at the list, and remove the ones you no longer want, such as an old `DaylightVault`. In fish, from the root of the repository:
+`bun run dev:link` links the four AddOns and the packs Lustre Circles and Lustre Postcards to this repository, for example `AddOns/Lustre` to `addons/Lustre` in your checkout. It also turns an old link of the same name around. Links of AddOns that are not in this repository stay, so look at the list, and remove the ones you no longer want, such as an old `DaylightVault`. In fish, from the root of the repository:
 
 ```fish
 set addons "/Volumes/FTL/Gaming/World of Warcraft/_forever_/Interface/AddOns"
@@ -1177,7 +1177,7 @@ Rows 944 to 1049, 106 rows, in the order of [next-test.md](../next-test.md). Tha
 | 1033 | **Fight.** In a fight with an easy hostile mob press Look again on Globals, then open CVars and search. Start a look at Globals once just before a fight. Afterwards open Blocks. | Globals says: Not in a fight. Try again after it. A look that runs stops as the fight starts. CVars reads without a stop. No blocked action of Lightning Bug. | ADR-0202 | |
 | 1034 | On Settings turn off Group by AddOn and pick another Sound. Point at a round arrow and click it. Change two more, then click Reset settings twice, a second apart. | An arrow stands beside each changed name and the top line counts them. The arrow puts back its own. After the reset all are back, and your errors and pins are still there. | ADR-0191, ADR-0196 | |
 | 1035 | Turn DaylightUI off and /reload. Type /lbug welcome, then repeat 886, 891, 893 and the steps about Performance, Globals and Settings. Turn DaylightUI on again. | A plain dark window with a thin gold edge. All words can be read, the buttons work, and the arrows are small gold ones of our own. | ADR-0191, ADR-0198 | |
-| 1049 | Turn Lustre, Lustre Circles, Guide Tandem and Sundry off in the AddOn list and reload. Look around and fight one easy hostile mob. Then turn all on again and reload. | Without them DaylightUI looks and works as it does alone, with its own borders, arrows and cast bar. No error. Afterwards all your settings are back. | ADR-0103 | |
+| 1049 | Turn Lustre, Lustre Circles, Lustre Postcards, Guide Tandem and Sundry off in the AddOn list and reload. Look around and fight one easy hostile mob. Then turn all on again and reload. | Without them DaylightUI looks and works as it does alone, with its own borders, arrows and cast bar. No error. Afterwards all your settings are back. | ADR-0103 | |
 
 ##### Lustre Probe, tabs 6 to 8
 
@@ -1195,11 +1195,9 @@ Rows 944 to 1049, 106 rows, in the order of [next-test.md](../next-test.md). Tha
 
 #### The owner's message of 2027-01-01
 
-Rows 1050 to 1094, 45 rows, grouped by page as in [next-test.md](../next-test.md), which also has the order best to test. Get the new version and start the game again first. Nothing of this was seen in the game, except the answer to probe 1 of the shapes: the end became round.
+Rows 1050 to 1094, 44 rows (1060 was taken out: our border styles follow the shapes now), grouped by page as in [next-test.md](../next-test.md), which also has the order best to test. Get the new version and start the game again first. Nothing of this was seen in the game, except the answer to probe 1 of the shapes: the end became round.
 
 ##### Lustre: Shapes
-
-For now the shapes are best judged with DaylightUI's own border: Lustre's border styles do not follow them yet.
 
 | # | Do | You should see | Decision | Result |
 | --- | --- | --- | --- | --- |
@@ -1213,7 +1211,6 @@ For now the shapes are best judged with DaylightUI's own border: Lustre's border
 | 1057 | Cast with the cast bar under your frame, then between the frames at Top and at Bottom, then on its own. Then pick other ends for Cast bars under Settings for. | The bar has the ends of your frame, then its own. Between the frames it stands beside both and does not lean. | ADR-0209 | |
 | 1058 | **Fight.** Pick another shape while you fight an easy hostile mob. | No message about a blocked action. The page says: Changes show after the fight. The shape comes when the fight ends. | ADR-0209 | |
 | 1059 | Change the ends of the player frame on DaylightUI's own page. Open Shapes again, then type /reload. Then pick the shape again. | Your DaylightUI setting stays, also after the reload, and the page says that you set these ends there. Picking the shape again uses it. | ADR-0209 | |
-| 1060 | With a shape on, pick Bezel for Frames on the Borders page and go back to Shapes. | A line says that Lustre's border styles do not follow these shapes yet. The border looks wrong at the end: that is known. | ADR-0209 | |
 | 1061 | Press Reset page on Shapes. Then put your own border back on the Borders page. | Every frame and cast bar has the ends it had before 1050. | ADR-0209 | |
 
 ##### Lustre: Borders, nameplates
@@ -1268,6 +1265,72 @@ For now the shapes are best judged with DaylightUI's own border: Lustre's border
 | 1092 | **Fight.** Drag the window by its title, close it and open it again. Then fight an easy hostile mob and close it with the X. | It opens where you left it. In the fight the X closes it, without an error. | ADR-0207 | |
 | 1093 | **Fight.** Type /reload and open the options, but not the window. Attack an easy hostile mob and click Edit messages for the first time now. | The window opens without a message about a blocked action. If one comes, press Ignore and tell me. | ADR-0207 | |
 | 1094 | **Second player.** Turn on Whisper by itself and let a friend buff you. For another try wait ten minutes, or ask somebody else. | One to three seconds later they get one of the messages, and the card says Whispered: and how it begins. | ADR-0207 | |
+
+#### Presets with a layout, borders on the shapes, flight pictures
+
+Rows 1095 to 1136, 42 rows, of 2027-01-01. Link the AddOns again first: Lustre Postcards is new. Nothing of this was seen in the game.
+
+##### Lustre: Presets, second part
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1095 | Open Lustre, Presets. Click Save my look. Press Escape, click it again, type a name and press Enter. | A name box with "My look 1" filled in, and Look only picked. Escape saves nothing. Enter saves, and the new preset is shown with its name. | ADR-0210 | |
+| 1096 | Click Save my look again, type the same name and press Enter twice. Then click Change the name, and Cancel. | The page asks whether to save over it. Enter does not save over it. Nothing has changed after Cancel. | ADR-0210 | |
+| 1097 | Turn on the Info Bar and Day and Night, move some frames, then save with the kind Full preset (includes layout). | The preset is in the group Full presets. Its buttons are Use look and layout, and a smaller Use look only. | ADR-0210 | |
+| 1098 | Move the player frame, raid frames, chat, info panel, Info Bar and Day and Night, change some sizes, and take another look. Then use the Full preset with Use look and layout. | Look, sizes and positions are as you saved them, to the pixel. Look closely at the raid frames and the info panel. | ADR-0210 | |
+| 1099 | Click Undo. Use the preset again, type /reload, and click Undo once more. | Both times look and layout come back together, as they were before the preset. | ADR-0210 | |
+| 1100 | Use the Full preset, move the chat by hand, then click Undo. | The chat stays where you put it and the page names it. All else goes back. | ADR-0210 | |
+| 1101 | Lock the player frame in DaylightUI somewhere else, and use the Full preset. | The player frame stays, and the page says it is locked in DaylightUI. The other frames move. | ADR-0210 | |
+| 1102 | **Fight.** Click Use look and layout and attack an easy hostile mob at once. Then end the fight. | If the fight came in time, the page says "The positions follow after the fight." After it all frames stand right. No error in Lightning Bug. | ADR-0210 | |
+| 1103 | Open DaylightUI's unlock mode and look at a Full preset on the page. | Use look and layout is gray, and the page says to lock your frames first. | ADR-0210 | |
+| 1104 | Turn off the swing timer's attachment to the player frame and turn on the chat's "match the info panel" switch. Save a Full preset, turn both the other way, then use it. | Both switches are as saved, and the sizes fit them. Undo turns them back. | ADR-0210 | |
+| 1105 | With a Full preset picked, click Copy as text. Copy the text, turn on With the layout, and copy that one too. Bring in both. | The first comes in as Look only and says it was sent without its layout. The second comes in as a Full preset, and Use look and layout asks for a second click. | ADR-0210 | |
+| 1106 | Under Save how it is now in this preset, pick the other kind and click Save over twice, with a short pause. | The preset moves to the other group. Before you turn a Full preset into Look only, the page says its layout is lost. | ADR-0210 | |
+| 1107 | Pick a preset of yours, click Delete at the top twice with a short pause, type /reload, then click Undo. | It is gone after the second click. After Undo it is back at its old place, with its layout. | ADR-0210 | |
+| 1108 | Change the UI scale or window size in the game's own settings, and look at a Full preset. | Only Use look only is offered, and the page says the preset was made on a screen of another size. | ADR-0210 | |
+| 1109 | Make the options window as narrow as it goes, with a Full preset picked and with the name step open. | The buttons go to a second line. Nothing is cut off or overlaps. | ADR-0210 | |
+| 1110 | Lock the Info Bar at the top of the screen. Use a Full preset that has it at the bottom. | The Info Bar stays at the top, and the page names it. | ADR-0210 | |
+| 1111 | **Fight.** Use a Full preset and attack an easy hostile mob at once. Type /reload in the fight. After the fight move the chat by hand, use the Full preset again, then click Undo. | The chat goes back to where you put it by hand. No error. | ADR-0210 | |
+| 1112 | **Fight.** Use a Full preset, click Undo and attack an easy hostile mob at once. Type /reload, then click Undo again after the fight. | All is as it was before the preset. | ADR-0210 | |
+| 1113 | **Only if you use raid frames.** Use a Full preset, change the direction in which the raid frames grow, then click Undo. | The raid frames go back to their old place. | ADR-0210 | |
+
+##### Lustre: Shapes, second part
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1114 | On Lustre's Borders page pick Brushed metal with a polished metal. On the Shapes page pick All frames and set both ends to Spearhead, then Rounded, Cut corners, Swallowtail, Saber and Saber turned over. | The metal goes round each end as one piece, as wide there as on top. No gap, no step, no thin line between pieces. The shading turns with the end. | ADR-0211 | |
+| 1115 | Keep Spearhead, then Rounded, and pick Bezel, Neon tube, Double line and Jeweled on the Borders page. | Each style goes round the whole end. Lines meet at the corners. Jeweled has a gem in the middle of each end. | ADR-0211 | |
+| 1116 | Pick Angled / at one end and Rounded at the other, then a portrait on the frame, then set the depth to its least and its most. | Both ends have their own border. The side with the portrait stays as it was before. | ADR-0211 | |
+| 1117 | Set Border width to 50% and then to 200% with Rounded ends. | The border stays even along the end at both widths. | ADR-0211 | |
+| 1118 | Turn on Shine (often) with Brushed metal and Rounded ends. | The light runs along the top, round the end and along the bottom, without a jump. | ADR-0211 | |
+| 1119 | Pick Glass with Angled / ends, then with Spearhead. Look at the Shapes page as well. | With Angled / the glass follows and no square corner sticks out. With Spearhead the frame has DaylightUI's border, and the page says that Glass cannot follow this shape. With any other style that line is not there. | ADR-0211 | |
+| 1120 | With Glass and a portrait on the frame, change the free end from Angled / to Rounded, both at 50% depth, and back. | Frame and portrait ring change together: both have DaylightUI's border, then both are glass again. | ADR-0211 | |
+| 1121 | **Fight.** With Brushed metal and Spearhead ends, fight an easy hostile mob until you have threat. | The whole border turns red, the ends too, and goes back to metal after. No message about a blocked action. | ADR-0211 | |
+| 1122 | Turn on snow, then a holiday decoration, with Rounded ends and then Swallowtail. | Nothing hangs in the air where the end is cut away. On Swallowtail the art may go to the corners. | ADR-0211 | |
+| 1123 | On the Shapes page go back to As in DaylightUI for all frames. | The borders are as before, with nothing left at the ends. | ADR-0211 | |
+
+##### Lustre: Color, Borders, Portraits, second part
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1124 | In DaylightUI set both ends of the nameplate health bar to lean. On Lustre's Color page pick Nameplate health, then Friendly nameplate health. | The example leans at both ends for Nameplate health, and is straight for the friendly one. | ADR-0211, ADR-0147 | |
+| 1125 | On the Borders page pick Nameplates, any style of ours, and set Border width to 25%. Then click Make it wider. | A line says the border is under 3 pixels and nameplates show DaylightUI's own. After the click it is gone and your style shows on nameplates. | ADR-0211, ADR-0147 | |
+| 1126 | **Fight.** With a Lustre border on your frames, fight an easy hostile mob. If you can, let something stun you or knock you back. | Lightning Bug stays quiet. This is the error you sent me: a secret number in BorderWidth.lua. | ADR-0211, ADR-0147 | |
+
+##### Lustre: Flights, second part
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1127 | Look at the AddOn list at the character select screen. If Lustre Postcards is missing, run the link command from Before you start and restart the game. | Lustre Postcards stands there, not out of date, with its own icon: a card with an eagle's head of stone. | ADR-0212 | |
+| 1128 | Open Lustre, Flights again. | The example shows Everlook, Talrendis Point, Ratchet and Theramore as paintings. The row "Pictures of the places" is gone. No error. | ADR-0212 | |
+| 1129 | **Flight.** Take a real flight with at least one stop on the way. | The picture of the place you left shows within a moment of take-off. The next ones glide in and melt into each other, with no hard edge between them. The landmark of each place is in the window. | ADR-0212 | |
+| 1130 | **Flight.** Watch a busy picture, such as Booty Bay or Stormwind, while it glides slowly. | It is calm. If fine lines flicker, say so: the files then need smaller copies. | ADR-0212 | |
+| 1131 | **Flight.** Land at a place with a picture. | The picture opens into the postcard. Judge the pale sides of the picture on the card: are they good as they are? | ADR-0212 | |
+| 1132 | **Flight.** Type /reload in the middle of a flight. | The window comes back, and its pictures show or fade in over the landscape. | ADR-0212 | |
+| 1133 | **Flight.** Fly to or from Undercity or Darkshire. | The place is dark but can be read, and it melts into its neighbor by day through a darker haze. | ADR-0212 | |
+| 1134 | Switch Lustre Postcards off in the AddOn list and /reload. Open Flights and press Switch on in the row about the pictures. | First landscapes, with mountains, desert and woods in about the lower half of the window, and the row says the pack is installed but switched off. After the press the pictures are back. | ADR-0212 | |
+| 1135 | With Lustre Postcards off, press Preview at A landing on the screen. Switch the pack on again. | The postcard opens over a landscape, and the landscape does not jump as the card opens. | ADR-0212 | |
+| 1136 | Open Lustre, Portraits, Animated circle, with Lustre Circles switched off. | The card "More circles" works as before. Its code moved into a shared file. | ADR-0212 | |
 
 ## Session 19: Finish
 

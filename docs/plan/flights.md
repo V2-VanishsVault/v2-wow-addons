@@ -2,7 +2,7 @@
 
 A new part of Lustre. On a flight path, a small window shows pictures of the places you fly from, over and to. A flapping gryphon moves along the route. On landing, the last picture opens into a postcard: "Welcome to Stormwind".
 
-**State on 2027-01-01:** build steps 4 to 8 are done: the window, the postcard (Postcard and Rune circle), only one greeting, the page and the presets. The specs pass on stubs. **Nothing was seen in the game yet.** Open: the pack (step 9), the other five styles, and the pictures.
+**State on 2027-01-01:** build steps 4 to 9 are done: the window, the postcard (Postcard and Rune circle), only one greeting, the page, the presets, and the pack Lustre Postcards with 54 painted places. The specs pass on stubs. **Nothing was seen in the game yet.** Open: whether the owner likes the pictures, four that are missing (Rogmar, Farholde, Summit, Foothills), and the other five styles.
 
 The mockup: `bun scripts/flight-sheet.ts` draws `flight-journey.png`, `flight-postcard.png` and `flight-journey.mp4` into `dist/sheets/`. Its four towns are painted from general words. **They show a painting style, not how the places look in the game.**
 
@@ -160,7 +160,7 @@ Speeds in the Standard window, a second [C]:
 - On the shortest leg, 16 seconds, that leaves 12.7 seconds to load in Standard, 11.8 in Large and 10.3 in Small [C].
 - At take-off there is no such time: the first three are asked for when the player picks the point.
 - Until a picture is there (`IsObjectLoaded` on the texture [R]), its landscape shows, then it fades in over 0.3 seconds. What `IsObjectLoaded` answers for a file that is missing is [T].
-- **When the pack comes in the middle of a flight,** such as after a `/reload` in a fight (`Packs.Load` waits for the end of it [R]), the landscapes in the window stay. The next picture that is loaded comes from the pack.
+- **When the pack comes in the middle of a flight,** such as after a `/reload` in a fight (`Packs.Load` waits for the end of it [R]), the landscapes show until then. Then the pictures come over them in 0.3 seconds, also in the window that is open.
 
 ### When something is not known
 
@@ -170,7 +170,7 @@ Speeds in the Standard window, a second [C]:
 | No total time | "2:46 in the air", smaller and dimmer, so that nobody takes it for the time left. A thin line without dots or fill, with the gryphon in its middle. The picture is that of the last point of the route in the current zone, else of the start. A new one fades in over 1 second |
 | Nothing known, such as a quest flight | DaylightUI shows no timer, so neither do we |
 | Druid flights from Nighthaven | Two pictures, Moonglade and the destination. DaylightUI knows both ends [R] |
-| A point without a picture, or the pack is missing | A landscape: one of our skies with forest, mountains or desert in front. These are in Lustre today. The second of two equal ones is mirrored |
+| A point without a picture, or the pack is missing | A landscape: one of our skies with forest, mountains or desert in front. These are in Lustre today. The second of two equal ones is mirrored. Each has a row of its own (`Places.LOW`), or the window would show mostly its sky |
 | After a `/reload` | All as before. Our list of points is saved with the key of the flight, and used only when the key is the same |
 | `/reload`, and our list is lost | Both ends come from DaylightUI's key. Landscapes stand for the points between |
 | After a login in flight | The same. There is no postcard, because DaylightUI gives no welcome then [R]. The zone banner is no longer kept silent |
@@ -346,7 +346,7 @@ How it works:
 
 ## Settings
 
-A new page "Flights", after "Day and Night". Above it plays a flight in 20 seconds over the four points with a draft picture, then the postcard, then again. After a change of the postcard the flight is in its last three seconds, so that the change is soon to be seen. The example is 200 high and shrinks as a whole when it has to.
+A new page "Flights", after "Day and Night". Above it plays a flight in 20 seconds over four points, Everlook to Theramore, with their pictures or, without the pack, with landscapes, then the postcard, then again. After a change of the postcard the flight is in its last three seconds, so that the change is soon to be seen. The example is 200 high and shrinks as a whole when it has to.
 
 **The landing without a flight:** the button "A landing on the screen" and `/dui landing` do the same. Both show Stormwind, and neither counts as a landing of the day. Not in a fight, and not in the air.
 
@@ -371,7 +371,7 @@ A new page "Flights", after "Day and Night". Above it plays a flight in 20 secon
 
 **The page says what the picture can promise:** it is in the middle over its point only as well as DaylightUI knows the time.
 
-The line beside the example names what is in the way, the first that fits. Nothing is said while both looks are DaylightUI's own. The row for the pack comes with the pack. An error of ours, a switched-off Quality of Life and switched-off motion have lines too.
+The line beside the example names what is in the way, the first that fits. Nothing is said while both looks are DaylightUI's own. The pack is not said there: it has a row of its own at the end of "In flight", "Pictures of the places", as the circles have on the Portraits page (`PackRow.lua`). The row goes when the pack is loaded. An error of ours, a switched-off Quality of Life and switched-off motion have lines too.
 
 | Case | Words | Button |
 | --- | --- | --- |
@@ -380,7 +380,7 @@ The line beside the example names what is in the way, the first that fits. Nothi
 | A plugin shows it instead | Its name | None |
 | DaylightUI is not as we know it | "This version of DaylightUI is not one we know, so it keeps its own timer." | None |
 | Polestar's timer is on too | "Polestar shows a flight timer too, and both are at the top of the screen. Without it, Polestar offers no games in flight." | Switch Polestar's off |
-| The pack is missing | "The pictures of the places are in Lustre Postcards. Until it is installed, landscapes show." | Show link |
+| The pack is missing (its own row) | "A painted picture for each of 54 flight points. Without them, landscapes show.", then that the pack is not out yet | Show link |
 
 ## Taking over DaylightUI's timer
 
@@ -432,7 +432,7 @@ On landing DaylightUI calls `Update` first and `Welcome` right after it. So our 
 
 ### Where they live
 
-**Recommended: an optional pack, `LustrePostcards`, titled "Lustre Postcards".** It works like Lustre Circles: data only, loaded on demand, never in a fight. Lustre asks for it when a flight map opens, after a `/reload` in the air, and when the page opens.
+**Built on 2027-01-01: an optional pack, `LustrePostcards`, titled "Lustre Postcards".** It works like Lustre Circles: data only, loaded on demand, never in a fight. Lustre asks for it when a flight begins, after a `/reload` in the air, and when the page opens, and only while one of our looks is on. Not when a flight map opens: that would need an event of its own, and the files are read only as they are drawn anyway.
 
 | | In Lustre | In a pack |
 | --- | --- | --- |
@@ -445,7 +445,9 @@ Our rule sends optional art of one kind over 2 MiB into a pack (ADR-0152). This 
 
 In Lustre itself: the gryphon and its kin, shades, edge, mask, clouds and the art of the cards. **At most 1.2 MiB.** Without the pack all works, with landscapes.
 
-`Packs.lua` knows only circles today. It gets a second kind, `postcards`, with its own check of each entry, and its texts name the right pack.
+`Packs.lua` knows a second kind, `postcards`, with its own check of each entry, and its texts name the right pack. An entry is only the id of a place. The row and the dark color of each picture are in Lustre's `Places.lua`.
+
+The four pictures of the mockup went from Lustre into the pack.
 
 ### Format and budget
 
@@ -453,6 +455,7 @@ In Lustre itself: the gryphon and its kin, shades, edge, mask, clouds and the ar
 | --- | --- |
 | Format | BLP with DXT1, written by `scripts/blp.ts`. No transparency |
 | Size | 1024 x 512, 263,316 bytes each |
+| 54 pictures, as built | 14,219,064 bytes, 13.6 MiB |
 | 58 pictures | 15,272,328 bytes, 14.6 MiB |
 | Budget of the pack | 15.5 MiB. With smaller copies 18.5 |
 | With one smaller copy each | 328,852 bytes each, 18.2 MiB for 58 [C] |
@@ -473,7 +476,11 @@ Half the size (512 x 256) would take 3.7 MiB. It is enough for the window but so
 - Above and below it only sky and ground. They show on the postcard.
 - **Test the worst pairs first:** snow to forest, desert to sea, dark wood to sand.
 
+**As built:** the paintings mostly lack the haze at the sides and the common horizon. So `build.ts` lays the haze on, four parts of five at the edge and none after 15%, in a darker blue gray for Undercity and Darkshire. It also lifts the shadows of Undercity, Bloodvenom, Brackenwall and Morgan's Vigil. 51 of the 54 have a row of their own, chosen by eye in the window [S]. On the sheet `flight-joins.png` 27 pairs of neighbors melt into each other, the worst ones too: snow to forest, desert to sea, night to day. Left to judge: on the postcard the haze shows as pale sides [S].
+
 ### How to make them
+
+**The 54 there are were made from words alone,** all in one style. So their details are not those of the game. What follows is how the four that are missing, or a better one, should be made.
 
 **Recommended:** the owner takes a screenshot of the place, and an AI tool repaints it in one painterly style. The place is then right and all 58 match.
 
@@ -498,10 +505,10 @@ Half the size (512 x 256) would take 3.7 MiB. It is enough for the window but so
 
 | File | What |
 | --- | --- |
-| `originals/<name>.webp` | The originals, about 16 MiB in all [G] |
+| `originals/<name>.webp` | The originals, 24 MiB in all |
 | `prompts.json` | The words each was made with, the tool and the day |
 | `build.ts` | Cuts to 1024 x 512, writes the BLP files, `build` and `check` |
-| `shipped.json` | The hashes. The tests compare them |
+| `shipped.json`, `shipped-pack.json` | The hashes, of Lustre and of the pack. The tests compare them |
 | `README.md` | How they were made, and whose they are |
 
 The owner's screenshots stay out of the repository unless the owner wants them in. They can show names.
@@ -649,7 +656,7 @@ A new group "Flight" in `tools/probe/LustreProbe/Flight.lua`. One visit to a fli
 | `addons/Lustre/Packs.lua` | Shared | The kind `postcards` |
 | `addons/Lustre/Core/Plugin.lua`, `Lustre.toc`, `Presets/Rules.lua` | Shared | Defaults, page, files, presets |
 | `addons/Lustre/Textures/flight/` | Yes | Art of the window and the creatures, outside the manifest, with its own budget |
-| `addons/LustrePostcards/` | Yes | The pack: `.toc`, `Places.lua`, `Textures/`, icon, license |
+| `addons/LustrePostcards/` | Yes | The pack: `.toc`, `Designs.lua` (its list), `Textures/`, icon, license |
 | `tools/flight-art/build.ts`, `scripts/flight-art.test.ts` | Yes | Shades, edge, mask, mist, paper, stamp, ring, and the test of them |
 | `scripts/flight-sheet.ts`, `scripts/flight-window-sheet.ts` and `.lua` | Yes | The mockup; the window and the card as our Lua lays them out |
 | `scripts/blp.ts` | Shared | Only if `fly-strip` shimmers: smaller copies |
@@ -669,7 +676,7 @@ A new group "Flight" in `tools/probe/LustreProbe/Flight.lua`. One visit to a fli
 6. The small line, calm, light of the hour, clouds, Large and Small.
 7. "Arrival" with Postcard and Rune circle, the opening, the short card, and only one greeting.
 8. The page, presets, texts. **Steps 4 to 8 are built (2027-01-01).**
-9. The pack with the pictures there are. A point without one shows a landscape, so it can grow.
+9. **Done on 2027-01-01.** The pack with the pictures there are. A point without one shows a landscape, so it can grow.
 10. The other five styles for the postcard. Scroll and ribbon need new art first. The other creatures. The other 52 pictures.
 11. Position as a correction, if `fly-air` allows it.
 12. ADR, docs, `bun run check`, then the test in the game.

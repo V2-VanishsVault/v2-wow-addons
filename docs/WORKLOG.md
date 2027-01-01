@@ -4,6 +4,18 @@ A running record of where the work stands, newest first, so a paused session (hu
 
 ## 2027-01-01
 
+### Session 9: presets with a layout, borders on the shapes, the flight paintings
+
+- **Fixed: an error the owner caught when stunned in a fight.** `BorderWidth.lua` compared how many anchors a piece has while the game kept that number secret. Now it waits for the end of the fight. The cast bar read its anchors the same way and is guarded too. A new spec fails with the old code.
+- **Built, each read again by a second agent, nothing seen in the game:**
+  - Presets: a step for the name and the kind, Full presets with the layout, delete with Undo ([ADR-0210](decisions/ADR-0210-own-presets-can-hold-the-layout.md)). The review fixed 14 faults, several of which could lose or half apply a layout.
+  - Lustre's borders, weather and festive art on the end shapes ([ADR-0211](decisions/ADR-0211-our-borders-follow-the-end-shapes-in-pieces.md)). Sheets: `bun scripts/shape-border-sheet.ts`.
+  - The pack Lustre Postcards with 54 paintings, 13.6 MiB ([ADR-0212](decisions/ADR-0212-lustre-postcards-as-built.md)). Without it, landscapes show.
+  - The Color page's example for nameplate health leans, and the Borders page says when a nameplate border is too thin.
+- **Still open: straight ends on the owner's enemy nameplates.** No fault of ours was found. Asked for: what DaylightUI's own nameplate settings say, and whether the ends lean with Daylight Default.
+- New test rows: 1095 to 1136. Row 1060 was taken out.
+- Next: the owner links the game again (Lustre Postcards is new), restarts it and tests "Newest" in `docs/next-test.md`, rows 1126, 1127 and 1095 to 1099 first.
+
 ### Session 8: the owner's first feedback on the new version
 
 - **Probe 1 of the shapes is answered by the owner:** the end became round, so the game shows a new picture on DaylightUI's masks ([plan](plan/unit-shapes.md)). This is the only thing of this session seen in the game.

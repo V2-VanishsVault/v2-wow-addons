@@ -8,6 +8,7 @@ Art that a player adds to Lustre as an AddOn of its own. Decision: [ADR-0152](..
 | --- | --- | --- | --- |
 | Twelve circles | 1.7 MiB | Lustre | Lustre works alone, saved choices stay |
 | Seventeen new circles | about 2.1 MiB | `LustreCircles` | Extra, and can load late |
+| 54 painted places of Flights | 13.6 MiB | `LustrePostcards`, built on 2027-01-01 ([flights.md](flights.md)) | Extra, and far above the limit |
 | Info Bar looks | 1.65 MiB | Lustre | Below the limit of 2 MiB |
 | Fonts | 5.5 MiB | Lustre | Needed at login; their names are saved in DaylightUI's settings |
 | Bar textures, borders, rings | 3.9 MiB | Lustre | The same |

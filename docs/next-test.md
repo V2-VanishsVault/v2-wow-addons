@@ -1,8 +1,27 @@
 # What to test next
 
-Everything since version 009846e: 254 steps, about six hours if you do them all. 45 of them are new since this morning and have a list of their own below. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+Everything since version 009846e: 295 steps, about seven hours if you do them all. The newest 42 have a list of their own right below, and the 44 from this morning have one after it. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
 
-## New since this morning
+## Newest: presets with your layout, borders on the shapes, flight pictures
+
+Nothing of it was seen in the game yet. Get the new version **and link again**, see "Before you start": there is a new AddOn, Lustre Postcards. Save a Full preset of your own first. It is your way home while you try the rest.
+
+| Order | What | Numbers |
+| --- | --- | --- |
+| 1 | The error from your stun, and the new AddOn in the list | 1126, 1127, 1128 |
+| 2 | Your wish: Save my look asks for a name | 1095, 1096 |
+| 3 | Your wish: Look only and Full preset. **Most important: everything lands where it was** | 1097, 1098, 1099 |
+| 4 | Delete a saved preset, and Undo | 1107 |
+| 5 | Your border style on the new ends | 1114, 1115 |
+| 6 | A real flight with the paintings | 1129, 1130, 1131 |
+| 7 | In a fight | 1102, 1111, 1112, 1121 |
+| 8 | The rest of Presets | 1100, 1101, 1103, 1104, 1105, 1106, 1108, 1109, 1110, 1113 |
+| 9 | The rest of the borders | 1116, 1117, 1118, 1119, 1120, 1122, 1123, 1124, 1125 |
+| 10 | The rest of the flights | 1132, 1133, 1134, 1135, 1136 |
+
+Step 1060 is gone: Lustre's border styles follow the shapes now.
+
+## New this morning
 
 This comes from your message. Nothing of it was seen in the game yet, except your answer to the probe: the end became round. Get the new version first, see "Before you start". Then test in this order. Each number stands in the full list below, with what you should see.
 
@@ -16,11 +35,9 @@ This comes from your message. Nothing of it was seen in the game yet, except you
 | 6 | The tooltip example follows every click | 1076, 1077, 1078, 1079 |
 | 7 | Leaning ends of nameplates | 1062, 1064, 1065 |
 | 8 | In a fight with an easy hostile mob | 1058, 1080, 1092, 1093 |
-| 9 | The rest of the shapes | 1052 to 1057, 1059, 1060, 1061 |
+| 9 | The rest of the shapes | 1052 to 1057, 1059, 1061 |
 | 10 | The rest of Presets, nameplates and the card | 1071, 1072, 1073, 1063, 1066, 1067, 1083, 1084, 1086, 1090, 1091 |
 | 11 | With a second player | 1085, 1094 |
-
-Judge the shapes with DaylightUI's own border for now. Lustre's border styles do not follow them yet.
 
 Older steps that changed with this: 863, 874, 1008, 1011, 1012, 1014 and 1015.
 
@@ -32,8 +49,8 @@ Older steps that changed with this: 863, 874, 1008, 1011, 1012, 1014 and 1015.
 - **Cast Bar:** new, quiet decorations for each spell school, and a round spell icon with a border.
 - **Borders:** your style on buffs and debuffs too.
 - **Arrows:** two more layouts, Ring and Pill.
-- **Flights:** pictures of the places you fly over, and a postcard when you land.
-- **Presets:** a whole look with one click. Your own looks can be saved and shared, and keep the colors of your bars.
+- **Flights:** paintings of 54 places you fly over, in an AddOn of their own, and a postcard when you land.
+- **Presets:** a whole look with one click. Your own can be saved as Look only or as a Full preset with your layout, named and shared.
 - **Tooltips:** class drawings, dragons on elites and large icons.
 - **Combat Text:** icons and animations on what happens to you.
 - **Info Bar:** other AddOns can add items.
@@ -66,17 +83,17 @@ You need to back up nothing. Your settings stay. The FTL drive must be connected
    git log -1 --format=%h
    ```
 
-   If the last one prints `2c5112e` or `009846e`, the new version is not there yet. Stop and tell me.
+   If the last one prints `312924f`, `2c5112e` or `009846e`, the new version is not there yet. Stop and tell me.
 
-3. If you linked Sundry this morning, skip this step. Otherwise link the AddOns into the game, in the same folder. `--examples` adds the small example for the Info Bar:
+3. Link the AddOns into the game, in the same folder. This is needed again, because Lustre Postcards is new. `--examples` adds the small example for the Info Bar:
 
    ```fish
    bun run dev:link --examples --addons "/Volumes/FTL/Gaming/World of Warcraft/_forever_/Interface/AddOns"
    ```
 
-   It says `linked` for Sundry and LustreInfoBarExample and `already linked` for the others. Lustre Probe is linked to our work folder already, so it needs nothing.
+   It says `linked` for LustrePostcards and `already linked` for the others. Lustre Probe is linked to our work folder already, so it needs nothing.
 
-4. Start the game with DaylightUI, Lustre, Lustre Circles, Guide Tandem, Sundry, Lightning Bug, Lustre Probe, Lustre Info Bar Example and Polestar on.
+4. Start the game with DaylightUI, Lustre, Lustre Circles, Lustre Postcards, Guide Tandem, Sundry, Lightning Bug, Lustre Probe, Lustre Info Bar Example and Polestar on.
 
 5. If something breaks, type `/lbug`, press Copy and paste the report in our chat. If something only looks wrong, take a screenshot.
 
@@ -156,10 +173,13 @@ They hold for Lustre, Guide Tandem and Sundry alike. Turn DaylightUI's sounds on
 | 1065 | Look at the nameplate of a friendly player or a guard of your side. | Both ends are straight in every style. That is DaylightUI's own rule. | |
 | 1066 | Set Health bar height to 16, then to about 30, and look at the hostile mob's nameplate each time. | The border follows both ends at both heights. | |
 | 1067 | Lower Missing health opacity below 80% and look at that nameplate in Bezel and in Glass. Put your nameplate settings back. | The ends still lean with the border on them. Glass may show DaylightUI's own border instead, but never square corners. | |
+| 1124 | In DaylightUI set both ends of the nameplate health bar to lean. On Lustre's Color page pick Nameplate health, then Friendly nameplate health. | The example leans at both ends for Nameplate health, and is straight for the friendly one. | |
+| 1125 | On the Borders page pick Nameplates, any style of ours, and set Border width to 25%. Then click Make it wider. | A line says the border is under 3 pixels and nameplates show DaylightUI's own. After the click it is gone and your style shows on nameplates. | |
+| 1126 | **Fight.** With a Lustre border on your frames, fight an easy hostile mob. If you can, let something stun you or knock you back. | Lightning Bug stays quiet. This is the error you sent me: a secret number in BorderWidth.lua. | |
 
 ### Lustre: Shapes
 
-New ends for your unit frames and cast bars. For now they are best judged with DaylightUI's own border: Lustre's border styles do not follow them yet. Nameplates and raid frames have no shapes.
+New ends for your unit frames and cast bars. They take your own border style, also Lustre's. Nameplates and raid frames have no shapes.
 
 | # | Do | You should see | Result |
 | --- | --- | --- | --- |
@@ -173,8 +193,17 @@ New ends for your unit frames and cast bars. For now they are best judged with D
 | 1057 | Cast with the cast bar under your frame, then between the frames at Top and at Bottom, then on its own. Then pick other ends for Cast bars under Settings for. | The bar has the ends of your frame, then its own. Between the frames it stands beside both and does not lean. | |
 | 1058 | **Fight.** Pick another shape while you fight an easy hostile mob. | No message about a blocked action. The page says: Changes show after the fight. The shape comes when the fight ends. | |
 | 1059 | Change the ends of the player frame on DaylightUI's own page. Open Shapes again, then type /reload. Then pick the shape again. | Your DaylightUI setting stays, also after the reload, and the page says that you set these ends there. Picking the shape again uses it. | |
-| 1060 | With a shape on, pick Bezel for Frames on the Borders page and go back to Shapes. | A line says that Lustre's border styles do not follow these shapes yet. The border looks wrong at the end: that is known. | |
 | 1061 | Press Reset page on Shapes. Then put your own border back on the Borders page. | Every frame and cast bar has the ends it had before 1050. | |
+| 1114 | On Lustre's Borders page pick Brushed metal with a polished metal. On the Shapes page pick All frames and set both ends to Spearhead, then Rounded, Cut corners, Swallowtail, Saber and Saber turned over. | The metal goes round each end as one piece, as wide there as on top. No gap, no step, no thin line between pieces. The shading turns with the end. | |
+| 1115 | Keep Spearhead, then Rounded, and pick Bezel, Neon tube, Double line and Jeweled on the Borders page. | Each style goes round the whole end. Lines meet at the corners. Jeweled has a gem in the middle of each end. | |
+| 1116 | Pick Angled / at one end and Rounded at the other, then a portrait on the frame, then set the depth to its least and its most. | Both ends have their own border. The side with the portrait stays as it was before. | |
+| 1117 | Set Border width to 50% and then to 200% with Rounded ends. | The border stays even along the end at both widths. | |
+| 1118 | Turn on Shine (often) with Brushed metal and Rounded ends. | The light runs along the top, round the end and along the bottom, without a jump. | |
+| 1119 | Pick Glass with Angled / ends, then with Spearhead. Look at the Shapes page as well. | With Angled / the glass follows and no square corner sticks out. With Spearhead the frame has DaylightUI's border, and the page says that Glass cannot follow this shape. With any other style that line is not there. | |
+| 1120 | With Glass and a portrait on the frame, change the free end from Angled / to Rounded, both at 50% depth, and back. | Frame and portrait ring change together: both have DaylightUI's border, then both are glass again. | |
+| 1121 | **Fight.** With Brushed metal and Spearhead ends, fight an easy hostile mob until you have threat. | The whole border turns red, the ends too, and goes back to metal after. No message about a blocked action. | |
+| 1122 | Turn on snow, then a holiday decoration, with Rounded ends and then Swallowtail. | Nothing hangs in the air where the end is cut away. On Swallowtail the art may go to the corners. | |
+| 1123 | On the Shapes page go back to As in DaylightUI for all frames. | The borders are as before, with nothing left at the ends. | |
 
 ### Lustre: Cast Bar
 
@@ -279,6 +308,16 @@ All of it is off at first, and it is still under review: say what you do not lik
 | 1006 | **Flight.** **Only if you have it.** With a druid, take the druids' flight from Nighthaven. | The window works as on any flight. Say what carries you. | |
 | 1046 | **Fight.** With Welcome on landing on Postcard, stand beside an easy hostile mob. Type /dui landing and attack at once. | The card leaves as the fight starts. Nothing covers the fight and no message about a blocked action comes. | |
 | 1047 | On the ground set Flight window and Welcome on landing to DaylightUI's own. Type /dui landing, then /dui test. | Both are DaylightUI's again: its plain welcome and its plain timer. Nothing of ours is left on the screen. | |
+| 1127 | Look at the AddOn list at the character select screen. If Lustre Postcards is missing, run the link command from Before you start and restart the game. | Lustre Postcards stands there, not out of date, with its own icon: a card with an eagle's head of stone. | |
+| 1128 | Open Lustre, Flights again. | The example shows Everlook, Talrendis Point, Ratchet and Theramore as paintings. The row "Pictures of the places" is gone. No error. | |
+| 1129 | **Flight.** Take a real flight with at least one stop on the way. | The picture of the place you left shows within a moment of take-off. The next ones glide in and melt into each other, with no hard edge between them. The landmark of each place is in the window. | |
+| 1130 | **Flight.** Watch a busy picture, such as Booty Bay or Stormwind, while it glides slowly. | It is calm. If fine lines flicker, say so: the files then need smaller copies. | |
+| 1131 | **Flight.** Land at a place with a picture. | The picture opens into the postcard. Judge the pale sides of the picture on the card: are they good as they are? | |
+| 1132 | **Flight.** Type /reload in the middle of a flight. | The window comes back, and its pictures show or fade in over the landscape. | |
+| 1133 | **Flight.** Fly to or from Undercity or Darkshire. | The place is dark but can be read, and it melts into its neighbor by day through a darker haze. | |
+| 1134 | Switch Lustre Postcards off in the AddOn list and /reload. Open Flights and press Switch on in the row about the pictures. | First landscapes, with mountains, desert and woods in about the lower half of the window, and the row says the pack is installed but switched off. After the press the pictures are back. | |
+| 1135 | With Lustre Postcards off, press Preview at A landing on the screen. Switch the pack on again. | The postcard opens over a landscape, and the landscape does not jump as the card opens. | |
+| 1136 | Open Lustre, Portraits, Animated circle, with Lustre Circles switched off. | The card "More circles" works as before. Its code moved into a shared file. | |
 
 ### Lustre: Presets
 
@@ -301,6 +340,25 @@ All of it is off at first, and it is still under review: say what you do not lik
 | 1073 | **Only if you have it.** Click a look you saved this morning or earlier. Then click Save over, wait a second and click again. | A line says that it was saved without the colors of your health and power bars. After Save over the line is gone. | |
 | 1074 | With two looks of your own, press Reset page on Presets. Type /reload, open Presets and click Undo. | After the reset My looks is empty and your interface has not changed. After Undo both looks are back with their names. | |
 | 1075 | Press Reset page on Presets again, then DaylightUI's own Undo in the options window, without closing it. At the end use the look you saved first in 1068. | Your looks come back, and so do the switches. At the end all is as before this part. | |
+| 1095 | Open Lustre, Presets. Click Save my look. Press Escape, click it again, type a name and press Enter. | A name box with "My look 1" filled in, and Look only picked. Escape saves nothing. Enter saves, and the new preset is shown with its name. | |
+| 1096 | Click Save my look again, type the same name and press Enter twice. Then click Change the name, and Cancel. | The page asks whether to save over it. Enter does not save over it. Nothing has changed after Cancel. | |
+| 1097 | Turn on the Info Bar and Day and Night, move some frames, then save with the kind Full preset (includes layout). | The preset is in the group Full presets. Its buttons are Use look and layout, and a smaller Use look only. | |
+| 1098 | Move the player frame, raid frames, chat, info panel, Info Bar and Day and Night, change some sizes, and take another look. Then use the Full preset with Use look and layout. | Look, sizes and positions are as you saved them, to the pixel. Look closely at the raid frames and the info panel. | |
+| 1099 | Click Undo. Use the preset again, type /reload, and click Undo once more. | Both times look and layout come back together, as they were before the preset. | |
+| 1100 | Use the Full preset, move the chat by hand, then click Undo. | The chat stays where you put it and the page names it. All else goes back. | |
+| 1101 | Lock the player frame in DaylightUI somewhere else, and use the Full preset. | The player frame stays, and the page says it is locked in DaylightUI. The other frames move. | |
+| 1102 | **Fight.** Click Use look and layout and attack an easy hostile mob at once. Then end the fight. | If the fight came in time, the page says "The positions follow after the fight." After it all frames stand right. No error in Lightning Bug. | |
+| 1103 | Open DaylightUI's unlock mode and look at a Full preset on the page. | Use look and layout is gray, and the page says to lock your frames first. | |
+| 1104 | Turn off the swing timer's attachment to the player frame and turn on the chat's "match the info panel" switch. Save a Full preset, turn both the other way, then use it. | Both switches are as saved, and the sizes fit them. Undo turns them back. | |
+| 1105 | With a Full preset picked, click Copy as text. Copy the text, turn on With the layout, and copy that one too. Bring in both. | The first comes in as Look only and says it was sent without its layout. The second comes in as a Full preset, and Use look and layout asks for a second click. | |
+| 1106 | Under Save how it is now in this preset, pick the other kind and click Save over twice, with a short pause. | The preset moves to the other group. Before you turn a Full preset into Look only, the page says its layout is lost. | |
+| 1107 | Pick a preset of yours, click Delete at the top twice with a short pause, type /reload, then click Undo. | It is gone after the second click. After Undo it is back at its old place, with its layout. | |
+| 1108 | Change the UI scale or window size in the game's own settings, and look at a Full preset. | Only Use look only is offered, and the page says the preset was made on a screen of another size. | |
+| 1109 | Make the options window as narrow as it goes, with a Full preset picked and with the name step open. | The buttons go to a second line. Nothing is cut off or overlaps. | |
+| 1110 | Lock the Info Bar at the top of the screen. Use a Full preset that has it at the bottom. | The Info Bar stays at the top, and the page names it. | |
+| 1111 | **Fight.** Use a Full preset and attack an easy hostile mob at once. Type /reload in the fight. After the fight move the chat by hand, use the Full preset again, then click Undo. | The chat goes back to where you put it by hand. No error. | |
+| 1112 | **Fight.** Use a Full preset, click Undo and attack an easy hostile mob at once. Type /reload, then click Undo again after the fight. | All is as it was before the preset. | |
+| 1113 | **Only if you use raid frames.** Use a Full preset, change the direction in which the raid frames grow, then click Undo. | The raid frames go back to their old place. | |
 
 ### Lustre: Tooltips
 
@@ -427,7 +485,7 @@ Do the steps with DaylightUI on. Step 1035 repeats some with it off. Step 1049 i
 | 893 | Open Settings. Click the words of each switch's row and compare with /lbug status. Then change DaylightUI's theme and text size with each of the six pages and the copy dialog open, in the smallest and the largest window. | The whole row takes the click, once. Switches and commands agree. Every page follows the theme, can be read, and nothing overlaps. | |
 | 1034 | On Settings turn off Group by AddOn and pick another Sound. Point at a round arrow and click it. Change two more, then click Reset settings twice, a second apart. | An arrow stands beside each changed name and the top line counts them. The arrow puts back its own. After the reset all are back, and your errors and pins are still there. | |
 | 1035 | Turn DaylightUI off and /reload. Type /lbug welcome, then repeat 886, 891, 893 and the steps about Performance, Globals and Settings. Turn DaylightUI on again. | A plain dark window with a thin gold edge. All words can be read, the buttons work, and the arrows are small gold ones of our own. | |
-| 1049 | Turn Lustre, Lustre Circles, Guide Tandem and Sundry off in the AddOn list and reload. Look around and fight one easy hostile mob. Then turn all on again and reload. | Without them DaylightUI looks and works as it does alone, with its own borders, arrows and cast bar. No error. Afterwards all your settings are back. | |
+| 1049 | Turn Lustre, Lustre Circles, Lustre Postcards, Guide Tandem and Sundry off in the AddOn list and reload. Look around and fight one easy hostile mob. Then turn all on again and reload. | Without them DaylightUI looks and works as it does alone, with its own borders, arrows and cast bar. No error. Afterwards all your settings are back. | |
 
 ## The probe
 
@@ -472,17 +530,20 @@ Short answers are enough, with the number of the question.
 11. Frame rate: which numbers did you see with Look by school on and off, in a flight, and with the postcard?
 12. Which words on any page did you have to read twice?
 13. Nameplates: where did you see straight ends, on an enemy or on a friendly one? What are Health bar left end and Health bar right end set to in DaylightUI?
-14. Sundry: should the button that casts your buff back also send a message? Now only the whisper by itself sends one.
+14. Flights: which paintings do not look like the place? Name them and I paint them again. Are the pale sides of a picture on the postcard good as they are?
+15. Presets: is anything missing from a Full preset that you would call part of your layout?
+16. Sundry: should the button that casts your buff back also send a message? Now only the whisper by itself sends one.
 
 ## Not in this version
 
 **Known and not finished.** Please do not report these:
 
 - The 27 pictures of the welcome window are missing. The cards show without them, and there is no news yet.
-- Flights is still under review. Most places show a landscape in place of their own picture, only four have a draft, and Hippogryph and Bat have no picture of their own. The separate picture pack does not exist yet.
+- Flights is still under review. Rogmar, Farholde, Summit and Foothills have no painting yet and show a landscape, and Hippogryph and Bat have no picture of their own.
 - The class drawings on tooltips are not final: the circles stand in.
-- Shapes: Lustre's border styles, weather and festive decorations do not follow the new ends yet. The line of the frame style Ribbon and the swing timers keep a slant or a straight edge.
-- The Color page still draws its example for nameplate health with straight ends. On a very thin nameplate border DaylightUI's own border shows in place of our style, and the page does not say so.
+- Shapes: Glass follows only the two angled ends. At the other ends the frame has DaylightUI's border, and the Shapes page says so. The line of the frame style Ribbon and the swing timers keep a slant or a straight edge.
+- Full presets: on a screen of another size only the look can be used. The direction in which party and raid frames grow is not saved.
+- The Color page draws its examples for nameplate power and nameplate cast bars with straight ends.
 
 **Not built yet:**
 

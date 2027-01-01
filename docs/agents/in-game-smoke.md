@@ -94,11 +94,11 @@ The "Do" column holds only what to do: copy a command from it exactly as shown, 
 ### First load (all four AddOns)
 
 - Branch and commit: `main`, or the branch the agent names.
-- Setup: `bun run dev:link` once (see "Set up once"). Enable DaylightUI, Lustre, Lustre Circles, Guide Tandem, Sundry and Lightning Bug. Turn BugGrabber and BugSack off first, if they are installed; the next checklist covers them.
+- Setup: `bun run dev:link` once (see "Set up once"). Enable DaylightUI, Lustre, Lustre Circles, Lustre Postcards, Guide Tandem, Sundry and Lightning Bug. Turn BugGrabber and BugSack off first, if they are installed; the next checklist covers them.
 
 | # | Do | Expect | Result |
 | --- | --- | --- | --- |
-| 1 | `/reload` | No chat errors. No bug button (no errors yet). The AddOn list shows the four AddOns and the pack Lustre Circles, not out of date, each with its icon | |
+| 1 | `/reload` | No chat errors. No bug button (no errors yet). The AddOn list shows the four AddOns and the packs Lustre Circles and Lustre Postcards, not out of date, each with its icon | |
 | 2 | `/lbug status` | "catching errors itself" and session 1 or higher | |
 | 3 | `/run error("lightning bug test")` | The bug button fades in near the top right, glows and pulses, and plays a sound. Note which sound: the buzz, or the game's raid-warning sound | |
 | 4 | Click the bug | The window opens: one problem, the plain-words line, the AddOn and place, the report below. The glow stops | |

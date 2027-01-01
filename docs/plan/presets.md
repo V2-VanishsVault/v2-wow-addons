@@ -23,6 +23,28 @@ A preset only picks settings that exist already. It draws nothing of its own in 
 | Renamed ids | No table old to new yet: it comes with the first renamed id |
 | Name cleaning | `IB.CleanText` of `InfoBar/Settings.lua`; nothing moved |
 
+## Full presets
+
+Built with specs on 2027-01-01; nothing was seen in the game yet. An own preset is one of two kinds: **Look only**, or **Full preset (includes layout)**. Ours are all Look only. Where this part and the rest of the file differ, this part counts.
+
+| What | How it is built, and why |
+| --- | --- |
+| What a layout holds | `LayoutRules.lua` lists it: the Info Bar's bars, places and items, Day and Night, sizes of arrows, banners and flights, DaylightUI's sizes and the switches that decide where a piece stands, and the spot, size and corner of each frame of its unlock mode. Frames of other plugins are left out |
+| What it cannot hold | The direction in which party and raid frames grow: DaylightUI has no row for it in its plugin API. The page says so |
+| Spots | No promised call exists. `Layout.lua` writes DaylightUI's own record with `DUI.DB` and `DUI.Movers.Apply`, behind `Layout.CanMove`. When that is gone or fails, only the spots are off |
+| Order | The look first, then the layout. The way back is saved before the first write, marked `pending`. An error puts all back, the look too |
+| Info Bar | `IB.Hold` keeps the bars still while their settings and spots are written. Else a bar would forget its spot |
+| Gray rows | Sizes first, switches after them. Then all are looked at again as long as something changed, up to 4 rounds |
+| Fight, unlock mode | Neither is a start. When one begins in the middle, the rest waits for its end |
+| Undo | One step for both. What the player changed since stays and is named. The items of the Info Bar are one thing. After a stop in the middle, Undo puts back all that differs, and the page says so. An Undo that was stopped goes on the same way. When another Full preset is used after a stop, what the player arranged in between is what its Undo brings back |
+| Another profile in the middle | Nothing is written into the new one. The way back stays in the old one |
+| Another screen | More than 1% other in width or height: only the look is offered. The layout keeps its screen and the numbers of default spots, so that fitting can come later |
+| Locked frames | They stay, and the page names them. A locked Info Bar keeps its place too, and a locked Day and Night does not go to or from the minimap |
+| Text | `full = true` keeps the kind. The layout is only in it with the switch "With the layout", off every time. 24,000 letters, 96,000 bytes, 2,400 entries |
+| From somebody else | `from = "text"`: "Use look and layout" asks for a second click. Saving over it makes it the player's own |
+| Saving | Asks for name and kind, which starts on Look only. A taken name asks with a button, never with Enter |
+| Delete | At the top, with a second click. Undo brings it back, the last 10, also after a `/reload` |
+
 ## What the player sees
 
 A page "Presets" right after the Overview.
@@ -30,7 +52,7 @@ A page "Presets" right after the Overview.
 1. **Example**, pinned at the top: a window border, a health, a power and a cast bar, a portrait with its ring or circle, an arrow and a color strip, all in the look the player clicked last. Under it its name, one line of words, and three buttons: **Use this look**, **Undo**, **Save my look**.
 2. **Looks**: a tile for each look, with a small border, a bar and the three main colors. The bar of the player's own looks has their health color. A click shows the look in the example. It changes nothing else.
 3. **What a look changes**: a switch for each part, see below. A part that is off stays as it is.
-4. **My looks**: tiles of the player's own. Name, Save over, Copy as text, Delete.
+4. **My looks**: tiles of the player's own in two groups, Look only and Full presets. Name, Save over with the kind, Copy as text. Delete is at the top.
 5. **Bring in a look**: a box for a pasted text, and the button Add to my looks.
 
 The three bars have the colors the look would give them. Where it leaves health, power or the cast bar alone (see The parts), the example shows the player's own colors of now, never the accent in their place.
@@ -41,7 +63,7 @@ The three bars have the colors the look would give them. Where it leaves health,
 
 | Where | Text |
 | --- | --- |
-| Page line | "A whole look with one click. Click a look to see it, then use it. Your positions and bar sizes stay." |
+| Page line | "A whole look with one click. Click one to see it first. Your positions and sizes stay, unless you use the layout of a Full preset." |
 | While it works | "Changing your look..." |
 | After | "Using Molten Forge." If something was left out: "Not changed: Button glow (animations are off in DaylightUI)." |
 | Changed since | "Molten Forge, with changes of yours." |
@@ -121,7 +143,7 @@ Each part is a whole: with a look, every setting in this table gets a value. Wha
 - **An own look without these values** is from before they were saved. It leaves those bars alone, and the page says so. Save over adds them.
 - **Not in a look yet:** a bar texture of one frame or nameplate (`<frame>.media.*`, `media.*`), raid frames' own colors, swing timer, combo points, class resources, quest, tooltip and meter bars, DaylightUI's gradient pairs and palette, and the colors of interrupted and locked casts. Each of them can be added to the list later with `keeps`.
 
-Never touched: positions, sizes, fonts, module switches, the Info Bar's on switch and items, Day and Night, weather, festive art, where the cast bar stands and what it tells, tooltips, combat settings, and who has a circle. A font needs a `/reload` for the game's own text (`Options/Registry.lua` 2651), so it is not part of one click.
+Never touched by a look: positions, sizes, fonts, module switches, the Info Bar's on switch and items, Day and Night, weather, festive art, where the cast bar stands and what it tells, tooltips, combat settings, and who has a circle. A font needs a `/reload` for the game's own text (`Options/Registry.lua` 2651), so it is not part of one click.
 
 `stackLooks` also stays. While it is off, a ring and a circle cannot both show, so each look names one and sets `portraitLast` with it.
 
@@ -204,11 +226,11 @@ All calls were checked with `bun run api`; Blizzard packs its own cooldown layou
 
 | Check on a pasted text, in this order | Limit |
 | --- | --- |
-| Spaces and line breaks out, then the length | 16,000 letters |
+| Spaces and line breaks out, then the length | 24,000 letters |
 | The start | `!LUSTRE<number>!`; a higher number gives the words for a newer Lustre |
 | Only letters of Base64 | else a bad text |
-| `DecodeBase64`, `DecompressString`, `DeserializeCBOR`, each in its own `pcall`; nil or nothing also counts as bad | the unpacked text at most 64,000 bytes before it is read as CBOR |
-| Plain tables, strings, numbers, true and false; no secret value | 5 levels, 1,600 entries, strings of 120 bytes, so that a name of 30 letters fits in every script |
+| `DecodeBase64`, `DecompressString`, `DeserializeCBOR`, each in its own `pcall`; nil or nothing also counts as bad | the unpacked text at most 96,000 bytes before it is read as CBOR |
+| Plain tables, strings, numbers, true and false; no secret value | 5 levels, 2,400 entries, strings of 1,000 bytes; a name has 120, so that 30 letters fit in every script |
 | Each key is in the rules, each value passes its check | else left out and counted |
 | Numbers | no NaN, inside the slider's range |
 | Colors | a known word, or 2 to 5 stops of three numbers from 0 to 1 |
@@ -216,7 +238,7 @@ All calls were checked with `bun run api`; Blizzard packs its own cooldown layou
 
 A bad text from the player is not an error of ours, so it is not reported to Lightning Bug; the page says what is wrong. An error in our own code after that still goes to `ns.Report`. Nothing in the text is ever run, and nothing is used by itself: it only becomes a tile.
 
-`DecompressString` has no limit for what comes out, and a short text can unpack to a long one. The limit of 16,000 letters keeps that to some 12 megabytes at the worst (deflate packs at most about 1,000 to 1).
+`DecompressString` has no limit for what comes out, and a short text can unpack to a long one. The limit of 24,000 letters keeps that to some 18 megabytes at the worst (deflate packs at most about 1,000 to 1).
 
 ### Missing packs, other versions
 
