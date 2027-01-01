@@ -861,6 +861,28 @@ Restart the game first: there are new files. Motion effects must be on in Daylig
 | 837 | Turn Motion effects off in DaylightUI, look at the page, and turn it on again. | The lights rest, and the page says so. Then they run again. | ADR-0173 | |
 | 838 | With Lightning Bug on the Info Bar, type /lbug test. Try two or three looks of the bar, then press Clear all. | The number is white on a red badge and easy to read on each. After Clear all the badge is gone. | ADR-0174 | |
 
+#### The owner's message of 2026-12-31
+
+Restart the game first: there are new files. Motion effects must be on in DaylightUI.
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 839 | Lustre, Day and Night: compare the arch with the sky and with the sun or moon on the minimap. Point at it. | The same one of sun and moon. By day the sun is as high as the hour says. The tooltip says until about when it lasts. | ADR-0175 | |
+| 840 | Play on past a change from day to night or back. | Sun and moon change places within a minute of the game. | ADR-0175 | |
+| 841 | Lustre, Arrows, Settings for All arrows, with your usual AddOns. | A switch only for each guide AddOn that is loaded, besides the two maps and DaylightUI. | ADR-0176 | |
+| 842 | Give a guide's arrow its own look, then turn that AddOn off, restart, press Reset page on Arrows, turn it on and restart again. | Gone from the page without the AddOn. Afterwards it is back with your look. | ADR-0176 | |
+| 843 | Scenes, Height on Above all but windows. Close all windows and fish with the minimap showing. | The water covers the minimap, the chat, the meter and the XP bar. | ADR-0177 | |
+| 844 | While fishing, open the bags and the character window and click each. | Both lie in front of the water, at most a blink after they open. The minimap stays covered. | ADR-0177 | |
+| 845 | Craft something with the profession window open. | The window is in front, the minimap is covered where the picture reaches it. Tell me if the minimap shows through here. | ADR-0177 | |
+| 846 | Watch a whole cast of fishing, until you catch something. Do it three times. | The float falls in with a splash, rides the waves and is nibbled at. At the catch it goes under, and a trout leaps out and dives in again. Tell me if the game stutters. | ADR-0180 | |
+| 847 | Recast before the scene has ended. Then fish with Motion effects off. | The float falls in again at once. Without motion it lies still and nothing leaps. | ADR-0180 | |
+| 848 | Cast Bar page: turn on Spell icon between the frames and click 150% under Spell icon size. Cast two different spells. | The right icon each time, standing out above and below the bar, over its border. The name begins after it. | ADR-0178 | |
+| 849 | Try 200% and Between the frames on Bottom. Then put the bar above your frame. | The icon keeps clear of your frame between the frames. Above it, it may touch the frame: say whether that looks right. | ADR-0178 | |
+| 850 | Set your portrait and the target's to 3D in DaylightUI. Portraits page, Settings for 3D portrait: click 50% larger. | Your head rises over the top of the ring, the chest stays inside. No second figure, nothing outside at the bottom. If not, pick Off and send a picture. | ADR-0179 | |
+| 851 | Look at the middle of the portrait for 20 seconds. | No line or dark band across the figure, and both halves move as one. | ADR-0179 | |
+| 852 | Try 25% and 75%, other portrait shapes, a ring with studs and a dragon. Target people, beasts and something very large. | The head is over all of them and is not cut off flat. Note each creature that looks wrong. | ADR-0179 | |
+| 853 | Fight an easy hostile mob with both on. Click Off and Normal during the fight. | No error. What cannot change in a fight changes right after it. | ADR-0178, ADR-0179 | |
+
 ## Session 19: Finish
 
 Do this last, after Session 27. Goal: write the SavedVariables and confirm nothing was lost.

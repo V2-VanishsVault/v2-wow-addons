@@ -1,0 +1,307 @@
+# Lustre: Presets
+
+Whole looks with one click. Owner's wish, in the first release ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds.md)). **A plan: nothing here is built, and nothing was seen in the game.** Read from source on 2026-12-31: client build 1.60.1.71427, DaylightUI 3.5.3 (plugin API 1.33), Lustre in this tree. Line numbers are from those.
+
+A preset only picks settings that exist already. It draws nothing of its own in the game.
+
+## What the player sees
+
+A page "Presets" right after the Overview.
+
+1. **Example**, pinned at the top: a window border, a health and a cast bar, a portrait with its ring or circle, an arrow and a color strip, all in the look the player clicked last. Under it its name, one line of words, and three buttons: **Use this look**, **Undo**, **Save my look**.
+2. **Looks**: a tile for each look, with a small border, a bar and the three main colors. A click shows the look in the example. It changes nothing else.
+3. **What a look changes**: a switch for each part, see below. A part that is off stays as it is.
+4. **My looks**: tiles of the player's own. Name, Save over, Copy as text, Delete.
+5. **Bring in a look**: a box for a pasted text, and the button Add to my looks.
+
+"Use this look" is the only button that changes the interface. The example is not the real interface; see "What is not doable".
+
+### Words on the page
+
+| Where | Text |
+| --- | --- |
+| Page line | "A whole look with one click. Click a look to see it, then use it. Your positions, sizes and switches stay." |
+| While it works | "Changing your look..." |
+| After | "Using Molten Forge." If something was left out: "Not changed: Button glow (animations are off in DaylightUI)." |
+| Changed since | "Molten Forge, with changes of yours." |
+| In a fight | "You can change your look after the fight." The button is gray |
+| Undo | "Undo Molten Forge". After it: "Your look is back." Or: "Your look is back. What you changed since then stays: Cursor." |
+| Save | "Saved as My look 1. You can use it on all your characters." |
+| Delete | First click: "Click again to delete." |
+| List full | "You have 30 looks. Delete one first." |
+| Copy | "Press Ctrl+C to copy" (Command on a Mac), as on the Portraits page |
+| Text brought in | "Added: Storm Night. Click it to see it." With unknown parts: "2 settings in it are not known here and were left out." |
+| Bad text | "This is not a look from Lustre, or a part of it is missing." |
+| Newer text | "This look was made with a newer Lustre. Update Lustre first." |
+
+## The looks
+
+Ten looks and a way back. Ids are from the lists in the code; a spec checks every one, so a typo cannot ship. The owner judges the looks in the game, and a change is one line in `Presets/Looks.lua`.
+
+| Name, id | Gradient | Texture, 3D look | Border | Portrait |
+| --- | --- | --- | --- | --- |
+| Molten Forge `forge` | `pop-molten-core` | Ember, `ingot` | `metal`, `radial-polished-copper`, shine `calm` | ring `metal` in copper; elite `drake` |
+| Frozen Crown `frost` | `synthwave-aqua-prism-cascade` | Hoarfrost, `glass` | `glass`, glow `soft` | ring `gem` |
+| Neon Nights `neon` | `pop-neon-nights` | Flat, `tube` | `neon` | ring `twin` |
+| Moonlit Arcana `arcana` | `rare-earth-celestial-amethyst` | Moonscript, `velvet` | `double` | class circle |
+| Golden Oath `oath` | `rare-earth-crown-citrine` | Holy Beams, `bevel` | `metal`, `radial-polished-gold` | ring `studs`, `gold` |
+| Wild Grove `grove` | `pop-misty-grove` | Walnut, `satin` | `bezel` | ring `rope`; elite `briar` |
+| Deep Tide `tide` | `pop-ocean-horizon` | Tide, `glass` | `double` | class circle |
+| Shadow Court `shadow` | `pop-twilight-dreams` | Shadow, `velvet` | `jewel`, gems `color:crimson:50` | ring `gem`; elite `serpent` |
+| Old Library `library` | `pop-desert-dusk` | Parchment, none | `metal`, `radial-polished-brass` | ring `rope` |
+| Quiet Steel `steel` | DaylightUI's default accent | Brushed Steel, `bevel` | `metal`, `radial-polished-steel`, shine `off` | ring `metal`, steel |
+| Plain DaylightUI `plain` | default | default, none | `daylight` | no ring, no circle, own dragons |
+
+| Look | Cursor: around, trail | Arrows: set, metal, gem | Info Bar | Banners | Window, button glow |
+| --- | --- | --- | --- | --- | --- |
+| Molten Forge | `embers`, `sparks` | `modern`, copper, ruby | `metal` | `plate` | `settle`, `cinders` |
+| Frozen Crown | `stars`, `light` | `gilded`, silver, aquamarine | `glass` | `brush` | `drift`, `aurora` |
+| Neon Nights | `pulse`, `ribbon` | `flat`, titanium, turquoise | `daylight` | `ribbon` | `slide`, `neon` |
+| Moonlit Arcana | `runes`, `dust` | `gilded`, silver, amethyst | `mage` | `runes` | `rise`, `orbit` |
+| Golden Oath | `swirl`, `light` | `gilded`, gold, topaz | `paladin` | `scroll` | `rise`, `border` |
+| Wild Grove | `orbs`, `dust` | `modern`, brass, emerald | `druid` | `brush` | `drift`, `firefly` |
+| Deep Tide | `sonar`, `ripples` | `modern`, silver, sapphire | `shaman` | `brush` | `slide`, `satellites` |
+| Shadow Court | `swirl`, `smoke` | `gilded`, iron, garnet | `warlock` | `stars` | `drift`, `heartbeat` |
+| Old Library | off, `dust` | `gilded`, gold, amber | `wood` | `scroll` | `settle`, `border` |
+| Quiet Steel | off, off | `flat`, steel, sapphire | `metal` | `plate` | DaylightUI's |
+| Plain DaylightUI | off, off | Lustre's defaults | `daylight` | `daylight` | DaylightUI's |
+
+Every look uses scenes `photo`, except Plain DaylightUI: `daylight`. Window motions and glows are saved as `Lustre:<key>`, arrow colors as `metal:<key>` and `gem:<key>`. All colors of borders, rings, cursor and banners are `accent`, so they follow the gradient.
+
+The cast bars, the experience bar and, if its switch is on, health take the same gradient as the accent. Quiet Steel and Plain DaylightUI put them back to DaylightUI's defaults.
+
+"Class circle" is the first built-in circle of the character's own class (`Circles.OwnClass`, `Circles.StylesFor`). So a look never needs the LustreCircles pack, and never puts a mage's circle on a warrior.
+
+## The parts
+
+Each part is a whole: with a look, every setting in this table gets a value. What a look does not name goes to its default, so the result does not depend on what was there before. Undo brings it all back.
+
+| Part, switch | Default | Our settings | DaylightUI's |
+| --- | --- | --- | --- |
+| Colors | on | none | the place `borders` of `GradientPlaces.lua`: `accent`, `accentGradient.*`, `gradientBorder` |
+| Cast and experience bars | on | none | the places `UnitFrames:casts.fill` and `InfoPanel:xp.color` |
+| Health bars | **off** | none | the place `UnitFrames:colors.health`. Off, because it hides the class colors |
+| Bar texture | on | `finish`, `finishFor.<kind>` | `general.barTexture` |
+| Borders | on | `borderColor`, `borderGems`, `borderMetal`, `borderFinish`, `borderGlow`, `borderShine`, `borderWidth`, and `borderFor.<place>.style` = `same` | `general.shellStyle`; `heavyBorder` on and `borderPx` 8, only if the band is off or under 3 pixels |
+| Portraits | on | `ring`, `ringColor`, `ringMetal`, `studs`, `studsColor`, `portraitLast`, elite and rare `Art`, `Color`, `Look`, `Metal`, and for the own class `design` and `gradient` | none |
+| Cursor | on | `cursor.around`: `on`, `look`, `color`; `cursor.trail`: `on`, `look`, `color` | none |
+| Arrows and Info Bar | on | `arrows.all`: `set`, `shape`, `metal`, `gem`; `infoBar.bars.<b1..b4>.look` | none |
+| Banners and scenes | on | `banners.<level, zone, rep>`: `style`, `color`; `scenes.look` | none |
+| Windows and buttons | on | none | `general.windowMotion`, `general.buttonGlow` |
+
+Never touched: positions, sizes, fonts, module switches, the Info Bar's on switch and items, Day and Night, weather, festive art, the cast bar page, combat settings, and who has a circle. A font needs a `/reload` for the game's own text (`Options/Registry.lua` 2651), so it is not part of one click.
+
+`stackLooks` also stays. While it is off, a ring and a circle cannot both show, so each look names one and sets `portraitLast` with it.
+
+## Settings
+
+In `DEFAULTS` of `Core/Plugin.lua`, saved in DaylightUI's profile:
+
+| Key | Default | What |
+| --- | --- | --- |
+| `presets.parts.<part>` | as above | The ten switches: `colors`, `casts`, `health`, `texture`, `borders`, `portraits`, `cursor`, `arrows`, `banners`, `windows` |
+| `presets.used` | `""` | The id of the look in use: `forge`, or `own:3` |
+| `presets.before` | `{}` | The way back, see Undo. Empty by default, because DaylightUI takes default values out of saved tables (`DB.lua` 144) |
+
+The player's own looks are in a saved variable of their own, `LustrePresetsDB = { v = 1, next = 1, list = {} }`, not in the profile. Two reasons: every character and every profile can use them, and a reset of the profile does not delete them. It is checked when it is first read, with the checks for imported text. An entry that does not pass stays saved, but is not shown.
+
+What the page shows at the moment (the clicked tile, the text in the box) is not saved.
+
+## One look in Lua
+
+```lua
+{
+    id = "forge",
+    name = "Molten Forge",
+    line = "Copper, embers and a slow shine.",
+    set = {
+        ["place:borders"] = { gradient = "pop-molten-core" },
+        ["general:barTexture"] = "lsm:Lustre Ember",
+        finish = "ingot",
+        ["general:shellStyle"] = "Lustre:metal",
+        borderMetal = "radial-polished-copper",
+        circle = "none", -- "class" = the first of the own class, or the id of a design
+    },
+}
+```
+
+`Presets/Rules.lua` holds the one list of all keys a look may have. For each: its part, the kind of value, the check, and its words for "Not changed: ...". Using, saving, comparing and importing all read this list. So a key that is not in it can never be written.
+
+A place whose colors are not one of our gradients is saved as DaylightUI's mode word, with two to five colors if that mode has any: `{ mode = "custom", stops = { { r, g, b }, ... } }`. Whether the word exists is asked from DaylightUI's own choices when it is used.
+
+## How it works
+
+### Use
+
+1. The click on "Use this look" makes a list of steps: each key of the parts that are on. Steps that hold already are left out.
+2. What cannot be set now is left out and named on the page: a switched-off module, a row that is hidden, locked or gray, a place `Places.Takes` refuses. Asked with `Places.Writable(scope, path)` and `API.SettingInfo`, before the first write. Without this step, one gray row would refuse the whole look.
+3. One new public function, `Places.Apply(label, picks, list, done)` in `GradientPlaces.lua`, writes everything. That file has what is needed as locals: `steps`, `remember`, `run`, `commit`, `overFrames` (at most 8 ms a frame), a journal, the way back after a refusal, and one change at a time. `run` and `write` must learn steps with `key` (ours, by `ns.Get` and `ns.Set`) beside `scope` and `path`.
+4. DaylightUI's settings go through `me.SetSetting` and `me.ResetSetting` (`API.lua` 3715 and 3731), each with its own checks. They are called only after the player's click.
+5. Order: our keys first, then `barTexture`, the gradients, and `shellStyle` last. So a new border style is drawn once with the right metal and color, not first with the old ones.
+6. At the end `presets.before` and `presets.used` are saved, and the page is drawn again.
+
+`Places.Apply` also keeps `gradientBefore` right, so "None" on the Color page still gives back what was there before Lustre.
+
+### Undo
+
+DaylightUI's own Undo does not list a plugin's changes (`Options/Registry.lua` 884 and 1115). So ours has to be complete.
+
+`presets.before` holds the name of the look, and for each step what was there and what the look set: `{ key or scope and path, old, new }`, and the old `gradientBefore` and `gradientInvert`. It is in the profile, so Undo works after a `/reload` and a logout.
+
+- Undo writes the old values in reverse order, through the same function.
+- A setting that no longer holds what the look set was changed by the player since. It stays, and the page names its part. The mode and the colors of a gradient count as one: all of it goes back, or none.
+- Using a second look keeps only the way back to before the second one. "Undo" is one step, as on our other pages.
+- A way back that came with an imported DaylightUI profile is data from outside: each entry is checked against the rules first.
+
+### Save my look
+
+Reads every key in the rules and saves the ones that differ from the default, for all ten parts. Name: "My look 1", to be changed in a box of at most 30 letters (`IB.CleanName` has the cleaning; it moves to a shared place). At most 30 looks.
+
+### Copy and bring in
+
+All calls were checked with `bun run api`; Blizzard packs its own cooldown layouts the same way.
+
+```text
+"!LUSTRE1!" .. EncodeBase64(CompressString(SerializeCBOR(look), Enum.CompressionMethod.Deflate))
+```
+
+| Check on a pasted text, in this order | Limit |
+| --- | --- |
+| Spaces and line breaks out, then the length | 8,000 letters |
+| The start | `!LUSTRE<number>!`; a higher number gives the words for a newer Lustre |
+| Only letters of Base64 | else a bad text |
+| `DecodeBase64`, `DecompressString`, `DeserializeCBOR`, each in its own `pcall`; nil or nothing also counts as bad | the unpacked text at most 32,000 bytes before it is read as CBOR |
+| Plain tables, strings, numbers, true and false; no secret value | 4 levels, 400 entries, strings of 80 letters |
+| Each key is in the rules, each value passes its check | else left out and counted |
+| Numbers | no NaN, inside the slider's range |
+| Colors | a known word, or 2 to 5 stops of three numbers from 0 to 1 |
+| Name | cleaned of color, picture and link codes; empty gives "Shared look" |
+
+A bad text from the player is not an error of ours, so it is not reported to Lightning Bug; the page says what is wrong. An error in our own code after that still goes to `ns.Report`. Nothing in the text is ever run, and nothing is used by itself: it only becomes a tile.
+
+`DecompressString` has no limit for what comes out, and a short text can unpack to a long one. The limit of 8,000 letters keeps that to a few megabytes at the worst (deflate packs at most about 1,000 to 1).
+
+### Missing packs, other versions
+
+- **A circle from a pack that is not there:** the id is saved. `Circles.lua` shows the first circle of the class meanwhile, and the Portraits page has its line about the pack. Our page adds: "This look uses a circle from LustreCircles."
+- **A texture of another AddOn:** DaylightUI's menu does not offer it, so it is left out and named.
+- **An id that a later Lustre no longer has:** left out and named. Renamed ids get a small table old to new in `Rules.lua`.
+- **A later Lustre with more settings:** a saved look without a key gives that key its default. A new key needs no new number in the text; a changed meaning does.
+- **No C_EncodingUtil, or an error in it:** the two parts for text hide, the rest works.
+- **Something of ours is off after an error** (`ns.bordersError` and the like): that part is left out, and the page says so.
+
+## What is not doable
+
+| Wish | Why |
+| --- | --- |
+| See a look on the real interface before using it | Every preview there means writing the settings. The example and Undo take its place |
+| Put a look into a DaylightUI profile, or replace one | DaylightUI refuses it for plugins (`API.md` 677 to 683) |
+| One single redraw for all changes | `DUI.Batch` (`Core.lua` 1198) is DaylightUI's internal. We spread the writes over frames instead |
+| Use DaylightUI's themes for this | `API.ApplyTheme` (`API.lua` 2702) sets only General settings, cannot hold ours, and has no Undo |
+| Change the look during a fight | DaylightUI redraws only after it, so the player would see half a look |
+| A button that copies to the clipboard | AddOns cannot write to it. The text is marked for Ctrl+C |
+| Send a look to a friend in the game | Possible later with addon messages; not in this plan, because it needs its own checks on who sends |
+
+## Risks
+
+| Risk | What we do |
+| --- | --- |
+| Taint | No secure frame is touched by the page. All drawing goes the ways the single settings use today |
+| A fight starts in the middle | The writes go on, all are saved, and DaylightUI draws them after the fight. The page says it waits |
+| Secrets | A look reads only settings, never a unit. Texts from outside are checked with `issecretvalue` all the same |
+| Cost | About 60 to 90 steps at most, most of them unchanged and skipped. Each border setting of ours redraws all borders today (`Borders.lua` 2036). Probe 1 shows if that hitches |
+| A half-used look after an error | The journal is put back in reverse, as for gradients now. `presets.before` is saved only when all is done |
+| `GradientPlaces.lua` is at about 1,000 lines | Only `Apply` and the steps with `key` go in. Everything else is in `Presets/` |
+
+Proven from source: every setting and id above, the calls and their refusals, that no step needs a reload, and that a plugin's change is not in DaylightUI's Undo. Only the game can show: the time it takes, how the encoding calls behave on damaged text, and whether the looks are beautiful.
+
+## Probes
+
+None of them decides whether we build. They settle details. Lines for the chat box, each one line.
+
+### 1. How long a look takes
+
+After step 2 of the build, with a look that changes everything. `Places.Apply` notes `GetTimePreciseSec()` before and after, and the longest frame from a frame's `OnUpdate`, for this test only.
+
+- Longest frame under 50 ms: done.
+- More: our own listeners wait until the end. `Core/Plugin.lua` gets `ns.Together(fn)`, which collects the calls of `ns.OnSetting` and runs each listener once.
+- Still more, from DaylightUI's redraw: the page says "Changing your look..." and we accept it.
+
+### 2. The encoding calls on good and damaged text
+
+```text
+/run local e=C_EncodingUtil local t=e.EncodeBase64(e.CompressString(e.SerializeCBOR({v=1,n="a"}))) print(t, e.DeserializeCBOR(e.DecompressString(e.DecodeBase64(t))).n)
+/run local e=C_EncodingUtil print(pcall(e.DecodeBase64,"%%%")) print(pcall(e.DecompressString,"abc")) print(pcall(e.DeserializeCBOR,"abc"))
+```
+
+- First line prints a text and `a`: the way works. An error: the two parts for text stay out.
+- Second line: `false` and words, `true nil` or only `true`. The code takes all three as a bad text; the answer goes into the stub for the specs.
+
+### 3. A long text in DaylightUI's box
+
+Copy a look with colors of its own from the page, paste it into the box, and compare. If letters are missing, the box cuts it: then we set `SetMaxLetters(0)` on it, or use a box with more lines. Also watch for a hitch when pasting 8,000 letters.
+
+## Files
+
+| File | What |
+| --- | --- |
+| `addons/Lustre/Presets/Looks.lua`, new | The eleven looks |
+| `addons/Lustre/Presets/Rules.lua`, new | `ns.PresetRules`: the keys, their parts and checks; cleaning a look |
+| `addons/Lustre/Presets/Text.lua`, new | `ns.PresetText`: `Pack(look)`, `Unpack(text)` |
+| `addons/Lustre/Presets/Presets.lua`, new | `ns.Presets`: `All()`, `Use(look)`, `Undo()`, `State()`, `Save(name)`, `Rename`, `Delete`, `Add(look)` |
+| `addons/Lustre/Presets/Picture.lua`, new | The tile and the example |
+| `addons/Lustre/Presets/Page.lua`, new | The page |
+| `addons/Lustre/GradientPlaces.lua`, **shared** | `Places.Apply`, steps with `key` |
+| `addons/Lustre/Core/Plugin.lua`, **shared** | Defaults, the page's declaration, the shared name cleaning |
+| `addons/Lustre/InfoBar/Settings.lua`, **shared** | Uses the shared name cleaning |
+| `addons/Lustre/Lustre.toc`, **shared** | The files after all pages, `LustrePresetsDB` |
+| `.luacheckrc`, **shared** | `LustrePresetsDB`, `C_EncodingUtil` if it is missing |
+| `tests/stubs/wow.lua`, **shared** | A stub of `C_EncodingUtil` that gives back what went in, and can fail in each of the three ways |
+| `tests/Lustre/presets_spec.lua`, `presets_text_spec.lua`, `presets_page_spec.lua`, new | See below |
+| `tests/Lustre/*_spec.lua` that find pages by number, **shared** | The new page moves the others by one |
+| `docs/plan/lustre.md`, `docs/next-test.md`, `docs/decisions/`, `store/`, `docs/WORKLOG.md`, **shared** | Fields, test rows, an ADR, the overview text |
+
+## Build steps
+
+1. `Rules.lua` and `Looks.lua`, with the spec that checks every id. Needs nothing from the game.
+2. `Places.Apply` and `Presets.Use` and `Undo`, with specs. Then probe 1.
+3. The page with tiles, example and part switches.
+4. Own looks: save, rename, save over, delete.
+5. `Text.lua`, copy and bring in. Probe 2 before its last step, probe 3 after it.
+6. Overview text, ADR, test rows. `bun run check`.
+
+Steps 1 to 4 are a complete feature. If time runs out, step 5 can come alone later.
+
+## Specs
+
+- Every id in every look is in its list: gradient, texture, 3D look, border, metal, ring, image, cursor, arrow, bar, banner, motion, glow. Every look has every part.
+- A look sets exactly the settings in the table of parts. With a part off, none of that part's.
+- What the look does not name goes to its default.
+- A gray row is left out and named; the rest is set.
+- A refusal in the middle puts back everything, also our own settings, and saves no way back.
+- Undo gives back every value, after a fake reload too. A value changed since stays; a gradient goes back as a whole or not at all.
+- After a look, "None" on the Color page still gives back the colors from before Lustre.
+- In a fight the button does nothing. A second click while it works does nothing.
+- Class circle for each of the nine classes; `portraitLast` fits.
+- Pack and unpack give the same look. Refused: cut text, wrong start, a newer number, too long, too deep, too many entries, NaN, a function in the stub's answer, color codes in the name. Unknown keys are counted. The three ways a call can fail are not reported as errors of ours.
+- Own looks: 30 at most, damaged saved data does not stop the page.
+- The page opens at four widths without cut labels (`page_labels_spec.lua`), and a click on a tile writes nothing.
+
+## Test steps for the game
+
+Not in a fight, unless it says so.
+
+1. Open Lustre, Presets. Click each tile. The example changes, your interface does not.
+2. Use Molten Forge. Watch for a hitch. Borders, bars, portrait, cursor, arrows and accent change. Nothing has moved.
+3. Click Undo. All is as before, also gradients you had set yourself.
+4. Use Neon Nights, type `/reload`, then Undo.
+5. Use Frozen Crown, change only the cursor on its page, then Undo. Your cursor stays, and the page says so.
+6. Turn off Portraits and Borders, and use Golden Oath. Both stay as they were.
+7. Turn off animations in DaylightUI, and use Wild Grove. The page names what it left out.
+8. Attack an easy hostile mob and open the page. The button is gray, and no error comes. After the fight it works.
+9. Click Use this look, and attack an easy hostile mob at once. After the fight the whole look is there.
+10. Save your look, give it a name with umlauts, log in with another character of another class and use it.
+11. Copy a look as text, delete it, paste the text, add it. Cut a few letters off and try again: the page says it is not a look.
+12. Use Moonlit Arcana on two classes. Each gets a circle of its own class.
+13. Use Plain DaylightUI. Everything in the parts looks as without Lustre.
+14. Go through all ten and say which ones you like, and what to change.

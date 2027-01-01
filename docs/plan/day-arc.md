@@ -29,8 +29,7 @@ All under `dayArc` in Lustre's settings; the defaults are in `Core/Plugin.lua`.
 | `sky` | Off leaves only the sun or moon |
 | `widths.<shape>` | The height follows from the shape |
 | `around` | The ring lies round the minimap |
-| `zone` | `realm` or `local` |
-| `rise`, `set` | The hours of sunrise and sunset |
+| `zone` | `realm` or `local`: the time the text shows. The sky always follows the game (ADR-0175) |
 | `text`, `textSize`, `hours` | The time as text |
 | `tip` | The Clock's tooltip |
 | `fade` | DaylightUI's fade |

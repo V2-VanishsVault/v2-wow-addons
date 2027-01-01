@@ -27,7 +27,21 @@ Everything is checked with the headless tests only, unless the work log says oth
 - [x] Lustre: [lustre-quick-test.md](../lustre-quick-test.md).
 - [x] Guide Tandem: [guide-tandem-quick-test.md](../guide-tandem-quick-test.md). Each guide AddOn its store page names must have been tried.
 - [x] Lightning Bug: the open rows of [the test run](../agents/in-game-test-run.md).
+- [x] The owner played with the second 13 points: "Everything else looks fantastic!" (2026-12-31).
+- [ ] What the owner found then, rows 839 to 853 (ADR-0175 to ADR-0180).
 - [ ] Fix what the test finds, and go through it again.
+
+## Before the first release: the features
+
+Owner, 2026-12-31 ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds.md)). Each has a plan first; what only the game can show is tried there first.
+
+- [ ] Tooltips: our look on DaylightUI's rich card, with a picture for each class ([lustre-tooltips.md](lustre-tooltips.md)).
+- [ ] Presets: whole looks with one click ([presets.md](presets.md)).
+- [ ] New shapes for unit frames ([unit-shapes.md](unit-shapes.md)).
+- [ ] Combat text with spell icons and new animations ([combat-text.md](combat-text.md)).
+- [ ] The Info Bar SDK, for items of other AddOns ([info-bar-sdk.md](info-bar-sdk.md)).
+- [ ] The AddOn of small helpers ([helpers-addon.md](helpers-addon.md)). It needs a name from the owner.
+- [ ] Lightning Bug's bigger window: tabs, search, pages, graphs, reports to authors ([lightning-bug.md](lightning-bug.md)). The owner's wishes are under "Lightning Bug: the details" below.
 
 ## Then: the store pages
 
@@ -63,7 +77,6 @@ Our own info bar in place of DaylightUI's Data bar, as a page of Lustre with **o
 - [x] The owner's 13 points of 2026-12-30, built and read twice (ADR-0146 to ADR-0151). Not seen in the game yet.
 - [x] The owner's second 13 points of 2026-12-30, from playing (ADR-0164 to ADR-0173). Not seen in the game yet: rows 805 to 837 of [the test run](../agents/in-game-test-run.md).
 - [x] A circle for each talent tree: 17 new ones in an optional AddOn, Lustre Circles, and "Follow my talents" (ADR-0161). Not approved by the owner yet ([lustre-spec-circles.md](lustre-spec-circles.md), [lustre-packs.md](lustre-packs.md)).
-- [ ] Tooltips: our look on DaylightUI's rich card, with a picture for each class ([lustre-tooltips.md](lustre-tooltips.md)). First the probes in [research 40](../research/40-media-packs-and-tooltips.md).
 - [x] Banners and Scenes, with photoreal scenes ([lustre.md](lustre.md), ADR-0159, ADR-0167). Not seen in the game yet.
 - [ ] The words of the Overview and store pages do not name the Cursor page, Banners and Scenes, the photoreal scenes, the Cast Bar page, weather, festive decorations or the new items yet. Do it before the first release.
 - [x] Fourteen realistic gray bar textures (ADR-0162). Not seen in the game yet.
@@ -71,16 +84,15 @@ Our own info bar in place of DaylightUI's Data bar, as a page of Lustre with **o
 - [ ] When Lustre Circles is released: set `out = true` in `addons/Lustre/Packs.lua`. Before that, the owner adds the check "LustreCircles CI" to the branch rules.
 - [x] Cast Bar page (not seen in the game yet): top or bottom between the frames, spell rank, target, interrupter, icon, latency ([cast-bar.md](cast-bar.md), ADR-0160). Owner, 2026-12-30.
 
-## Later
+## Lightning Bug: the details
 
-- **Lustre: weather on the frames, festive decorations, new styles for DaylightUI's banners and scenes, combat text with icons and new animations** (owner, 2026-12-29; not started): [lustre.md](lustre.md), "Later".
-- **A new AddOn of small helpers, still without a name** (owner, 2026-12-29; not started): quality of life that neither DaylightUI nor its plugins have. The gaps and a proposal: [research 38](../research/38-quality-of-life-gaps.md).
-- **Lightning Bug: a new window, with better reports** (owner, 2026-12-29; not started): tabs for stack, locals, context and report, pages for globals and CVars, search, pin and ignore: [lightning-bug.md](lightning-bug.md).
-- **Lightning Bug: performance as graphs** (owner, 2026-12-29; not started). Only what AddOns cost, not the game's own frame rate or ping: those belong to the Info Bar.
+The owner's wishes for the bigger window, which is part of the first release.
+
+- **Lightning Bug: performance as graphs** (owner, 2026-12-29). Only what AddOns cost, not the game's own frame rate or ping: those belong to the Info Bar.
   - For each AddOn: time per frame now, recent, peak, slow frames, and memory. A graph over time for one AddOn or a few side by side, and a list of the most expensive. Processor time comes from the game's own `C_AddOnProfiler`.
   - Memory comes from `UpdateAddOnMemoryUsage`, which is itself slow: read it only while the window is open, seldom, and not in combat.
   - The game keeps no history. A graph starts when we start to record, so we decide how long to keep it and what recording may cost.
-- **Lightning Bug: report to any AddOn's author** (owner, 2026-12-29; not started). Today Report works for our own AddOns only ([ADR-0055](../decisions/ADR-0055-a-report-link-in-lightning-bug-for-a-prefilled-github-issue.md)); this needs an ADR that changes that.
+- **Lightning Bug: report to any AddOn's author** (owner, 2026-12-29). Today Report works for our own AddOns only ([ADR-0055](../decisions/ADR-0055-a-report-link-in-lightning-bug-for-a-prefilled-github-issue.md)); this needs an ADR that changes that.
   - Find the author's contact in the AddOn's `.toc` file with `C_AddOns.GetAddOnMetadata`: `X-Github`, `X-Website`, `X-Curse-Project-ID`, `X-Wago-ID`, `X-Discord`, `X-eMail`. A GitHub repository comes first, because an issue can be opened there.
   - Seen on the owner's computer (2026-12-29): 20 `.toc` lines give a GitHub address, 37 a CurseForge project. Some AddOns are made of several folders, so the number of AddOns is lower. Others give nothing.
   - **An AddOn cannot send anything.** The game gives AddOns no network, browser or clipboard. The nearest is what Report does now: a link with the issue filled in, which the player copies, opens and submits.
@@ -91,6 +103,9 @@ Our own info bar in place of DaylightUI's Data bar, as a page of Lustre with **o
   - A second step, only if authors ask for it: a small optional call that adds an AddOn's own details to a report, such as its settings. The author's code would run while an error is handled, so it needs a time and length limit, and the player must see the text before it is copied.
   - To settle first: only a GitHub issue can be filled in by link, and another author's form has fields we do not know, so title and text only; not every repository takes issues; authors should not get the same report many times; names stay removed; an error is sometimes blamed on the wrong AddOn, so the player confirms.
 - **Lightning Bug: Divide and Conquer**, only if a test shows that a reload can be started. Turn off half of the AddOns, see if the problem stays, go on with the right half; put everything back at the end.
+
+## Later
+
 - **Player pages on vanishsvault.com/learn** ([ADR-0036](../decisions/ADR-0036-player-and-developer-documentation-on-vanishsvault-com-learn.md)).
 
 ## Open questions for the owner

@@ -2,6 +2,22 @@
 
 A running record of where the work stands, newest first, so a paused session (human or agent) can pick up without losing anything. Decisions are not recorded here: they live in [`decisions/`](decisions/README.md). Findings live in [`research/`](research/README.md).
 
+## 2026-12-31
+
+### Session 6: the owner's message after playing
+
+- **The owner played with the second 13 points** and sent six things. The rest "looks fantastic". What he said, the cause, and what was done:
+  - **Day and Night shows the night while it is day:** our own sunset slider was at 18:00. Sun and moon now follow the game's own signal ([ADR-0175](decisions/ADR-0175-day-and-night-follows-the-sky-of-the-game.md), [research 42](research/42-the-day-in-wow-forever.md)).
+  - **The Arrows page lists guide AddOns that are not there:** it lists only loaded ones now ([ADR-0176](decisions/ADR-0176-the-arrows-page-lists-only-loaded-guides.md)).
+  - **The minimap lies over the scenes:** an invisible frame counted as a window and sent the scene down ([ADR-0177](decisions/ADR-0177-raised-scenes-give-way-only-to-real-windows.md)). The cause is from source, not proven in the game.
+  - **The fishing scene gets photoreal animation:** a float, splashes and a leaping trout ([ADR-0180](decisions/ADR-0180-the-lake-has-its-own-float-and-trout.md)).
+  - **A larger spell icon on the cast bar** ([ADR-0178](decisions/ADR-0178-a-larger-spell-icon-on-the-cast-bar.md)) and **3D portraits that step out of their frame** ([ADR-0179](decisions/ADR-0179-3d-portraits-that-step-out-of-the-frame.md)).
+- **Least certain:** whether the client cuts a 3D model at our frame. The stepping out depends on it.
+- **All planned features are in the first release** ([ADR-0181](decisions/ADR-0181-what-the-first-release-holds.md)). Their plans are being written.
+- **Pull requests:** number 4, the Info Bar, is merged. Numbers 2 and 3, from Dependabot, failed because it writes "Bump" with a capital. Their titles were corrected and both are merged. The title check lets Dependabot's own titles through, from this branch on. When `main` comes into this branch, set the version in the `$schema` line of `biome.json` to 2.6.12.
+- The Release workflow fails on `main` until the release app is set up ([RELEASING.md](RELEASING.md)). That was expected.
+- Next: the owner tests rows 839 to 853 ([next-test.md](next-test.md)). We build the features of the first release.
+
 ## 2026-12-30
 
 ### Session 5: tiles, three Info Bar items, Banners and Scenes
@@ -28,7 +44,6 @@ A running record of where the work stands, newest first, so a paused session (hu
 - **Not proven, because nothing of it was seen in the game:** rows 805 to 837 in [the test run](agents/in-game-test-run.md). Least certain: gaps in the bent borders at some UI scales, the buttons in Spec's tooltip, our art on frames with spell buttons, what the scenes cost in frame rate, and that the gradient was the cause of the gray banners.
 - **Left as it is:** DaylightUI's quest list has no snow while its box is off, as it is at first. Single buff buttons stay bare. The moving sparks are off at first.
 - **After that round:** the red number of the Lightning Bug item could not be read. Numbers that warn now stand white on a red badge ([ADR-0174](decisions/ADR-0174-a-number-that-warns-stands-on-a-red-badge.md), row 838).
-- Next: the owner tests, rows 805 to 838 first ([next-test.md](next-test.md)). Then tooltips with class pictures (probes first), combat text, unit frame shapes and presets.
 
 ## 2026-12-29
 
