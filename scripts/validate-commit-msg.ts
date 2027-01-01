@@ -16,12 +16,13 @@ import { COMMIT_TYPES, SCOPES } from "./commit-scopes.ts";
 
 export const MAX_SUBJECT_LENGTH = 100;
 
-/** Git's own merge, revert, fixup and squash subjects. */
+/** Git's own merge, revert, fixup and squash subjects, and Dependabot's: it writes "Bump", and has no setting for that. */
 const ALLOWED_EXCEPTIONS: RegExp[] = [
   /^Merge /,
   /^Revert "/,
   /^(fixup|squash)! /,
   /^Initial commit$/i,
+  /^(ci|build\(deps\)): Bump .*[^.]$/, // the prefixes in .github/dependabot.yml
 ];
 
 const CONVENTIONAL_SUBJECT = new RegExp(

@@ -28,6 +28,12 @@ describe("problemWith", () => {
     expect(problemWith('Revert "feat(lustre): add a trillion gem to the arrows"')).toBeNull();
     expect(problemWith("fixup! feat(lustre): add a trillion gem to the arrows")).toBeNull();
   });
+
+  test("lets Dependabot's own subjects through, and no one else's capital", () => {
+    expect(problemWith("ci: Bump the actions group with 2 updates")).toBeNull();
+    expect(problemWith("build(deps): Bump rumdl from 0.4.1 to 0.4.4")).toBeNull();
+    expect(problemWith("feat(lustre): Bump the glow")).not.toBeNull();
+  });
 });
 
 describe("subjectOf", () => {
