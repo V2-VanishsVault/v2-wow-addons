@@ -154,5 +154,6 @@ Accepted ADRs are never edited except for typos and links. To change a decision,
 | [0210](ADR-0210-own-presets-can-hold-the-layout.md) | Own presets are Look only or Full presets with the layout; saving asks for name and kind; positions use DaylightUI's internals behind one guard; Undo brings all back. Adds to 0187, 0208 | Accepted | Owner (name, layouts, kinds), agent (how) |
 | [0211](ADR-0211-our-borders-follow-the-end-shapes-in-pieces.md) | Lustre's borders follow the end shapes in pieces with moved corners, without another mask; Glass only on angled ends. Adds to 0193, 0209 | Accepted | Agent |
 | [0212](ADR-0212-lustre-postcards-as-built.md) | The flight paintings are an optional pack, Lustre Postcards; landscapes without it; the scope `lcards`. Adds to 0152, 0161; replaces 0199's drafts inside Lustre | Accepted | Owner (paintings), agent (the pack) |
+| [0213](ADR-0213-the-sidebar-lists-our-pages-by-name.md) | In each plugin the Overview is the first page in the sidebar, then all others by name | Accepted | Owner |
 
 "Agent" ADRs were made by an agent within the owner's brief, are reversible, and are open to the owner's veto: say so and a superseding ADR records the change.

@@ -1332,6 +1332,18 @@ Rows 1095 to 1136, 42 rows, of 2027-01-01. Link the AddOns again first: Lustre P
 | 1135 | With Lustre Postcards off, press Preview at A landing on the screen. Switch the pack on again. | The postcard opens over a landscape, and the landscape does not jump as the card opens. | ADR-0212 | |
 | 1136 | Open Lustre, Portraits, Animated circle, with Lustre Circles switched off. | The card "More circles" works as before. Its code moved into a shared file. | ADR-0212 | |
 
+#### The shape error, the sidebar, tooltips
+
+Rows 1137 to 1141, 5 rows, of 2027-01-01. Nothing of this was seen in the game.
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1137 | Open Lustre, Shapes. Pick Spear for both ends of the player frame, then two other shapes. Type /reload. | The ends change with each click and are still there after the reload. Lightning Bug stays quiet. This is the error you sent me twice. | ADR-0209 | |
+| 1138 | **Second player.** With shaped ends on your frame, let a friend heal you while your health is nearly full. | The part of the heal that runs past your health ends inside the shape. No error. | ADR-0209 | |
+| 1139 | Open the options and look at the pages of Lustre, then of Sundry. | Overview is first. All others follow from A to Z. | ADR-0213 | |
+| 1140 | Click the dot beside Tooltips in DaylightUI's sidebar, say yes and reload. Open Lustre, Tooltips and press Turn them on. Say yes and reload again. | The page says that DaylightUI's tooltips are switched off. The button asks first and then offers the reload. After it the line is gone. | ADR-0153 | |
+| 1141 | Turn on Lustre's look on tooltips and point at a player outside a fight. Then set Strength to 30% and point again. | The class drawing stands behind the words, and is easier to see at 30%. | ADR-0153 | |
+
 ## Session 19: Finish
 
 Do this last, after Session 27. Goal: write the SavedVariables and confirm nothing was lost.

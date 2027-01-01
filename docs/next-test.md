@@ -1,8 +1,20 @@
 # What to test next
 
-Everything since version 009846e: 295 steps, about seven hours if you do them all. The newest 42 have a list of their own right below, and the 44 from this morning have one after it. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+Everything since version 009846e: 300 steps, about seven hours if you do them all. The newest 5 stand right below. The 42 before them and the 44 from this morning have a list each after that. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
 
-## Newest: presets with your layout, borders on the shapes, flight pictures
+## Newest: the shape error, the sidebar, tooltips
+
+Ten minutes. Nothing of it was seen in the game yet. Quit the game fully and get the new version first, see "Before you start". You need not link again.
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1137 | Open Lustre, Shapes. Pick Spear for both ends of the player frame, then two other shapes. Type /reload. | The ends change with each click and are still there after the reload. Lightning Bug stays quiet. This is the error you sent me twice. | |
+| 1138 | **Second player.** With shaped ends on your frame, let a friend heal you while your health is nearly full. | The part of the heal that runs past your health ends inside the shape. No error. | |
+| 1139 | Open the options and look at the pages of Lustre, then of Sundry. | Overview is first. All others follow from A to Z. | |
+| 1140 | Click the dot beside Tooltips in DaylightUI's sidebar, say yes and reload. Open Lustre, Tooltips and press Turn them on. Say yes and reload again. | The page says that DaylightUI's tooltips are switched off. The button asks first and then offers the reload. After it the line is gone. | |
+| 1141 | Turn on Lustre's look on tooltips and point at a player outside a fight. Then set Strength to 30% and point again. | The class drawing stands behind the words, and is easier to see at 30%. | |
+
+## Before that: presets with your layout, borders on the shapes, flight pictures
 
 Nothing of it was seen in the game yet. Get the new version **and link again**, see "Before you start": there is a new AddOn, Lustre Postcards. Save a Full preset of your own first. It is your way home while you try the rest.
 

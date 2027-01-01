@@ -4,6 +4,16 @@ A running record of where the work stands, newest first, so a paused session (hu
 
 ## 2027-01-01
 
+### Session 10: three fixes from the owner's test
+
+- **Fixed: an error when a shape is picked, and again at each login.** The tip of an incoming heal has a mask of its own and still wears that of its leaning edge when DaylightUI asks for the cut. Our cut at both ends made four masks, and the client allows three. `Shapes.lua` now counts first, and with room for one cuts only the end the heal runs toward. The test stub raises the client's error at a fourth mask.
+- The sidebar lists the Overview first, then our pages by name, in Lustre and Sundry ([ADR-0213](decisions/ADR-0213-the-sidebar-lists-our-pages-by-name.md)).
+- The owner saw no change on tooltips because DaylightUI's Tooltips module was off. The Tooltips page now says so and has a button that calls DaylightUI's own switch.
+- The dot in DaylightUI's sidebar is the switch of a module, not a mark for changed settings. Our pages get none ([ADR-0196](decisions/ADR-0196-our-plugins-follow-daylightuis-conventions.md)).
+- Still being built, not in this version: a Presets example that looks like the real unit frame, and bar textures of single frames in saved looks.
+- New test rows: 1137 to 1141.
+- Next: the owner gets the new version, restarts the game and tests rows 1137 to 1141.
+
 ### Session 9: presets with a layout, borders on the shapes, the flight paintings
 
 - **Fixed: an error the owner caught when stunned in a fight.** `BorderWidth.lua` compared how many anchors a piece has while the game kept that number secret. Now it waits for the end of the fight. The cast bar read its anchors the same way and is guarded too. A new spec fails with the old code.
