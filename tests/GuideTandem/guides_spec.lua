@@ -441,7 +441,8 @@ describe("the question which guide to use", function()
     it("comes for two: a button for each, both left alone meanwhile, and the answer is kept", function()
         local own = untouched()
         local game = ask()
-        assert.are.same({ "Not now", "Polestar", "Compass" }, game.question().words)
+        assert.are.same({ "Polestar", "Compass" }, game.question().guides)
+        assert.is_not_nil(game.view.button("Not now"))
         assert.are.same({ window = true }, game.dui.fake.skins[#game.dui.fake.skins].opts)
         polestarAlone(game)
         assert.is_false(game.compass.look)
@@ -461,12 +462,14 @@ describe("the question which guide to use", function()
         assert.equals(again.compass.frame, again.ns.Tabs.Row():GetParent())
     end)
 
-    it("Not now and Escape leave all alone until the next login, or the menu on the page", function()
-        for _, how in ipairs({ "button", "key" }) do
+    it("Not now, Escape and the X leave all alone. The next login says one line, and the page has the menu", function()
+        for _, how in ipairs({ "button", "key", "x" }) do
             local game = ask()
             local frame = game.question().frame
             if how == "button" then
                 game.answer("Not now")
+            elseif how == "x" then
+                game.view.close()
             else
                 assert.is_true(game.session:key(frame, "W")) -- walking goes on
                 assert.is_not_nil(game.question())
@@ -477,11 +480,16 @@ describe("the question which guide to use", function()
             polestarAlone(game)
             game.session:setCombat(true)
             game.session:setCombat(false)
-            game.session:fire("LOADING_SCREEN_ENABLED")
-            game.session:fire("LOADING_SCREEN_DISABLED")
+            game.events.fire("LOADING_SCREEN_ENABLED")
+            game.events.fire("LOADING_SCREEN_DISABLED")
             assert.is_nil(game.question())
             assert.is_nil(game.ns.GetOwn("guide"))
-            assert.is_not_nil(ask({ char = game.session.env[Boot.ADDON .. "CharDB"] }).question())
+            local again = ask({
+                char = game.session.env[Boot.ADDON .. "CharDB"],
+                welcome = game.session.env[Boot.ADDON .. "WelcomeDB"],
+            })
+            assert.is_nil(again.question())
+            assert.is_not_nil(string.find(again.session:chat()[1], "You have not picked a guide yet", 1, true))
             game.pick("polestar")
             assert.equals(Boot.ID, game.polestar.Theme.SkinId())
             assert.is_true(state(game).placed)
@@ -492,12 +500,13 @@ describe("the question which guide to use", function()
     it("waits for the end of the loading screen", function()
         local game = ask({ loading = true })
         assert.is_nil(game.question())
-        game.session:fire("LOADING_SCREEN_DISABLED")
+        game.events.fire("LOADING_SCREEN_DISABLED")
+        assert.is_nil(game.question())
         game.session:flush()
         assert.is_not_nil(game.question())
-        game.session:fire("LOADING_SCREEN_ENABLED")
+        game.events.fire("LOADING_SCREEN_ENABLED")
         assert.is_nil(game.question())
-        game.session:fire("LOADING_SCREEN_DISABLED")
+        game.events.fire("LOADING_SCREEN_DISABLED")
         assert.is_not_nil(game.question())
     end)
 
@@ -543,14 +552,18 @@ describe("the question which guide to use", function()
         clean(game)
     end)
 
-    it("does not come while another AddOn does our work", function()
-        local game = ask({
-            before = function(starting)
-                starting.session.world.loaded.DaylightPolestar = true
-            end,
-        })
-        assert.equals("Which plugin do you want to use?", game.question().title)
+    it("comes before the question about other plugins, and not for a character that leaves the work to them", function()
+        local function rival(starting)
+            starting.session.world.loaded.DaylightPolestar = true
+        end
+        local game = ask({ before = rival })
+        assert.equals("Which guide do you use?", game.question().title)
         assert.is_false(game.asksForGuide())
+        game.answer("Compass")
+        assert.equals("Overlaps with other AddOns", game.question().title)
+        game = ask({ before = rival, char = { theirs = { DaylightPolestar = true } } })
+        assert.is_nil(game.question())
+        assert.equals(0, #game.session:chat())
     end)
 end)
 
@@ -793,7 +806,7 @@ local NAMES = {
 describe("the core", function()
     -- Core/Rivals.lua is the one file that may: it names other AddOns that dress the guides' windows.
     it("names no guide AddOn", function()
-        for _, file in ipairs({ "Core/Plugin", "Core/Guides", "Ask", "Paint", "List", "Tabs", "Dock", "Page" }) do
+        for _, file in ipairs({ "Core/Plugin", "Core/Guides", "Paint", "List", "Tabs", "Dock", "Page" }) do
             for line in io.lines("addons/" .. Boot.ADDON .. "/" .. file .. ".lua") do
                 for _, name in ipairs(NAMES) do
                     assert.is_nil(string.find(string.lower(line), name, 1, true), file .. ": " .. line)

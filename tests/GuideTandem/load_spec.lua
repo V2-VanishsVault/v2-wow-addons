@@ -44,7 +44,7 @@ describe("the name for people", function()
             end,
         })
         game.answer("Not now")
-        assert.is_not_nil(string.find(game.session:chat()[1], "^" .. Boot.TITLE .. ": "))
+        assert.is_not_nil(string.find(game.session:chat()[1], "^|cff" .. Boot.COLOR .. Boot.TITLE .. "|r: "))
         assert.is_not_nil(game.page(Boot.TITLE .. " does nothing"))
         assert.is_not_nil(string.find(game.ns.ErrorWords("it"), Boot.TITLE, 1, true))
         for _, text in ipairs({ game.session:chat()[1], game.page(), game.ns.ErrorWords("it") }) do
@@ -58,6 +58,7 @@ describe("registering", function()
         local game = Boot.start(Harness)
         local plugin = game.dui.fake.plugins[Boot.ADDON]
         assert.are.same({ 1, 33 }, plugin.needs)
+        assert.equals(Boot.COLOR, plugin.spec.color)
         local module = game.dui.fake.modules[Boot.ADDON]
         assert.equals(2, #module.options.pages)
         local keys = {}
@@ -93,6 +94,79 @@ describe("registering", function()
             assert.is_nil(game.dui.fake.plugins[Boot.ADDON])
             assert.equals(0, #game.session:errors())
         end
+    end)
+end)
+
+describe("the page", function()
+    it("opens with /dui tandem", function()
+        local game = Boot.start(Harness)
+        game.dui.fake.commands.tandem("")
+        assert.equals(Boot.ADDON .. ".main", game.dui.fake.opened.page)
+        assert.equals(0, #game.session:errors())
+    end)
+
+    it("says at its top how many settings are changed, without those out of sight", function()
+        local game = Boot.start(Harness)
+        local first = game.dui.fake.modules[Boot.ADDON].options.pages[2].groups[1].items[1]
+        assert.is_true(first.hidden())
+        game.set("bring", "accepted")
+        assert.equals("1 setting on this page is changed", first.label())
+        game.set("look_polestar", false)
+        assert.equals("2 settings on this page are changed", first.label())
+        game.set("dock", false) -- its card closes over the one below it
+        assert.equals("2 settings on this page are changed", first.label())
+        game.set("look_zygor", false) -- a guide that does not run has no card
+        assert.equals("2 settings on this page are changed", first.label())
+        for key, value in pairs({ bring = "nothing", look_polestar = true, dock = true }) do
+            game.set(key, value)
+        end
+        assert.is_true(first.hidden())
+        assert.equals(0, #game.session:errors())
+    end)
+
+    it("gives the search more words for each row that does something", function()
+        local game = Boot.start(Harness)
+        local found = 0
+        for _, group in ipairs(game.dui.fake.modules[Boot.ADDON].options.pages[2].groups) do
+            for _, item in ipairs(group.items) do
+                if item.type ~= "text" then
+                    found = found + 1
+                    assert.is_true(type(item.search) == "string" and item.search ~= "", item.label)
+                end
+            end
+        end
+        assert.is_true(found > 8)
+    end)
+
+    it("has the switch of the tabs on the title line of their card", function()
+        local game = Boot.start(Harness)
+        for _, group in ipairs(game.dui.fake.modules[Boot.ADDON].options.pages[2].groups) do
+            if group.label == "Tabs" then
+                assert.equals("dock", group.switch)
+                assert.equals("dock", group.items[1].key)
+                assert.equals("toggle", group.items[1].type)
+                return
+            end
+        end
+        error("no such card")
+    end)
+
+    it("says above that card, which is closed then, that switching the tabs off waits for the fight", function()
+        local game = Boot.start(Harness)
+        local function above()
+            for _, item in ipairs(game.dui.fake.modules[Boot.ADDON].options.pages[2].groups[3].items) do
+                if item.type == "text" and not item.hidden() then
+                    return item.label()
+                end
+            end
+        end
+        game.session:setCombat(true)
+        assert.is_nil(above())
+        game.set("dock", false)
+        assert.equals("You are in a fight. The tabs change when it ends.", above())
+        game.session:setCombat(false)
+        game.session:flush()
+        assert.is_nil(above())
     end)
 end)
 

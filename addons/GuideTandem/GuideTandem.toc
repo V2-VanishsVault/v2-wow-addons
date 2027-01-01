@@ -7,12 +7,15 @@
 ## IconTexture: Interface\AddOns\GuideTandem\Media\icon.png
 ## Dependencies: DaylightUI
 ## OptionalDeps: Polestar, RXPGuides, Guidelime, ZygorGuidesViewerForever, APR, ShortestPathForever, DaylightUI_Quests, DaylightAddonSkins
+## SavedVariables: GuideTandemWelcomeDB
 ## SavedVariablesPerCharacter: GuideTandemCharDB
 # x-release-please-start-version
 ## Version: 0.0.0
 # x-release-please-end
 ## X-License: All Rights Reserved (see LICENSE)
 ## X-Website: https://github.com/V2-VanishsVault/v2-wow-addons
+## X-LightningBug-Report: https://github.com/V2-VanishsVault/v2-wow-addons
+## X-LightningBug-Note: Say which settings you changed last.
 
 # Plugin.lua sets the shared fields every later file reads. Page.lua reads what the guides have added: it is the last.
 Core\Version.lua
@@ -21,7 +24,6 @@ Core\Plugin.lua
 Core\Rivals.lua
 Core\Guides.lua
 Paint.lua
-Ask.lua
 List.lua
 Tabs.lua
 Dock.lua
@@ -37,3 +39,8 @@ Guides\AzerothPilot.lua
 # A companion: no guide, it stands beside one or beside the quest list.
 Guides\ShortestPath.lua
 Page.lua
+# The window for the welcome, the news and the overlaps (ADR-0198). It stays last.
+Welcome\Window.lua
+Welcome\Words.lua
+Welcome\Kit.lua
+Welcome\Offer.lua

@@ -29,6 +29,30 @@ local function textRow(words)
     }
 end
 
+-- The line at the top of a page: how many of its settings are changed, and hidden while none is (ADR-0196). Hidden rows
+-- and those in a card that is closed are left out: the player would look for them in vain.
+local function changedRow(groups)
+    local function count()
+        local n = 0
+        for _, group in ipairs(groups) do
+            for _, item in ipairs(group.items) do
+                local closed = group.switch and item.key ~= group.switch and ns.Get(group.switch) ~= true
+                if item.type ~= "text" and item.key and not closed and not (item.hidden and item.hidden(ns.Get)) then
+                    n = n + (ns.API.IsDefault(ADDON, item.key) == false and 1 or 0)
+                end
+            end
+        end
+        return n
+    end
+    return textRow(function()
+        local ok, n = ns.Try(count)
+        if not ok or n == 0 then
+            return nil
+        end
+        return n == 1 and "1 setting on this page is changed" or n .. " settings on this page are changed"
+    end)
+end
+
 --------------------------------------------------------------------------------------------------------------------
 -- Which guide
 --------------------------------------------------------------------------------------------------------------------
@@ -68,6 +92,8 @@ local function guideStatus()
     return nil
 end
 
+local closedStatus -- below: what the card of the tabs cannot say itself
+
 local guideGroup = {
     label = "Your guide",
     items = {
@@ -75,6 +101,7 @@ local guideGroup = {
             type = "dropdown",
             label = "Your guide",
             desc = "The guide AddOn that this one works with, for this character. All others are left alone.",
+            search = "guide addon pick choose switch",
             choices = choices,
             -- Not one of our settings in DaylightUI's profile: the pick is this character's (Core/Guides.lua).
             get = function()
@@ -93,6 +120,9 @@ local guideGroup = {
             end,
         },
         textRow(guideStatus),
+        textRow(function()
+            return closedStatus()
+        end),
     },
 }
 
@@ -124,6 +154,7 @@ local function card(guide)
                     or guide.label
                         .. " stands beside the window of your guide, and moves with it. "
                         .. "Without a guide or without the tabs it stands by the quest tracker.",
+                search = guide.label .. (isLook and " look skin style theme window" or " place position beside move"),
                 hidden = blocked,
             }
         end
@@ -178,8 +209,14 @@ local function tabsStatus()
     return Dock.Status()
 end
 
+-- The card closes to its title while its switch is off. What still waits for the end of a fight then shows above.
+function closedStatus()
+    return not rival() and tabbed() and not ns.Get("dock") and tabsStatus() or nil
+end
+
 local tabsGroup = {
     label = "Tabs",
+    switch = "dock", -- on the card's title line
     items = {
         {
             type = "toggle",
@@ -187,6 +224,7 @@ local tabsGroup = {
             label = "Dock the quest tracker as a tab",
             desc = "Two tabs on the guide's window: Guide and Quests. "
                 .. "While the window is hidden, the quest tracker goes back to its own place.",
+            search = "tabs quest log list tracker window",
             hidden = noTabs,
         },
         {
@@ -195,6 +233,7 @@ local tabsGroup = {
             label = "Open Quests by itself",
             desc = "What opens the Quests tab without a click. "
                 .. "In a fight a dot shows on the tab, and it opens when the fight ends.",
+            search = "tab quest automatic switch new progress",
             values = {
                 nothing = "Never",
                 accepted = "On a new quest",
@@ -213,6 +252,7 @@ local tabsGroup = {
             text = "Turn on",
             desc = "Turns on DaylightUI's own switch. Its tracker then takes the place of the game's or Questie's. "
                 .. "DaylightUI asks for a reload if it needs one.",
+            search = "quest tracker questie tabs",
             func = List.TurnOn,
             hidden = function()
                 return rival() or not List.CanTurnOn()
@@ -221,7 +261,7 @@ local tabsGroup = {
     },
 }
 
--- The button opens the question again: only a click on the window there can reload the game (Ask.lua).
+-- The button opens the question again: only a click on the window there can reload the game (Welcome/Window.lua).
 local rivalGroup = {
     label = "Another plugin is in the way",
     items = {
@@ -233,6 +273,7 @@ local rivalGroup = {
             label = "Use " .. ns.TITLE .. " instead",
             text = "Choose",
             desc = "Asks which plugin you want to use. It says what is turned off before you click.",
+            search = "plugin conflict skins clash",
             func = Rivals.AskAgain,
             hidden = function()
                 return not Rivals.Any()
@@ -254,6 +295,8 @@ for _, companions in ipairs({ false, true }) do
         groups[#groups + 1] = tabsGroup
     end
 end
+
+table.insert(groups, 1, { label = "", items = { changedRow(groups) } })
 
 --------------------------------------------------------------------------------------------------------------------
 -- The module
@@ -304,3 +347,16 @@ ns.DUI:RegisterModule(ADDON, {
         end
     end,
 })
+
+-- /dui tandem opens the page with the settings, and with welcome, news or overlaps after it that window
+-- (Welcome/Kit.lua).
+ns.me.RegisterCommand("tandem", function(rest)
+    local function open()
+        ns.Try(ns.API.OpenOptions, ADDON .. ".main")
+    end
+    if ns.WelcomeCommand then
+        ns.WelcomeCommand(rest, open)
+    else
+        open()
+    end
+end, "/dui tandem - open " .. ns.TITLE .. "'s options, or with welcome, news or overlaps that window")

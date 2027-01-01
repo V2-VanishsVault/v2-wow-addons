@@ -33,8 +33,13 @@ local found = {} -- in order
 local byId = {} -- a folder, or "skins:" and the id of an adapter -> its entry
 local all -- the words for the page while one stops everything
 
-local later = {} -- id -> true: the player said Not now to it
-local asked = false -- the player opened the question on the page
+-- Welcome/Offer.lua puts the shared window behind these two. Without it nothing is asked, and we stay away.
+ns.Ask = {
+    Follow = function() end, -- something changed that may bring a question
+    Open = function()
+        return false -- the player wants to choose again
+    end,
+}
 
 -- True while Addon Skins dresses the guide or companion with this id. Two of DaylightUI's own calls tell it. A module
 -- that is off has no settings to read, so ask for the module first. The .toc lets it start before us.
@@ -165,19 +170,8 @@ function Rivals.Any()
 end
 
 --------------------------------------------------------------------------------------------------------------------
--- The question which plugin to use, drawn by Ask.lua
+-- The question which plugin to use: one row of the shared window for all that is in the way (ADR-0124, ADR-0198)
 --------------------------------------------------------------------------------------------------------------------
-
--- True while there is one that the player has not answered for.
-local function open()
-    local saved = theirs()
-    for _, one in ipairs(inTheWay()) do
-        if not saved[one.id] and not later[one.id] then
-            return true
-        end
-    end
-    return false
-end
 
 -- This character as the AddOn list knows it: by GUID, as the game's own AddOn list does. nil when the game hides it.
 local function character()
@@ -198,15 +192,8 @@ local function turnOff(one)
     return C_AddOns.GetAddOnEnableState(one.folder, who) == 0
 end
 
--- The player has answered, for now or for good: no question about these until the next login.
-local function close(list)
-    asked = false
-    for _, one in ipairs(list) do
-        later[one.id] = true
-    end
-end
-
--- "Guide Tandem". Runs in the player's click, just before the game reloads. True when it turned all of them off.
+-- "Guide Tandem". Runs in the player's click, just before the game reloads. True when it turned all of them off, else
+-- false and what to do.
 local function useOurs()
     local list, left, saved = inTheWay(), {}, theirs()
     for _, one in ipairs(list) do
@@ -217,55 +204,32 @@ local function useOurs()
         saved[one.id] = nil
     end
     ns.Try(C_AddOns.SaveAddOns)
-    close(list)
     if #left > 0 then
-        ns.Say("This did not turn off " .. titles(left) .. ". Turn it off yourself, then type /reload.")
+        return false, "This did not turn off " .. titles(left) .. ". Turn it off yourself, then type /reload."
     end
-    return #list > 0 and #left == 0
+    return #list > 0
 end
 
--- The other plugins: we stay away, and do not ask again for these.
-local function useTheirs()
-    local list, saved = inTheWay(), theirs()
-    for _, one in ipairs(list) do
-        saved[one.id] = true
+-- What each one does to the same windows.
+local function why(list)
+    local lines = {}
+    for i, one in ipairs(list) do
+        lines[i] = one.title .. ": " .. one.does .. "."
     end
-    ns.SetOwn("theirs", saved)
-    close(list)
-    ns.Ask.Follow()
-    ns.RefreshPage()
+    return table.concat(lines, "\n")
 end
 
--- Not now: nothing changes. The next login asks again.
-local function notNow()
-    local list, tell = inTheWay(), open()
-    close(list)
-    if tell then
-        local _, parts = split(list)
-        ns.Say(
-            (all or titles(list) .. " changes " .. parts .. " too, so " .. ns.TITLE .. " leaves that alone.")
-                .. " You will be asked again at your next login."
-        )
-    end
-    ns.Ask.Follow()
-    ns.RefreshPage()
-end
-
--- The words of the question. can = we can turn them off ourselves.
-local function text(list, can)
+-- What goes off, for whom, or what the player has to do. can = we can turn them off ourselves.
+local function oursWords(list, can)
     local addons, parts = split(list)
-    local lines = { "Only one plugin can do this work. Beside " .. ns.TITLE .. " you have:" }
-    for _, one in ipairs(list) do
-        lines[#lines + 1] = one.title .. ": " .. one.does
-    end
     local ours = {}
     local function say(words)
         ours[#ours + 1] = words
     end
     if can then
-        say("If you pick " .. ns.TITLE .. ", the game reloads at once.")
+        say("The game reloads at once.")
         if addons then
-            say("It turns off " .. addons .. " for this character.")
+            say("It turns off " .. addons .. " for this character. The AddOn list turns that on again.")
         end
         if parts then
             say("Of " .. SKINS_TITLE .. " it turns off only the switch for " .. parts .. ".")
@@ -281,51 +245,85 @@ local function text(list, can)
         end
         say("Then type /reload.")
     end
-    local away = all and "does nothing" or "leaves " .. parts .. " alone"
-    return table.concat({
-        table.concat(lines, "\n"),
-        table.concat(ours, " "),
-        "Otherwise "
-            .. ns.TITLE
-            .. " "
-            .. away
-            .. " on this character. You can change this later in DaylightUI's options, "
-            .. "under "
-            .. ns.TITLE
-            .. ".",
-    }, "\n\n")
+    return table.concat(ours, " ")
 end
 
---- The question for Ask.lua, or nil. One for all that is in the way.
-function Rivals.Question()
+--- The row for all that is in the way, or nil. Welcome/Window.lua says what is in a row.
+function Rivals.Row()
     local list = inTheWay()
-    asked = asked and #list > 0 -- the player may have picked another guide since
-    if not (asked or open()) then
+    if #list == 0 then
         return nil
     end
     local _, parts = split(list)
-    local others = titles(list)
-    local can = character() ~= nil and (not parts or ns.Has(ns.DUI, "Set"))
-    local answers = { { label = #others <= 48 and others or "The other plugins", click = useTheirs } }
-    if can then
-        table.insert(answers, 1, { label = ns.TITLE, reload = useOurs })
+    local others, ids = titles(list), {}
+    for i, one in ipairs(list) do
+        ids[i] = one.id
     end
-    return {
-        title = "Which plugin do you want to use?",
-        text = text(list, can),
-        answers = answers,
-        later = notNow,
+    local can = character() ~= nil and (not parts or ns.Has(ns.DUI, "Set"))
+    local row = {
+        id = "plugins",
+        ids = ids,
+        feature = "The look and tabs of your guide",
+        rival = #others <= 48 and others or "The other plugins",
+        why = why(list),
+        line = function()
+            return all or others .. " changes " .. parts .. " too, so " .. ns.TITLE .. " leaves that alone."
+        end,
+        Due = Rivals.Any,
     }
+    if can then
+        row.ours = { does = oursWords(list, true), reload = true, Use = useOurs }
+        row.theirs = {
+            does = ns.TITLE
+                .. " "
+                .. (all and "does nothing" or "leaves " .. parts .. " alone")
+                .. " on this character.",
+        }
+    else
+        row.where = oursWords(list, false)
+    end
+    return row
+end
+
+--- The answer that this character has given for all of them, or nil. Only "theirs" is kept: after "ours" they are gone.
+function Rivals.Answer(row)
+    local saved = theirs()
+    for _, id in ipairs(row.ids) do
+        if not saved[id] then
+            return nil
+        end
+    end
+    return { side = row.ours and "theirs" or "understood" }
+end
+
+--- True when this character leaves all the work to them: then it does not matter which guide.
+function Rivals.Away()
+    local row = all and Rivals.Row()
+    return row ~= nil and Rivals.Answer(row) ~= nil
+end
+
+--- The player has answered. Of "ours" nothing is left to keep: useOurs() did it.
+function Rivals.Keep(row, answer)
+    if answer.side == "ours" then
+        return
+    end
+    local saved = theirs()
+    for _, id in ipairs(row.ids) do
+        saved[id] = true
+    end
+    ns.SetOwn("theirs", saved)
+    ns.RefreshPage()
 end
 
 local waits = false -- the player asked for the question in a fight
 
---- The player wants to choose again: the button on the page. In a fight the question comes after it.
+--- The player wants to choose again: the button on the page. In a fight the window comes after it.
 function Rivals.AskAgain()
     waits = InCombatLockdown()
+    ns.Ask.Open()
     ns.AfterFight("ask", function()
-        waits, asked = false, Rivals.Any()
-        ns.Ask.Follow()
+        waits = false
+        ns.RefreshPage()
     end)
 end
 

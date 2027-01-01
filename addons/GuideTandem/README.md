@@ -22,7 +22,7 @@ Status: early development (0.x).
 
 Nobody has tried any of them in the game with this AddOn yet. The options page says "Not tested yet" until somebody has. If a guide AddOn is not the one we know, it is left alone, and the page says so.
 
-**It works with one guide at a time.** If one of these guide AddOns is on, that is the one, and you are not asked. If more are on, a small window asks once which one you use. The others are left alone. "Not now" or Escape leaves them all alone until your next login. Your pick is remembered for each character, and you can change it in the options. If the guide you picked is not on and only one other is, that one stands in, and your pick is kept.
+**It works with one guide at a time.** If one of these guide AddOns is on, that is the one, and you are not asked. If more are on, a small window asks once which one you use. The others are left alone. "Not now", Escape or the X leaves them all alone until your next login. Your pick is remembered for each character, and you can change it in the options. If the guide you picked is not on and only one other is, that one stands in, and your pick is kept.
 
 **Shortest Path Forever** is no guide, so it does not count here. It has two switches of its own that work with any guide and without one, and one more with Polestar. They are written for version 1.61, checked against 1.62 and not tested in the game yet either.
 
@@ -43,7 +43,7 @@ The other guide AddOns differ:
 
 ## Settings
 
-In DaylightUI's options, under the name of this AddOn, on the page **Guide**. The page before it, **Overview**, says what this AddOn does.
+In DaylightUI's options, under the name of this AddOn, on the page **Guide**. `/dui tandem` opens it. The page before it, **Overview**, says what this AddOn does.
 
 | Setting | What it does | At the start |
 | --- | --- | --- |

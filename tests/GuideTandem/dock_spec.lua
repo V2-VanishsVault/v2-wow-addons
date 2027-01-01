@@ -527,8 +527,14 @@ describe("in a fight", function()
         game.session.world.combat = true
         game.click("quests")
         game.session:script(button, "OnClick", "LeftButton") -- should the game let one through
+        local SetText, color = tip.SetText, nil
+        function tip.SetText(self, text, ...)
+            color = { ... }
+            SetText(self, text, ...)
+        end
         game.session:script(button, "OnEnter")
         assert.are.same({ "Locked during a fight" }, tip._lines)
+        assert.are.same(game.dui.API.Colors().OFF, color)
         assert.equals("guide", state(game).shown)
         assert.is_nil(game.session.env[Boot.ADDON .. "CharDB"])
         game.session:setCombat(false)
@@ -721,7 +727,7 @@ describe("in a fight", function()
         assert.are.same(own, Boot.listState(game))
         assert.are_not.equal(Boot.ID, game.polestar.Theme.SkinId())
         assert.is_false(game.ns.Tabs.Row():IsVisible())
-        assert.is_nil(game.page())
+        assert.equals("2 settings on this page are changed", game.page()) -- and nothing else
         clean(game)
     end)
 

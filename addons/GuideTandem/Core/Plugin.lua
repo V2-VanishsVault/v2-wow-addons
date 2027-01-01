@@ -5,6 +5,7 @@ local ADDON, ns = ...
 
 local MAJOR, MINOR = 1, 33
 local TITLE = "Guide Tandem"
+local COLOR = "23cede" -- in DaylightUI's sidebar and in chat: teal 50 of the V2 colors
 
 local DUI = DaylightUI
 local API = type(DUI) == "table" and DUI.API
@@ -12,7 +13,7 @@ if type(API) ~= "table" or API.major ~= MAJOR or type(API.minor) ~= "number" or 
     return
 end
 
-DUI:RegisterPlugin(ADDON, { needs = { MAJOR, MINOR } })
+DUI:RegisterPlugin(ADDON, { needs = { MAJOR, MINOR }, color = COLOR })
 
 local me = API.For(ADDON)
 ns.ADDON, ns.TITLE, ns.DUI, ns.API, ns.me = ADDON, TITLE, DUI, API, me
@@ -93,9 +94,9 @@ function ns.IsNumber(value)
     return not issecretvalue(value) and type(value) == "number" and value == value
 end
 
---- One line in chat, with our name before it.
+--- One line in chat, with our name before it in our color.
 function ns.Say(text)
-    DEFAULT_CHAT_FRAME:AddMessage(TITLE .. ": " .. text)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff" .. COLOR .. TITLE .. "|r: " .. text)
 end
 
 local refreshing = false

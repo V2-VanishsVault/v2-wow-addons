@@ -2,13 +2,16 @@
 local Daylight = dofile("tests/stubs/daylightui.lua")
 local Polestar = dofile("tests/stubs/polestar.lua")
 local Quests = dofile("tests/stubs/quests.lua")
+local Checks = dofile("tests/lib/welcome_checks.lua")
 
-local Boot = { ADDON = "GuideTandem", TITLE = "Guide Tandem", ID = "guidetandem", protect = Quests.protect }
+local Boot =
+    { ADDON = "GuideTandem", TITLE = "Guide Tandem", ID = "guidetandem", COLOR = "23cede", protect = Quests.protect }
 
 --- opts: saved = our settings; char = this character's saved table; settings = Polestar's; daylight, polestar,
 --- quests = options of the three fakes (false leaves the last two out); install = fn(game), before our files load, as
 --- the guide AddOns in OptionalDeps do; adapter = fn(ns, game), as one more file in Guides/; before = fn(game), just
---- before login; loading = true: the loading screen stays up after login.
+--- before login; loading = true: the loading screen stays up after login; new = true: a player who has not seen the
+--- welcome; welcome = what the shared window has kept.
 --- Returns { session, ns, dui, polestar, quests, frame }.
 function Boot.start(Harness, opts)
     opts = opts or {}
@@ -30,6 +33,7 @@ function Boot.start(Harness, opts)
         game.quests = Quests.install(session, game.dui, Boot.ADDON, opts.quests)
     end
     session.env[Boot.ADDON .. "CharDB"] = opts.char
+    session.world.saved[Boot.ADDON .. "WelcomeDB"] = opts.welcome or not opts.new and Checks.seen() or nil
     if opts.install then
         opts.install(game)
     end
@@ -74,6 +78,7 @@ function Boot.start(Harness, opts)
         game.keys[#game.keys + 1] = frame
         return frame
     end
+    game.events = Checks.events(session)
     --- An AddOn loads after us, while playing. It must have been installed: world.installed[folder] = {}.
     function game.loads(folder)
         session.world.loaded[folder] = true
@@ -84,15 +89,8 @@ function Boot.start(Harness, opts)
         waiting[folder] = nil
         session:flush()
     end
-    --- One second goes by for all tickers.
-    function game.second()
-        for _, ticker in ipairs({ unpack(session.world.tickers or {}) }) do
-            if not ticker.cancelled then
-                ticker.fn(ticker)
-            end
-        end
-        session:flush()
-    end
+    --- So many seconds go by, or one.
+    game.second = game.events.seconds
     session.world.beforeFile = function(path)
         if opts.adapter and string.find(path, "/Page.lua", 1, true) then
             opts.adapter(session.ns[Boot.ADDON], game)
@@ -100,6 +98,9 @@ function Boot.start(Harness, opts)
     end
     local framesBefore = #session.world.frames
     game.ns = session:load(Boot.ADDON)
+    game.events.loaded(Boot.ADDON)
+    local lib = session.env.LibStub and session.env.LibStub("V2Welcome-1.0", true)
+    game.lib, game.view = lib, lib and Checks.view(session, lib)
     function game.login()
         if opts.before then
             opts.before(game)
@@ -109,10 +110,10 @@ function Boot.start(Harness, opts)
         end
         game.dui.fake.login()
         session:fire("PLAYER_LOGIN")
-        session:fire("PLAYER_ENTERING_WORLD", true, false)
+        game.events.fire("PLAYER_ENTERING_WORLD", true, false)
         session:flush()
         if opts.loading ~= true then
-            session:fire("LOADING_SCREEN_DISABLED")
+            game.events.fire("LOADING_SCREEN_DISABLED")
             session:flush()
         end
         game.ownFrames = #session.world.frames - framesBefore
@@ -171,52 +172,27 @@ function Boot.start(Harness, opts)
         assert(game.menu().set(id) ~= false, "refused: " .. id)
         session:flush()
     end
-    --- Our question, while it shows: { frame, title, text, buttons = words -> button, words }. Else nil.
+    --- Our question, while it shows: { frame, title, row (Checks.view), guides = the words of its buttons }. Else nil.
     function game.question()
-        local window = game.ns.Ask.Window()
-        if not window or not window:IsVisible() then
+        if not lib or not game.view.up() then
             return nil
         end
-        local found = { frame = window, buttons = {}, words = {} }
-        found.title, found.text = window.title:GetText(), window.text:GetText()
-        for _, button in ipairs(game.dui.fake.buttons) do
-            if button:GetParent() == window and button:IsShown() then
-                found.buttons[button.text:GetText()] = button
-                found.words[#found.words + 1] = button.text:GetText()
+        local found = { frame = lib.frame, title = game.view.title(), row = game.view.rows()[1], guides = {} }
+        for _, button in ipairs(lib.parts.answers) do
+            if button:IsVisible() then
+                found.guides[#found.guides + 1] = button.text:GetText()
             end
         end
         return found
     end
-    --- The secure button that lies over this one, or nil.
-    function game.keyOver(button)
-        for _, key in ipairs(game.keys) do
-            local _, to = key:GetPoint(1)
-            if key:IsVisible() and to == button then
-                return key
-            end
-        end
-    end
-    --- The mouse goes onto a button of the question. A key that comes to lie over it takes the mouse from it.
-    --- Returns what is on top there.
-    function game.hover(button)
-        session:script(button, "OnEnter")
-        local key = game.keyOver(button)
-        if key then
-            key._mouseOver = true
-            session:script(button, "OnLeave")
-            session:script(key, "OnEnter")
-        end
-        return key or button
-    end
-    --- The mouse goes away from what game.hover returned.
-    function game.unhover(top)
-        top._mouseOver = false
-        session:script(top, "OnLeave")
-    end
-    --- The player presses a button of the question.
+    --- The player presses a button of the window.
     function game.answer(words)
-        game.hover(game.question().buttons[words]):Click("LeftButton")
-        session:flush()
+        game.view.press(words)
+    end
+    --- The player picks a side of our row, and presses the button below.
+    function game.choose(side)
+        game.question().row.pick(side)
+        game.view.press(side == "ours" and "Change 1 and reload" or "Keep it this way")
     end
     --- The button on our page to choose again, while it shows, else nil.
     function game.again()

@@ -690,6 +690,7 @@ guide.extras = {
             desc = "One of them guides and the other stays quiet, so there is one arrow and one route. "
                 .. "This is Polestar's own setting, Hand guiding to Shortest Path Forever. "
                 .. "In a fight Shortest Path Forever takes no new step; it gets it when the fight ends.",
+            search = "arrow route path navigation polestar",
             values = { polestar = "Polestar", spf = "Shortest Path Forever" },
             order = { "polestar", "spf" },
             get = leader,

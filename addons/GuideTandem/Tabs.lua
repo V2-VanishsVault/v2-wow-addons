@@ -29,7 +29,7 @@ local DIM = 0.45 -- how bright a locked tab is
 local function tip(button)
     if row.locked then
         GameTooltip:SetOwner(button, "ANCHOR_TOP")
-        GameTooltip:SetText(LOCKED)
+        GameTooltip:SetText(LOCKED, unpack(API.Colors().OFF))
         GameTooltip:Show()
     end
 end

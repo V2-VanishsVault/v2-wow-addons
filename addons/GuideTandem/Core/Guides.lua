@@ -1,7 +1,7 @@
 -- The guide AddOns we know, each described by an adapter in Guides/, and the one that is set up. The rest of this AddOn
 -- asks here, and never names a guide AddOn nor reads its fields. The adapter's contract is in CLAUDE.md.
 -- One guide at a time (ADR-0123): only that one gets its look and the tabs, all others are left alone. If one runs, it
--- is that one. If more run, it is the player's pick, and Ask.lua asks for it.
+-- is that one. If more run, it is the player's pick, and the shared window asks for it (Welcome/Offer.lua).
 -- A companion is an AddOn that is no guide, such as one that stands beside the guide's window. It never has the tabs,
 -- and goes by its own switches, whichever guide is set up and also without one.
 local ADDON, ns = ...
@@ -17,7 +17,6 @@ local all = {} -- in the .toc's order
 local byId = {}
 local running = {} -- "look:<id>" or "place:<id>" -> true while that part is on
 local current -- the guide that is set up, or nil
-local later = false -- the player said Not now: no question until the next login
 
 --------------------------------------------------------------------------------------------------------------------
 -- This character's saved table
@@ -186,17 +185,11 @@ function Guides.Current()
     return current
 end
 
--- The player wants no question now. The next login asks again.
-local function notNow()
-    later = true
-    ns.Ask.Follow()
-    ns.RefreshPage()
-end
-
---- The question which guide to use, for Ask.lua, or nil.
+--- The question which guide to use, for the shared window, or nil. It asks also while another AddOn does our work: the
+--- pick decides what of that is in the way, so this question comes first (ADR-0198).
 function Guides.Question()
-    local _, ask = Guides.Wanted()
-    if not ask or later then
+    local _, ask = Guides.Choice()
+    if not ask or ns.Rivals.Away() then
         return nil
     end
     local answers = {}
@@ -209,6 +202,7 @@ function Guides.Question()
         }
     end
     return {
+        id = "guide",
         title = "Which guide do you use?",
         text = "More than one guide AddOn is on. "
             .. ns.TITLE
@@ -217,7 +211,6 @@ function Guides.Question()
             .. ns.TITLE
             .. ".",
         answers = answers,
-        later = notNow,
     }
 end
 
@@ -241,6 +234,7 @@ end
 --- The player picks this guide: in the question or on the page. Saved at once; in a fight it acts after it.
 function Guides.SetPick(guide)
     ns.SetOwn("guide", guide.id)
+    ns.Rivals.Look(guide) -- so that the next page of the window has all that is in its way
     ns.AfterFight("guide", settle)
     ns.RefreshPage()
 end

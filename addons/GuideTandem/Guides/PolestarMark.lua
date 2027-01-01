@@ -394,6 +394,7 @@ guide.extras = {
             desc = "How the step that Polestar's arrow points at stands out. "
                 .. "It has your accent, or your own color for the target bar from Polestar, "
                 .. "made lighter where it would be hard to see. Works with DaylightUI's look.",
+            search = "polestar step highlight outline bar color",
             values = {
                 [THEIRS] = "Polestar's own line",
                 bar = "Wide bar",
@@ -415,6 +416,7 @@ guide.extras = {
             label = "Moving sparks",
             desc = "Two sparks run round the current step, as on DaylightUI's main buttons. "
                 .. "They go with every mark above, and rest while DaylightUI's Motion effects is off.",
+            search = "polestar step glow animation lights",
             disabled = noLook,
         },
     },
