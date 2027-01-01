@@ -551,5 +551,32 @@
         "picture": "circles-pick"
       }
     ]
+  },
+  {
+    "addon": "LustrePostcards",
+    "title": "Lustre Postcards",
+    "game": false,
+    "page": false,
+    "headline": "A painting for the places you fly to.",
+    "line": "54 painted places for the flight window and the postcard of Lustre.",
+    "needs": "Needs DaylightUI and Lustre.",
+    "mascot": "mascot-pathfinder",
+    "features": [
+      {
+        "title": "See where you fly",
+        "text": "The places on your way glide past as pictures, each in the light of the hour.",
+        "picture": "postcards-window"
+      },
+      {
+        "title": "A postcard when you land",
+        "text": "The picture of the place opens with its name, and shrinks away.",
+        "picture": "postcards-landing"
+      },
+      {
+        "title": "Painted for these windows",
+        "text": "AI-made from our own words. They show what a place is known for, not how it looks in the game. A place without a picture shows a landscape.",
+        "picture": "postcards-places"
+      }
+    ]
   }
 ]

@@ -1,13 +1,15 @@
 /**
- * Makes the art of Lustre's flight window (docs/plan/flights.md, ADR-0199) from AI-made pictures and by drawing.
+ * Makes the art of Lustre's flight window and of the pack Lustre Postcards (docs/plan/flights.md, ADR-0199) from AI-made
+ * pictures and by drawing.
  *
- *   bun tools/flight-art/build.ts build   writes addons/Lustre/Textures/flight/ and shipped.json, the hashes the
- *                                         tests compare. It says the dark color of each picture, for Places.lua
+ *   bun tools/flight-art/build.ts build   writes addons/Lustre/Textures/flight/ and shipped.json, and
+ *                                         addons/LustrePostcards/Textures/ and shipped-pack.json: the hashes the tests
+ *                                         compare. It says the dark color of each picture, for Places.lua
  *   bun tools/flight-art/build.ts check   makes them again and compares them with the shipped files
  *
- * The files:
- *   <everlook, talrendis, ratchet, theramore>.blp   1024 x 512. DRAFTS from the mockup: they show a style of painting,
- *                                  not the places. They leave Lustre when the pack with the true pictures is there
+ * The pack: <place>.blp, 1024 x 512, one for each place of originals/. Its sides fade to a haze all of them share.
+ *
+ * The files in Lustre:
  *   land-<forest, mountains, desert>.blp   1024 x 512, for every point without a picture: a landscape of Day and Night
  *                                  before its day sky, larger, and with pale haze at both sides
  *   <gryphon, windrider>.png       1024 x 256, 8 x 2 cells of 128: nine of a wing beat in the order they are played,
@@ -19,7 +21,7 @@
  *
  * Needs ImageMagick (`magick`), so it is not part of `bun run check`. The tests read the shipped files instead.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { decodeBlp, encodeBlp } from "../../scripts/blp.ts";
 import { decodePng, packPng } from "../../scripts/png.ts";
@@ -32,12 +34,13 @@ const BANNERS = resolve(HERE, "..", "..", "addons", "Lustre", "Textures", "banne
 export const OUT = resolve(HERE, "..", "..", "addons", "Lustre", "Textures", "flight");
 export const SHIPPED = join(HERE, "shipped.json");
 
-/** The drafts, and the first row of the original's 1530 that is kept. */
-export const DRAFTS = { everlook: 110, talrendis: 150, ratchet: 110, theramore: 120 } as const;
+export const PACK_OUT = resolve(HERE, "..", "..", "addons", "LustrePostcards", "Textures");
+export const PACK_SHIPPED = join(HERE, "shipped-pack.json");
+
 export const LANDS = ["forest", "mountains", "desert"] as const;
-/** The plan gives Lustre itself 1.2 MiB. The four drafts come on top, until they leave. */
+/** The plan gives Lustre itself 1.2 MiB, and the pack 15.5. */
 export const BUDGET = 1.2 * 1024 * 1024;
-export const DRAFT_BUDGET = 1.05 * 1024 * 1024;
+export const PACK_BUDGET = 15.5 * 1024 * 1024;
 
 const [W, H] = [1024, 512];
 
@@ -75,18 +78,53 @@ function draw(
 // Pictures
 // ---------------------------------------------------------------------------------------------------------------
 
-async function draft(name: string, from: number): Promise<Uint8Array> {
+/** Every place that has an original: all of them but the two creatures. */
+export const PLACES: readonly string[] = readdirSync(SOURCE)
+  .filter((name) => name.endsWith(".webp"))
+  .map((name) => name.slice(0, -5))
+  .filter((name) => name !== "gryphon" && name !== "windrider")
+  .sort();
+/** Always dark there, as in Places.lua: a pale haze would shine like a lamp beside them. */
+export const NIGHT: readonly string[] = ["undercity", "darkshire"];
+/** Too dark to read in a small window: how much their shadows are lifted. */
+const LIFT: Record<string, number> = {
+  undercity: 1.5,
+  bloodvenom: 1.1,
+  brackenwall: 0.9,
+  "morgans-vigil": 1.3,
+};
+
+const HAZE = [214, 218, 220] as const;
+const NIGHT_HAZE = [92, 104, 120] as const;
+/** The haze at both sides: how wide as a part of the picture, and how thick at the very edge. */
+const SIDE = { wide: 0.15, thick: 0.8 };
+/** The first row of the original's 1530 that is kept. Where the best part stands is said by row in Places.lua. */
+const FROM = 85;
+
+async function picture(name: string): Promise<Uint8Array> {
   const rgba = await magick([
-    ...[join(SOURCE, `${name}.webp`), "-crop", `2720x1360+0+${from}`, "+repage"],
+    ...[join(SOURCE, `${name}.webp`), "-crop", `2720x1360+0+${FROM}`, "+repage"],
     ...["-filter", "Lanczos", "-resize", `${W}x${H}!`, "-alpha", "off"],
     ...["-alpha", "on", "-depth", "8", "rgba:-"],
   ]);
+  const lift = LIFT[name] ?? 0;
+  const haze = NIGHT.includes(name) ? NIGHT_HAZE : HAZE;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const [r, g, b] = [rgba[i] ?? 0, rgba[i + 1] ?? 0, rgba[i + 2] ?? 0];
+      // The shadows rise and the lights stay. All three colors by the same part, so nothing turns gray.
+      const light = (0.3 * r + 0.55 * g + 0.15 * b) / 255;
+      const up = 1 + lift * (1 - light) ** 3;
+      const side = SIDE.thick * (1 - smoothstep(0, SIDE.wide, (Math.min(x, W - 1 - x) + 0.5) / W));
+      for (let k = 0; k < 3; k++)
+        rgba[i + k] = Math.round(mix(Math.min(255, (rgba[i + k] ?? 0) * up), haze[k] ?? 0, side));
+    }
   return encodeBlp(W, H, rgba);
 }
 
 /** How much of the landscape's original shows: its lowest rows, made larger so that they fill two thirds. */
 const LAND = { wide: 960, tall: 324 };
-const HAZE = [214, 218, 220] as const;
 async function land(name: string): Promise<Uint8Array> {
   const high = Math.round((W / LAND.wide) * LAND.tall);
   const sky = await magick([
@@ -403,14 +441,14 @@ const POSTCARD: [string, Uint8Array][] = [
   ["gem.png", draw(32, 32, (u, v) => clamp01(14.5 - 32 * (Math.abs(u - 0.5) + Math.abs(v - 0.5))))],
 ];
 
+const one = async (name: string, made: Promise<Uint8Array>): Promise<[string, Uint8Array]> => [
+  name,
+  await made,
+];
+
 async function files(): Promise<[string, Uint8Array][]> {
-  const one = async (name: string, made: Promise<Uint8Array>): Promise<[string, Uint8Array]> => [
-    name,
-    await made,
-  ];
   return [
     ...(await Promise.all([
-      ...Object.entries(DRAFTS).map(([name, from]) => one(`${name}.blp`, draft(name, from))),
       ...LANDS.map((name) => one(`land-${name}.blp`, land(name))),
       ...(Object.keys(FLYERS) as Flyer[]).map((kind) => one(`${kind}.png`, creature(kind))),
     ])),
@@ -434,24 +472,32 @@ if (import.meta.main) {
   const task = process.argv[2];
   if (task !== "build" && task !== "check")
     throw new Error("Usage: bun tools/flight-art/build.ts build | check");
-  const made = (await files()).sort(([a], [b]) => (a < b ? -1 : 1));
-  if (task === "build") {
-    mkdirSync(OUT, { recursive: true });
-    for (const [name, bytes] of made) writeFileSync(join(OUT, name), bytes);
-    const list = Object.fromEntries(made.map(([name, bytes]) => [name, hash(bytes)]));
-    writeFileSync(SHIPPED, `${JSON.stringify(list, null, 2)}\n`);
-    for (const [name, bytes] of made)
-      if (name.endsWith(".blp"))
-        console.log(`${name}: dark = { ${darkOf(decodeBlp(bytes).rgba).join(", ")} }`);
-    const size = made.reduce((sum, [, bytes]) => sum + bytes.length, 0);
-    console.log(`flight-art build: ${made.length} files, ${(size / 1024 / 1024).toFixed(2)} MiB`);
-  } else {
-    const wrong = made.filter(([name, bytes]) => {
-      const file = join(OUT, name);
-      return !existsSync(file) || apart(name, bytes, readFileSync(file)) > 0.5;
-    });
-    for (const [name] of wrong) console.error(`flight-art: ${name} is not what the sources give`);
-    if (wrong.length) process.exit(1);
-    console.log("flight-art check: OK");
+  const pack: [string, Uint8Array][] = [];
+  for (const name of PLACES) pack.push(await one(`${name}.blp`, picture(name)));
+  let wrong = 0;
+  for (const [what, made, out, shipped] of [
+    ["Lustre", await files(), OUT, SHIPPED],
+    ["Lustre Postcards", pack, PACK_OUT, PACK_SHIPPED],
+  ] as const) {
+    made.sort(([a], [b]) => (a < b ? -1 : 1));
+    if (task === "build") {
+      mkdirSync(out, { recursive: true });
+      for (const [name, bytes] of made) writeFileSync(join(out, name), bytes);
+      const list = Object.fromEntries(made.map(([name, bytes]) => [name, hash(bytes)]));
+      writeFileSync(shipped, `${JSON.stringify(list, null, 2)}\n`);
+      for (const [name, bytes] of made)
+        if (name.endsWith(".blp"))
+          console.log(`${name}: dark = { ${darkOf(decodeBlp(bytes).rgba).join(", ")} }`);
+      const size = made.reduce((sum, [, bytes]) => sum + bytes.length, 0);
+      console.log(`${what}: ${made.length} files, ${(size / 1024 / 1024).toFixed(2)} MiB`);
+    } else
+      for (const [name, bytes] of made) {
+        const file = join(out, name);
+        if (existsSync(file) && apart(name, bytes, readFileSync(file)) <= 0.5) continue;
+        console.error(`flight-art: ${what}: ${name} is not what the sources give`);
+        wrong++;
+      }
   }
+  if (wrong) process.exit(1);
+  if (task === "check") console.log("flight-art check: OK");
 }

@@ -50,6 +50,13 @@
         { "type": "generic", "path": "LustreCircles.toc" },
         { "type": "generic", "path": "Core/Version.lua" }
       ]
+    },
+    "addons/LustrePostcards": {
+      "component": "LustrePostcards",
+      "extra-files": [
+        { "type": "generic", "path": "LustrePostcards.toc" },
+        { "type": "generic", "path": "Core/Version.lua" }
+      ]
     }
   }
 }

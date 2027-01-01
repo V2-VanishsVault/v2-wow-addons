@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: Lustre Postcards (DaylightUI Plugin)
+## Notes: Painted pictures of 54 flight points for the Flights part of Lustre. Lustre loads it when you fly.
+## Author: DreamScape Visionery, LLC
+## Category: DaylightUI Plugins
+## Group: Lustre
+## IconTexture: Interface\AddOns\LustrePostcards\Media\icon.png
+## Dependencies: Lustre
+## LoadOnDemand: 1
+## AllowAddOnTableAccess: 1
+## X-Lustre-Pack: postcards
+## X-Lustre-Pack-Api: 1
+# x-release-please-start-version
+## Version: 0.0.0
+# x-release-please-end
+## X-License: All Rights Reserved (see LICENSE)
+## X-Website: https://github.com/V2-VanishsVault/v2-wow-addons
+
+# Data only: Lustre's Packs.lua loads this AddOn and checks the list; its Flights\ draws the pictures.
+Core\Version.lua
+Designs.lua

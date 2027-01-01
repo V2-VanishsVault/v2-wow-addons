@@ -172,6 +172,7 @@ describe("findAddOn and isAffected", () => {
   const sundry = byName("Sundry");
   const lbug = byName("!LightningBug");
   const circles = byName("LustreCircles");
+  const postcards = byName("LustrePostcards");
 
   test("an AddOn is affected by its own files, its tests and shared paths only", () => {
     expect(isAffected(lustre, ["addons/Lustre/Core/Plugin.lua"])).toBe(true);
@@ -194,7 +195,8 @@ describe("findAddOn and isAffected", () => {
     expect(affected("tools/bar-texture-art/build.ts")).toEqual([lustre]);
     // The specs of each load the other: Lustre reads the pack, and the pack is drawn by Lustre.
     expect(affected("addons/LustreCircles/Designs.lua")).toEqual([lustre, circles]);
-    expect(affected("addons/Lustre/Packs.lua")).toEqual([lustre, circles]);
+    expect(affected("addons/LustrePostcards/Designs.lua")).toEqual([lustre, postcards]);
+    expect(affected("addons/Lustre/Packs.lua")).toEqual([lustre, circles, postcards]);
     expect(affected("tools/overview/overview.json")).toEqual([...ADDONS]);
   });
 });

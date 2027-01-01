@@ -3,5 +3,6 @@
   "addons/Lustre": "0.0.0",
   "addons/GuideTandem": "0.0.0",
   "addons/Sundry": "0.0.0",
-  "addons/LustreCircles": "0.0.0"
+  "addons/LustreCircles": "0.0.0",
+  "addons/LustrePostcards": "0.0.0"
 }

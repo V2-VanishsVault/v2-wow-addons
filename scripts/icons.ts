@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { deflateSync } from "node:zlib";
 import { ART_SIZE, firefly, glow } from "./firefly.ts";
-import { arrow, circles, jewel, pouch } from "./jewel.ts";
+import { arrow, circles, jewel, postcard, pouch } from "./jewel.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 /** An icon's width and height in pixels. */
@@ -36,6 +36,7 @@ export const ICONS: readonly Icon[] = [
   { addon: "GuideTandem", store: "docs/store/GuideTandem-icon.png", draw: arrow },
   { addon: "Sundry", store: "docs/store/Sundry-icon.png", draw: pouch },
   { addon: "LustreCircles", store: "docs/store/LustreCircles-icon.png", draw: circles },
+  { addon: "LustrePostcards", store: "docs/store/LustrePostcards-icon.png", draw: postcard },
 ];
 
 export function iconPath(icon: Icon, root = ROOT): string {

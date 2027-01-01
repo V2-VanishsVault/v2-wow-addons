@@ -38,6 +38,8 @@ globals = {
     "SundryWelcomeDB",
     -- The list of Lustre Circles, for a client that does not hand out its table (ADR-0152)
     "LustreCirclesPack",
+    -- The same for Lustre Postcards
+    "LustrePostcardsPack",
     -- What other AddOns may use of Lustre (InfoBar/Public.lua, addons/Lustre/API.md)
     "LustreAPI",
     -- What Sundry keeps for each character, such as trades (Core/Plugin.lua, ADR-0183)

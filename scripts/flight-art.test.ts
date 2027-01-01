@@ -6,13 +6,16 @@ import {
   BEAT,
   BUDGET,
   CELL,
-  DRAFT_BUDGET,
-  DRAFTS,
   darkOf,
   FOOT,
   hash,
   LANDS,
+  NIGHT,
   OUT,
+  PACK_BUDGET,
+  PACK_OUT,
+  PACK_SHIPPED,
+  PLACES,
   POOL,
   SEAM,
   SHIPPED,
@@ -36,12 +39,8 @@ describe("the art of the flight window", () => {
     for (const name of files) expect([name, hash(bytes(name))]).toEqual([name, list[name] ?? ""]);
   });
 
-  test("keeps to its budget, and the drafts to theirs", () => {
-    const isDraft = (name: string) => Object.keys(DRAFTS).some((one) => name === `${one}.blp`);
-    const size = (want: boolean) =>
-      files.filter((n) => isDraft(n) === want).reduce((sum, n) => sum + bytes(n).length, 0);
-    expect(size(false)).toBeLessThanOrEqual(BUDGET);
-    expect(size(true)).toBeLessThanOrEqual(DRAFT_BUDGET);
+  test("keeps to its budget", () => {
+    expect(files.reduce((sum, n) => sum + bytes(n).length, 0)).toBeLessThanOrEqual(BUDGET);
   });
 
   test("has sides that the game can load", () => {
@@ -52,11 +51,11 @@ describe("the art of the flight window", () => {
     }
   });
 
-  test("has the dark of each picture in Places.lua, and no other", () => {
+  test("has the dark of each landscape in Places.lua, and no other", () => {
     const given = [
       ...lua("Places.lua").matchAll(/\["flight\/([\w-]+)"\] = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}/g),
     ];
-    const names = [...Object.keys(DRAFTS), ...LANDS.map((n) => `land-${n}`)].sort();
+    const names = LANDS.map((n) => `land-${n}`).sort();
     expect(given.map((m) => m[1] ?? "").sort()).toEqual(names);
     for (const [, name = "", ...color] of given)
       expect([name, ...color.map(Number)]).toEqual([name, ...darkOf(open(`${name}.blp`).rgba)]);
@@ -119,5 +118,67 @@ describe("the art of the flight window", () => {
       [133, 160, 141],
     ] as const)
       expect((words - (line - 22)) / (high - line + 22)).toBeGreaterThan(FOOT - 0.05);
+  });
+});
+
+describe("the pictures of Lustre Postcards", () => {
+  const names = readdirSync(PACK_OUT)
+    .filter((name) => !name.startsWith("."))
+    .sort();
+  const read = (name: string) => new Uint8Array(readFileSync(join(PACK_OUT, name)));
+  const places = lua("Places.lua");
+
+  test("are what the script made, one for each original and for each entry of the pack", () => {
+    const list = JSON.parse(readFileSync(PACK_SHIPPED, "utf8")) as Record<string, string>;
+    expect(names).toEqual(Object.keys(list).sort());
+    expect(names).toEqual(PLACES.map((id) => `${id}.blp`).sort());
+    for (const name of names) expect([name, hash(read(name))]).toEqual([name, list[name] ?? ""]);
+    const designs = readFileSync(join(PACK_OUT, "..", "Designs.lua"), "utf8");
+    const ids = [...designs.matchAll(/\{ id = "([\w-]+)" \}/g)].map((m) => m[1] ?? "");
+    expect(ids).toEqual([...PLACES]);
+  });
+
+  test("keep to their budget", () => {
+    expect(names.reduce((sum, n) => sum + read(n).length, 0)).toBeLessThanOrEqual(PACK_BUDGET);
+  });
+
+  test("are 1024 x 512, with their dark in Places.lua and no other", () => {
+    const table = places.slice(
+      places.indexOf("Places.DARK = {"),
+      places.indexOf("Places.LIST = {"),
+    );
+    const given = new Map(
+      [
+        ...table.matchAll(/^ {4}(?:\["([\w-]+)"\]|(\w+)) = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}/gm),
+      ].map((m) => [m[1] ?? m[2] ?? "", [m[3], m[4], m[5]].map(Number)]),
+    );
+    expect([...given.keys()].sort()).toEqual([...PLACES]);
+    for (const id of PLACES) {
+      const { width, height, rgba } = decodeBlp(read(`${id}.blp`));
+      expect([id, width, height]).toEqual([id, 1024, 512]);
+      expect([id, given.get(id)]).toEqual([id, [...darkOf(rgba)]]);
+    }
+  });
+
+  test("end in the haze they share: pale by day, darker at night", () => {
+    for (const id of PLACES) {
+      const { width, height, rgba } = decodeBlp(read(`${id}.blp`));
+      const mean = (x: number) => {
+        let sum = 0;
+        for (let y = 0; y < height; y++)
+          for (let k = 0; k < 3; k++) sum += rgba[(y * width + x) * 4 + k] ?? 0;
+        return sum / height / 3;
+      };
+      const night = NIGHT.includes(id);
+      for (const x of [0, width - 1]) {
+        expect([id, x, mean(x) > (night ? 80 : 165)]).toEqual([id, x, true]);
+        expect([id, x, mean(x) < (night ? 125 : 235)]).toEqual([id, x, true]);
+      }
+    }
+  });
+
+  test("have the night of the same places as Places.lua", () => {
+    const night = [...places.matchAll(/id = "([\w-]+)",.*night = true/g)].map((m) => m[1] ?? "");
+    expect(night.sort()).toEqual([...NIGHT].sort());
   });
 });

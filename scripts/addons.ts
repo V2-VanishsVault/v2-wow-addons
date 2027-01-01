@@ -134,6 +134,7 @@ export const ADDONS: readonly AddOn[] = [
       ...V2_GRADIENT_PATHS,
       // Its specs load the pack too, and hold what it offers other AddOns (addons/Lustre/API.md) against these.
       "addons/LustreCircles/",
+      "addons/LustrePostcards/",
       "examples/LustreInfoBarExample/",
       "types/lustre-api.lua",
     ],
@@ -171,6 +172,23 @@ export const ADDONS: readonly AddOn[] = [
       "scripts/circles/",
       "scripts/pinned-textures.ts",
       "scripts/pinned-textures.json",
+      "scripts/texture-kit.ts",
+      "addons/Lustre/",
+    ],
+  },
+  {
+    // The pack with the painted places of Lustre's Flights (docs/plan/flights.md). Its specs load Lustre too.
+    name: "LustrePostcards",
+    dir: "addons/LustrePostcards",
+    component: "LustrePostcards",
+    scope: "lcards",
+    workflow: "lustre-postcards.yml",
+    check: "LustrePostcards CI",
+    extraPaths: [
+      ...OVERVIEW_PATHS,
+      ...ICON_PATHS,
+      "tools/lustre-art/icon/",
+      "tools/flight-art/",
       "scripts/texture-kit.ts",
       "addons/Lustre/",
     ],
