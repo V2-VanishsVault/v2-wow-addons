@@ -2,14 +2,15 @@
 
 <!-- Keep this file under about 150 lines. Detail belongs in .claude/rules, skills and docs/. -->
 
-Three World of Warcraft: Forever AddOns and one optional pack in one public repository, each checked, versioned and released on its own (ADR-0011, ADR-0133). An **AddOn** is a folder the game loads through its `.toc` file. Claude Code is the only agent tool here (ADR-0010): do not add `AGENTS.md`, `.agents/`, `.cursor/`, Copilot files or `.mcp.json`.
+Four World of Warcraft: Forever AddOns and one optional pack in one public repository, each checked, versioned and released on its own (ADR-0011, ADR-0133). An **AddOn** is a folder the game loads through its `.toc` file. Claude Code is the only agent tool here (ADR-0010): do not add `AGENTS.md`, `.agents/`, `.cursor/`, Copilot files or `.mcp.json`.
 
 | AddOn | Folder | What it is | Scope |
 | --- | --- | --- | --- |
-| Lustre | `addons/Lustre/` | A plugin for DaylightUI: bar textures, animations, V2 Color Palette swatches beside the color picker, a Color page that puts V2 gradients on the accent, borders and bars, gradient palettes, a Textures page with 3D looks for the bars, a Borders page, a Portraits page with rings, images and animated circles, an Arrows page, the Info Bar with a page of its own, Day and Night, a sun on an arc, a Cursor page, Banners and Scenes, a Cast Bar page, and weather and holiday decorations on the frames (ADR-0103, ADR-0104, ADR-0106, ADR-0107, ADR-0109, ADR-0110, ADR-0113, ADR-0116, ADR-0118, ADR-0119, ADR-0120, ADR-0126, ADR-0127, ADR-0132, ADR-0137, ADR-0141, ADR-0143; plan: [docs/plan/lustre.md](docs/plan/lustre.md), ADR-0147, ADR-0148, ADR-0149, ADR-0150, ADR-0155, ADR-0157, ADR-0158, ADR-0159, ADR-0160, ADR-0161, ADR-0162, ADR-0163 to ADR-0171) | `lustre` |
+| Lustre | `addons/Lustre/` | A plugin for DaylightUI: bar textures, animations, V2 Color Palette swatches beside the color picker, a Color page that puts V2 gradients on the accent, borders and bars, gradient palettes, a Textures page with 3D looks for the bars, a Borders page, a Portraits page with rings, images and animated circles, an Arrows page, the Info Bar with a page of its own, Day and Night, a sun on an arc, Flights with pictures and a postcard on landing (ADR-0199), a Cursor page, Banners and Scenes, a Cast Bar page, and weather and holiday decorations on the frames (ADR-0103, ADR-0104, ADR-0106, ADR-0107, ADR-0109, ADR-0110, ADR-0113, ADR-0116, ADR-0118, ADR-0119, ADR-0120, ADR-0126, ADR-0127, ADR-0132, ADR-0137, ADR-0141, ADR-0143; plan: [docs/plan/lustre.md](docs/plan/lustre.md), ADR-0147, ADR-0148, ADR-0149, ADR-0150, ADR-0155, ADR-0157, ADR-0158, ADR-0159, ADR-0160, ADR-0161, ADR-0162, ADR-0163 to ADR-0171, ADR-0203, ADR-0204) | `lustre` |
 | Lustre Circles | `addons/LustreCircles/` | An optional pack for Lustre, data only: 17 more circles, so that each talent tree has one. Loads on demand (ADR-0152, ADR-0161, ADR-0171) | `lcircles` |
-| Guide Tandem | `addons/GuideTandem/` | A plugin for DaylightUI: the player's guide AddOn (Polestar, RestedXP, Guidelime, Zygor Guides or Azeroth Pilot Reloaded, one at a time) in DaylightUI's look, and the quest list as a second tab on its window. Only files in `Guides/` may name a guide AddOn (ADR-0121, ADR-0122, ADR-0123, ADR-0124, ADR-0151, ADR-0173) | `tandem` |
-| Lightning Bug | `addons/!LightningBug/` | Error catcher with a glowing bug button; replaces BugGrabber. Works alone, and takes DaylightUI's look when it is there (ADR-0003, ADR-0022, ADR-0105, ADR-0146, ADR-0156, ADR-0172) | `lbug` |
+| Guide Tandem | `addons/GuideTandem/` | A plugin for DaylightUI: the player's guide AddOn (Polestar, RestedXP, Guidelime, Zygor Guides or Azeroth Pilot Reloaded, one at a time) in DaylightUI's look, and the quest list as a second tab on its window. Only files in `Guides/` may name a guide AddOn (ADR-0121, ADR-0122, ADR-0123, ADR-0124, ADR-0151, ADR-0173, ADR-0205) | `tandem` |
+| Sundry | `addons/Sundry/` | A plugin for DaylightUI: small helpers that neither it nor its plugins have, each off at the start. One file for each, and a page made from what they register (ADR-0145, ADR-0183, ADR-0194, ADR-0206; plan: [docs/plan/helpers-addon.md](docs/plan/helpers-addon.md)) | `sundry` |
+| Lightning Bug | `addons/!LightningBug/` | Error catcher with a glowing bug button; replaces BugGrabber. Works alone, and takes DaylightUI's look when it is there (ADR-0003, ADR-0022, ADR-0105, ADR-0146, ADR-0156, ADR-0172, ADR-0191, ADR-0200, ADR-0201, ADR-0202, ADR-0205) | `lbug` |
 
 Each AddOn folder has its own `CLAUDE.md`, which loads when you work on files there. Goals: [docs/plan/BRIEF.md](docs/plan/BRIEF.md). What comes next: [docs/plan/PLAN.md](docs/plan/PLAN.md).
 
@@ -30,10 +31,15 @@ Each AddOn folder has its own `CLAUDE.md`, which loads when you work on files th
 | `tools/bar-texture-art/` | The script that cuts Lustre's realistic bar textures from the Info Bar's pictures (ADR-0162) |
 | `tools/day-arc-art/` | The scenes of Day and Night: the AI-made originals, their texts, and the script that cuts them (ADR-0143) |
 | `tools/scene-art/` | The photoreal scenes of Banners and Scenes: the AI-made originals, their texts, and the script that cuts them (ADR-0167) |
+| `tools/cast-bar-art/` | The cast bar's decorations by school: the AI-made originals, their texts, and the script that cuts them (ADR-0195) |
+| `tools/flight-art/` | The pictures of Flights, drafts for now: the AI-made originals, their texts, and the script that makes what ships (ADR-0199) |
+| `tools/tooltip-art/` | The class pictures for tooltips, drafts that do not ship yet: the AI-made originals, their texts, and the script that draws the soft edge (ADR-0188) |
 | `tools/lustre-arrows/` | Lustre's arrows: the owner's art, and the script that makes the gray layers (ADR-0113) |
 | `tools/guide-tandem-art/`, `tools/lightning-bug-art/` | The pictures of Guide Tandem's and Lightning Bug's icons, and Lightning Bug's sound (ADR-0129, ADR-0131) |
+| `tools/sundry-art/` | The picture of Sundry's icon, and the script that draws it |
 | `tools/overview/` | The Overview pages (ADR-0128): the words for the game and the stores, the mascot art, the shared Lua |
-| `types/` | LuaLS annotations (`---@meta`) for Forever gaps |
+| `types/` | LuaLS annotations (`---@meta`) for Forever gaps, and for `LustreAPI` |
+| `examples/` | AddOns for authors who use what ours offer. Never packaged; `bun run dev:link --examples` links them |
 | `docs/decisions/` | ADRs. `README.md` is the index; read it before proposing an architecture change |
 | `docs/research/` | Research notes with source tags; `README.md` is the index |
 | `docs/agents/` | Review checklist, the in-game smoke-test guide and the test run |
@@ -63,19 +69,23 @@ Run from the repository root. `bun install` once installs Biome, StyLua, rumdl a
 | `bun run wfg:sync` | Refresh the local wowforeverguides.com cache |
 | `bun run textures:build`, `bun run check:textures` | Redraw Lustre's textures and their `Manifest.lua` from `scripts/textures.ts` and the files it imports; check the files on disk match |
 | `bun scripts/icons.ts build`, `bun run check:icons` | Redraw the AddOn-list icons; check them |
-| `bun scripts/circles/build.ts check`, `bun tools/lustre-art/fit.ts check`, `bun tools/lustre-arrows/build.ts check`, `bun tools/info-bar-art/build.ts check`, `bun tools/day-arc-art/build.ts check`, `bun tools/scene-art/build.ts check` | Draw Lustre's class circles again, fit its realistic images again, draw its arrows again, or cut the Info Bar's looks, the scenes of Day and Night or the photoreal scenes again, and compare every pixel with the shipped files. Not part of `check`: run the one you changed |
+| `bun scripts/circles/build.ts check`, `bun tools/lustre-art/fit.ts check`, `bun tools/lustre-arrows/build.ts check`, `bun tools/info-bar-art/build.ts check`, `bun tools/day-arc-art/build.ts check`, `bun tools/scene-art/build.ts check`, `bun tools/cast-bar-art/build.ts check`, `bun tools/flight-art/build.ts check`, `bun tools/tooltip-art/build.ts check` | Draw Lustre's class circles again, fit its realistic images again, draw its arrows again, or cut the Info Bar's looks, the scenes of Day and Night, the photoreal scenes, or the art of the cast bar, Flights and the tooltips again, and compare every pixel with the shipped files. Not part of `check`: run the one you changed |
 | `bun scripts/circles/sheet.ts [--r <radius>] [design...]` | Draw the class circles, full and narrow, as the game shows them, into `dist/sheets/` |
 | `bun scripts/cursor-textures.ts build`, `check`, `sheet` | Draw the Cursor page's textures again, compare them with the shipped files, or draw every look on snow, grass and in a cave into `dist/sheets/` |
+| `bun scripts/arrow-layout-textures.ts build`, `check`, `sheet` | The same for the Ring and the Pill of the Arrows page, into `dist/sheets/arrow-layouts.png` |
 | `bun scripts/banner-textures.ts build`, `check`, `sheet` | The same for the art of Banners and Scenes, into `dist/sheets/banners.png` |
-| `bun scripts/frame-art-textures.ts build`, `check`, `sheet`; `bun scripts/festive-textures.ts build`, `check`, `sheet` | The same for the weather and for the festive decorations |
+| `bun scripts/frame-art-textures.ts build`, `check`, `sheet`; `bun scripts/festive-textures.ts build`, `check`, `sheet`; `bun scripts/shape-textures.ts build`, `check`, `sheet` | The same for the weather, for the festive decorations, and for the shapes of the unit frames (into `dist/shapes/` until they ship) |
 | `bun scripts/circles/pack.ts build [id...]`, `check`, `draw`; `bun scripts/circles/pack-a-sheet.ts`, `pack-b-sheet.ts` | Draw and pin the circles of Lustre Circles; check the files; draw all again and compare (about two minutes); draw their sheets |
 | `bun tools/bar-texture-art/build.ts build`, `check` | Cut the realistic bar textures and pin them; cut them again and compare (needs ImageMagick) |
 | `bun scripts/sheet.ts bar`, `bun scripts/sheet.ts portrait` | Draw textures as the game shows them, on bars or portraits, into `dist/sheets/` |
 | `bun scripts/info-bar-sheet.ts` | Draw the Info Bar's icons and looks as the game shows them, into `dist/sheets/` |
 | `bun scripts/day-arc-sheet.ts` | Draw every border style on the arch, low arc and ring of Day and Night, on dark, snow and grass, and at tile size, into `dist/sheets/` |
 | `bun scripts/scene-sheet.ts [scene...]` | Draw each photoreal scene at five moments over snow, grass and night, into `dist/sheets/` |
+| `bun scripts/flight-window-sheet.ts`, `bun scripts/buff-border-sheet.ts` | Draw the flight window and the postcard, or every border style on buff and debuff icons, into `dist/sheets/` (needs ImageMagick) |
+| `bun scripts/cast-art-sheet.ts [school...]` | Draw the cast bar's decorations as the game shows them, on dark ground, snow and grass, into `dist/sheets/` |
 | `bun run lustre:build`, `bun run check:lustre` | Rewrite Lustre's `Data/` (the V2 palette as hex, gradients, gradient palettes, licenses) from `tools/v2-palette` and `tools/v2-gradients` with `scripts/lustre.ts`; check the files on disk match |
 | `bun run overview:build`, `bun run check:overview`, `bun scripts/overview.ts mascot` | Write each Overview page and store text from `tools/overview/`; check them; remake the mascot pictures (needs ImageMagick) |
+| `bun run welcome:build`, `bun run check:welcome`, `bun scripts/welcome.ts cut`, `bun scripts/welcome-sheet.ts` | Write the shared window and its words into each AddOn (ADR-0198); check them, with `--release <AddOn>` also the pictures and the news; cut the pictures from the owner's screenshots; draw the window into `dist/sheets/welcome.png` |
 | `bun run check:provenance` | The pinned pictures are the approved ones, V2 colors have their notice, and no shipped texture matches a file in the owner's reference folders (ADR-0051; missing folders are skipped) |
 | `bun run fonts:fetch`, `bun run fonts:build`, `bun run check:fonts` | Download the pinned fonts and their licenses (needs network); write Lustre's `Fonts/Catalog.lua`; check hashes, licenses, the catalog and the budget |
 | `bun run palette:sync --tokens <dir> --product <dir>`, `bun run check:palette` | Refresh `tools/v2-palette/` from the owner's V2 checkout, then run `bun run lustre:build`; check the copies |
@@ -91,7 +101,7 @@ The full rules are in `.claude/rules/forever-lua.md`, which loads when you touch
 - **Secret values** (ADR-0016): combat data an AddOn may display but not read. Health is always secret, power nearly always, auras and cooldowns under restrictions. Never compare, do arithmetic on, concatenate, measure or use one as a table key; pass it to a setter that accepts secrets. Check with `issecretvalue` before any other use.
 - **Combat lockdown:** in combat, AddOn code cannot move, show, hide, resize or reconfigure protected frames. Queue the change until combat ends.
 - **Taint** (ADR-0016): post-hook Blizzard code with `hooksecurefunc` or `HookScript`; never replace Blizzard functions or write fields onto Blizzard frames or tables; check `IsForbidden()` first.
-- **Errors are never swallowed** (ADR-0117): Lustre and Guide Tandem go through `ns.Try`, `ns.Report` and `ns.Guard`, Lightning Bug through `Capture.Try` and `Capture.Fault`. No bare `pcall` that drops the error.
+- **Errors are never swallowed** (ADR-0117): Lustre, Guide Tandem and Sundry go through `ns.Try`, `ns.Report` and `ns.Guard`, Lightning Bug through `Capture.Try` and `Capture.Fault`. No bare `pcall` that drops the error.
 - No `loadstring`, `RunScript`, `setfenv` or `getfenv` (ADR-0008). Actions are functions or named commands.
 - Never trust memory for an API: check it with `bun run api <name>` (the `wow-api-lookup` skill).
 
@@ -113,7 +123,7 @@ We use the community libraries AddOn developers commonly use instead of building
 | wowforeverguides.com | Yes, from `.cache/` | No verbatim text: our own words plus a link |
 | warcraft.wiki.gg and other community docs | Yes | Facts only, with a link |
 
-All of our own work here is All Rights Reserved (ADR-0134): never put an open-source license or header on it.
+All of our own work here is All Rights Reserved (ADR-0134): never put an open-source license or header on it. The one exception is the folder of the planned LibForeverSpells, which is MIT (ADR-0185).
 
 ## Working agreements
 
@@ -131,7 +141,7 @@ All of our own work here is All Rights Reserved (ADR-0134): never put an open-so
 
 ## Git
 
-- Conventional Commits: `type(scope): subject`, subject lower-case, no period. Scopes are in `scripts/commit-scopes.ts`: `lbug`, `lustre`, `tandem`, `lcircles` (one per AddOn in `scripts/addons.ts`), plus `repo`, `ci`, `tools`, `docs`, `deps`, `release`, `agents`, `store`. The commit-msg hook checks it.
+- Conventional Commits: `type(scope): subject`, subject lower-case, no period. Scopes are in `scripts/commit-scopes.ts`: `lbug`, `lustre`, `tandem`, `sundry`, `lcircles` (one per AddOn in `scripts/addons.ts`), plus `repo`, `ci`, `tools`, `docs`, `deps`, `release`, `agents`, `store`. The commit-msg hook checks it.
 - Commit only when the owner asks. Never push to `main`. Never push, merge, tag or release unless asked.
 - Releases go through release-please pull requests. Never tag by hand and never edit `## Version` or `Version.lua` (the `release-addon` skill).
 - Never bypass Git hooks with `--no-verify`.

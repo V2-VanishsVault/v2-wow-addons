@@ -4,7 +4,7 @@ Design, 2026-12-31. Nothing is built yet. It is in the first release ([ADR-0181]
 
 The rule comes from the owner ([ADR-0145](../decisions/ADR-0145-the-helpers-addon-repeats-nothing.md)): helpers that DaylightUI and its plugins do not have, and nothing they do have. The search behind it is [research 38](../research/38-quality-of-life-gaps.md). This plan checks each helper again.
 
-The name is not decided. This plan uses **Sundry** as the working name.
+The name is **Sundry**: the owner chose it on 2026-12-31 ([ADR-0183](../decisions/ADR-0183-the-helpers-addon-is-sundry.md)).
 
 How sure we are of something is marked like this:
 
@@ -27,6 +27,37 @@ A new plugin in DaylightUI's options, with an Overview page and four pages of se
 | Picture at each level | Takes a screenshot when you gain a level |
 
 Two of them hang on a probe: unwanted buffs and muted sounds. If the game refuses, that helper is left out, not built halfway.
+
+## Thanks for a buff (owner, 2026-12-31, built, not tested in the game)
+
+As built: [ADR-0206](../decisions/ADR-0206-thanks-for-a-buff-finds-out-what-the-game-allows.md). The questions under "Probe first" are still open. The card finds the answers out by itself.
+
+The owner removed the AddOn Manners and misses its thank-you. The wish: the same, but more fancy. It goes into Sundry, as a small helper that is off at the start.
+
+- **What the player sees:** a small card slides in: the portrait of who buffed you, the name in the class color, the icon and name of the buff, and a short sparkle. A click thanks them. It goes by itself after a few seconds.
+- **Three ways to answer,** each with a switch of its own, in any mix (owner, 2026-12-31):
+
+| Way | When it goes out | What the player sets |
+| --- | --- | --- |
+| Emote | On a click on the card | Which emote |
+| Whisper | By itself | A list of messages; one is picked at random |
+| Buff back | On a press of its own button on the card | On or off |
+
+- **The list of messages** starts with a few of ours. The player can change, add and remove them, and put ours back. `{name}` and `{buff}` in a message become the name and the buff. The same message never comes twice in a row. An empty list sends nothing, and the page says so.
+- **The card** tells what has gone out, for example "Whispered: Thank you!". With the emote off, a click does nothing and the card shows no hint to click.
+- **More settings:** only strangers, or group members too; where the card stands.
+- **Never a nuisance:** each person is thanked once in ten minutes, and at most three messages go out in a minute, whatever happens. Buffs on the whole group make one card. Nothing in a raid or a battleground.
+- **In a fight** the game hides who cast a buff, and may refuse the emote. The card then does not come.
+- **Probe first:**
+  - Does the game name the caster of a buff when it is a stranger who is not your target and not in your group? If not, the helper works for group members, your target and players with a nameplate.
+  - May an AddOn whisper without a click?
+  - Does a secure button cast our buff on that person, for a stranger with a nameplate too, and is the player's own target the same afterwards? Does the game pick a lower rank by itself for somebody of a low level?
+  - Does `C_ChatInfo.PerformEmote` with a name work from a click?
+- **From Manners** ([research 45](../research/45-how-manners-thanks.md)), ideas only: strangers are named only while friendly nameplates are on, so the page says so and shows whether they are. Two possible givers name nobody: no card then. The messages wait one to three seconds.
+- Another AddOn has this already, so it is an exception from ADR-0145 that the owner asked for. If Manners runs, ours stands aside.
+- **Buff back** (owner, 2026-12-31; `/say` is left out). A button on the card with the icon of your buff. It shows only when your class has a buff for others, you know it, and we can see that the person lacks it. The game casts, in the player's press, through its secure button. Such a button cannot be shown, moved or hidden in a fight, so the card goes away as a fight begins. Mage Table offers the same to mages for everybody nearby; ours is only for who buffed you.
+
+**Scrolls and elixirs are not built.** DaylightUI has the reminder: "Scrolls and elixirs" among its missing buffs, chosen by stat for each class. No stat is ticked at the start, so nothing shows until the player picks one.
 
 ## The name
 
@@ -268,7 +299,7 @@ Left out of the first set, with a reason:
 
 ## Probes
 
-The chat box holds 255 letters, and some of these lines are longer. So the builder puts them all in a small throwaway AddOn, `SundryProbe`, made in `dist/`, which Git ignores. `/sprobe 1` to `/sprobe 8` run them without the `/run`. It is never committed or released.
+The chat box holds 255 letters, and some of these lines are longer. So the test AddOn `tools/probe/LustreProbe/` holds them all, with a button each, beside the probes of the other plans. It never ships. [Its README](../../tools/probe/README.md) tells what each answer decides. The lines below show what is asked.
 
 `C_Timer.After` matters: it runs the call without a click, as a helper would. All of them are for outside a fight.
 
@@ -482,7 +513,7 @@ Numbers are given when they go into `docs/next-test.md`. Use easy hostile mobs f
 
 ## What the owner decides
 
-1. **The name.** Recommended: Sundry. Before it is reserved, look for it on CurseForge and Wago.
+1. **The name.** Decided: Sundry. Before it is reserved, look for it on CurseForge and Wago.
 2. **The mascot's pose** for the Overview page. Recommended: he unpacks a small leather bag.
 
 Everything else above is decided here, and can change after the test.

@@ -1,6 +1,6 @@
 # Contributing to V2 WoW AddOns
 
-This repository holds three World of Warcraft: Forever AddOns: **Lustre** (a plugin for DaylightUI), **Guide Tandem** (a plugin for DaylightUI and guide AddOns such as Polestar) and **Lightning Bug** (the error catcher). Each is checked, versioned and released on its own ([ADR-0011](docs/decisions/ADR-0011-monorepo-layout-and-per-addon-releases.md)).
+This repository holds four World of Warcraft: Forever AddOns: **Lustre** (a plugin for DaylightUI), **Guide Tandem** (a plugin for DaylightUI and guide AddOns such as Polestar), **Sundry** (a plugin for DaylightUI with small helpers) and **Lightning Bug** (the error catcher). Each is checked, versioned and released on its own ([ADR-0011](docs/decisions/ADR-0011-monorepo-layout-and-per-addon-releases.md)).
 
 Every change reaches `main` through a pull request. This page is what a pull request has to meet. Review comes back on these points first.
 
@@ -62,7 +62,7 @@ Or pass the folder each time: `bun run dev:link --addons "/path/to/AddOns"`. A r
 [Conventional Commits](https://www.conventionalcommits.org): `type(scope): subject`.
 
 - **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- **Scopes:** one per AddOn, `lustre`, `tandem` (Guide Tandem) and `lbug` (Lightning Bug), then the shared parts: `repo`, `ci`, `tools`, `docs`, `deps`, `release`, `agents`, `store`. The list lives in `scripts/commit-scopes.ts`.
+- **Scopes:** one per AddOn, `lustre`, `tandem` (Guide Tandem), `sundry` and `lbug` (Lightning Bug), then the shared parts: `repo`, `ci`, `tools`, `docs`, `deps`, `release`, `agents`, `store`. The list lives in `scripts/commit-scopes.ts`.
 - **Subject:** one plain sentence, lower-case first word, no period, at most 100 characters, saying what changes for the player: `fix(lbug): keep the bug button in place after a reload`, `feat(lustre): add a border style for tooltips`.
 - **Breaking changes** add `!` before the colon: `feat(lbug)!: replace the saved settings, old ones are lost`.
 
@@ -90,7 +90,7 @@ CI runs these, and so does the pre-push hook. Run them yourself before you push:
 | `bun run lint:fix`, `bun run format` | Fix what the linters can fix |
 | `bun run test` | Bun unit tests for `scripts/` and `tools/` |
 | `bun run test:lua` | Every AddOn's headless Lua tests |
-| `luajit tests/run.lua tests/LightningBug` | One AddOn's Lua tests (`tests/Lustre`, `tests/GuideTandem`, `tests/LightningBug`) |
+| `luajit tests/run.lua tests/LightningBug` | One AddOn's Lua tests (`tests/Lustre`, `tests/GuideTandem`, `tests/Sundry`, `tests/LightningBug`) |
 | `bun run check:addons` | Every `.toc`: fields, Interface, version, the files it lists. No script or source file (`.ts`, `.py`, `.svg` and the like) in an AddOn folder: those live in `scripts/` or `tools/` |
 | `bun run check:palette` | The V2 palette copies in `tools/v2-palette` are complete and valid, with their license and notice ([ADR-0023](docs/decisions/ADR-0023-colors-from-the-v2-palette-with-themes-from-any-family.md)) |
 | `bun run check:gradients` | `sampler.json` and `picks.json` in `tools/v2-gradients` agree, every value parses, and that folder holds only its allowed files; no catalog needed ([ADR-0037](docs/decisions/ADR-0037-keep-the-full-v2-gradient-packs-out-of-the-repository.md)) |
@@ -125,7 +125,7 @@ The Lua tests run outside the game against small stubs of the WoW API ([ADR-0017
 | Workflow | Check name | Runs |
 | --- | --- | --- |
 | `repo.yml` | Repository checks | Biome, rumdl, the unit tests, the pull request title, StyLua, luacheck and the Lua 5.1 parse on `tests/`, every `.toc`, the checks of every generated file (palette, gradients, Lustre's data, textures, pictures, icons, Overview pages) and `check:repo` |
-| `lustre.yml`, `guide-tandem.yml`, `lightning-bug.yml` | Lustre CI, GuideTandem CI, LightningBug CI | When the change reaches that AddOn (its folder, its tests, its workflow, a shared file, or one of its `extraPaths` in `scripts/addons.ts`, such as the scripts that draw its textures): its `.toc`, luacheck, StyLua, the Lua 5.1 parse, the forbidden-API scan, its Lua tests and its package. The packaged zip is attached to the run. |
+| `lustre.yml`, `guide-tandem.yml`, `sundry.yml`, `lightning-bug.yml` | Lustre CI, GuideTandem CI, Sundry CI, LightningBug CI | When the change reaches that AddOn (its folder, its tests, its workflow, a shared file, or one of its `extraPaths` in `scripts/addons.ts`, such as the scripts that draw its textures): its `.toc`, luacheck, StyLua, the Lua 5.1 parse, the forbidden-API scan, its Lua tests and its package. The packaged zip is attached to the run. |
 
 Adding an AddOn means a folder in `addons/`, an entry in `scripts/addons.ts`, a workflow like the ones above, a release-please entry and a `tests/<Name>` folder. `bun run check:repo` lists whatever is missing.
 

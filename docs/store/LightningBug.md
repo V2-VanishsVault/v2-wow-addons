@@ -18,6 +18,14 @@ See which AddOn is to blame and what the error means, in plain words.
 
 One click selects it, ready to copy. Your character and realm names are taken out.
 
+## See what AddOns cost
+
+A table and a graph show how much time each AddOn takes.
+
+## A look behind the scenes
+
+See what the game refused an AddOn, which global names AddOns use, and which game settings differ from their default.
+
 ## What you need
 
 Works on its own. Replaces BugGrabber and BugSack.

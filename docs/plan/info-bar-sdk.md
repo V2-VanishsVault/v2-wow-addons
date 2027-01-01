@@ -1,6 +1,6 @@
 # Info Bar SDK: items from other AddOns
 
-The owner's wish: "We could provide an Info Bar SDK as well." It is in the first release ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds.md)). Nothing here is built yet. It replaces the section "Later: items from other authors" of [info-bar.md](info-bar.md).
+The owner's wish: "We could provide an Info Bar SDK as well." It is in the first release ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds.md)). Build steps 1 to 5 are built and covered by specs, and none of it has been seen in the game. LibDataBroker (step 7) waits for the owner. `addons/Lustre/API.md` is a proposal until the first release, and it gives no license yet. It replaces the section "Later: items from other authors" of [info-bar.md](info-bar.md).
 
 **In short:** Lustre gets one global, `LustreAPI`. Another AddOn asks it for the Info Bar with a version, gets a handle, and adds items: plain data, no frames. Everything it gives is checked before our bar draws it. An error stops that one item and names that AddOn. No library goes into the other AddOn.
 
@@ -49,7 +49,7 @@ EventUtil.ContinueOnAddOnLoaded("Lustre", function()
 end)
 ```
 
-- `LustreAPI.InfoBar(addon, major, minor)` gives the handle, or `nil` and a word: `"addon"` (no such folder), `"old"` (this Lustre is older than asked), `"gone"` (that major has ended), `"off"` (DaylightUI refuses plugins). The same AddOn and major get the same handle.
+- `LustreAPI.InfoBar(addon, major, minor)` gives the handle, or `nil` and a word: `"addon"` (no such folder), `"old"` (this Lustre is older than asked), `"gone"` (that major has ended), `"version"` (major or minor is not a number), `"off"` (DaylightUI refuses plugins). The same AddOn and major get the same handle.
 - `LustreAPI` is `nil` when Lustre is not there, or when DaylightUI is missing or too old: `Core/Plugin.lua` then sets no `ns.me`, and the file returns as every other one does.
 - It sets no permission. An AddOn can give another's name; nothing in Lua can prevent that, and nothing is gained by it.
 
@@ -70,11 +70,11 @@ end)
 - `LustreAPI.InfoBar` has a **major** and a **minor**, apart from Lustre's own version. It starts at 1.0. `LustreAPI.versions.InfoBar` is `{ 1, 0 }`, to read.
 - **Minor** goes up when something is added. Nothing that worked may change. An author asks for the lowest minor that has what they use.
 - **Major** goes up when something promised changes or goes. The old major keeps working beside the new one until its end date, because each major has a builder of its own: `MAJORS[1]` makes the handle, and a later `MAJORS[2]` leaves it alone.
-- **End of support:** a date in the changelog, in `API.md`, in the types (`---@deprecated`) and in `LustreAPI.Check`. At least 180 days after the release that announces it. Nothing is taken away before the date, and only by an update: no code compares dates, or an item would stop by itself on some morning.
+- **End of support:** a date in the changelog, in `API.md`, in the types (`---@deprecated`) and in `LustreAPI.Check`. At least 180 days after the release that announces it is the proposal; `API.md` says that it is not decided. Nothing is taken away before the date, and only by an update: no code compares dates, or an item would stop by itself on some morning.
 - **Promised:** the handle's calls, the fields of an item, of a cell and of a row, the tooltip's calls, the color words, the icon names listed in `API.md`, the words of refusal, and the saved id.
 - **Not promised:** sizes, looks, order in the menus, how often we ask, and everything not in `API.md`.
 
-`LustreAPI.Check("Angler")` is for authors. It prints in chat: the version asked for, each item and whether it is shown, what was refused and why, and what is deprecated with its end date. Players get no deprecation lines.
+`LustreAPI.Check("Angler")` is for authors. It prints in chat: the version asked for, each item and whether it is shown, what was refused and why, and the end date of the major asked for, once it has one. Single fields have no end date: taking one away needs a new major. Players get no such lines.
 
 ## The handle
 
@@ -106,7 +106,7 @@ No call raises an error into the author's file: a refused item must not stop the
 | `options` | | A list of rows, below |
 | `tooltip(tip, get)` | | Left out: the name and "From Angler." |
 | `click(button, frame)` | | `"LeftButton"` or `"RightButton"`. `frame` only to open a menu at, with `MenuUtil.CreateContextMenu` |
-| `broker` | | The name of the author's own LibDataBroker object, so that it is not offered twice |
+| `broker` | | With step 7, as minor 1.1: the name of the author's own LibDataBroker object, so that it is not offered twice. Not in 1.0 |
 
 **A cell:** `{ text, color, dim, icon, label, bar = { value, max, color } }`. At most 6 cells. `text` and `label` are plain strings or numbers of up to 60 letters; color, picture and link codes are taken out. On an upright bar a text wraps to at most three lines. `custom`, `solidColor` and the separate `secret` field of our own items do not exist here.
 
@@ -126,7 +126,7 @@ A list, not a function, so that it can be checked when the item is added. All ha
 | `"choice"` | `choices = { { id, label } }` | `Kit.MenuRow` from `PageKit.lua`, which gets its `current` and `choose` from us |
 | `"text"` | no `key` | A line of words |
 
-Names of our own instead of DaylightUI's rows: then a change there is ours to absorb, and not every author's. At most 20 rows. `ownRow` in `Page.lua` already makes the short key long and hides the row while another item is in focus.
+Names of our own instead of DaylightUI's rows: then a change there is ours to absorb, and not every author's. At most 20 rows, a label of at most 48 letters (200 for `text`), 40 choices. Our list of choices cannot be grayed out, so a choice that is `disabled` offers only the one in use. `ownRow` in `Page.lua` already makes the short key long and hides the row while another item is in focus.
 
 ### The tooltip
 
@@ -134,17 +134,18 @@ Names of our own instead of DaylightUI's rows: then a change there is ours to ab
 
 - When the first call is not `Title`, we put the item's name there.
 - At most 40 lines. Then "and more" stands at the end.
+- What the author writes is kept first, and drawn when their function came to its end. So an error in the middle leaves no half a tooltip.
 - It works only while the tooltip is being filled. An author who keeps `tip` and calls it later would write on a tooltip that belongs to someone else by then, so later calls do nothing and are reported.
 - `Buttons` is not offered: it puts secure buttons under the pointer. `Source` is ours: "From Angler."
 
 ## How it works
 
-One new file, `InfoBar/Public.lua`, after `InfoBar\Bars.lua` and before the first item in the `.toc`. It turns an author's item into one for `IB.Register`, with every function wrapped. `Items.lua`, `View.lua` and `Tip.lua` keep their shape.
+One file, `InfoBar/Public.lua`, after `InfoBar\Bars.lua` and before the first item in the `.toc`. It turns an author's item into one for `IB.Register`, with every function wrapped. `Items.lua`, `View.lua` and `Tip.lua` keep their shape.
 
 - **Checked copies.** The item is copied field by field. What `cells` gives is copied into a table kept for that item, so a read makes little garbage. This matters beyond tidiness: `IB.Draw` runs inside `IB.Guard` (`flush` in `Items.lua`), and an error in `View.lua`, for example `SetValue(nil)`, stops **all** bars until a reload. So nothing unchecked may reach the view.
 - **Calls.** `xpcall(fn, handler, ...)`, where `handler` calls `ns.Report`. It runs while the author's function is still on the stack, so an error catcher sees their files and lines. After a `pcall`, as in `ns.Try`, the stack would be ours. Blizzard passes arguments through `xpcall` in the same way (`Blizzard_SharedXMLBase/FunctionUtil.lua`, line 4). Probe 2 makes sure.
 - **Draws.** The wrapped `event` always answers `false` and asks for an update. Updates wait 0.1 seconds and are joined, then go to `IB.Refresh`.
-- **Events.** Each name goes through `C_EventUtils.IsEventValid` when the item is added. `COMBAT_LOG_EVENT` and `COMBAT_LOG_EVENT_UNFILTERED` are refused by name: the combat log is closed to AddOns, and a blocked call would be blamed on Lustre, whose frame it is.
+- **Events.** Each name goes through `C_EventUtils.IsEventValid` when the item is added. `COMBAT_LOG_EVENT` and `COMBAT_LOG_EVENT_UNFILTERED` are refused by name, with every other event that begins with `COMBAT_LOG_`: the combat log is closed to AddOns, and a blocked call would be blamed on Lustre, whose frame it is. So are events for which `C_EventUtils.IsCallbackEvent` says yes, because a frame cannot hear them.
 - **Availability.** `bar.Update` compares `IB.Available` with the last answer. When it changed, it calls `IB.Apply` and `API.RefreshOptions`.
 - **The owner's name** is the `Title` of their `.toc` by `C_AddOns.GetAddOnMetadata`, in `ns.Try`, without color codes, else the folder.
 - **The player's switch.** With `infoBar.others` off, the wrapped `available` answers `false` without asking the author. Nothing of theirs runs then.
@@ -243,11 +244,13 @@ It is a file of its own, `InfoBar/Broker.lua`, on the same checks. If the owner 
 | `addons/Lustre/InfoBar/Page.lua` | Shared: menu, note, broken text, late card, switches |
 | `addons/Lustre/InfoBar/Settings.lua` | Shared: `IB.CleanText(text, most)` taken out of `IB.CleanName` |
 | `addons/Lustre/InfoBar/Items.lua` | Shared: `from` in `IB.Items()`, and a call to the page for late items |
-| `addons/Lustre/Core/Plugin.lua`, `addons/Lustre/Lustre.toc` | Shared: two defaults, one or two lines |
+| `addons/Lustre/Core/Plugin.lua`, `addons/Lustre/Lustre.toc` | Shared: the default of `others` and one line; `broker` and its line with step 7 |
 | `addons/Lustre/API.md` | New |
-| `examples/LustreInfoBarExample/` | New: `.toc`, `Example.lua`, `LICENSE` |
+| `examples/LustreInfoBarExample/` | New: `.toc`, `Example.lua`, `README.md`, which says that no license is given yet. A `LICENSE` after the owner's answer |
 | `types/lustre-api.lua` | New |
-| `tests/Lustre/infobar_public_spec.lua`, `infobar_broker_spec.lua`, `infobar_example_spec.lua` | New |
+| `tests/Lustre/infobar_public_spec.lua`, `infobar_public_page_spec.lua`, `infobar_example_spec.lua`, and their helper `infobar_public.lua` | New |
+| `tests/Lustre/infobar_broker_spec.lua` | New, step 7 |
+| `addons/Lustre/PageKit.lua` | Shared: `Kit.AddCard` takes the card to follow |
 | `tests/Lustre/infobar_api_v1.txt` | New: the promised names |
 | `.luacheckrc`, `package.json`, `scripts/addons.ts`, `scripts/dev-link.ts` | Shared: the global; `examples` in the Lua checks and in Lustre's `extraPaths`; `--examples` for dev-link |
 | `docs/decisions/`, `docs/plan/info-bar.md`, `addons/Lustre/CLAUDE.md`, `addons/Lustre/README.md`, root `CLAUDE.md`, `docs/next-test.md` | Shared: the ADRs, and pointers to this |
@@ -276,14 +279,14 @@ Steps 1 to 5 need no answer from the game.
 - **Errors:** each function of an item raises one. The others still draw, `ns.infoBarError` stays `nil`, the handler gets the author's message once, unchanged.
 - **Bad values:** every field of a cell and of a row gets `nil`, a table, a function, `NaN` and a secret. The bars live.
 - **Secrets:** allowed places show one without reading it, all others refuse it.
-- **Limits:** 100 updates in a second give at most ten reads; 200 tooltip lines give 40; a kept `tip` does nothing later.
+- **Limits:** 100 updates in a second give at most ten reads; 500 tooltip lines give 40; a kept `tip` does nothing later.
 - **Off means off:** with `others` off, or the item on no bar, no function of the author runs but those of the page, and no event is registered.
 - **Places stay:** a boot without the AddOn and one with it again give the same place and settings.
 - **Broker:** launchers, and data sources that are empty or show only their name, are not offered; a text that comes later is found; a name taken by `broker` is not offered twice; no library, no error.
 
 ## Probes
 
-None of them holds up building. Each is typed in chat.
+None of them holds up building. **All three were answered on 2026-12-31, as hoped** ([research 43](../research/43-answers-of-the-probe-addon.md)).
 
 1. **Is waiting for an AddOn that is not installed quiet?**
 

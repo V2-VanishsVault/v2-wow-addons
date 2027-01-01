@@ -35,13 +35,19 @@ Everything is checked with the headless tests only, unless the work log says oth
 
 Owner, 2026-12-31 ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds.md)). Each has a plan first; what only the game can show is tried there first.
 
-- [ ] Tooltips: our look on DaylightUI's rich card, with a picture for each class ([lustre-tooltips.md](lustre-tooltips.md)).
-- [ ] Presets: whole looks with one click ([presets.md](presets.md)).
-- [ ] New shapes for unit frames ([unit-shapes.md](unit-shapes.md)).
-- [ ] Combat text with spell icons and new animations ([combat-text.md](combat-text.md)).
-- [ ] The Info Bar SDK, for items of other AddOns ([info-bar-sdk.md](info-bar-sdk.md)).
-- [ ] The AddOn of small helpers ([helpers-addon.md](helpers-addon.md)). It needs a name from the owner.
-- [ ] Lightning Bug's bigger window: tabs, search, pages, graphs, reports to authors ([lightning-bug.md](lightning-bug.md)). The owner's wishes are under "Lightning Bug: the details" below.
+- [ ] Tooltips: our look on DaylightUI's rich card, with a picture for each class ([lustre-tooltips.md](lustre-tooltips.md)). Page built, class circles stand in; the nine pictures are open (ADR-0188).
+- [ ] The cast bar by school, with moving decorations ([cast-schools.md](cast-schools.md)).
+- [ ] Presets: whole looks with one click ([presets.md](presets.md)). Built (ADR-0187).
+- [ ] New shapes for unit frames ([unit-shapes.md](unit-shapes.md)). Pictures drawn; waits for the probe (ADR-0192).
+- [ ] Combat text with spell icons and new animations ([combat-text.md](combat-text.md)). On you: built. On the target: waits for the probe (ADR-0189).
+- [ ] The Info Bar SDK, for items of other AddOns ([info-bar-sdk.md](info-bar-sdk.md)). Built; three questions for the owner (ADR-0190).
+- [ ] The AddOn of small helpers ([helpers-addon.md](helpers-addon.md)). It is Sundry (ADR-0183). Five helpers built (ADR-0194); three wait for the probe.
+- [ ] Lightning Bug's bigger window: tabs, search, pages, graphs, reports to authors ([lightning-bug.md](lightning-bug.md)). Pages, tabs, search, Pin and Ignore are built (ADR-0191). The owner's wishes are under "Lightning Bug: the details" below.
+- [ ] One window for the welcome, the news and the overlaps ([welcome-and-overlaps.md](welcome-and-overlaps.md)). Built, not seen in the game (ADR-0198, ADR-0205). The 27 pictures are open.
+- [ ] Arrows in two more layouts, Ring and Pill ([lustre.md](lustre.md), "Two more layouts"). Owner, 2026-12-31. Built, not seen in the game (ADR-0203).
+- [ ] Border styles on the icons of buffs and debuffs ([lustre.md](lustre.md), "Buff and debuff icons"). Owner, 2026-12-31. Built, not seen in the game (ADR-0204).
+- [ ] A thank-you when somebody buffs you, in Sundry ([helpers-addon.md](helpers-addon.md), "Thanks for a buff"). Owner, 2026-12-31. Built, not seen in the game (ADR-0206).
+- [ ] Flights with pictures of the places, and a postcard on landing ([flights.md](flights.md)). Steps 1 to 8 built, not seen in the game (ADR-0199). Left: the pictures and their pack.
 
 ## Then: the store pages
 
@@ -106,6 +112,7 @@ The owner's wishes for the bigger window, which is part of the first release.
 
 ## Later
 
+- [ ] LibForeverSpells, a spell library that any developer can add ([spell-library.md](spell-library.md)). MIT (ADR-0185). After the first release.
 - **Player pages on vanishsvault.com/learn** ([ADR-0036](../decisions/ADR-0036-player-and-developer-documentation-on-vanishsvault-com-learn.md)).
 
 ## Open questions for the owner

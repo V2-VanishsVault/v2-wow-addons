@@ -127,6 +127,15 @@ The mode's value is `customGradient` unless the table says otherwise. The colors
 
 Every class has a circle: three for mages, two for warlocks (Fumes is their first), one for each of the others.
 
+### Buff and debuff icons (owner, 2026-12-31, built, not yet seen in the game)
+
+[ADR-0204](../decisions/ADR-0204-border-styles-on-buff-and-debuff-icons.md). `AuraBorders.lua` puts the player's border style on the icons of the buff bars and on the buffs of the unit, party and raid frames. The place "Buffs and debuffs" (`borderFor.buff`) follows Small icons until the player picks.
+
+- It uses DaylightUI's `Paint` for the kind "aura" and claims `edge` (buff bars' buffs) and `border` (unit frames' buffs). A debuff's edge is never claimed: our border goes around it, at most 2 pixels and half the gap to the next icon. The gap is the player's setting. An icon does not say on which frame it is, so the smallest gap of the rows that show counts.
+- The width is the one set in DaylightUI for these icons, so the place has no Border width. Where that is 0, there is no border of ours. No shine, glow, gems or finishes.
+- The game locks these buttons in a fight. An icon made in a fight has DaylightUI's border until it ends.
+- The place is not in `PLACES`: a pick lays out no window or frame again.
+
 ## Arrows page
 
 [ADR-0113](../decisions/ADR-0113-arrows-in-lustre.md) has the decisions, [research 31](../research/31-navigation-arrows.md) the facts. The page is `Lustre.arrows`, the fifth. The live example is pinned above it: a large arrow and one as tall as in game. They turn while the page is open and DaylightUI's motion is on. It keeps room for the largest size from the start. A line says why an arrow does not show, with a button when it is only switched off. One card, from top to bottom:
@@ -147,6 +156,20 @@ Every class has a circle: three for mages, two for warlocks (Fumes is their firs
 An arrow of an AddOn names it in `addon`. While its switch is on and the arrow is not there, `Arrows.lua` asks again when that AddOn loads. `untested = true` puts "Not tested in the game yet" beside the switch.
 
 To add an arrow: a file with `ns.Arrows.Register({ ... })`, listed in the `.toc` between `Arrows.lua` and `ArrowPage.lua`, and its id in `ARROWS` in `Core/Plugin.lua`.
+
+### Two more layouts (owner, 2026-12-31, built, not tested in the game)
+
+[ADR-0203](../decisions/ADR-0203-ring-and-pill-for-the-arrows-that-show-the-way.md). A new choice "Layout" for arrows that show the way: **Arrow** as today, **Ring** and **Pill**. The owner showed a picture of both; the drawing is ours.
+
+| Layout | What it is |
+| --- | --- |
+| Ring | The arrow inside a thin ring, with a mark on the ring for north. Below it the distance, the time and the name of the target |
+| Pill | A low box. The arrow is small at its left end, the distance and the time stand to its right, the name of the target below |
+
+- Set, shape, metal and gem stay as chosen. In the Pill the arrow is always seen from above: tilted it is too small to read.
+- The mark for north turns with `GetPlayerFacing`. Without a facing, as in a dungeon, the mark is hidden.
+- The box and the ring wear the player's border style.
+- The words come from the other AddOn's own texts, which are out of sight while ours are there. DaylightUI: distance, and a name only for a gathering node. Polestar: distance, time, name, a quest timer, up or down a floor. RestedXP: distance and name. Zygor: distance, time, name and its status lines. Guidelime: distance and time, both only when switched on there. Azeroth Pilot Reloaded: distance and the lines of the step. A missing line is left out. Where a text is not as we know it, only Ring is offered, with their text left in place.
 
 ## Glow styles
 

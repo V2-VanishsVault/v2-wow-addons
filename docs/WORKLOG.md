@@ -4,6 +4,30 @@ A running record of where the work stands, newest first, so a paused session (hu
 
 ## 2026-12-31
 
+### Session 7: the parts of the first release
+
+- **Built, nothing committed or seen in the game:** Presets ([ADR-0187](decisions/ADR-0187-presets-are-lists-of-settings.md)), Tooltips (0188), Combat Text on the player (0189), LustreAPI (0190), Lightning Bug's pages (0191), the pictures of the frame shapes, and Lustre Probe (0192). Two reviews fixed nine faults.
+- **Decided by the owner:** the cast bar by school (0182), the name Sundry (0183), LibForeverSpells for after the release (0184) under MIT (0185), and shape and border of the spell icon (0186, not built yet).
+- **Sundry is built** with five of its eight helpers ([ADR-0194](decisions/ADR-0194-sundry-as-built.md)). Its review fixed seven faults. Sundry still has to be added to the agents, rules and skills in `.claude/`, which our sandbox does not let us write.
+- **Frame ends:** the owner picks the left and the right end on their own ([ADR-0193](decisions/ADR-0193-an-end-for-each-side.md)).
+- **The owner ran the quick checks of Lustre Probe:** all ten answered, nothing stands in the way ([research 43](research/43-answers-of-the-probe-addon.md)). Groups 2 to 5 are next.
+- **The cast bar by school is built and reviewed** ([plan](plan/cast-schools.md)): 126 spells by name, a decoration for each of eight looks, Fel fire for warlocks. The review fixed six faults. Not seen in the game: rows 928 to 935. Left: its settings are not in `Presets/Rules.lua`, so whole looks do not change it.
+- **The owner found the decorations too loud.** All eight are being drawn anew, small and sparse ([ADR-0195](decisions/ADR-0195-quiet-decorations-on-the-cast-bar.md)). We had read the reference's text but not looked at its pictures: look at them first next time.
+- **The decorations wind around the bar and become photoreal** (the owner's wishes). Sources: `tools/cast-bar-art/`.
+- **DaylightUI's conventions are listed** in [research 44](research/44-daylightui-conventions.md). The owner adopts them ([ADR-0196](decisions/ADR-0196-our-plugins-follow-daylightuis-conventions.md)); being built. The cast bar and portrait pages follow when their other builds are done.
+- **Faults the owner found in 3D portraits that step out:** the lower half is missing in the game, and the examples on Portraits and Cast Bar lose the portrait. Being fixed.
+- **Shape and border of the spell icon are built** (rows 939 to 943). The portraits that step out are fixed, not yet seen in the game ([ADR-0197](decisions/ADR-0197-how-the-two-halves-of-a-3d-portrait-are-laid.md), rows 936 to 938).
+- **Designed, not built:** one window for the welcome, the news and the overlaps ([ADR-0198](decisions/ADR-0198-one-window-for-welcome-news-and-overlaps.md), [plan](plan/welcome-and-overlaps.md)). It waits for the work on DaylightUI's conventions, which changes the same files.
+- **Being designed:** the flight journey and the arrival postcard, in `docs/plan/flights.md`.
+- Overnight, built and reviewed: the cast bar's photoreal decorations (ADR-0195), DaylightUI's conventions on all pages (ADR-0196), the probe's tab "7 Thanks". The flight mockup is done (ADR-0199).
+- Overnight, built and reviewed: Lightning Bug's copy dialog, Performance, CVars and Globals (ADR-0200 to ADR-0202); the review fixed 14 faults. Steps 9 and 11 wait for probes 1, 4 and 6. Looks also hold the cast bar by school, the spell icon, and all of a place's border.
+- The nine class pictures for tooltips are drafts on `dist/sheets/tooltip-classes.png`. Nothing went into the AddOn; the owner looks first.
+- Overnight, built, joined and reviewed: Ring and Pill (ADR-0203), borders on buff and debuff icons (ADR-0204), the welcome window in four AddOns (ADR-0205; 27 pictures missing, the news empty), Sundry's Thanks for a buff (ADR-0206). Three reviews of all of it together fixed 16 faults, two of them in the window's keyboard and its reload button. Nothing was seen in the game.
+- Overnight, built and reviewed: flights, steps 4 to 8 (window, strip, creature, postcard, page). The review fixed ten faults (`/reload` in the air, a level-up at landing, Alt-Z, unlock mode, long names). 54 of 58 places show a landscape. Lustre Probe has the tabs "7 Thanks" and "8 Flight".
+- The new test guide: `docs/next-test.md`, rows 839 to 1049.
+- The owner asked (2026-12-31): when the running builds are done (cast bar decorations, DaylightUI's conventions, the flight mockup, the probe's Thanks tab), write a new `docs/next-test.md`, run every check, commit, push `feat/day-arc`, and prepare it to be linked into the game. Sundry has no link there yet.
+- Next: finish the portrait fixes and the spell icon, run all checks, commit and push. Then the owner tests rows 850 to 943 and sends the report of Lustre Probe.
+
 ### Session 6: the owner's message after playing
 
 - **The owner played with the second 13 points** and sent six things. The rest "looks fantastic". What he said, the cause, and what was done:

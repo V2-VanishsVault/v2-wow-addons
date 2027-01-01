@@ -1,6 +1,6 @@
 # In-game test run
 
-This page is one ordered run through every in-game checklist in [in-game-smoke.md](in-game-smoke.md), for the three AddOns of this repository: Lightning Bug, Lustre and Guide Tandem.
+This page is one ordered run through every in-game checklist in [in-game-smoke.md](in-game-smoke.md), for the four AddOns of this repository: Lightning Bug, Lustre (with its pack Lustre Circles), Guide Tandem and Sundry.
 
 [in-game-smoke.md](in-game-smoke.md) stays the source for each feature's checklist, its setup and its "Last passed" date. This page puts the steps in an order that needs few restarts and few AddOn changes. The "From" column names the checklist and step each row comes from, or the decision it checks, so the agent can record a pass in the right place.
 
@@ -57,7 +57,7 @@ Setup: BugGrabber, BugSack, Talents Forever and Macro Vault Pro off. Sound on. S
 | 7 | `/lbug status` | "catching errors itself" and session 1 or higher | First load 2 | |
 | 8 | `/run error("lightning bug test")` | The bug button fades in near the top right, glows and pulses, and plays a sound. Note which sound: the buzz, or the game's raid-warning sound | First load 3 | |
 | 9 | Click the bug | The window opens: one problem, the plain-words line, the AddOn and place, the report below. The glow stops | First load 4 | |
-| 10 | Click Copy, press Ctrl+C (Command+C on a Mac), paste into the chat box (don't send) | The report text pastes, with `\|` shown as typed | First load 5 | |
+| 10 | Click Copy: the dialog Copy the report opens with the text selected. Press Ctrl+C (Command+C on a Mac), paste into the chat box (don't send) | The report text pastes, with `\|` shown as typed | First load 5 | |
 | 11 | Drag the bug somewhere else, right-click it and tick "Lock position", try to drag again | It moves, then says "button locked" and no longer moves | First load 6 | |
 | 14 | Fight an easy hostile mob; during the fight, `/run error("in combat")` | The button updates; no "Interface action failed because of an AddOn" | First load 9 | |
 | 15 | `/reload`, open the window, click "Session / all" | The bug stays where you put it, locked; both test errors are listed with their counts | First load 10 | |
@@ -89,15 +89,15 @@ Setup: enable BugGrabber and BugSack, with Lightning Bug. Talents Forever and Ma
 
 | # | Do | Expect | From | Result |
 | --- | --- | --- | --- | --- |
-| 24 | `/reload` | One chat line: "BugGrabber is blocking Lightning Bug, so Lua errors aren't caught. Type /lbug replace to turn off BugGrabber and BugSack for every character and reload, or click the bug." The bug shows with a red "!" even with no errors. Report the exact chat lines | Lightning Bug replaces BugGrabber 1 | |
+| 24 | `/reload`. If the welcome window asks about BugGrabber after some seconds, click "Not now" and `/reload` again: while that question is open, the chat line stays away (ADR-0205) | One chat line: "BugGrabber is blocking Lightning Bug, so Lua errors aren't caught. Type /lbug replace to turn off BugGrabber and BugSack for every character, or click the bug." The bug shows with a red "!" even with no errors. Report the exact chat lines | Lightning Bug replaces BugGrabber 1 | |
 | 25 | `/lbug status` | One line: the version, "blocked:", why, and what to do | Lightning Bug replaces BugGrabber 2 | |
-| 26 | Hover the bug, then click it | The tooltip explains the block. The window shows a notice band at the top with a "Turn off BugGrabber and reload" button. The text fits beside the button | Lightning Bug replaces BugGrabber 3 | |
+| 26 | Hover the bug, then click it | The tooltip explains the block. The window shows a notice band at the top with a "Turn off BugGrabber" button. The text fits beside the button | Lightning Bug replaces BugGrabber 3 | |
 | 27 | `/lbug warnings on`, then `/run TargetNearestEnemy()` near an enemy, then open the window | The blocked action is listed, and the notice still shows: blocked actions are caught even while BugGrabber blocks Lua errors | Lightning Bug replaces BugGrabber 4 | |
 | 28 | Click the notice's button once and wait about 4 seconds | The label changes to "Click again to confirm", then goes back by itself | Lightning Bug replaces BugGrabber 5 | |
-| 29 | Click it twice | Chat: BugGrabber and BugSack turned off for every character. Record whether the UI reloads by itself, and any Blizzard popup. If it does not reload: chat says "the game didn't let Lightning Bug reload the UI. Type /reload to finish switching.", no new problem appears, the bug does not buzz, and the notice says to type /reload, with no button. Then type `/reload` | Lightning Bug replaces BugGrabber 6 | |
+| 29 | Click it twice | Chat says "turned off BugGrabber and BugSack for every character and saved the AddOn list. Type /reload to finish." The game does not reload by itself. No new problem appears, the bug does not buzz, and the notice says to type /reload, with no button. Then type `/reload`. Report any Blizzard popup | Lightning Bug replaces BugGrabber 6 | |
 | 30 | Open the AddOn list. Set its character dropdown to another character, then to "All" | BugGrabber and BugSack are off for every character | Lightning Bug replaces BugGrabber 7 | |
 | 31 | `/lbug status` | "catching errors itself" | Lightning Bug replaces BugGrabber 8 | |
-| 32 | Turn BugGrabber back on, `/reload`, then `/lbug replace` | It turns BugGrabber off and reloads in one step. Record whether the slash command reloads by itself, and any Blizzard popup | Lightning Bug replaces BugGrabber 9 | |
+| 32 | Turn BugGrabber back on, `/reload`, then `/lbug replace` | It turns BugGrabber off and chat asks for /reload. The game does not reload by itself. Then type `/reload`. Report any Blizzard popup | Lightning Bug replaces BugGrabber 9 | |
 | 33 | With BugGrabber off, enable `!!ErrTest` in the in-game AddOn list, then `/reload` | The test error is listed once, with "First caught by the game's own error list, before Lightning Bug loaded." `/lbug status` says "1 read from the game's own error list at load." If it says the list "could not be read", AddOn code cannot read Blizzard's error frame here: report it | Lightning Bug replaces BugGrabber 10 | |
 | 34 | `/run error("errtest at load")`, then open the window | A second problem appears with count 1: it comes from `/run`, not from `ErrTest.lua`, so it is a different place. The back-filled problem still shows 1: the game's own list was read once, at load, and is never read again | Lightning Bug replaces BugGrabber 11 | |
 | 35 | Quit the game fully. While it is closed, move BugSack and `!!ErrTest` out of the AddOns folder (the game learns the AddOn list only at start-up). Start the game, enable BugGrabber at character select (Lightning Bug stays on), log in | The chat line and `/lbug status` name only BugGrabber | Lightning Bug replaces BugGrabber 12 | |
@@ -113,11 +113,11 @@ Setup: a browser on a computer that can sign in to GitHub. Your second character
 | # | Do | Expect | From | Result |
 | --- | --- | --- | --- | --- |
 | 161 | `/reload` | Load check: no glowing bug button, no chat errors | Run a session 2 | |
-| 162 | `/lbug test`; open `/lbug` and select the test error. Then `/run error("report test")` and select that problem | For the test error: a Report button left of Copy; "Full / short" moves left of it; the copy hint does not overlap the buttons. For the `/run` error (blamed on another AddOn or none): no Report button. Note how the three buttons at the bottom right look together | Report link and Clear all 3 | |
-| 163 | Select the test error again and click Report | The box shows one GitHub link, highlighted; the heading says it opens a bug report; the hint says Ctrl+C (Command+C on a Mac). Typing does not change it; selecting another problem, or Full / short, brings the report back | Report link and Clear all 4 | |
+| 162 | (Old window, see ADR-0191) `/lbug test`; open `/lbug` and select the test error. Then `/run error("report test")` and select that problem | For the test error: a Report button left of Copy; "Full / short" moves left of it; the copy hint does not overlap the buttons. For the `/run` error (blamed on another AddOn or none): no Report button. Note how the three buttons at the bottom right look together | Report link and Clear all 3 | |
+| 163 | (Old window, see ADR-0191) Select the test error again and click Report | The box shows one GitHub link, highlighted; the heading says it opens a bug report; the hint says Ctrl+C (Command+C on a Mac). Typing does not change it; selecting another problem, or Full / short, brings the report back | Report link and Clear all 4 | |
 | 164 | Press Ctrl+C (Command+C on a Mac) and paste the link into the browser's address bar | GitHub opens the Bug report form with the title, version, client and Lightning Bug output filled in. Record: did the AddOn dropdown take "Lightning Bug"? Was the Lightning Bug output textarea filled? If GitHub asked you to sign in, were the fields still filled after it? Do not submit | Report link and Clear all 5 | |
 | 165 | Read the pasted Lightning Bug output | No character or realm name (they show as `<me>`), no local variables, no counts or dates | Report link and Clear all 6 | |
-| 166 | In Lightning Bug's window, click Clear all | The list empties and the bug button hides | Report link and Clear all 7 | |
+| 166 | In Lightning Bug's window, click Clear all, then click it again within 3 seconds | The list empties and the bug button hides | Report link and Clear all 7 | |
 | 167 | `/run error("after clear")` | The bug button shows again, glowing. `/lbug status` still counts every error this session | Report link and Clear all 8 | |
 | 168 | Log in on a second character of the same account; `/lbug`, "Session / all", and Report a problem of one of our AddOns caught on the first character whose text names it, if there is one | The link shows `<me>`, not the first character's name | Report link and Clear all 9 | |
 
@@ -137,7 +137,7 @@ Setup: Lightning Bug enabled; BugGrabber off. In a development checkout the line
 | 293 | `/lbug loadmessage off`; `/reload` | Chat says "loadmessage (...): off."; after the reload no Lightning Bug line | Load line with the version 6 | |
 | 294 | `/lbug loadmessage on`; `/lbug help`; `/reload` | `/lbug help` lists `loadmessage` among the settings; the Lightning Bug line is back after the reload | Load line with the version 7 | |
 | 295 | Log out to character select and log in on another character of the same account (skip without one) | The line shows: the setting is account-wide | Load line with the version 8 | |
-| 296 | Optional, only with BugGrabber: turn it on, quit and restart the game, log in. Then turn it off again (or let `/lbug replace` do it) | Lightning Bug's load line first, then the BugGrabber blocked line right after it, once each. Without BugGrabber, write "not run" | Load line with the version 9 | |
+| 296 | Optional, only with BugGrabber: turn it on, quit and restart the game, log in. Then turn it off again (or let `/lbug replace` do it, then `/reload`) | Lightning Bug's load line first, then the BugGrabber blocked line right after it, once each. Without BugGrabber, write "not run" | Load line with the version 9 | |
 
 ## Session 21: Lightning Bug button menu
 
@@ -165,9 +165,9 @@ Setup: DaylightUI off, so the window is the plain one; BugGrabber off. `/run err
 
 | # | Do | Expect | From | Result |
 | --- | --- | --- | --- | --- |
-| 309 | Click Copy; press Ctrl+C (Command+C); paste into chat without sending | All of the report selected; hint "Press Ctrl+C to copy." with no Escape; the whole report pastes | Lightning Bug window, Copy and Escape 4, 5 | |
+| 309 | Click Copy: the dialog Copy the report opens. Press Ctrl+C (Command+C); paste into chat without sending | All of the report selected; hint "Press Ctrl+C to copy." with no Escape; the whole report pastes | Lightning Bug window, Copy and Escape 4, 5 | |
 | 310 | `/lbug test`; in the window select the test error, then Report, then Copy | Copy puts the report back over the link and selects all of it | Lightning Bug window, Copy and Escape 6 | |
-| 311 | Clear your target; click Copy, press Escape, press Escape again | The window closes; the second Escape goes to the game as usual (it opens the game menu, as nothing is targeted) | Lightning Bug window, Copy and Escape 7 | |
+| 311 | Clear your target; click Copy, press Escape, press Escape again | The first Escape closes the dialog, the second the window; a third goes to the game as usual (it opens the game menu, as nothing is targeted) | Lightning Bug window, Copy and Escape 7 | |
 | 312 | `/lbug`, click the list, press W, then Escape | W moves the character; Escape closes the window without the game menu | Lightning Bug window, Copy and Escape 8 | |
 | 314 | Fight an easy hostile mob: `/lbug`, Escape; then Copy, Escape; after the fight `/lbug`, Escape | In the fight the first Escape goes to the game, which handles it as usual (clears your target, or opens the game menu with no target), and the window stays; Escape in the box closes it; after the fight Escape closes it; no "Interface action failed", no Lua error | Lightning Bug window, Copy and Escape 9 | |
 
@@ -210,7 +210,7 @@ Goal: Lustre's textures, gradients, animations, swatches, borders, portrait art 
 
 Setup: DaylightUI 3.4 on, BugGrabber off. An easy hostile mob is a low-level hostile creature, grey or green to your level.
 
-`bun run dev:link` links the three AddOns to this repository, for example `AddOns/Lustre` to `addons/Lustre` in your checkout. It also turns an old link of the same name around. Links of AddOns that are not in this repository stay, so look at the list, and remove the ones you no longer want, such as an old `DaylightVault`. In fish, from the root of the repository:
+`bun run dev:link` links the four AddOns and the pack Lustre Circles to this repository, for example `AddOns/Lustre` to `addons/Lustre` in your checkout. It also turns an old link of the same name around. Links of AddOns that are not in this repository stay, so look at the list, and remove the ones you no longer want, such as an old `DaylightVault`. In fish, from the root of the repository:
 
 ```fish
 set addons "/Volumes/FTL/Gaming/World of Warcraft/_forever_/Interface/AddOns"
@@ -678,11 +678,11 @@ Restart the game first: a `/reload` does not find new files. Do these with your 
 | 691 | Type /reload, wait 5 seconds, type /run error("color test"). Wait 5 seconds and type it again | The buzz plays the first time, not the second. | ADR-0146, ADR-0151 | |
 | 692 | Type /lbug button never, then /run error("hidden button test"). Afterwards type /lbug button errors | The buzz plays although no bug button shows. The button comes back at the end. | ADR-0146, ADR-0151 | |
 | 693 | Play until an AddOn has an action blocked, then open /lbug | One buzz for the first blocked action. Two different blocked functions of one AddOn are two rows. | ADR-0146, ADR-0151 | |
-| 694 | Open /lbug, pick an error, press Full / short until the full report shows | A colored report without a ```text line. Below it the row Copy as: GitHub, Discord, Plain text. | ADR-0146, ADR-0151 | |
-| 695 | Click GitHub, press the copy keys, and paste into a new GitHub issue's preview | The box shows plain selected text, then the report again. GitHub shows a title, a table with two clean columns, the message, and a stack that folds open. | ADR-0146, ADR-0151 | |
+| 694 | Open /lbug, pick an error, open the tab Report | A colored report without a ```text line. Beside Copy as: GitHub, Discord, Plain text. | ADR-0146, ADR-0151, ADR-0200 | |
+| 695 | Click GitHub on that tab, press the copy keys, and paste into a new GitHub issue's preview | The text is selected at once. GitHub shows a title, a table with two clean columns, the message, and a stack that folds open. | ADR-0146, ADR-0151, ADR-0200 | |
 | 696 | Click Discord, press the copy keys, and paste into a Discord message | It fits in one message: a bold first line, one code block, and "What I was doing:" at the end. | ADR-0146, ADR-0151 | |
-| 697 | Type /reload, open /lbug, pick an error and press Copy | Discord is still the picked format, and Copy uses it. | ADR-0146, ADR-0151 | |
-| 698 | Pick an error of Lustre, Guide Tandem or Lightning Bug, press Report, copy the link and open it in the browser | The bug form opens with the AddOn, the version, the client and the report filled in. | ADR-0146, ADR-0151 | |
+| 697 | Click Discord on the tab Report. Type /reload, open /lbug, pick an error and press Copy | The dialog Copy the report opens on Just the text, with Discord still the picked format. | ADR-0146, ADR-0151, ADR-0200 | |
+| 698 | Pick an error of Lustre, Guide Tandem, Sundry or Lightning Bug, press Report, copy the address and open it in the browser | The dialog opens on the best place, GitHub. The bug form opens with the AddOn, the version, the client and the report filled in. | ADR-0146, ADR-0151, ADR-0200 | |
 | 699 | With Polestar and Match DaylightUI's look on, take a step with several mobs and look at the rows under the guide window. Move the mouse over one | The rows have the color of DaylightUI's buttons, a light line on top and a thin black rim. The edge takes your accent under the mouse. | ADR-0146, ADR-0151 | |
 | 700 | Walk up to a listed mob, click its row, fight it, and click another row in the fight | The row gets a green edge while the mob is close. The clicks target as before, with no "action blocked" message. | ADR-0146, ADR-0151 | |
 | 701 | Look at the step that Polestar's arrow points at | An outline in your accent goes round the whole row, inside the window's border. The thin line at the far left is gone. | ADR-0146, ADR-0151 | |
@@ -867,7 +867,7 @@ Restart the game first: there are new files. Motion effects must be on in Daylig
 
 | # | Do | You should see | Decision | Result |
 | --- | --- | --- | --- | --- |
-| 839 | Lustre, Day and Night: compare the arch with the sky and with the sun or moon on the minimap. Point at it. | The same one of sun and moon. By day the sun is as high as the hour says. The tooltip says until about when it lasts. | ADR-0175 | |
+| 839 | Lustre, Day and Night: turn on Show it, if it is off. Compare the arch with the sky and with the sun or moon on the minimap. Point at it. | The same one of sun and moon. By day the sun is as high as the hour says. The tooltip says until about when it lasts. | ADR-0175 | |
 | 840 | Play on past a change from day to night or back. | Sun and moon change places within a minute of the game. | ADR-0175 | |
 | 841 | Lustre, Arrows, Settings for All arrows, with your usual AddOns. | A switch only for each guide AddOn that is loaded, besides the two maps and DaylightUI. | ADR-0176 | |
 | 842 | Give a guide's arrow its own look, then turn that AddOn off, restart, press Reset page on Arrows, turn it on and restart again. | Gone from the page without the AddOn. Afterwards it is back with your look. | ADR-0176 | |
@@ -879,9 +879,319 @@ Restart the game first: there are new files. Motion effects must be on in Daylig
 | 848 | Cast Bar page: click 150% under Spell icon size. Cast two different spells. | The right icon each time, standing out above and below the bar, over its border. The name begins after it. | ADR-0178 | |
 | 849 | Try 200% and Between the frames on Bottom. Then put the bar above your frame. | The icon keeps clear of your frame between the frames. Above it, it may touch the frame: say whether that looks right. | ADR-0178 | |
 | 850 | Set your portrait and the target's to 3D in DaylightUI. Portraits page, Settings for 3D portrait: click 50% larger. | Your head rises over the top of the ring, the chest stays inside. No second figure, nothing outside at the bottom. If not, pick Off and send a picture. | ADR-0179 | |
-| 851 | Look at the middle of the portrait for 20 seconds. | No line or dark band across the figure, and both halves move as one. | ADR-0179 | |
+| 851 | Look at the whole portrait, yours and the target's, for 20 seconds. | The lower half is there too. No line or dark band across the figure, and both halves move as one. | ADR-0179, ADR-0197 | |
 | 852 | Try 25% and 75%, other portrait shapes, a ring with studs and a dragon. Target people, beasts and something very large. | The head is over all of them and is not cut off flat. Note each creature that looks wrong. | ADR-0179 | |
-| 853 | Fight an easy hostile mob with both on. Click Off and Normal during the fight. | No error. What cannot change in a fight changes right after it. | ADR-0178, ADR-0179 | |
+| 936 | (Covered by row 851) Look at a 3D portrait that steps out, yours and the target's. | The lower half is there too, with no line or dark band between the halves. | ADR-0197 | |
+| 937 | Portraits page, 3D portrait: click Off, then 25% larger. | At Off the normal portrait stands in the ring of the picture. At 25% the head steps out again. | ADR-0197 | |
+| 938 | Cast Bar page: wait some seconds, then click several spell icon sizes. Go to another page and back, then close the window and open it again there. | The portraits in the example are there each time and stay. | ADR-0197 | |
+| 853 | **Fight.** With the portrait and a large spell icon on, fight an easy hostile mob. During the fight click Off for the portrait and Normal for the icon. | No error. What cannot change in a fight changes right after it. | ADR-0178, ADR-0179 | |
+
+#### The questions for the game
+
+| # | Do | You should see | Source | Result |
+| --- | --- | --- | --- | --- |
+| 854 | Turn on Lustre, DaylightUI and Lightning Bug, log in out of a fight and type /lprobe. It is linked already. | A window named Lustre Probe with eight tabs, from 1 Quick to 8 Flight. Nothing opened or changed by itself before you typed it, and Lightning Bug lists no error of LustreProbe. | ADR-0192 | |
+| 855 | Press "Run all quick checks". | After about two seconds the tab says "1 Quick 10/10", and each line says done. | ADR-0192 | ok |
+| 856 | Open "2 Look". Go through its six lines and press the answer that fits. Ride your mount for the mount line. | Each line says done. The round end on your unit frame goes away again when you stop that probe. | ADR-0192 | |
+| 857 | Open "3 Fight". Do the lines with easy hostile mobs: a weapon hit, an instant spell, a spell that flies, and a spell over time. | Our count goes up beside the game's numbers. After "Stop all and put everything back" the game's damage numbers are as they were before. | ADR-0192 | |
+| 858 | In "3 Fight", press Prepare at "Does a setting written at logout last?". Log out to the character list and come back with the same character. | The line says that the write at logout was kept or was lost. Your damage numbers are as before in both cases. | ADR-0192 | |
+| 859 | Open "4 Change" and do its seven lines: sound, macro, food, gloves and mount, a buff you cast, the AddOn list, and settings. | Each line has an answer. Afterwards no macro and no gear set is named LProbeTest, and your gloves are on. | ADR-0192 | |
+| 860 | Open "5 Reload". Press the first button and wait three seconds. Then show the secure button and click it at the top of the screen. | For each, either the interface reloads and the window opens with "The interface was reloaded.", or the line says that no reload came. | ADR-0192 | |
+| 861 | Press "Stop all and put everything back", then "Copy the report". Press Ctrl+C (Cmd+C on a Mac), look through the text for names, and paste all of it into the chat with Claude. | The text says "Changes not put back yet: 0" and has no name of a character, realm or guild. Only lines you skipped stand under "Not done". | ADR-0192 | |
+
+#### Presets
+
+| # | Do | You should see | Source | Result |
+| --- | --- | --- | --- | --- |
+| 862 | Open Lustre, Presets. Click Save my look first: that is your way home, because Undo goes back one look only. Then click every tile under Looks. | The example above changes with each click. Your real interface does not change. No text is cut or lies on other text. | ADR-0187 | |
+| 863 | Click Molten Forge, then Use this look. | For a moment: Changing your look... Then: Using Molten Forge. Borders, bars, portrait, cursor, arrows and accent change. Nothing has moved, and health bars keep their colors. Say if the game hitches. | ADR-0187 | |
+| 864 | Type /reload, open the page again and click Undo. | Everything is as before, also gradients you had picked yourself. The line says: Your look is back. | ADR-0187 | |
+| 865 | Use Frozen Crown. Pick another look around the cursor on the Cursor page. Go back to Presets and click Undo. Then put your own look around the cursor back. | All goes back but the cursor. The line says that Cursor stays. | ADR-0187 | |
+| 866 | Turn off Borders and Portraits under What a look changes, then use Golden Oath. Click Undo and turn both on again. | Borders and portrait stay as they were. The rest changes. | ADR-0187 | |
+| 867 | Attack an easy hostile mob with the page open. After the fight, click Use this look and attack another one at once. Click Undo after it. | In the first fight Use this look and Undo are gray, and a line says you can change your look after the fight. After the second fight the whole look is there. No error. | ADR-0187 | |
+| 868 | Click the tile of the look you saved and give it a name with an umlaut. Log in with a character of another class and use it. | The look is under My looks with its name. If it has a class circle, the character gets one of its own class. | ADR-0187 | |
+| 869 | Click Save my look once more, click the tile of this new look, then Show the text, and copy it. Double-click Delete fast and wait 3 seconds. Then click Delete, wait a second and click again. Paste the text under Bring in a look and add it. Then paste it again with the last letters missing. | The fast double click deletes nothing: the words turn amber, Click again to delete, and go back. The two slow clicks delete. Then: Added, and the tile is back. At the end: This is not a look from Lustre, or a part of it is missing. No error. | ADR-0187, ADR-0196 | |
+
+#### Tooltips
+
+| # | Do | You should see | Source | Result |
+| --- | --- | --- | --- | --- |
+| 870 | Quit and start the game. Open Lustre, Tooltips. Change nothing yet and point at a player. | Everything on the page is off. The example is DaylightUI's card without a picture, and the real tooltip looks as before. | ADR-0188 | |
+| 871 | Turn on 'Lustre's look on tooltips'. Click all nine classes under 'Class in the example'. Then try the three colors and Strength 10 and 30. | Each class has its own drawing at the right of the card (the circles stand in for now). Color and strength change at once, and all text stays easy to read. | ADR-0188 | |
+| 872 | Point at yourself and at another player. Then move at once to an item in your bag and to a mailbox. | Players have the drawing of their class behind the text, with soft edges. Nothing of it is left on the item or the mailbox. | ADR-0188 | |
+| 873 | Point at an elite, then at a normal creature, and at a rare or a boss if you find one. | A gold dragon on the elite, nothing on the normal creature, silver on a rare, red on a boss. | ADR-0188 | |
+| 874 | Turn on 'Large icon on items and spells'. Point at an item, hold Shift to compare it, then point at a spell. | Each card has its own icon, large and faint, at the right. Names and numbers are easy to read. | ADR-0188 | |
+| 875 | Fight an easy hostile mob. During the fight point at the mob, at yourself and at a spell. | No error in Lightning Bug. Your own card has its drawing as outside a fight. | ADR-0188 | |
+| 876 | Set DaylightUI's tooltip style to Simple and open Lustre's Tooltips page. Press 'Use Rich', then point at a player. | The page says that the look needs the style Rich. After the click the line is gone and the drawing is back. | ADR-0188 | |
+| 877 | On the Borders page give the frames a thick border and point at a player. Then press Undo there, go back to Tooltips and turn Lustre's look off. | The drawing ends inside the border and the cut corner is clean. After turning it off, the next tooltip is DaylightUI's own. | ADR-0188 | |
+
+#### Combat Text
+
+| # | Do | You should see | Source | Result |
+| --- | --- | --- | --- | --- |
+| 878 | Open Lustre, Combat Text, and change nothing. Watch the example for ten seconds. | DaylightUI's sample lines with an icon at each hit, dodge and heal, and an animation on critical ones. Lines for buffs and lit-up spells have no icon. No green squares or question marks. The line beside it says that icons and animations on you are switched off. | ADR-0189 | |
+| 879 | Close the page and let an easy hostile mob hit you. | DaylightUI's combat text as always, without our icons: the part is still off. | ADR-0189 | |
+| 880 | Open the page and click each tile under "Critical hits and heals". Watch the example for a few seconds after each click. | Each tile has its own picture. The next critical line plays that animation behind the number, and the number stays readable. None plays nothing of ours. | ADR-0189 | |
+| 881 | Pick By school, click "Turn them on", close the page and type /dui test. | Icons beside the lines on your screen, on the free side of the text and not on top of it or of the slanted mark. | ADR-0189 | |
+| 882 | Fight easy hostile mobs, with at least one that casts. Do it once on snow or bright sand. | A sword for weapon hits, the school's icon for spells, a shield when you dodge, parry or block. A critical hit on you plays one animation, once. It can be seen on bright ground too. | ADR-0189 | |
+| 883 | Heal yourself during a fight, until one heal is critical. | A heal icon on each heal, and a green burst on the critical one. | ADR-0189 | |
+| 884 | Set Icon size to 2, then switch Icons off, then click Undo the last change. | Larger icons, then none while the animations still play, then the icons again. | ADR-0189 | |
+| 885 | Use Reset page, close the page, fight one more easy mob, then open Lightning Bug. | Everything is off again, no icon is left on any line, and there is no report from Lustre. | ADR-0189 | |
+
+#### Lightning Bug's new window
+
+| # | Do | You should see | Source | Result |
+| --- | --- | --- | --- | --- |
+| 886 | Type /lbug test, then /lbug. | The window opens on Bugs. The test error stands under a heading for Lightning Bug. Six tabs: Bugs, Blocks, Globals, CVars, Performance, Settings, and a button About. | ADR-0191, ADR-0202 | |
+| 887 | Drag the bottom right corner as small as it goes, then very large. Type /reload, then /lbug. Then right-click the corner. | Nothing overlaps or leaves the window. Size and place are kept after the reload. The right-click brings back the first size and place. | ADR-0191 | |
+| 888 | With two or more errors in the list, type part of one in the search box. Empty it and press Up, Down and Tab. Type again, then press Escape twice. | The list follows your words and a line says how many are hidden. The keys pick errors and tabs, and your character does not move. The first Escape empties the box, the second closes the window. | ADR-0191 | |
+| 889 | Pin one error. Ignore another with 'This problem' and cause the ignored one again. Then double-click Clear all fast, wait four seconds, click it once, and a moment later again. | The ignored error makes no sound and no bug shows for it. The fast double click only says Click again in amber, and a line says that 1 pinned one stays. The two slow clicks empty the list. The pinned error is still there and chat names it. | ADR-0191, ADR-0196 | |
+| 890 | Open the tabs Stack, Locals, Context and Report. On Locals click 'Keep locals from now on', then type /lbug test again. | Each tab shows text. Locals appear for the new error. Context names your zone and says you are not in a fight. | ADR-0191 | |
+| 891 | On Report, write what you were doing. Click Copy. In Copy the report press the copy keys and paste into a text file. Then press Escape twice. | The whole report arrives with your words in it. Your character and realm names are replaced with `<me>`. The hint changes after copying. The first Escape closes the dialog, the second the window. | ADR-0191, ADR-0200 | |
+| 892 | Fight an easy hostile mob. During the fight type /run ActionButton1:Hide(), open the window, resize it, change pages and close it with the X. | Everything works in the fight. Blocks has one row with 'yes' under 'In a fight', and no row blames Lightning Bug for the window. | ADR-0191 | |
+| 893 | Open Settings. Click the words of each switch's row and compare with /lbug status. Then change DaylightUI's theme and text size with each of the six pages and the copy dialog open, in the smallest and the largest window. | The whole row takes the click, once. Switches and commands agree. Every page follows the theme, can be read, and nothing overlaps. | ADR-0191, ADR-0201, ADR-0202 | |
+
+#### Items of other AddOns
+
+| # | Do | You should see | Source | Result |
+| --- | --- | --- | --- | --- |
+| 894 | You linked the example with the start commands. Open the Info Bar page and press Add an item. | "Quests done, from Lustre Info Bar Example" stands after our own items. It is on no bar yet. The card "AddOns that add more" says "Lustre Info Bar Example: 1 item". | ADR-0190 | |
+| 895 | Add it to a bar and point at it. Then turn in a quest. | It looks like the other items. The tooltip has a progress bar, says "From Lustre Info Bar Example." and ends with the line about clicking. The number goes up right after the quest. | ADR-0190 | |
+| 896 | Pick the item under Settings for. Change each of its settings, then put it on an upright bar. | The item follows each change at once. The slider "Your goal" is gray while "Progress bar" is off. Nothing overlaps on the page. | ADR-0190 | |
+| 897 | Click the item, choose "Start again at 0", then drag the item to another bar. | The menu opens at the item and the number goes back to 0. Dragging works as for our items. | ADR-0190 | |
+| 898 | Fight an easy hostile mob. Point at the item and click it during the fight. | The tooltip and the menu work. There is no error and no message about a blocked action. | ADR-0190 | |
+| 899 | Turn on "Break this item" in its settings. Then type /lbug. | The item leaves the bar and one line in chat says that it stopped because of an error in Lustre Info Bar Example. Lightning Bug names the example, not Lustre, and shows Example.lua with a line number. The other items go on. | ADR-0190 | |
+| 900 | Turn "Break this item" off and type /reload. Then turn "Items of other AddOns" off and on again. | After the reload the item is back in its place with its settings. With the switch off it leaves the bar and ours stay. With the switch on it comes back to the same place. | ADR-0190 | |
+| 901 | Type: /run LustreAPI.Check("LustreInfoBarExample"). Then type: /run print(pcall(EventUtil.ContinueOnAddOnLoaded, "NoSuchAddOn", print)) | The first says that it asked for Info Bar 1.0 and that Quests done is shown. The second prints true, without an error. | ADR-0190 | |
+| 1048 | Turn Lustre Info Bar Example off in the game's AddOn list and reload. Open the Info Bar page. | Quests done is gone from the bar and from Add an item. Our own items stay where they were, and there is no error. | ADR-0190 | |
+
+#### Sundry
+
+| # | Do | You should see | Source | Result |
+| --- | --- | --- | --- | --- |
+| 902 | Log in with Sundry and DaylightUI on. Open DaylightUI's options and look under Sundry. | An Overview page with the ninja, and the pages Bags and gear, Other players and Moments. All switches are off. The AddOn list shows a small pouch in orange, purple and blue. | ADR-0194 | |
+| 903 | Turn on Picture at each level, then gain a level. | About a second and a half later the game takes one screenshot. The file is in the Screenshots folder with DaylightUI's level-up animation on it. | ADR-0194 | |
+| 904 | Hit an easy hostile mob. In the fight, turn the switch off and on again, then end the fight. | No error. If you turn it on for the first time in the fight, the card says that it starts when the fight ends, and that line goes away after the fight. | ADR-0194 | |
+| 905 | Turn the switch off, type /reload and open Lightning Bug. | Nothing from Sundry in the list. | ADR-0194 | |
+| 906 | Carry two kinds of plain food. In Sundry, Bags and gear, turn on Macros that keep up and press 'Make the food macro'. Then press 'Pick up the food macro' and drop it on your action bar. | The chat says that the macro was made. The button on the bar shows the picture of the better food, and the card says for example 'Food: Roasted Quail (12)'. A click eats it. | ADR-0194 | |
+| 907 | Put the better food in the bank, or eat all of it. | About half a second later the macro and the card show the other food. | ADR-0194 | |
+| 908 | Make the healing potion macro with two kinds of potions in your bags. In a fight with an easy hostile mob, use the last potion of the better kind. Press the macro again when potions are ready. | The second kind is used. After the fight the macro shows the second kind. | ADR-0194 | |
+| 909 | Make the bandage macro and the drink macro. Target a friendly player and use the bandage. | The bandage goes on yourself, not on your target. | ADR-0194 | |
+| 910 | Carry food that gives a buff as well as plain food. | The food macro takes the plain food. | ADR-0194 | |
+| 911 | Open the macro window, add a line to Sundry Food and close the window. Then pick up other food. | The macro keeps your line. The card says 'You changed this macro, so it stays as it is.' | ADR-0194 | |
+| 912 | Save a set named Ride in the character window that changes two pieces. Turn on Riding set, pick Ride, and mount. | After about half a second both pieces change. | ADR-0194 | |
+| 913 | Dismount. | Your own two pieces are back within about a second. Nothing is written in the chat. | ADR-0194 | |
+| 914 | Mount, type /reload, then dismount. | Your own gear comes back. | ADR-0194 | |
+| 915 | Mount, put on another piece by hand in one of the two slots, then dismount. | The piece you put on stays. The other slot gets your own piece back. | ADR-0194 | |
+| 916 | Mount, let an easy mob attack you until you are off the mount, and kill it. | You fight in your riding gear. Your own gear comes back after the fight, and there is no error. | ADR-0194 | |
+| 917 | Mount, then turn Riding set off while you sit on the mount. | Your own gear comes back at once. | ADR-0194 | |
+| 918 | Type /dui sundry and open the page Other players. | Three cards: Invite by whisper, Trade log and Thanks for a buff. All switches are off. | ADR-0194, ADR-0206 | |
+| 919 | **Second player.** Turn on Invite by whisper. Ask a friend to whisper you: inv | The friend gets an invitation to your group, and there is no error. | ADR-0194 | |
+| 920 | **Second player.** Ask the same friend to leave the group, wait ten seconds, and whisper: invite me please | Nothing happens. | ADR-0194 | |
+| 921 | **Second player.** Ask a guild member who is not your friend to whisper: INV | They are invited. | ADR-0194 | |
+| 922 | **Second player.** Ask someone who is neither a friend nor in your guild to whisper inv. Then set 'Who is invited' to Everyone and ask again. | Nothing the first time. An invitation the second time. | ADR-0194 | |
+| 923 | Write another word in the box and press Enter. Click the round arrow beside it, then press Ctrl+Z. Then empty the box and press Enter. | After Enter the word stays and the arrow shows. The arrow brings back inv invite, Ctrl+Z your word. With an empty box the card says that nobody is invited. | ADR-0194, ADR-0196 | |
+| 924 | **Second player.** Turn on Trade log and its chat line. Trade one item and some gold with a friend. | One line in the chat, and a new line at the top of the list with the time, the name and what each side gave. Pointing at it shows the item, and Nothing for an empty side. | ADR-0194 | |
+| 925 | **Second player.** Open a trade, put in some gold, and cancel it. | No new line in the list. | ADR-0194 | |
+| 926 | Type /reload and look at the list. Press Reset page. Then double-click Clear the list fast and wait four seconds. Then click it, wait a moment, and click again. | The trades are still there after the reload and after the reset. The fast double click only turns the words amber, Click again to clear, and they go back after 3 seconds. Two slow clicks empty the list. | ADR-0194, ADR-0196 | |
+| 927 | Turn all switches on the page off, type /reload, and open Lightning Bug. | Nothing from Sundry in the list. | ADR-0194, ADR-0206 | |
+
+#### The cast bar by school
+
+| # | Do | You should see | Source | Result |
+| --- | --- | --- | --- | --- |
+| 928 | Open Lustre, Cast Bar. In the card Look by school turn on the switch, then click each school. | The example casts a spell of that school at each click, in its colors and with its decoration. Mage schools come first. Fire: thin flames. Frost: crystals at the corners, icicles and rime. Arcane: runes that circle the bar. Shadow: one wisp of smoke. Holy: a thread of light. Nature: a vine, and a thin arc of lightning at the second click. Physical: a glint and sparks. | ADR-0182, ADR-0195 | |
+| 929 | **Fight.** Fight an easy hostile mob with a Fire, a Frost and an Arcane spell, a lower rank of one, and a channel: Arcane Missiles or Blizzard. | The bar has the school's look, also at the lower rank. The decoration leaves with the bar. In a channel it runs back. A spell without a cast time shows no bar. | ADR-0182, ADR-0195 | |
+| 930 | Start a cast and press other spell keys during it. Start another and walk. | A key press does not start the decoration again. When you walk, the bar takes DaylightUI's color for an interrupt and the decoration goes at once. | ADR-0182 | |
+| 931 | Use the hearthstone and then move. Craft several things in one go. | Both bars look as they did before, with no school. | ADR-0182 | |
+| 932 | Set the spell icon to 200%. Cast with the bar at the top, at the bottom, under your frame, above it and on its own. | The decoration starts where the filling starts and never covers the icon. Under your frame a part of it may be cut off: tell me how that looks. | ADR-0182, ADR-0195 | |
+| 933 | Pick a gradient for one school, turn its decoration off and change the strength. Press Undo after each. Then change two things and use one round arrow, then Reset page. | Each change shows in the example at once. Undo takes back the last click, the arrow only its own setting. After the reset the bar is DaylightUI's again. | ADR-0182, ADR-0195, ADR-0196 | |
+| 934 | Turn Motion effects off in DaylightUI, open the page and cast. Turn them on again. | The decoration stands still and looks whole. The page says: Motion effects are off in DaylightUI, so the decorations stand still. | ADR-0182, ADR-0195 | |
+| 935 | On a warlock, if you have one: pick Fire, turn on "Fel fire" and cast Immolate. | Bar and flames are green. Other classes do not have the switch. | ADR-0182 | |
+| 939 | Cast Bar page, bar between the frames, spell icon off: click Circle under Spell icon shape. Then click Undo. | A clean round icon in the example, and the icon's switch is on. One Undo takes both back. | ADR-0186 | |
+| 940 | Pick Circle at Normal and cast. Then turn on Border around the spell icon and cast at Normal, 150% and 200%, with Square and with Circle. | Round means round, with a smooth edge. The border is two thin lines in the same shape, even all around, with no square corners behind the circle. | ADR-0186 | |
+| 941 | At 150%, turn the border off. Then go back to Square, Normal, no border, and cast again. | First an icon without lines. At the end DaylightUI's plain square icon, with nothing of ours left. | ADR-0186 | |
+| 942 | Try Circle with the bar above your frame, on its own, and under your frame. | Round in the first two; the name and time stay where they were. Under your frame the icon settings are gray and say why. | ADR-0186 | |
+| 943 | Look by school on, Circle with a border: cast spells of two schools. In a fight with an easy mob, change the shape, end the fight and cast again. | The decoration starts beside the icon and never covers it. The new shape comes after the fight, without an error. | ADR-0186 | |
+
+#### The test guide of 2027-01-01
+
+Rows 944 to 1049, 106 rows, in the order of [next-test.md](../next-test.md). That page also has the older rows from 839 on, grouped by page with these. Rows 1045 to 1049 came last and stand where they belong, not at the end. Link Sundry and the example first, and start the game again. The bold words say what a row needs: a second player, a flight, a guide AddOn, a group or a fight with an easy hostile mob.
+
+##### The start and the welcome window
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 944 | Log in, stand still outside a fight and touch nothing for half a minute. Then click Next, and Done at the end, until the window is closed. | No error and no glowing bug. After some seconds a window opens with a chapter for Sundry. The other three have been on your computer before, so they do not open by themselves. It may also ask about your guides or about fishing. No card has an empty box where a picture is missing. | ADR-0198 | |
+| 1045 | Change nothing yet. Look at your frames, bars, borders, portraits, arrows, Info Bar and cast bar. Open your guide and /lbug. | Everything looks as in the old version, with the colors, places and guide you had picked. Lightning Bug keeps its settings. Only buffs may look new: they wear the border of your small icons, if you had picked one. | ADR-0196, ADR-0204 | |
+| 945 | Type /dui lustre welcome. Click Next to the end. On one card turn the switch on and off. On a card without a switch click Open settings, then close DaylightUI's options again. | First the cover, then five pages with three cards each, and you can read all of it. The switch changes the real setting. The window hides while the options are open and comes back on the same page. | ADR-0198 | |
+| 946 | Walk with the keys while the window is open, then press Escape. Type /reload and wait half a minute. | You can walk. Escape closes the window and the game menu stays shut. Chat names what you have not seen yet, if anything. After the reload the window does not come back. | ADR-0198 | |
+| 947 | Type /dui tandem welcome, /dui sundry welcome and /lbug welcome. Then the same four with news in place of welcome. | Each opens its own part. For news, chat says: There is no news yet. | ADR-0198, ADR-0196 | |
+| 948 | **Fight.** Open /dui lustre welcome, put the mouse on a button and let an easy hostile mob attack you. In a second fight, drag the window by its head as the fight starts. | The window goes as the fight starts, with no message about a blocked action, and comes back after it. It does not stick to the mouse. After the second fight it stays closed and chat says so. | ADR-0198 | |
+| 949 | In DaylightFishing's own settings turn on Hide Daylight UI's Fishing Water. In Lustre, Banners and Scenes, pick Scenes under Settings for and change a setting of the scene, its height for example. Close the options and wait ten seconds. | The window asks who does the fishing scene. Pick Lustre, press Change 1 and fish: Lustre's scene shows. Then type /dui lustre overlaps, pick Daylight Fishing and press Change 1 again: the water is hidden as before. | ADR-0198, ADR-0205 | |
+| 950 | **Guide AddOn.** With two guide AddOns on, log in on a character that has not picked one. Or open /dui tandem welcome there. | The question Which guide do you use? fits its box. Not now and the X leave both guides alone. One click on a guide gives it the look and the tabs. | ADR-0198 | |
+| 951 | **Only if you have it.** With another plugin on that dresses your guide, open /dui tandem overlaps, pick Guide Tandem and click Change 1 and reload, once. | The game reloads in that one click and the other plugin is off for this character. If chat says Type /reload to finish. instead, tell me. | ADR-0205 | |
+| 952 | **Only if you have it.** Turn BugGrabber on, log in and type /lbug welcome, then /lbug overlaps. Pick Lightning Bug and click the button. | The first page says that Lightning Bug catches no errors yet, and why. BugSack is named only if it is there. One click turns them off and reloads. | ADR-0205 | |
+| 953 | **Only if you have it.** With Daylight Aurora on, turn on a level-up or zone banner of Lustre, or the tooltip pictures. Open /dui lustre overlaps. | A row for each thing that both AddOns do. Note each one that is missing. | ADR-0205 | |
+| 954 | **Group.** In a battleground, outside a fight, open /dui lustre welcome, walk and press Escape. Then click the X. | You can walk, and nothing is blocked. Here Escape goes to the game and only the X closes the window. | ADR-0198 | |
+
+##### All settings pages
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 955 | Type /dui lustre, /dui tandem and /dui sundry. Look at the list of plugins at the side, then click through Lustre's pages. | Lustre's Overview, Guide Tandem's Guide page and Sundry's Overview open. The diamonds are violet, teal and amber. The first sentence under each title can be read in full, and the rest shows under the mouse. | ADR-0196 | |
+| 956 | Lustre, Weather: change Amount, then also In combat. Click the round arrow beside each. | At the top: 1 setting on this page is changed, then 2 settings on this page are changed. Each arrow puts back only its own setting. Then the line goes away. | ADR-0196 | |
+| 957 | Borders page: click one tile under Style, then another. Press Ctrl+Z once and look at Undo the last change. Click two tiles again, press our Undo, then Ctrl+Z. | Ctrl+Z takes back one whole click, and our Undo is gray after it. The second time first one click goes back, then the one before. Nothing jumps forward. | ADR-0196 | |
+| 958 | Move the mouse over tiles and rows. Click the words of a switch's row, not the switch. Open the list Settings for and click it again. Then once with DaylightUI's sounds off. | Tiles and rows light up softly. The switch flips once, with one soft click. The list opens and closes. With sounds off there is no click. | ADR-0196 | |
+| 959 | Type debuff, questie, then whisper in the search of the options and click a result of ours each time. | Each finds a row of Lustre, of Guide Tandem and of Sundry, and the page opens at that row. | ADR-0196 | |
+| 960 | Make the options window as narrow as it goes. Look at Borders, Arrows, Cast Bar and Flights. | No words lie on each other or leave the window. | ADR-0196 | |
+
+##### Lustre: Color, Borders, Portraits
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 961 | Color page: pick a V2 gradient for two places, press Reset page, then Ctrl+Z once. Then pick a place that takes no gradient. | Reset puts both places back, and one Ctrl+Z brings both gradients again. For the other place the tiles are faint and a bright line says why. | ADR-0196 | |
+| 962 | Borders page: pick Bezel, then one plain color, and look at Invert gradient. Then pick a gradient. Click the round arrow beside Color. Look for the same arrow at the color of Trail (Cursor), of Rune circle (Banners and Scenes) and at Body color (Arrows). | With one color: One color has nothing to invert. With a gradient the words are gone. The arrow puts the color back. Each of the other pages has one such arrow when a color is picked. | ADR-0196 | |
+| 963 | Set DaylightUI's Border glow to something you will know again. On Borders pick Neon tube, click two more colors, then press Ctrl+Z until all is back. At the end set Border glow to what you had. | The light follows each color at once, without a flicker. Each press takes back one click. At the end Border glow is as you set it. | ADR-0196 | |
+| 964 | Borders page, All borders on Bezel. Then Settings for on Buffs and debuffs: click each style, also at 1, 2 and 4 under Border thickness on DaylightUI's page Buffs, and once with round corners. Then put the thickness and the corners back. | First the buffs follow with a thin bezel. Then only buffs and debuffs change. Time and count can be read, and the two lines of a border meet without a seam. Say which styles are not clear at 2 pixels. | ADR-0204 | |
+| 965 | Set Border thickness to 0 on DaylightUI's page Buffs and go back to Borders. At the end set the thickness you had. | A line says that the thickness is 0, with the button Make it 2 pixels. One click brings the border back, and Undo takes it away again. | ADR-0204 | |
+| 966 | Target yourself or a friendly player with buffs. Look at the party frames too, if you are in a group. | The same style on each buff, clean corners, and no gap between border and icon. | ADR-0204 | |
+| 967 | Let an easy hostile mob give you a debuff that can be dispelled. After the fight look at it on your debuff bar. Then, with two debuffs on a target, set Debuff spacing on DaylightUI's target frame to 0 and back to 6. | The dispel color is still there, with your border as a thin line around it. At 0 our border is gone and nothing overlaps. At 6 it is back. | ADR-0204 | |
+| 968 | **Fight.** Get a new buff in a fight with an easy hostile mob and change the style for buffs during it. Press Ctrl+Z or pick another style before it ends. | No error. A buff from the fight may have DaylightUI's border at first. A moment after the fight all have the style you picked last. | ADR-0204 | |
+| 969 | For Buffs and debuffs pick Daylight Default, then Same as small icons, then Neon tube, then Reset page. | First DaylightUI's own look with nothing of ours left, then your small icons' style, then neon. After the reset the choice is Same as small icons again. | ADR-0204 | |
+
+##### Lustre: Cast Bar
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 970 | Close the options and cast a fire spell with a long cast, such as Fireball or Pyroblast. Look closely at the edges. | Flames in front of the bar and behind it, so that the bar stands in the fire. The spell's name and the time can be read all the time. | ADR-0195 | |
+| 971 | In DaylightUI, Unit Frames, Cast Bars, set Your cast bar position to Above the frame. Set its left end and its right end to Leans /. Cast fire and frost. Then turn on Your cast bar fills right to left and cast again. Put all of it back. | The decoration follows the slant and sticks out of no corner. With the other direction it starts at the right. | ADR-0195, ADR-0193 | |
+| 972 | Cast the same three spells on snow or bright sand, then in a cave or at night. | You can tell the schools apart on both grounds. Nothing glares in the dark, and frost does not vanish on snow. | ADR-0195 | |
+| 973 | On the page click Physical, then Nature twice for lightning. Then try Strength of all decorations at 40% and 100%. | Say whether these two are too quiet beside fire and frost, and which strength you would pick. | ADR-0195 | |
+| 974 | Turn on the game's frame rate display. Cast five long spells with Look by school on, then five with it off. | Write down both numbers. They should be about the same. | ADR-0195 | |
+
+##### Lustre: Arrows
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 975 | **Guide AddOn.** Arrows page, Settings for your guide's arrow: turn the arrow on, then Its own look, then click Ring, Pill and Arrow under Layout. | The example changes at once. Ring is a dark dial with a mark for north and words below. Pill is a low box with a small arrow, and the row View goes away. If Pill is missing, a line says why. | ADR-0203 | |
+| 976 | **Guide AddOn.** Pick Ring, follow a target with Polestar and turn on the spot. | The arrow points at the target and the small mark stays toward north. Distance, time and name stand below. Polestar's own words do not show behind them. | ADR-0203 | |
+| 977 | **Guide AddOn.** Pick Pill, walk to the target and arrive. | Distance and time count down, and the box does not twitch with each digit. At the end ours goes away and Polestar's own arrival sign comes. | ADR-0203 | |
+| 978 | **Guide AddOn.** While it follows a target, switch the arrow off on the page, then on again. Do the same once with a target on another floor, if you find one. | Off: the guide's own arrow and words are as before, also its sign for up and down. On: ours again. | ADR-0203 | |
+| 979 | With Ring, and then Pill, change the style on the Borders page to Neon tube and to Brushed metal. | Dial and box wear the new border, and the round one has no gaps. | ADR-0203 | |
+| 980 | Use DaylightUI's own quest arrow with Ring, near an ore or herb if it points to one. Then pick Arrow. | With Ring: the distance and the name once, without flicker. With Arrow: DaylightUI's own words are back. | ADR-0203 | |
+| 981 | **Guide AddOn.** Try Ring and Pill with each other guide you use. In Guidelime first turn on its distance and time. | The same words as the guide had, once each. In Azeroth Pilot Reloaded the skip button can still be clicked. | ADR-0203 | |
+| 982 | **Guide AddOn.** With an arrow showing, fight an easy hostile mob, then go through a loading screen, best into a dungeon. | The arrow goes on turning. In a dungeon the mark for north may be gone. No error. | ADR-0203 | |
+
+##### Lustre: Info Bar
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 983 | Set a bar to fade and leave the page open for a while. Use the small buttons in Bars and items. Then close the window. | The bar stays visible while its page is open and fades after you close it. The buttons look like DaylightUI's own and have tooltips. | ADR-0196 | |
+| 984 | Change the look, move an item and turn on a second bar. Press Reset page, then Ctrl+Z once. | The reset turns the bar off. One Ctrl+Z brings back the look, the items and both bars. Tell me if something is missing. | ADR-0196 | |
+| 985 | Put Activity on a bar. Turn on A card to say grats, change Text for grats and press Enter. Type half a sentence there and click the round arrow. Then turn the card off. | The arrow brings the first text back, and it stays. With the card off the row is faint and takes no clicks. | ADR-0196 | |
+| 986 | Turn the card on, type /dui unlock, then lock. Type /dui test and untick and tick Activity card. | An example card about Anna says: An example. It sends nothing. It goes when you lock, end the test or untick it. | ADR-0196 | |
+| 987 | Click the Activity item, drag its window by the head, right-click the head, press Escape. Then click the item several times fast. | The window fades in and moves. The right-click puts it back, and the tooltip says so. It never stays half visible. | ADR-0196 | |
+| 988 | **Fight.** During a fight with an easy hostile mob point at Bags, Durability, Location and Professions on your bar. | The lines about clicking end with (after combat). After the fight the ending is gone and the clicks work. | ADR-0196 | |
+
+##### Lustre: Day and Night, Cursor, Weather, Festive, Banners and Scenes
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 989 | Day and Night: turn on Show it and set Visible to Fade until mouseover. Keep the page open for ten seconds, then close it. Then set Visible to Always. | With the page open it shows in full, and after closing it fades. With Always the rows Faded opacity, Show on mouseover and Delay stay, but faint. | ADR-0196 | |
+| 990 | Click another Shape and another Landscape, use one round arrow, then Reset page, then Ctrl+Z once. Type /dui unlock, click its handle and the settings button. | The arrow puts back its tiles. Reset turns it off, and Ctrl+Z brings your shape back, switched on. The button opens the page at Show it. | ADR-0196 | |
+| 991 | Cursor: turn on Trail and press Ctrl+Z once. Look at the numbers of the sliders and point at the three switches. | Trail is off again. The numbers have px, x, s or %. Each switch says what it does. | ADR-0196 | |
+| 992 | Weather: press Preview sand, then pick the weather that was already picked. Festive: press Preview for one holiday, then pick another under Decorations. | Each time the example leaves the preview and shows what you picked. | ADR-0196 | |
+| 993 | Banners and Scenes: pick a style, then click the round arrow beside the heading over the tiles. | DaylightUI's own has the mark again. | ADR-0196 | |
+
+##### Lustre: Flights
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 994 | Flights page: in the list Flight window pick Standard, Large and Small. Change Size, Color and the list Who carries you, and turn each switch off and on. Leave it on Standard. | The example flies and lands in about 20 seconds and follows each change. Hippogryph and Bat have no picture of their own yet. Nothing overlaps. | ADR-0199 | |
+| 995 | In the list Welcome on landing pick Postcard, then Rune circle. Press Preview at A landing on the screen for each. Once more with /dui landing. Leave it on Postcard. | The card plays on your screen with the place's name, in a size you like, and leaves nothing behind. In a fight chat says that it can be previewed after the fight. | ADR-0199 | |
+| 996 | Flight window on Standard: type /dui test, then /dui unlock. Move the window, scale it with the wheel and put it at the foot of the screen. | The window shows a sample and stays where you put it. The card opens in a way that does not leave the screen. | ADR-0199 | |
+| 997 | **Flight.** Fly a short way without a stop. Look at the start, the middle and the end, and land at the destination. | The strip moves without jerks, the gryphon follows the line, and the time fits. The card opens out of the window without a jump. Only one thing greets you. | ADR-0199 | |
+| 998 | **Flight.** Fly over two or more points and three zones. Point at a stop, click there and turn the camera. | At each dot its picture is in the middle and Now passing over has its name. Note how many seconds it is off. No large zone banner comes. The stop shows its name, and the camera still turns. | ADR-0199 | |
+| 999 | **Flight.** On a long flight type /reload in the air. Later log out and in again in the air. | The window comes back with the same picture both times, and there is no error. | ADR-0199 | |
+| 1000 | **Flight.** Press Land early in the window, once where the zone is new to you and once in a zone that the small line has already named. | You land at the next point. No postcard, and one zone banner. If a message about a blocked action comes, press Ignore and tell me. | ADR-0199 | |
+| 1001 | **Flight.** After a landing walk into the next part of the place. Fly there again on the same day. | The name does not come twice. The second landing shows the short card. | ADR-0199 | |
+| 1002 | **Flight.** Fly over snow, over sand and at night. | All words can be read, and the window does not glare at night. | ADR-0199 | |
+| 1003 | **Flight.** Press Alt+Z in the air and again, and once just before the landing. Then the same with DaylightUI's Fade everything on a flight path on. | With Alt+Z all goes and comes back whole. Tell me what stays with the fade on, and whether you like it. | ADR-0199 | |
+| 1004 | **Flight.** With Polestar's flight timer on, open the page. Press Switch Polestar's off, and after the flight Turn it on again. | A line says that both are at the top of the screen. After the first click only ours shows. After the second Polestar's is back. | ADR-0199 | |
+| 1005 | **Flight.** In the air set Flight window to DaylightUI's own. Turn it back on at the next flight. | DaylightUI's timer is there at once, and its stops and its button work. | ADR-0199 | |
+| 1006 | **Flight.** **Only if you have it.** With a druid, take the druids' flight from Nighthaven. | The window works as on any flight. Say what carries you. | ADR-0199 | |
+| 1046 | **Fight.** With Welcome on landing on Postcard, stand beside an easy hostile mob. Type /dui landing and attack at once. | The card leaves as the fight starts. Nothing covers the fight and no message about a blocked action comes. | ADR-0199 | |
+| 1047 | On the ground set Flight window and Welcome on landing to DaylightUI's own. Type /dui landing, then /dui test. | Both are DaylightUI's again: its plain welcome and its plain timer. Nothing of ours is left on the screen. | ADR-0199 | |
+
+##### Lustre: Presets
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1007 | Cast Bar page: turn on Look by school, give Fire a color, and set the spell icon to 150% and Circle. Save that as your look. Use Molten Forge, click Undo, use Molten Forge again, then your look. At the end use the look from step 862. | Molten Forge puts the cast bar back to normal. Undo, and later your look, bring yours back. At the end all is as before this part. | ADR-0187, ADR-0196 | |
+
+##### Lustre: Tooltips
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1008 | Look at the Tooltips page while the look is still off from step 877. | The rows below are faint, and a bright line above the tiles says that the look is off. | ADR-0196 | |
+
+##### Guide Tandem
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1009 | **Guide AddOn.** Type /dui tandem. Change one setting and click its round arrow. Turn off the switch on the title line of the card Tabs, then turn it on. | 1 setting on this page is changed, and gone after the arrow. The card closes to its title and the quest tracker goes to its own place. Then both come back. | ADR-0196 | |
+| 1010 | **Guide AddOn.** **Fight.** In a fight with an easy hostile mob point at a tab on the guide's window, then turn that switch off. | The tab says: Locked during a fight. The page says: You are in a fight. The tabs change when it ends. After the fight they go, and the line goes too. | ADR-0196 | |
+
+##### Sundry
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1011 | Other players: turn on Thanks for a buff and press Show an example. Then once more with DaylightUI's Motion effects off. | The card slides in with a round portrait, a ring and a sparkle. No text is cut, nothing is sent, and it goes after about 8 seconds. Without motion it comes without sliding or sparkle. | ADR-0206 | |
+| 1012 | Type /dui unlock, drag the card and make it bigger with the mouse wheel, then lock and show the example again. | The card comes at the new place and in the new size. With Thanks for a buff off there is no handle. | ADR-0206 | |
+| 1013 | **Fight.** Press Show an example while you fight an easy hostile mob. | No card. Chat says: You are in a fight. Show the example again after it. | ADR-0206 | |
+| 1014 | Turn on Thanks for a buff and Whisper by itself. Under Messages change one, add one and remove one. Empty the list. Then click the round arrow. Turn Whisper by itself off again. | Changes stay. With an empty list the page says so. The arrow brings our five back. | ADR-0206 | |
+| 1015 | **Second player.** **Group.** With the emote, the whisper and the button all off, let a friend in your group buff you. | The card says: Gave you this buff. Clicks on it go through to the game. | ADR-0206 | |
+| 1016 | **Second player.** Turn on friendly nameplates in the game's options and let a stranger buff you. | Note whether a card comes, or whether the page says that the game did not name somebody. | ADR-0206 | |
+| 1017 | **Second player.** Turn on Whisper by itself and let somebody new buff you. Then type /reload and let the same person buff you again within ten minutes. | One message goes out after 1 to 3 seconds and the card says Whispered. The second time neither card nor whisper. If no whisper goes out, note what the card and the page say. | ADR-0206 | |
+| 1018 | **Second player.** Turn on Emote when I click the card, with Bow. Let somebody new buff you and click the card twice. With the whisper on too, point at the card after the whisper. | One bow, and the second click does nothing. Under the mouse the card says: Click to bow to them. | ADR-0206 | |
+| 1019 | **Second player.** Turn on Button to buff them back. Target somebody else, let a group member buff you and click the icon on the card. Then the same with a stranger, and once with the card made bigger. | Your Arcane Intellect lands on the one who buffed you, and your target stays. The place you can click is exactly the icon. | ADR-0206 | |
+| 1020 | **Second player.** **Fight.** With that icon showing, attack an easy hostile mob. | Card and icon go at once, with no message about a blocked action. | ADR-0206 | |
+| 1021 | **Second player.** Let somebody buff you and walk out of sight while another card shows. | Their card has the picture of their class, cut round inside the ring. | ADR-0206 | |
+| 1022 | **Second player.** Turn Thanks for a buff off, get a buff and fight an easy hostile mob. | No card, no whisper, no error. | ADR-0206 | |
+| 1023 | **Only if you have it.** Log in with a class that has no such buff, a warrior for example, and turn on Button to buff them back. | The page says that your class has no buff for this button. | ADR-0206 | |
+
+##### Lightning Bug
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1024 | Make the window larger, drag it by its title, then right-click the title. Open and close it several times fast. Then turn DaylightUI's Motion effects off and do it again. | It goes back to the middle and keeps its size. It fades softly and is never left half visible. Without motion it comes at once and the bug glows without pulsing. | ADR-0191 | |
+| 1025 | Click Report on the test error, copy the address and open it in your browser. Do not send the form. | Our bug form on GitHub, filled in. | ADR-0200 | |
+| 1026 | With an error of another AddOn click Copy, then each place under Where it can go, then Copy the address. Open one address each for CurseForge, Wago and WoWInterface. | The text fits the place. Every address starts with https, stands there in full and opens the right page. Note what GitHub does when that author has a form of their own. | ADR-0200 | |
+| 1027 | **Only if you have it.** With an error marked likely, click Copy. | You can pick the AddOn, and the places follow. | ADR-0200 | |
+| 1028 | Type /lbug performance and wait five minutes. Click AddOns in the table until four have a line, then a fifth. Point at the graph, at a heading and at a row. Press Alt+Z, wait ten seconds and press it again. | Four lines that keep their colors. The fifth is refused with a hint. Times, values and meanings show. After Alt+Z the graph goes on by itself, with a gap. | ADR-0201 | |
+| 1029 | Click Measure memory. Then again in a fight with an easy hostile mob. | A short stop of the game and the time it took. In the fight it refuses. | ADR-0201 | |
+| 1030 | Turn on Keep recording always, close the window, play ten minutes with a fight and open it. Then /reload, open it again and point at a row. Turn Keep recording always off again, unless you want to keep it. | The graph has those minutes. Lightning Bug's own line stays near zero. After the reload the tooltip has Last recorded session. | ADR-0201 | |
+| 1031 | Type /lbug globals, click an AddOn you know, turn on Show expected names and press Copy the list. Paste it into a text file. | No stop you can feel. Odd names have a gold edge and a reason. At most 500 names, and not your character's. Note the bottom line and which names are wrongly called odd. | ADR-0202 | |
+| 1032 | Type /lbug cvars and compare three values with the game's options. Click All and search for account, then for realm. Then pick a harmless setting that differs, press Copy the reset line, paste it into the chat, press Enter and click Look again. | The values match. No setting whose name has those words. The one you reset is gone from Not the default. | ADR-0202 | |
+| 1033 | **Fight.** In a fight with an easy hostile mob press Look again on Globals, then open CVars and search. Start a look at Globals once just before a fight. Afterwards open Blocks. | Globals says: Not in a fight. Try again after it. A look that runs stops as the fight starts. CVars reads without a stop. No blocked action of Lightning Bug. | ADR-0202 | |
+| 1034 | On Settings turn off Group by AddOn and pick another Sound. Point at a round arrow and click it. Change two more, then click Reset settings twice, a second apart. | An arrow stands beside each changed name and the top line counts them. The arrow puts back its own. After the reset all are back, and your errors and pins are still there. | ADR-0191, ADR-0196 | |
+| 1035 | Turn DaylightUI off and /reload. Type /lbug welcome, then repeat 886, 891, 893 and the steps about Performance, Globals and Settings. Turn DaylightUI on again. | A plain dark window with a thin gold edge. All words can be read, the buttons work, and the arrows are small gold ones of our own. | ADR-0191, ADR-0198 | |
+| 1049 | Turn Lustre, Lustre Circles, Guide Tandem and Sundry off in the AddOn list and reload. Look around and fight one easy hostile mob. Then turn all on again and reload. | Without them DaylightUI looks and works as it does alone, with its own borders, arrows and cast bar. No error. Afterwards all your settings are back. | ADR-0103 | |
+
+##### Lustre Probe, tabs 6 to 8
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1036 | **Only if you have it.** Open "6 Optional" when you happen to be in a dungeon or battleground, or have a friend at hand for a trade and a whisper. | Each line you did says done. Skip the rest. | ADR-0192 | |
+| 1037 | **Second player.** "7 Thanks", first line, with friendly nameplates on: press Start. Let others give you buffs you do not have yet: one in your group, a stranger who is your target, a stranger with neither target nor nameplate, and last a stranger with a nameplate. Wait two seconds and press Stop. | The line says for how many the game gave a name. | ADR-0192, ADR-0206 | |
+| 1038 | **Second player.** Third line, while the last stranger is near. Target another player, best one in your group. Press Show button 1: by unit, click the button at the top of the screen once and touch nothing for 3 seconds. Then the same with Show button 2: by name. | Each says whether the buff was cast, on whom, and whether your target stayed. | ADR-0192, ADR-0206 | |
+| 1039 | **Second player.** For the rank: press Use my target instead and target a friendly player of a much lower level. Do both buttons again, then Put the button away. | The line says whether the game lowered the rank. Cannot tell is a real answer. | ADR-0192, ADR-0206 | |
+| 1040 | Second line: press Whisper to myself, 5 seconds from now. Hands off keys and mouse for 9 seconds. | The line says whether the whisper went out. Only you get it. | ADR-0192, ADR-0206 | |
+| 1041 | Last line: target a friend or a friendly character next to you. Press Thank my target now, from this click, and wait 4 seconds. Then Thank my target, 5 seconds from now, hands off for 9 seconds. | The line says for each whether the emote came. People nearby see both. | ADR-0192, ADR-0206 | |
+| 1042 | "8 Flight", on the ground: go through Do the pictures move well? with each speed and Busy picture, two sizes. Then Does the gryphon flap? | Press the answer that fits. Put the pictures away and Put it away leave nothing on the screen. | ADR-0192, ADR-0199 | |
+| 1043 | **Flight.** At a flight master, with Lustre's Flight window on DaylightUI's own: press Start at What does the flight map tell?, open his map and close it. Then Start this and the next two, and fly over at least one stop. No reload, no early landing. Stand still for ten seconds after it. | The lines end by themselves and say done. | ADR-0192, ADR-0199 | |
+| 1044 | **Flight.** On a second flight with a stop ahead press Land early now, at the next point. This changes your flight. Press Write down what carries me as well. | You land at the next point, or you do not: press the answer. | ADR-0192, ADR-0199 | |
 
 ## Session 19: Finish
 
@@ -901,7 +1211,7 @@ Report these even when every row passed.
 - Anything that printed in chat at login, and whether the bug and its glow ring look right (both are PNG files).
 - Which sound the bug played in row 8: the buzz or the raid-warning sound.
 - The exact chat lines in Sessions 3 and 4; the exact AddOn names in rows 17 and 18; whether the reload happened by itself in rows 29 and 32, and any Blizzard popup.
-- How the three buttons at the bottom right of Lightning Bug's window look together; the three GitHub answers from row 164.
+- How the buttons of Lightning Bug's window and its copy dialog look together; the three GitHub answers from row 164.
 - Where the bug's menu opened in Sessions 21, 25 and 26, and how the icon looks in the broker display and on the minimap.
 - How the AddOn-list icons look at the list's size.
 - In Session 27, what each row asks you to write down, and any drop in frame rate.

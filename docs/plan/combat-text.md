@@ -1,8 +1,20 @@
 # Lustre: Combat Text
 
-Status: designed on 2026-12-31, not built. In the first release (owner's decision). The wish, after seeing Mik's Scrolling Battle Text for Forever: an icon at each number for what caused it, and new animations, above all for critical hits. Facts: [note 36](../research/36-combat-text.md). That AddOn gave ideas only.
+Status: designed on 2026-12-31. Build steps 1 to 5 are built with specs, and not yet seen in the game ("What is built" below). `Target.lua` waits for the probes. In the first release (owner's decision). The wish, after seeing Mik's Scrolling Battle Text for Forever: an icon at each number for what caused it, and new animations, above all for critical hits. Facts: [note 36](../research/36-combat-text.md). That AddOn gave ideas only.
 
 Checked against Blizzard's source and docs, build 1.60.1.71427, and the installed DaylightUI 3.5.3. Each statement below is one of two kinds: **from source** (read there), or **to be seen in the game** (a probe or a test step says how).
+
+## What is built
+
+"On you", the animations, the lines and motions of our own, the guess of a spell, and the page. Where it differs from the design further down, this list is right:
+
+- **The target does not show on the page yet.** Its rows, its half of the example and the menu for the two parts appear once `Target.lua` sets `ns.CombatTarget`. So the five motions cannot be judged in the game before that. Only the looks have rows and defaults. `target.on`, `target.misses`, `target.group`, `target.hideGame` and `target.held` come with `Target.lua`.
+- **The example works while "On you" is off:** the painter then runs only while the page is in sight, and only on the lines of DaylightUI's example. Without that example the page shows lines of our own with made-up hits.
+- **A spell that hits with weapon damage gets the sword.** DaylightUI passes on every school but that one. With DaylightUI's "School colors" off it passes on none: then hits by spells have no icon, and the page says so.
+- **The animation plays for hits and heals only.** DaylightUI calls a lit-up spell critical as well.
+- **The painter ignores every call while it starts.** DaylightUI then runs it on all lines there ever were, with what they said long ago.
+- **The slash has no mask.** The stroke grows from its left end, which looks the same and needs one file less.
+- **A spell whose text is not loaded counts as "may be this one".** So the school icon shows until the text is there, and each hit asks for it again.
 
 ## What the player sees
 
@@ -114,7 +126,7 @@ A hit counts only when `UnitCanAttack("player", "target")` is true. So healing a
 `Guess.lua` is plain Lua without frames, so specs can cover it all. It keeps the last 12 casts in tables that are used again: icon, schools, time.
 
 1. **A cast comes.** Drop it when `spellID` is secret or `C_Spell.IsSpellHarmful(spellID)` is false. The icon is `C_Spell.GetSpellTexture(spellID)`.
-2. **Its schools.** The game has no call for a spell's school. But the spell's own text names it. For each school bit, look for `C_Spell.GetSchoolString(bit)` in `C_Spell.GetSpellDescription(spellID)` with `string.find(text, word, 1, true)`. Keep the answer for each `spellID`. An empty text is not loaded yet: do not keep it, call `C_Spell.RequestLoadSpellData`, and ask again at the next cast.
+2. **Its schools.** The game has no call for a spell's school. But the spell's own text names it. For each school bit, look for `C_Spell.GetSchoolString(bit)` in `C_Spell.GetSpellDescription(spellID)` with `string.find(text, word, 1, true)`. Keep the answer for each `spellID`. An empty text is not loaded yet: do not keep it, call `C_Spell.RequestLoadSpellData`, and ask again at the next hit or cast.
 3. **A magic hit comes.** Take all casts of the last 30 seconds that share a school with it. All have the same icon: that is the icon. Different icons: when exactly one was cast at this very `GetTime()`, that one. Else the icon of the school.
 4. **A weapon hit comes.** A harmful cast at this very `GetTime()` whose text names no school: its icon. Else, with `UnitExists("pet")`, the plain sword. Else the weapon: `GetInventoryItemTexture("player", 16)`, or slot 18 while an auto-repeat shot runs and something is in that slot.
 5. **The cast may come after its hit** in one frame. So when a cast comes, the lines made at the same `GetTime()` ask again. No timer is needed.
@@ -156,7 +168,7 @@ One file for both parts: `ns.CombatEffects.Play(host, text, size, style, school)
 | `wave` | Shockwave | A ring spreads behind the number | `banners/ripple`, `cursor/ring-glow` |
 | `embers` | Embers | Eight sparks rise and go out | `cursor/ember` |
 | `shards` | Shards | Six facets break away | `cursor/facet`, `cursor/glint` |
-| `slash` | Slash | A stroke of light runs through the number | `banners/stroke-thin`, `banners/brush-mask` |
+| `slash` | Slash | A stroke of light runs through the number | `banners/stroke-thin`, `cursor/glint` |
 | `none` | None | Only what DaylightUI does (On you), or the larger number (target) | |
 
 - At most 10 textures in an effect, 0.7 seconds at most, one effect for each line.
@@ -227,7 +239,7 @@ Lines on the page when something stands in the way, each with a button:
 
 ## Probes
 
-One test AddOn, `tools/combat-text-probe/LustreProbe/`, with a `.toc` (`## Interface: 16001`) and this file. It never ships. It prints to chat only. Leave groups first, and use easy hostile mobs.
+Built, for all plans together: the test AddOn `tools/probe/LustreProbe/` asks these six questions in its window, with a button each. What each answer means for this plan is in [its README](../../tools/probe/README.md). The lines and commands below are the first draft and show which calls are asked. Leave groups first, and use easy hostile mobs.
 
 ```lua
 local f = CreateFrame("Frame")
@@ -302,15 +314,17 @@ Shared files are touched by other features too: change only the lines named.
 | `addons/Lustre/CombatText/Target.lua` | New. Events, alone or in a group, the mover, the game's numbers |
 | `addons/Lustre/CombatText/Page.lua` | New. The page and its example |
 | `tests/Lustre/combattext_spec.lua`, `tests/Lustre/combattext_guess_spec.lua`, `tests/Lustre/combattext_page_spec.lua` | New |
-| `tools/combat-text-probe/LustreProbe/` | New. The probe |
+| `tools/probe/LustreProbe/` | Built. The probe, shared with the other plans |
 | `addons/Lustre/Core/Plugin.lua` | **Shared.** `combatTextDefaults`, one line in `DEFAULTS`, one page |
-| `addons/Lustre/Lustre.toc` | **Shared.** Seven lines after `Festive\Page.lua` |
+| `addons/Lustre/Lustre.toc` | **Shared.** Six lines after `Festive\Page.lua`, a seventh for `Target.lua` |
 | `tests/stubs/daylightui.lua`, `tests/stubs/wow.lua` | **Shared.** What the specs need and the stubs lack: lines for `"combattext"`, the `C_Spell` and `C_StringUtil` calls above, `SetTextScale` |
 | `addons/Lustre/CLAUDE.md`, root `CLAUDE.md`, `tools/overview/`, `docs/agents/` test run, `docs/plan/PLAN.md`, `docs/plan/lustre.md`, an ADR | **Shared.** Words, after the build |
 
 The school and kind icons are the game's own icon files, by path. Test step 2 checks that each exists.
 
 ## Build steps
+
+Steps 1 to 5 are done.
 
 1. `Icons.lua` and `Effects.lua`, with their specs.
 2. `Painter.lua`: On you, without the icons of buffs.

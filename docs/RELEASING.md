@@ -1,12 +1,13 @@
 # Releasing
 
-Each AddOn is versioned, tagged and released on its own ([ADR-0011](decisions/ADR-0011-monorepo-layout-and-per-addon-releases.md)): releasing Lustre never changes Guide Tandem or Lightning Bug. Nobody picks version numbers or writes changelogs by hand. [release-please](https://github.com/googleapis/release-please) reads the Conventional Commits on `main` and does both.
+Each AddOn is versioned, tagged and released on its own ([ADR-0011](decisions/ADR-0011-monorepo-layout-and-per-addon-releases.md)): releasing Lustre never changes Guide Tandem, Sundry or Lightning Bug. Nobody picks version numbers or writes changelogs by hand. [release-please](https://github.com/googleapis/release-please) reads the Conventional Commits on `main` and does both.
 
 | AddOn | Folder | Tags | Release zip |
 | --- | --- | --- | --- |
 | Lightning Bug | `addons/!LightningBug` | `LightningBug/v0.1.0` | `LightningBug-0.1.0.zip` |
 | Lustre | `addons/Lustre` | `Lustre/v0.1.0` | `Lustre-0.1.0.zip` |
 | Guide Tandem | `addons/GuideTandem` | `GuideTandem/v0.1.0` | `GuideTandem-0.1.0.zip` |
+| Sundry | `addons/Sundry` | `Sundry/v0.1.0` | `Sundry-0.1.0.zip` |
 
 Versions are `MAJOR.MINOR.PATCH`. Every release below 1.0.0 is a GitHub **pre-release**.
 
@@ -136,6 +137,7 @@ Use your Client ID and your `.pem` file's name. Then keep the `.pem` in your pas
   - `LightningBug CI`
   - `Lustre CI`
   - `GuideTandem CI`
+  - `Sundry CI`
 
 If GitHub does not offer a name yet, push a branch and open a pull request first, so that each check has run once. Each AddOn's CI job always reports, and passes when the change did not reach that AddOn, so requiring all of them never blocks an unrelated pull request.
 

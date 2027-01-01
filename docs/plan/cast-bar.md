@@ -35,6 +35,19 @@ Settled by the agent, open to the owner's veto:
 - Frames of different height: the bar follows the player's frame, because one straight bar cannot meet both.
 - The swing timers hang from the bar, so with Bottom they reach below the frames during a cast.
 
+## Shape and border of the spell icon
+
+Decided on 2026-12-31 ([ADR-0186](../decisions/ADR-0186-shape-and-border-of-the-spell-icon.md)), built the same day. Settings: `castBar.iconShape` ("square", "round"), `castBar.iconBorder` ("auto" = as the size has it, "on", "off").
+
+- The lent badge of `CastBar.lua` serves every size once the icon is round or has a border. `isLarger` alone no longer decides.
+- Round: one circle mask on the icon and on each line of the border. Masks come off when the icon is given back.
+- The room for name and fill counts the border only when there is one.
+- Tests: each shape and border at Normal and 150%, in every place of the bar, switching back and forth, giving back, a layout in a fight, Undo, Reset page.
+
+## By school
+
+The look of the bar by the school of the spell has a plan of its own: [cast-schools.md](cast-schools.md).
+
 ## Later
 
 - **After a test in the game:** a mark for the moment the next spell can be queued, and a warning when the target is out of range.

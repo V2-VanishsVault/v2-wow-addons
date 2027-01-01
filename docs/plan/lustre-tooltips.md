@@ -1,6 +1,8 @@
 # Lustre's tooltips
 
-A rich look with a picture for each class, painted on DaylightUI's tooltip card. It is in the first release ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds.md)). Decision: [ADR-0153](../decisions/ADR-0153-our-look-on-daylightuis-tooltips.md). Facts: [note 40](../research/40-media-packs-and-tooltips.md). Not built.
+A rich look with a picture for each class, painted on DaylightUI's tooltip card. It is in the first release ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds.md)). Decision: [ADR-0153](../decisions/ADR-0153-our-look-on-daylightuis-tooltips.md). Facts: [note 40](../research/40-media-packs-and-tooltips.md).
+
+**State on 2026-12-31:** steps 1 to 3 are built, with the class circles as stand-ins for the nine pictures. Not seen in the game. Steps 4 to 6 are open.
 
 Checked on 2026-12-31 against the installed DaylightUI 3.5.3 (API 1.33) and the API docs of build 1.60.1.71427. "Proven" means read in that source. Nothing here was seen in the game.
 
@@ -44,10 +46,10 @@ Page "Tooltips" (`Lustre.tooltips`), after Borders. All keys are under `tooltips
 | `on` | Lustre's look on tooltips | On, off | Off |
 | `picture` | Class pictures on players | On, off | On |
 | `color` | Color of the picture | `class` Class color, `accent` Accent, `own` Its own colors | `class` |
-| `strength` | Strength | 10 to 30 percent, in steps of 5 | 20 |
+| `strength` | Strength | Five tiles: 10, 15, 20, 25, 30 percent | 20 |
 | `dragon` | Dragon on elites, rares and bosses | On, off | On |
 | `icon` | Large icon on items and spells | On, off | Off |
-| `mount` | Mount of a player. Only if probe 2 allows it | On, off | On |
+| `mount` | Mount of a player. Not built: only if probe 2 allows it | On, off | On |
 
 - **Strength** is how much of the picture covers the card. The first draft had 10 to 60. That would need pictures so dark that the compressed format shows bands. With 30 as the most, they can be brighter in the file and look the same.
 - **All rows but `on` are gray** while `on` is off. `color` is gray while `picture` is off.
@@ -57,10 +59,10 @@ Page "Tooltips" (`Lustre.tooltips`), after Borders. All keys are under `tooltips
 
 ### The example
 
-A real card of DaylightUI's with a made-up player, and nine tiles below it to pick the class. DaylightUI draws the card with its own code, as [ADR-0169](../decisions/ADR-0169-the-cast-bar-example-is-daylightuis-preview.md) asks for the cast bar. Our own draw function puts the picture on it, so page and game agree.
+A real card of DaylightUI's with a made-up player, and nine tiles on the page to pick the class. The pick is kept until a reload and never saved. DaylightUI draws the card with its own code, as [ADR-0169](../decisions/ADR-0169-the-cast-bar-example-is-daylightuis-preview.md) asks for the cast bar. Our own draw function puts the picture on it, so page and game agree.
 
 - **Calls:** `RichPanel.For(holder)`, `Begin`, `Header`, `Gap`, `Row`, `Bar`, `Finish`. DaylightUI's own sample does the same on a plain frame (`Rich/Sample.lua`, `buildRich`; `Rich/Design.lua`, `Design.SAMPLES.player`).
-- **If one is missing:** no example, and the line "Point at a player to see it." DaylightUI does not run painters on its own samples, so its Tooltips page never shows our picture.
+- **If one is missing, one breaks, or DaylightUI's tooltips are off:** no example, and the line "Point at a player to see it." DaylightUI does not run painters on its own samples, so its Tooltips page never shows our picture.
 
 ### What the page says when we cannot paint
 
@@ -74,7 +76,9 @@ A real card of DaylightUI's with a made-up player, and nine tiles below it to pi
 | nil, `DaylightAurora` is loaded and `DaylightUI_Tooltip` is not | "Aurora draws your tooltips. To use Lustre's, switch off Enable Aurora Tooltip on Aurora's Tooltip page and reload." | |
 | nil otherwise | "DaylightUI's tooltips are switched off." | |
 
-"Use Rich" calls `me.SetSetting("Tooltip", "style", "rich")`, from the click only. It returns true, or false and a reason. Then the page says "DaylightUI did not take that change."
+"Use Rich" writes the style through `ns.LookEdits`, from the click only, so Undo takes it back. If DaylightUI refuses, the chat says "DaylightUI did not take that change" with the reason.
+
+The page also has a line for a DaylightUI without the parts we need, for an error of ours, and for a change that waits for the end of a fight.
 
 ## How it works
 
@@ -100,8 +104,9 @@ Paths are in `DaylightUI_Tooltip/Rich/` unless named. Line numbers are of 3.5.3 
 
 1. `me.Paint("tooltip", paint)`, without claims. Any other plugin keeps what it claimed.
 2. `me.Hook(ns.Internal("Tooltip", "RichPanel"), "Begin", clear)`. It runs after `Begin` and hides our layer of that card. `paint` shows it again if the new card gets one.
-3. Both start at login if `on` is set and the style is Rich. Both stop with `API.Off(handle)` and `me.Unhook(handle)`, and every layer hides.
-4. If `RichPanel` or `Begin` is missing, or `me.Hook` answers false, nothing starts and the page says that it does not work with this version of DaylightUI. Without the hook an old picture could stay on a card that is only a frame.
+3. The paints that come while the painter starts are skipped: their `info` is that of an older tooltip, or nil.
+4. Both start at login if `on` is set and the style is Rich. Both stop with `API.Off(handle)` and `me.Unhook(handle)`, and every layer hides.
+5. If `RichPanel` or `Begin` is missing, or `me.Hook` answers false, nothing starts and the page says that it does not work with this version of DaylightUI. Without the hook an old picture could stay on a card that is only a frame.
 
 **The hook replaces the first draft's way.** That was `TooltipDataProcessor.AddTooltipPostCall` and the field `panel.chrome`. It would have failed: DaylightUI only marks the card in that call (`Rich.Filled`, line 48) and builds it later, at Show or at the next update. We would have read the state of the card before. The hook also can be taken back, and needs no code of Blizzard's. It is the same tool as in `PortraitPop.lua`.
 
@@ -118,7 +123,7 @@ paint(panel, parts, info)
 
 - Every answer goes through `issecretvalue` before anything else is done with it. Secret, nil or an unknown class means nothing is drawn.
 - `UnitClassBase` may return nothing at all.
-- **Colors:** the class with `C_ClassColor.GetClassColor(class)`; the accent with `Tints.Accent()`. For both the picture is made gray with `SetDesaturated(true)` and tinted with `SetVertexColor(r, g, b)`, then `SetAlpha(strength)`. An accent with several colors gives one, its middle (`Tints.At(stops, 0.5)`): a texture with a gradient turns gray when its alpha is set ([ADR-0167](../decisions/ADR-0167-photoreal-scenes-and-the-gradient-rule.md)). The dragon is gray already: gold for an elite, red for a boss, silver for a rare.
+- **Colors:** the class with `API.ClassColor(class)`, the softened color DaylightUI's own cards use; the accent with `Tints.Accent()`. For both the picture is made gray with `SetDesaturated(true)` and tinted with `SetVertexColor(r, g, b)`, then `SetAlpha(strength)`. An accent with several colors gives one, its middle (`Tints.At(stops, 0.5)`): a texture with a gradient turns gray when its alpha is set ([ADR-0167](../decisions/ADR-0167-photoreal-scenes-and-the-gradient-rule.md)). The dragon is gray already: gold for an elite, red for a boss, silver for a rare.
 - **Cost:** one layer for each tooltip frame, at most six, made at its first picture. A few calls for each new card. No timer, no work on each frame, nothing asked of the server.
 
 ### The layer
@@ -127,7 +132,7 @@ paint(panel, parts, info)
 - **Inset** by the border's width: `DUI.Pixel.Px(panel, DUI.Style.BorderPx(panel))`, as `DayArc/Scene.lua` does, and 1 when that is missing.
 - **Size:** anchored at the top left and the top right, so its width is the card's. Its height is half of `panel:GetWidth()`. That can be secret when the tooltip hangs on something secret; then 150, half of DaylightUI's 300.
 - **Two masks from one file,** wrapped with `CLAMPTOBLACKADDITIVE`. The first covers the picture. The second covers the whole card. Where both are white the picture shows. So a tall card has no hard line below the picture, and a low card fades before its end. Nothing has to be measured. Lustre already puts two masks on one texture (`Metal.lua`, `DayArc/Scene.lua`).
-- **Dragon and icon** use the same texture, square, at the right, 150 units at most.
+- **Dragon, icon and the stand-ins** use the same texture, square, at the right, half the card's width and 150 units at most. A picture without `square` in `PICTURES` fills the width, as the nine will.
 
 ## The art
 
@@ -169,7 +174,7 @@ The budget is 0.6 MiB. The pictures hardly shrink in the zip. A picture takes 64
 - **Shape:** the subject lies in the right half, and its main part in the upper 60 percent, because a low card hides the rest. The left third is almost black.
 - **It must work in gray:** in the class's color only light and dark are left. The sheet shows both.
 - **Light:** the build limits the brightest spot, at about 150 of 255. The test puts each picture on DaylightUI's background at 95 percent over white snow, with the wash, at strength 30. Ordinary text in DaylightUI's tan must keep 4.5 to 1. Names in class or warning colors can be lower: some have less than that on the plain card too.
-- **Sources** go in `tools/tooltip-art/`: originals, `prompts.json`, `build.ts` (`build`, `check`), `shipped.json`, a README. `build.ts` also draws the mask. The pattern is `tools/scene-art/`.
+- **Sources** go in `tools/tooltip-art/`: originals, `prompts.json`, `build.ts` (`build`, `check`), `shipped.json`, a README. `build.ts` also draws the mask. So far it draws only that, and `prompts.json` is a proposal. The pattern is `tools/scene-art/`.
 
 ## In a fight, and under restrictions
 
@@ -297,7 +302,7 @@ For step 6, `fn(lines, data)` reads the buffs of `data.unit` and stops at the fi
 - The example changes with the class tile and the color. It writes no setting, and survives a missing `RichPanel`.
 - Undo and "Reset page".
 
-`tooltip-art.test.ts`: the hashes, the budget, 512 x 256, a dark left third, and the contrast.
+`tooltip-art.test.ts`: the hashes, the budget and the shape of the mask. With step 4 also 512 x 256, a dark left third, and the contrast.
 
 ## Test steps for the game
 

@@ -31,7 +31,7 @@ What every change to this repository is reviewed against, by people and by agent
 
 ## 5. Combat lockdown
 
-- [ ] Layout, visibility and attribute changes on protected frames check `InCombatLockdown()` and wait for the end of the fight (`ns.AfterFight` in Guide Tandem, an event frame in Lustre and Lightning Bug).
+- [ ] Layout, visibility and attribute changes on protected frames check `InCombatLockdown()` and wait for the end of the fight (`ns.AfterFight` in Guide Tandem, `helper.AfterFight` in Sundry, an event frame in Lustre and Lightning Bug).
 - [ ] Secure frames are created and configured out of combat only.
 - [ ] No protected frame anchors to one of our non-protected frames.
 
@@ -53,11 +53,11 @@ What every change to this repository is reviewed against, by people and by agent
 
 ## 8. AddOn boundaries
 
-- [ ] Lustre and Guide Tandem use DaylightUI's public plugin API. Every use of something internal is named in an ADR, and is checked for before it is used.
+- [ ] Lustre, Guide Tandem and Sundry use DaylightUI's public plugin API. Every use of something internal is named in an ADR, and is checked for before it is used.
 - [ ] No code and no art is shared with DaylightUI, and none is copied from it.
 - [ ] In Guide Tandem only the files in `Guides/` name a guide AddOn.
 - [ ] Lightning Bug's capture path uses no library and no other AddOn ([ADR-0014](../decisions/ADR-0014-lightning-bug-architecture.md)).
-- [ ] An error is never swallowed: `ns.Try`, `ns.Report` or `ns.Guard` in Lustre and Guide Tandem, `Capture.Try` or `Capture.Fault` in Lightning Bug.
+- [ ] An error is never swallowed: `ns.Try`, `ns.Report` or `ns.Guard` in Lustre, Guide Tandem and Sundry, `Capture.Try` or `Capture.Fault` in Lightning Bug.
 - [ ] One AddOn per change where possible; tooling changes in their own commits.
 
 ## 9. Performance

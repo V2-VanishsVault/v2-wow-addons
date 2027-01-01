@@ -2,7 +2,9 @@
 
 Owner: "New unit frame shape options (if possible)". They are in the first release ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds.md)).
 
-**It is possible.** Five new ends for the frames, and the same ends for the cast bars. Nothing is built yet, and nothing here was seen in the game. Facts were read on 2026-12-31 from the installed DaylightUI **3.5.3**; line numbers are of that version. `UF` is `UnitFrames.lua` and `CB` is `CastBar.lua`, both in `DaylightUI_UnitFrames`. `Style` is `DaylightUI/Style.lua`.
+Then, on 2026-12-31: "what we really want is each of those ends as options for left side and right side." So **left and right end are picked on their own** ([ADR-0193](../decisions/ADR-0193-an-end-for-each-side.md)).
+
+**It is possible.** Six new ends for the frames beside DaylightUI's straight and angled ones, and the same for the cast bars. Build step 1 is done: the outlines and the pictures, which do not ship yet. Nothing here was seen in the game. Facts were read on 2026-12-31 from the installed DaylightUI **3.5.3**; line numbers are of that version. `UF` is `UnitFrames.lua` and `CB` is `CastBar.lua`, both in `DaylightUI_UnitFrames`. `Style` is `DaylightUI/Style.lua`.
 
 ## What DaylightUI has already
 
@@ -19,8 +21,14 @@ The outer end stays straight while the portrait sits on the frame, as the ring c
 | `cut` | Cut corners | Upper and lower corner cut off, straight between them | 30% |
 | `notch` | Swallowtail | A notch cut into the end, like a ribbon | 30% |
 | `saber` | Saber | Upper corner out, a curve back to the lower edge | 55% |
+| `saberup` | Saber, turned over | Lower corner out, a curve back to the upper edge | 55% |
+| `rise` | Angled / | A straight line, as `/` on both sides | 50% |
+| `fall` | Angled \ | A straight line, as `\` on both sides | 50% |
+| `flat` | Straight | Upright; needs no mask | |
 
-Depth is how far the end reaches in, as a share of the frame's height. "As in DaylightUI" is the first tile, and the default.
+Depth is how far the end reaches in, as a share of the frame's height. "As in DaylightUI" is the first tile, and the default, on each side.
+
+The angled ends are ours too, because DaylightUI has one angle for both ends of a frame (`lean`) and each end here has a depth of its own. At the right end `/` has its upper corner out, at the left end its lower one: `ns.ShapeProfiles.Inward(id, side)` answers which drawing that is, `upper` or `lower`. The other functions there take a drawing, and raise an error for `rise` and `fall`. For the straight end `Mask`, `Picture` and `Shadow` answer nothing, as DaylightUI draws it.
 
 | Part | What it does |
 | --- | --- |
@@ -41,17 +49,22 @@ A page of its own, "Shapes" (`Lustre.shapes`), after Borders. The live example i
 | Key (module `Lustre`) | Default | Words on the page |
 | --- | --- | --- |
 | `shapes.place` | `"all"` | **Settings for:** All frames, Player, Target, Focus, Target of target, Pet, Party, Cast bars |
-| `shapes.all.shape` | `"daylight"` | **Shape:** the tiles |
-| `shapes.<frame>.shape` | `"same"` | The same tiles, with "As all frames" first |
-| `shapes.cast.shape` | `"same"` | The same tiles, with "As its frame" first. For the player's, target's and focus' cast bar |
-| `shapes.<place>.depth` | `0` | **Depth**, 15% to 60%. 0 means the shape's own; "Reset" goes back to it |
-| `shapes.<place>.ends` | `"both"` | **Ends:** Both, Inner end only. Help: "The end at the portrait stays straight while the portrait sits on the frame." |
+| `shapes.all.left`, `.right` | `"daylight"` | **Left end**, **Right end:** a row of tiles each, as on your own frame |
+| `shapes.all.mirror` | `true` | **Mirror on frames that face you.** `Mirror` also turns `/` into `\`, or the two frames would not face each other. Help: "Swaps the two ends on frames with the portrait on the other side, such as the target's." |
+| `shapes.<frame>.left`, `.right` | `"same"` | The same tiles, with "As all frames" first. Here left is left: nothing is swapped |
+| `shapes.cast.left`, `.right` | `"same"` | The same tiles, with "As its frame" first. For the player's, target's and focus' cast bar |
+| `shapes.<place>.leftDepth`, `.rightDepth` | `0` | **Depth** under each row, 15% to 60%. Rounded starts at 25% and both Sabers at 45%; Cut corners ends at 40% and Swallowtail at 45%. Beyond that their border gets uneven (`Range`). 0 means the end's own; "Reset" goes back to it. Hidden for Straight and As in DaylightUI |
+
+A button, **Same on both sides**, copies the left end to the right.
+
+"As in DaylightUI" beside an end of ours: that end is straight or angled as the player has it in DaylightUI, at DaylightUI's depth.
 
 `<frame>` is DaylightUI's own key: `player`, `target`, `focus`, `targettarget`, `pet`, `party`. Undo is `ns.LookEdits.New(true)`, as on Borders.
 
 Lines that show only when they apply:
 
 - "Changes show after the fight."
+- "The portrait covers this end, so it stays straight while the portrait sits on the frame." At that end only.
 - "You set this frame's ends on DaylightUI's page. Pick the shape again to use it."
 - "Another plugin holds the ends of this frame."
 - "This cast bar is inside its frame, so it has the frame's shape."
@@ -68,13 +81,13 @@ DaylightUI cuts an end with a mask: a picture that hides what lies past a line. 
 
 | Setting | Held at |
 | --- | --- |
-| `<frame>.slant` | `true` |
-| `<frame>.slantOuter` | `true` with Both |
+| `<frame>.slant` | `true`, or `false` when the inner end is straight |
+| `<frame>.slantOuter` | The same for the outer end |
 | `<frame>.slantUnder`, `.slantUnderOuter` | `false` |
-| `<frame>.ownAngle`, `.lean` | `true`, the depth |
+| `<frame>.ownAngle`, `.lean` | `true`, the deeper one of the two ends. Name and numbers keep clear by it. Each mask is laid with the depth of its own end (step 3) |
 | `<frame>.tab.slant` | `"off"` (not on `targettarget`, which has no tab) |
 
-When the player changes one of them in DaylightUI, DaylightUI drops our hold of that one. We note it and do not take it again until the player picks a shape again, as `borderGlowKept` does for the glow. An end flipped by the player (`sl.under`) keeps DaylightUI's line.
+When the player changes one of them in DaylightUI, DaylightUI drops our hold of that one. We note it and do not take it again until the player picks a shape again, as `borderGlowKept` does for the glow. Which side is the inner one comes from the frame's own `sl.side`, never from its name.
 
 ### 2. Know the frame
 
@@ -89,16 +102,21 @@ When the player changes one of them in DaylightUI, DaylightUI drops our hold of 
 3. The line of a mask lies `d` inside the edge: `outer` 0, `band` one pixel, `line` T - 1 pixel, `inner` T (T = the border). A stop lies one pixel deeper than the line it is named for.
 4. `SetTexture(ours, ...)`, `ClearAllPoints`, `SetPoint` twice, `SetWidth(4 * cut)`, as DaylightUI does.
 
-Keep masks use `CLAMP` both ways. Stop masks use `CLAMPTOBLACKADDITIVE` across and `CLAMP` up and down, so that the strip along the top border has no gap.
+All masks use `CLAMP` both ways. Every picture has a clear rim, 1/32 of its width, on the side past the line. Without it the game would draw the last column of a keep mask on past the line: with Cut corners the band would cover the dark outline. With the rim a stop mask needs no other wrap mode either, so the strip along the top border has no gap whatever probe 2 says.
+
+`ns.ShapeProfiles.Mask(id, stop, height, cut, d)` answers the box of each mask, rim included: in from the end (below 0 is outside the frame), from the top, from the bottom, and its width. `SetPoint` at the end's two corners takes these. `Picture` names the file.
 
 How the line moves in by `d`, so that the border is as wide along the shape as elsewhere:
 
 | Shape | The mask | Width of a border of 4, calculated for a height of 50 |
 | --- | --- | --- |
+| Angled | Moved in by `d * sqrt(H^2 + cut^2) / H` | 4.00 |
 | Spearhead, Swallowtail | Moved in by `d * sqrt((H/2)^2 + cut^2) / (H/2)` | 4.00; 4.00 to 4.66 (the inside of the notch) |
 | Rounded | Box smaller by `d` on all sides, cut - `d` | 4.00 |
 | Cut corners | Box smaller by `d` on all sides; cut `c * (1 + d * sqrt(1/c^2 + 1/h^2) - d/h) - d`, where `h = H / 3` is the height of the cut | 3.87 to 4.00 |
-| Saber | Box smaller by `d` at the end and the bottom, cut - `d` | 3.81 to 4.00 |
+| Saber | Box smaller by `d` at the end and at the curved edge (the bottom, or the top when turned over), cut - `d` | 3.81 to 4.00 |
+
+A line's cut never falls below 2% of the height: where the border is thicker than the end is deep, its inside is square. DaylightUI's border is 8 pixels by default, more than a quarter of a small frame's height. A spec checks heights of 31, 50 and 80 with borders of 2, 4 and 8: 90% to 110% of the width everywhere, and up to 125% inside the notch. That is at each end's own depth. At others every border is less even, thin ones too: a Saber at 15% is down to about 60% of the width. Calculated for a height of 60 and a border of 8, the narrowest place is 4.5 (Saber) and 5.9 (Rounded) at 15% deep, and 6.2 (Cut corners) at 60%. The inside of a notch is 12.5 wide at 60%. Angled and Spearhead stay at 8 throughout.
 
 The strips DaylightUI lays at an angled end are `cut + 3T` wide (`Style.lua:3025`). That covers every shape up to 60%: the Spearhead needs the most, `cut + 1.6T`.
 
@@ -114,9 +132,11 @@ The lit line along the top has no mask. In the same hook `s.lit` is set to begin
 
 `me.Hook(Style, "PlaceSoftRing", ...)` (`Style.lua:2603`), called for the shadow and for each ring of the border glow. At a shaped end:
 
-- the upper corner piece takes our picture of the whole end, `cut + S` wide and `H + 2S` tall (S = the reach);
+- the upper corner piece takes our picture of the whole end. `ns.ShapeProfiles.Shadow(id, height, cut, S)` answers its name and box (S = the reach);
 - the side strip and the lower corner piece are hidden;
-- the top and bottom strips stop where the shape meets those edges.
+- the top and bottom strips stop at the depth of the end, where the piece begins, and take the reach of the picture, or there is a step. At a straight end beside a shaped one, DaylightUI's side strip and corner pieces take that reach too. It is the same for all ends: minus the top of the box `Shadow` answers.
+
+A reach is a share of the frame's height in the picture, so the nearest of six is used: 6%, 9%, 13.5%, 20%, 30% and 45%. Between them the shadow is at most about a quarter wider or narrower than asked. Sideways it also grows and shrinks with the depth of the end: from about a quarter of the reach (Saber at 15%; Angled 30%) to twice the reach (Cut corners and Swallowtail at 60%). So two ends of different depth have shadows of different width. Past 45%, which is a glow of 27 on a frame of 60, it stays at 45%.
 
 A corner piece has one flat color, so DaylightUI goes on coloring it, threat red too. DaylightUI sets the picture, size and place of these pieces anew at every layout, so there is nothing for us to put back. The side strip is not used: it fades with a gradient, which would spoil a picture.
 
@@ -151,8 +171,10 @@ With no shape picked there is no hook, no hold, and no cost. Every hook runs in 
 
 Drawn by code in `scripts/shape-textures.ts`, white on clear.
 
-- **Masks:** 5 shapes, keep and stop, left and right, at 32, 64, 128 and 256 pixels: 80 PNG files. The size nearest to the mask's width in screen pixels is used, so the edge stays about one pixel soft. The shape lies in the quarter of the picture at the end; the rest is solid.
-- **Shadows:** 5 shapes, three reaches: 15 files, turned round for the left with `SetTexCoord`.
+- **Masks:** 8 ends, keep and stop, left and right, at 32, 64, 128 and 256 pixels: 128 PNG files. The size nearest to the mask's width in screen pixels is used, so the edge stays about one pixel soft. The shape lies in a quarter of the picture, beside the clear rim; the rest is solid.
+- **Shadows:** 8 ends, six reaches: 48 files of 128 x 128, turned round for the left with `SetTexCoord`. The inside is clear, so no light shows through a see-through background.
+
+All 176 files stay under 0.25 MiB. Until the probes are done, `build` writes them into `dist/shapes/`. Then `OUT` in the script becomes `Textures/shapes`, and the test runs its `check`. They stay out of `Manifest.lua`, as the art of the weather does.
 
 ## Not doable, or not now
 
@@ -176,7 +198,7 @@ Drawn by code in `scripts/shape-textures.ts`, white on clear.
 
 ## Probes
 
-Two, before anything is drawn. Both are typed in the game, out of a fight. `/reload` ends them.
+Two; only the first is still needed. Both are typed in the game, out of a fight. `/reload` ends them.
 
 **1. Does a new picture on DaylightUI's masks change the whole end?** The player's frame must have its slanted end.
 
@@ -190,7 +212,7 @@ Two, before anything is drawn. Both are typed in the game, out of a fight. `/rel
 | Nothing changes | The client keeps the first picture. Our hook then makes masks of its own and puts them in the place of DaylightUI's, one for one |
 | The end is gone, or a box is drawn | Masks are limited in a way we do not know. Stop, and offer only leaning ends with one click, through the settings in step 1 |
 
-**2. Can a mask be clear at the sides and run on up and down?**
+**2. Can a mask be clear at the sides and run on up and down?** No longer needed: the clear rim in our pictures does this with `CLAMP` alone. Only probe 1 must run before build step 2.
 
 ```text
 /run LP=CreateFrame("Frame",nil,UIParent)LP:SetSize(200,200)LP:SetPoint("CENTER")local t=LP:CreateTexture()t:SetAllPoints()t:SetColorTexture(1,0,0)
@@ -212,25 +234,25 @@ The first line gives a red square to compare with; the second draws green over i
 
 | File | New | What |
 | --- | --- | --- |
-| `addons/Lustre/Shapes/Profiles.lua` | Yes | The five shapes: names, depth, `At(id, t)` (how far in at a height from 0 to 1), how a line moves in by `d`. No game calls |
+| `addons/Lustre/Shapes/Profiles.lua` | Yes | Built. The nine ends: names, depth, `Inward(id, side)`, `At(id, t)` (how far in at a height from 0 to 1), how a line moves in by `d`, the boxes of masks and shadows. No game calls |
 | `addons/Lustre/Shapes/Shapes.lua` | Yes | `ns.Shapes`: `Works()`, `Of(frame)`, `EndAt(frame, side)`, `Apply()`, the holds, steps 1 to 5 |
 | `addons/Lustre/Shapes/CastShapes.lua` | Yes | `ns.CastShapes`: step 6 |
 | `addons/Lustre/Shapes/Page.lua` | Yes | The page |
 | `addons/Lustre/Textures/shapes/` | Yes | The art |
-| `scripts/shape-textures.ts`, its test | Yes | Draws the art |
+| `scripts/shape-textures.ts`, its test, `scripts/shape-sheet.ts`, `.lua` | Yes | Built. Draws the art and the sheets |
+| `tests/Lustre/shape_profiles_spec.lua` | Yes | Built. The spec of the outlines |
 | `tests/Lustre/shapes_spec.lua`, `shapes_page_spec.lua` | Yes | The specs |
 | `addons/Lustre/Core/Plugin.lua` | Shared | Defaults and the page |
 | `addons/Lustre/Lustre.toc` | Shared | `Shapes/` before `Borders.lua` (without the page) and after `CastBar/Example.lua` (the page) |
 | `addons/Lustre/Borders.lua`, `Glass.lua`, `Shine.lua` | Shared | Step 7 |
 | `addons/Lustre/FrameArt/Sources.lua` | Shared | Step 7 |
 | `addons/Lustre/CastBar/CastBar.lua` | Shared | The Wrap of `CB.Middle` |
-| `scripts/textures.ts`, `addons/Lustre/Textures/Manifest.lua` | Shared | The new files |
 | `docs/plan/lustre.md`, `addons/Lustre/CLAUDE.md`, a new ADR | Shared | Settings, internals, the decision |
 
 ## Build steps
 
-1. `Profiles.lua`, `shape-textures.ts` and their tests. A contact sheet of all ends in their border, for the eye.
-2. `Shapes.lua`, steps 1 to 4, for the player and the target. The owner runs both probes before this.
+1. Done: `Profiles.lua`, `shape-textures.ts` and their tests. `bun scripts/shape-textures.ts sheet` draws all ends in their border into `dist/sheets/shapes*.png`: `shapes-mixed.png` with each end at the left only, at the right only, and frames with two different ends; the others at the real heights, with four borders, at four depths, and with shadow and glow on three grounds.
+2. `Shapes.lua`, steps 1 to 4, for the player and the target. The owner runs probe 1 before this.
 3. Shadow and glow.
 4. Focus, target of target, pet and party.
 5. Cast bars, with "Bottom" between the frames.
@@ -242,12 +264,13 @@ Step 1 needs no probe, and nor do the settings and words of the page.
 
 ## Specs
 
-- Profiles: each shape is 0 at its farthest point and 1 at its deepest. With borders of 2, 4 and 8 and a height of 50, the band is within 10% of its width, the inside of the notch apart.
+- Profiles: each shape is 0 at its farthest point and 1 at its deepest. With borders of 2, 4 and 8 and heights of 31, 50 and 80, the band is within 10% of its width, the inside of the notch apart.
 - The pictures: the clear part matches `At` within one pixel, and a left picture is the right one turned round.
 - No shape picked: no hook, no hold, no call.
 - Picking and taking back: the exact holds, `API.Off`, and DaylightUI's pictures on the masks after the next layout.
 - A shared mask is dressed once. The count of masks per texture is the same before and after.
-- A flipped end, a slant with `ref`, and a secret height keep DaylightUI's pictures.
+- A slant with `ref` and a secret height keep DaylightUI's pictures.
+- Different ends and depths left and right; one end straight; "As in DaylightUI" on one side; the swap on the target, on and off.
 - The player changes `player.lean` in DaylightUI: our hold is not taken again until the next pick.
 - `AngleFill`: no side inside a shaped frame, untouched elsewhere.
 - `CB.Middle`: gap 6 to both boxes, the answer is the new cut, and Top and Bottom both work.
@@ -259,7 +282,7 @@ Step 1 needs no probe, and nor do the settings and words of the page.
 2. A thin border, then a thick one, for each shape. It is as wide at the end as on top, with no gap where they meet.
 3. Lose and regain health. Look at a nearly full bar: no color outside the shape, and no dark corner when it is full.
 4. Depth at 15% and 60%. Name and numbers stay readable.
-5. Portrait on the frame, portrait on its own, no portrait. Ends: Both, then Inner end only.
+5. Portrait on the frame, portrait on its own, no portrait. Another end left than right, each with its own depth, and one end straight.
 6. Cast a spell with the bar under the frame, between the frames at Top and at Bottom, and on its own. Do the same with the swing timer on.
 7. Fight an easy hostile mob. Get threat, be healed if you can, change target, call a pet. No message about a blocked action, and the red border follows the shape.
 8. Change a shape in the fight. It comes after it, and the page says so.

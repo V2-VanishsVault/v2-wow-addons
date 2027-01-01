@@ -38,6 +38,38 @@ Up to four bars for gold, bags, durability, the time and more. Drag each item wh
 
 The sun rises, sets and hands over to the moon, on an arc, a line or a ring round your minimap.
 
+## Looks with one click
+
+Ten presets change colors, bars, borders and portraits together. Each one can be taken back.
+
+## Tooltips with a picture
+
+The tooltip of a player shows the class. An elite gets a dragon.
+
+## A cast bar for each school
+
+Your cast bar takes the color of the spell's school, with small decorations.
+
+## Numbers with an icon
+
+Hits on you get an icon, and critical hits an animation.
+
+## Never lose the pointer
+
+A small light circles the mouse pointer, or follows it as a trail.
+
+## Scenes for quiet moments
+
+Realistic scenes play while you fish, craft or sit at a campfire. Banners get new styles.
+
+## Weather on your frames
+
+When it snows or rains outside, it also does on your frames.
+
+## Ready for the holidays
+
+Garlands and lights hang on your frames during eight holidays.
+
 ## What you need
 
 Needs DaylightUI.

@@ -79,7 +79,7 @@ The "Do" column holds only what to do: copy a command from it exactly as shown, 
 
 | Feature | AddOn | Checklist | Last passed |
 | --- | --- | --- | --- |
-| First load of the three AddOns | All | [First load](#first-load-all-three-addons) | Not run yet |
+| First load of the four AddOns | All | [First load](#first-load-all-four-addons) | Not run yet |
 | BugGrabber blocked, turned off, back-fill | Lightning Bug | [Lightning Bug replaces BugGrabber](#lightning-bug-replaces-buggrabber-lightning-bug) | Not run yet |
 | Another AddOn's wrapper in the error handler slot, `/lbug test` | Lightning Bug | [Another AddOn holds the error handler](#another-addon-holds-the-error-handler-lightning-bug) | Not run yet |
 | The Report link and Clear all | Lightning Bug | [Report link and Clear all](#report-link-and-clear-all-lightning-bug) | Not run yet |
@@ -91,18 +91,18 @@ The "Do" column holds only what to do: copy a command from it exactly as shown, 
 | Lustre: bar textures, 3D looks on the bars, gradient palettes, the Color page, the Textures page, the Borders and Portraits pages with their looks and animated circles, the Arrows page, animations, glows and the color picker's swatches; Lightning Bug's window in DaylightUI's look, and plain without it | Lustre, Lightning Bug | [Lustre and Lightning Bug with DaylightUI](#lustre-and-lightning-bug-with-daylightui-lustre-lightning-bug) | Not run yet |
 | Guide Tandem: one guide at a time in DaylightUI's look, the guide and the quests as two tabs, the lock in combat | Guide Tandem | [Guide Tandem](#guide-tandem-guide-tandem) | Not run yet |
 
-### First load (all three AddOns)
+### First load (all four AddOns)
 
 - Branch and commit: `main`, or the branch the agent names.
-- Setup: `bun run dev:link` once (see "Set up once"). Enable DaylightUI, Lustre, Guide Tandem and Lightning Bug. Turn BugGrabber and BugSack off first, if they are installed; the next checklist covers them.
+- Setup: `bun run dev:link` once (see "Set up once"). Enable DaylightUI, Lustre, Lustre Circles, Guide Tandem, Sundry and Lightning Bug. Turn BugGrabber and BugSack off first, if they are installed; the next checklist covers them.
 
 | # | Do | Expect | Result |
 | --- | --- | --- | --- |
-| 1 | `/reload` | No chat errors. No bug button (no errors yet). The AddOn list shows the three AddOns, not out of date, each with its icon | |
+| 1 | `/reload` | No chat errors. No bug button (no errors yet). The AddOn list shows the four AddOns and the pack Lustre Circles, not out of date, each with its icon | |
 | 2 | `/lbug status` | "catching errors itself" and session 1 or higher | |
 | 3 | `/run error("lightning bug test")` | The bug button fades in near the top right, glows and pulses, and plays a sound. Note which sound: the buzz, or the game's raid-warning sound | |
 | 4 | Click the bug | The window opens: one problem, the plain-words line, the AddOn and place, the report below. The glow stops | |
-| 5 | Click Copy, press Ctrl+C (Command+C on a Mac), paste into the chat box (don't send) | The report text pastes, with `\|` shown as typed | |
+| 5 | Click Copy: the dialog "Copy the report" opens with the text selected. Press Ctrl+C (Command+C on a Mac), paste into the chat box (don't send) | The report text pastes, with `\|` shown as typed | |
 | 6 | Drag the bug somewhere else, right-click it and tick "Lock position", try to drag again | It moves, then says "button locked" and no longer moves (since ADR-0097; the [Lightning Bug button menu](#lightning-bug-button-menu-lightning-bug) checklist covers the menu) | |
 | 9 | Fight an easy hostile mob; during the fight, `/run error("in combat")` | The button updates; no "Interface action failed because of an AddOn" | |
 | 10 | `/reload`, open the window, click "Session / all" | The bug stays where you put it, locked; both test errors are listed with their counts | |
@@ -118,20 +118,20 @@ Notes: also report whether the bug and its glow ring look right (both PNG), and 
 
 | # | Do | Expect | Result |
 | --- | --- | --- | --- |
-| 1 | `/reload` | One chat line: "BugGrabber is blocking Lightning Bug, so Lua errors aren't caught. Type /lbug replace to turn off BugGrabber and BugSack for every character and reload, or click the bug." The bug shows with a red "!" even with no errors | |
+| 1 | `/reload`. If the welcome window asks about BugGrabber after some seconds, click "Not now" and `/reload` again: while that question is open, the chat line stays away (ADR-0205) | One chat line: "BugGrabber is blocking Lightning Bug, so Lua errors aren't caught. Type /lbug replace to turn off BugGrabber and BugSack for every character, or click the bug." The bug shows with a red "!" even with no errors | |
 | 2 | `/lbug status` | One line: the version, "blocked:", why, and what to do | |
-| 3 | Hover the bug, then click it | The tooltip explains the block. The window shows a notice band at the top with a "Turn off BugGrabber and reload" button. The text fits beside the button | |
+| 3 | Hover the bug, then click it | The tooltip explains the block. The window shows a notice band at the top with a "Turn off BugGrabber" button. The text fits beside the button | |
 | 4 | `/lbug warnings on`, then `/run TargetNearestEnemy()` near an enemy, then open the window | The blocked action is listed, and the notice still shows: blocked actions are caught even while BugGrabber blocks Lua errors | |
 | 5 | Click the button once and wait about 4 seconds | The label changes to "Click again to confirm", then goes back by itself | |
-| 6 | Click it twice | Chat: BugGrabber and BugSack turned off for every character. Record whether the UI reloads by itself. If it does not: chat says "the game didn't let Lightning Bug reload the UI. Type /reload to finish switching.", no new problem appears, the bug does not buzz, and the notice says to type /reload, with no button. Type `/reload` | |
+| 6 | Click it twice | Chat says "turned off BugGrabber and BugSack for every character and saved the AddOn list. Type /reload to finish." The game does not reload by itself. No new problem appears, the bug does not buzz, and the notice says to type /reload, with no button. Then type `/reload` | |
 | 7 | Open the AddOn list. Set its character dropdown to another character, then to "All" | BugGrabber and BugSack are off for every character | |
 | 8 | `/lbug status` | "catching errors itself" | |
-| 9 | Turn BugGrabber back on, `/reload`, then `/lbug replace` | It turns BugGrabber off and reloads in one step. Record whether the slash command reloads by itself | |
+| 9 | Turn BugGrabber back on, `/reload`, then `/lbug replace` | It turns BugGrabber off and chat asks for /reload. The game does not reload by itself. Then type `/reload` | |
 | 10 | With BugGrabber off and `!!ErrTest` enabled, `/reload` | The test error is listed once, with "First caught by the game's own error list, before Lightning Bug loaded." `/lbug status` says "1 read from the game's own error list at load." If it says the list "could not be read", AddOn code cannot read Blizzard's error frame here: report it | |
 | 11 | `/run error("errtest at load")`, then open the window | A second problem appears with count 1: it comes from `/run`, not from `ErrTest.lua`, so it is a different place. The back-filled problem still shows 1: the game's own list was read once, at load, and is never read again | |
 | 12 | Remove BugSack, enable BugGrabber, `/reload` | The chat line and `/lbug status` name only BugGrabber | |
 
-Notes: report the exact chat lines, and for steps 6 and 9 whether the reload happened by itself. If the game blocks it, Blizzard may also show its own popup: report that too. Remove `!!ErrTest` afterwards.
+Notes: report the exact chat lines. Lightning Bug no longer tries to reload the game in steps 6 and 9, so a popup about a blocked action there is a fault: report it. Remove `!!ErrTest` afterwards.
 
 ### Another AddOn holds the error handler (Lightning Bug)
 
@@ -155,20 +155,20 @@ Notes: report the exact names shown in steps 2 and 3. If step 3 says the error d
 ### Report link and Clear all (Lightning Bug)
 
 - Branch and commit: the one you test.
-- Decision: [ADR-0055](../decisions/ADR-0055-a-report-link-in-lightning-bug-for-a-prefilled-github-issue.md).
+- Decision: [ADR-0055](../decisions/ADR-0055-a-report-link-in-lightning-bug-for-a-prefilled-github-issue.md), and for the dialog [ADR-0200](../decisions/ADR-0200-lightning-bug-helps-with-reports-to-every-author.md).
 - Setup: `/reload`. Leave `/lbug button` at its default, `errors`. Have a browser open on a computer where you can sign in to GitHub. Step 9 needs a second character on the same account.
 
 | # | Do | Expect | Result |
 | --- | --- | --- | --- |
-| 3 | `/lbug test`; open `/lbug` and select the test error | A Report button left of Copy; "Full / short" moves left of it; the copy hint does not overlap the buttons. `/run error("report test")` and select that problem (blamed on another AddOn or none): no Report button | |
-| 4 | Select the test error again and click Report | The box shows one GitHub link, highlighted; the heading says it opens a bug report; the hint says Ctrl+C (Command+C on a Mac). Typing does not change it; selecting another problem, or Full / short, brings the report back | |
+| 3 | `/lbug test`; open `/lbug` and select the test error | The buttons Ignore, Pin, Report and Copy stand beside each other and no text lies on them. The tab Report has the chips GitHub, Discord and Plain text after "Copy as" | |
+| 4 | Click Report | The dialog "Copy the report" opens on GitHub, with one address, selected. The hint says Ctrl+C (Command+C on a Mac). Typing does not change it. "Just the text" shows the report, and Back closes the dialog | |
 | 5 | Press Ctrl+C (Command+C on a Mac) and paste the link into the browser's address bar | GitHub opens the Bug report form with the title, version, client and Lightning Bug output filled in. Record: did the AddOn dropdown take "Lightning Bug"? Was the Lightning Bug output textarea filled? If GitHub asked you to sign in, were the fields still filled after it? Do not submit | |
 | 6 | Read the pasted Lightning Bug output | No character or realm name (they show as `<me>`), no local variables, no counts or dates | |
-| 7 | In Lightning Bug's window, click Clear all | The list empties and the bug button hides | |
+| 7 | In Lightning Bug's window, click Clear all, then click it again within 3 seconds | The list empties and the bug button hides | |
 | 8 | `/run error("after clear")` | The bug button shows again, glowing. `/lbug status` still counts every error this session | |
 | 9 | Log in on a second character of the same account; `/lbug`, "Session / all", and Report a problem of one of our AddOns caught on the first character whose text names it, if there is one | The link shows `<me>`, not the first character's name | |
 
-Notes: say how the three buttons at the bottom right of Lightning Bug's window look together. Report the three GitHub answers from step 5 even when the step passed.
+Notes: say how the buttons of Lightning Bug's window and the dialog look together. Report the three GitHub answers from step 5 even when the step passed.
 
 ### Load line with the version (Lightning Bug)
 
@@ -183,7 +183,7 @@ Notes: say how the three buttons at the bottom right of Lightning Bug's window l
 | 6 | `/lbug loadmessage off`; `/reload` | Chat says "loadmessage (...): off."; after the reload no Lightning Bug line | |
 | 7 | `/lbug loadmessage on`; `/lbug help`; `/reload` | `/lbug help` lists `loadmessage` among the settings; the Lightning Bug line is back after the reload | |
 | 8 | Log out to the character screen and log in on another character of the same account | The line shows: the setting is account-wide | |
-| 9 | Optional, only if you have BugGrabber: turn it on, restart, log in | Lightning Bug's load line first, then the BugGrabber blocked line right after it, once each. Turn BugGrabber off again (or let `/lbug replace` do it). Without BugGrabber, write "skipped" | |
+| 9 | Optional, only if you have BugGrabber: turn it on, restart, log in | Lightning Bug's load line first, then the BugGrabber blocked line right after it, once each. Turn BugGrabber off again (or let `/lbug replace` do it, then `/reload`). Without BugGrabber, write "skipped" | |
 
 Notes: say whether the line appears before the chat frame is ready (missing from chat at login but shown after `/reload` would mean `PLAYER_LOGIN` is too early on Forever).
 
@@ -215,12 +215,12 @@ Notes: say where the menu opens relative to the bug and whether it plays a click
 
 | # | Do | Expect | Result |
 | --- | --- | --- | --- |
-| 4 | Click Copy | All of the report in the box is selected (highlighted) and the box has the cursor. The hint under it says "Press Ctrl+C to copy." ("Press Command+C to copy." on a Mac), with no mention of Escape | |
+| 4 | Click Copy | The dialog "Copy the report" opens. All of the report in its box is selected (highlighted) and the box has the cursor. The hint says "Press Ctrl+C to copy." ("Press Command+C to copy." on a Mac) | |
 | 5 | Press Ctrl+C (Command+C), then paste into chat without sending | The whole report pastes, from its first line to its last | |
-| 6 | `/lbug test`, select the test error, click Report, then Copy | Report puts the link in the box; Copy puts the report back and selects all of it | |
-| 7 | Clear your target. Click Copy, then press Escape | The window closes (the box had the keys). Press Escape again: the game handles it as usual (with no target, the game menu opens) | |
+| 6 | `/lbug test`, select the test error, click Report, then "Just the text" | Report opens the dialog with the address in the box; "Just the text" shows the report and selects all of it | |
+| 7 | Clear your target. Click Copy, then press Escape three times | The first Escape closes the dialog, the second the window. The third goes to the game as usual (with no target, the game menu opens) | |
 | 8 | `/lbug`, click on the window's list (not the box), press W, then Escape | W still moves your character; Escape closes the window, and the game menu does not open with it | |
-| 9 | Fight an easy hostile mob; during the fight `/lbug`, press Escape; then click Copy and press Escape | The first Escape goes to the game, which handles it as usual (clears your target, or opens the game menu with no target), and the window stays: Escape-to-close is off in combat. Escape in the report box still closes it. After the fight, `/lbug` and Escape close it again. No "Interface action failed because of an AddOn", no Lua error | |
+| 9 | Fight an easy hostile mob; during the fight `/lbug`, press Escape; then click Copy and press Escape | The first Escape goes to the game, which handles it as usual (clears your target, or opens the game menu with no target), and the window stays: Escape-to-close is off in combat. Escape in the dialog's box still closes the dialog. After the fight, `/lbug` and Escape close it again. No "Interface action failed because of an AddOn", no Lua error | |
 
 Notes: say whether step 8's W reached the game at once.
 

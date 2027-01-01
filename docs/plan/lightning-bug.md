@@ -1,6 +1,6 @@
 # Lightning Bug: the next window
 
-What the owner asked for on 2026-12-29: the useful features of two other error viewers, a well-formatted bug report with its stack, and the kinds kept apart: bugs, locals, globals, blocked actions, CVars. Facts: [research 37](../research/37-other-error-viewers.md). The tiles are built ([ADR-0156](../decisions/ADR-0156-lightning-bugs-tiles.md)), and so are the three report shapes (ADR-0146). The rest is not started. It is in the first release (owner, 2026-12-31): [the design](#the-design-for-the-first-release).
+What the owner asked for on 2026-12-29: the useful features of two other error viewers, a well-formatted bug report with its stack, and the kinds kept apart: bugs, locals, globals, blocked actions, CVars. Facts: [research 37](../research/37-other-error-viewers.md). The tiles are built ([ADR-0156](../decisions/ADR-0156-lightning-bugs-tiles.md)), and so are the three report shapes (ADR-0146). Build steps 1 to 4 are built (2026-12-31), and steps 5 to 8 and 10 (2027-01-01); none is seen in the game yet. What differs: [steps 1 to 4](#steps-1-to-4-as-built), [steps 5 to 7](#steps-5-to-7-as-built), [steps 8 and 10](#steps-8-and-10-as-built). Steps 9 and 11 wait for probes 1, 4 and 6. It is in the first release (owner, 2026-12-31): [the design](#the-design-for-the-first-release).
 
 ## The layout (proposal)
 
@@ -193,7 +193,7 @@ Columns: Setting, Now, Default, Changed by. Chips: "Not the default" (picked at 
 | Graph | 756 x 160 | 956 x 190 | 1576 x 380 |
 
 - The list takes 30 percent of the width, never under 270 or over 400. The graph takes 40 percent of the page's height.
-- The largest size is the screen. The top left corner stays fixed while resizing. Size, place and page are saved for the account. A right-click on the grip brings back the first size and place.
+- The largest size is the screen. The top left corner stays fixed while resizing. Size and place are saved for the account. A right-click on the grip brings back the first size and place.
 - On a screen lower than 620 units the whole window is scaled down to fit. At the game's own scale of 1 the screen is 768 units high, so this is rare.
 - DaylightUI's text scale makes texts larger. The tiles wrap already (`Tiles.Place`). The pages wrap to a second row in the same way. The smallest height grows by what those rows need, and the tab's text never gets less than 100 (`REPORT_MIN`, as now).
 - Tables drop their least needed columns when too narrow: "In a fight" on Blocks, "Now" on Performance. The tooltip of the row still has them.
@@ -333,9 +333,9 @@ Kept only while the page lives. Nothing is saved.
 - **What it can miss:** the game's recent average covers 60 frames, about a second. With a sample every 5 seconds a short hitch falls between two of them. Peak and Slow frames miss nothing, because the game counts those itself. The page says so in the graph's tooltip.
 - **The table** refreshes each 2 seconds while it shows, five calls for each AddOn, in slices. Sorting stays still while the mouse is over it.
 - **Share of the frame,** in the row's tooltip, by the game's own rule: AddOn / (application - all AddOns + AddOn) (`AddonList.lua` 704), so that it says the same as the game's AddOn list.
-- **Memory:** `UpdateAddOnMemoryUsage()` is slow; the game's own list calls it at most every 15 seconds, with the comment "Expensive call" (`AddonList.lua` 775). We call it only while the page shows, never in a fight, at most every 60 seconds, and measure it with `debugprofilestop()`. When it took more than 50 ms (budget), it never runs by itself again that session: a button "Measure memory" stays.
+- **Memory:** `UpdateAddOnMemoryUsage()` is slow; the game's own list calls it at most every 15 seconds, with the comment "Expensive call" (`AddonList.lua` 775). On the owner's computer it took 174 ms. So it runs only for a click on "Measure memory", never by itself and never in a fight, and the page says how long it took.
 - **The graph:** pooled lines from `CreateLine` (the plain close button uses it already), at most 120 points for each AddOn, so 476 lines for four. Each point is the largest value in its piece of time. The axis ends at 0.1, 0.2, 0.5, 1, 2, 5, 10 and so on. A gap in the recording is a gap in the line. Drawn when a sample arrives, when the size changes, and never while hidden.
-- **Colors:** blue, orange, green and pink that stay apart for color-blind players, darker on a light theme, with the name beside each. Not the accent, which the player picks and which could be one of them.
+- **Colors:** blue, brown orange, green and pink, for dark cards `#2c72dc`, `#a85b06`, `#2fbb58`, `#e660b9`, for light ones `#4d83d8`, `#884c09`, `#2d924f`, `#b5308b`. Every pair was checked to stay apart for color-blind players. The name stands beside each. Not the accent, which the player picks and which could be one of them.
 
 Saved at `PLAYER_LOGOUT`, only when something was recorded: for the last 5 sessions the 10 most expensive AddOns with average, peak and slow frames. The page shows the last session as a small comparison in the tooltip.
 
@@ -357,8 +357,8 @@ Saved at `PLAYER_LOGOUT`, only when something was recorded: for the last 5 sessi
 
 The addresses in rows 6 to 8 are from memory. Open one of each in a browser when building step 5. All of these field names stand in `.toc` files on the owner's computer (read 2026-12-31). A website is often that of a library the AddOn carries, such as `wowace.com/addons/libstub`: known library pages are left out.
 
-- **A module without fields** takes those of the AddOn named in its `Group` field, else of its first required dependency (`C_AddOns.GetAddOnDependencies`), one step only. The dialog then names that AddOn.
-- **These fields are words of a stranger.** Only `http` and `https` addresses of at most 200 bytes, without spaces or control signs, and ids of letters and digits. They are shown in full, so the player sees where a link leads. Everything goes through `Text.Display`, so no color or link code works. A GitHub owner and repository must match `[%w%-%._]+`.
+- **A module without fields** takes those of the AddOn named in its `Group` field, else of its first required dependency that is no library (`C_AddOns.GetAddOnDependencies`), one step only. The dialog then names that AddOn.
+- **These fields are words of a stranger.** Only `http` and `https` addresses of at most 200 bytes, always given out as `https`, without spaces or control signs, and ids of letters and digits. They are shown in full, so the player sees where a link leads. Everything goes through `Text.Display`, so no color or link code works. A GitHub owner and repository must match `[%w%-%._]+`.
 - **The GitHub link:** `https://github.com/<owner>/<repository>/issues/new?title=...&body=...`. Title and text only: another author's form has fields we do not know, and GitHub may then drop the text. So the row says: "If the page opens empty, go back and copy the report instead." Under 8,000 characters, by the rule in `Report.Url`: stack lines go first, from the bottom, then the message is cut.
 - **Not every repository takes issues.** The game cannot tell. The other rows stand ready.
 - **Discord** has at most 2,000 characters in a message. `Formats.Discord` stays under 1,800 bytes already.
@@ -411,7 +411,7 @@ After a reload in a running search the window opens by itself on this page, out 
 
 ### What recording costs
 
-Budgets. Probe 5 measures them on the owner's computer, and the page shows the truth for each player.
+Budgets. Probe 5 measured them on the owner's computer ([research 43](../research/43-answers-of-the-probe-addon.md)): times cost next to nothing, but counting the memory takes 174 ms. **So memory is counted only when the player presses a button,** never by itself and never in a fight. This goes before whatever this plan says elsewhere. Probes 2 and 3 passed too.
 
 | Work | When | Budget |
 | --- | --- | --- |
@@ -435,7 +435,7 @@ The file is read at each login, so it must stay small. `schema` stays 1: all fie
 | Ignored problems, ignored AddOns | 200 and 100, the oldest goes first |
 | `context`, versions, `reported` | About 200 bytes for a problem, so 50 KB at most |
 | Performance | 5 sessions of 10 AddOns, about 4 KB |
-| `window` | Size, place, page |
+| `window` | Size and place. Not the page: `/lbug` always opens on Bugs |
 | Divide and Conquer | One state for each AddOn, deleted at the end |
 
 Every saved table is checked for its type when it loads, as `button` and `minimap` are now: a broken one is dropped, never an error.
@@ -520,6 +520,39 @@ Each step leaves Lightning Bug working and can be released alone.
 | 12 | About, store page, `CLAUDE.md`, the checklists, a full run in the game | All |
 
 Steps 3, 4, 6, 8 and 10 touch different files and can go side by side after step 2, apart from `Store.lua` and the `.toc`.
+
+### Steps 1 to 4, as built
+
+- **No page or button for what is not there:** the tabs are Bugs, Blocks and Settings. About stays the button at the top.
+- **Copy has no dialog yet** (step 5). It opens the Report tab, selects all and asks for the copy keys. Enter in the search box does the same.
+- **A pinned problem shows whatever session it is from,** first in the list.
+- **The tiles leave ignored problems out,** like the button and the broker text, until "Show ignored" is on.
+- **"Session / all" stays a button** under the list, as before.
+- **Without the game's menu,** Ignore takes the smallest way: this problem.
+- **The Settings page also has the minimap button's switch.** The format of a copy stays on the Report tab.
+- **The steps were built in one go,** not one after the other, so only the end of step 4 was tested as a whole.
+
+### Steps 5 to 7, as built
+
+- **The dialog takes the place of the Bugs page** and is no layer above it, so nothing behind it can be clicked. Escape or "Back" brings the page back.
+- **"Just the text" is a row of its own,** always there, with the three formats and "With locals". Copy opens on it, so Copy and the copy keys work as before. Report opens on the best place.
+- **"What were you doing?" stays on the Report tab** and is carried into the dialog.
+- **"Copy as" on the Report tab still copies right there.** That is also what Copy does if the dialog ever fails.
+- **For one of our AddOns the first row is always our own form,** whatever its `.toc` says.
+- **No `@` in an address,** because what stands before it can look like another site.
+- **The table is read in one go,** not in slices: research 43 measured 0.02 ms for 91 AddOns, and the table asks five times that.
+- **Two slow samples in a row,** not one, bring the slow pace (one sample in 10 seconds), so that a single hitch does not.
+- **Every `/reload` ends a session,** as the game's own counters do.
+
+### Steps 8 and 10, as built
+
+- **No watch, no Divide and Conquer.** Research 43 answers probes 2, 3 and 5 only. So the CVars page has no chip "Changed this session", no column "Changed by" and no setting `cvarwatch`, and there is no page for Divide and Conquer.
+- **Both pages read by themselves when they open,** because research 43 measured little. Globals does it once and then only for "Look again"; CVars each time. Closing the page stops the work.
+- **`Slices.lua` is new:** 4 ms a frame for both. The list of all names, or of all settings, comes in one go before that: about 15 ms and 5 ms.
+- **The expected globals are behind a chip** and not in a folded group. A name that begins with the AddOn's own is expected only when its folder or title has three letters or more.
+- **Names without a folder** stand under "No AddOn is named": typed in chat, or marked by the game itself.
+- **The help text and the marks of a setting** stand in a box below the table. A value shows up to 200 bytes there too.
+- **No reset line** for a setting only the game may change, nor for a default that is empty or not one plain word.
 
 ### Probes
 
@@ -670,7 +703,7 @@ Write them into the checklists when building. In one go, with DaylightUI on; the
 | 1 | `/lbug test`, then `/lbug` | The window opens on Bugs. The test error stands in a group "Lightning Bug" |
 | 2 | Pull the grip as small as it goes, then as large as the screen. `/reload`, open it | Nothing overlaps. Size and place are kept. Right-click on the grip brings the first size back |
 | 3 | Type a part of the error in the search box; Up, Down, Tab, Escape, Escape | The list follows; the keys pick lines and tabs; the first Escape empties the box, the second closes the window. The character does not move |
-| 4 | Pin one problem, ignore another, then Clear all | The pinned one stays. The ignored one comes back only with "Show ignored". Cause it again: no sound, no button |
+| 4 | Pin one problem, ignore another, then Clear all with two clicks | The pinned one stays. The ignored one comes back only with "Show ignored". Cause it again: no sound, no button |
 | 5 | Open all four tabs. Turn locals on, `/lbug test` again | Locals appear, one on a line. Context names the zone and "not in a fight" |
 | 6 | Copy, the copy keys, paste into a text file. Then each place in the dialog | The text arrives whole. No name of a character or realm in it |
 | 7 | Pick an error of another AddOn with a GitHub address, copy the link, open it in a browser. Do not submit | A new issue with title and text. Record what happens when that author has a form |

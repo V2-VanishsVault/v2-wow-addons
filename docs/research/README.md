@@ -34,6 +34,9 @@ Decisions drawn from these notes are in [`../decisions/`](../decisions/); the pl
 | [40](40-media-packs-and-tooltips.md) | Media packs, the talent tree, and tooltips | What each part of Lustre weighs, AddOns that load on demand, how to learn a player's talent tree, how DaylightUI's tooltip card can be painted, why Aurora's cannot, and what is secret in a fight |
 | [41](41-cast-bars-and-quartz.md) | Cast bars: Quartz, DaylightUI and what Forever tells | DaylightUI has most of it. Missing: rank, target and interrupter on your own bar, a pet cast bar, the icon between the frames. A place at the bottom is possible through one guarded internal |
 | [42](42-the-day-in-wow-forever.md) | The day in WoW: Forever | A day is as long as a real one and goes by the realm's clock. The game says only day or night, by one call and one event; sunrise and sunset must be learned |
+| [43](43-answers-of-the-probe-addon.md) | What the game answered to the questions of our plans: the quick checks of Lustre Probe | Measured in the game, 2026-12-31 |
+| [44](44-daylightui-conventions.md) | The conventions of DaylightUI, and whether our plugins follow them | 35 conventions from its code, checked once; reset arrows and Undo come free with its own rows, and there is no mark for a changed page |
+| [45](45-how-manners-thanks.md) | How Manners thanks somebody who buffed you | Emote and whisper go out by themselves, a buff back needs a press, and there is no `/say`. On Forever a stranger is named only while friendly nameplates are on |
 
 Notes 01 to 14 were fact-checked by a second agent after writing; each note's "Verification" section lists what changed. Notes 20 and 21 were fact-checked on 2026-12-18. Note 16 has not been fact-checked. Note 26 was spot-checked against the pin as it was written.
 
