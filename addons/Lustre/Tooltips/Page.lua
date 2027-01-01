@@ -41,14 +41,36 @@ local REASONS = {
         text = "Aurora draws your tooltips. To use Lustre's, switch off Enable Aurora Tooltip on Aurora's Tooltip page "
             .. "and reload.",
     },
-    off = { text = "DaylightUI's tooltips are switched off." },
     unknown = { text = "This look does not work with this version of DaylightUI." },
 }
+
+-- DaylightUI's Tooltips module is off: no card, so no picture. Its own switch asks first and then offers the reload. An
+-- internal (the dot in its sidebar calls it): without it there are only the words.
+local function switchedOff()
+    local Options = ns.DUI.Options
+    local text = "DaylightUI's tooltips are switched off, so Lustre's look has nothing to show on."
+    if type(Options) ~= "table" or type(Options.ModuleState) ~= "function" or type(Options.SetModule) ~= "function" then
+        return { text = text }
+    end
+    local ok, state = ns.Try(Options.ModuleState, MODULE)
+    if ok and state == "on" then
+        return { text = "DaylightUI's tooltips start with the next reload (/rl)." }
+    end
+    return {
+        text = text,
+        button = ok and state == "off" and "Turn them on" or nil,
+        fix = function()
+            ns.Try(Options.SetModule, MODULE, true, API.RefreshOptions)
+        end,
+    }
+end
 
 local function reason()
     local status = Tooltips.Status()
     if status == "error" then
         return { text = ns.ErrorWords("DaylightUI draws its tooltips without a picture") }
+    elseif status == "off" then
+        return switchedOff()
     elseif REASONS[status] then
         return REASONS[status]
     elseif page.Waiting() then

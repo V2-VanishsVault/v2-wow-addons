@@ -70,11 +70,32 @@ describe("The Tooltips page", function()
         assert.equals("This look needs DaylightUI's tooltip style Rich.", why("simple"))
         assert.truthy(why(false, "PrettyTooltip"):find("PrettyTooltip draws your tooltips", 1, true))
         assert.truthy(why(false, "DaylightAurora"):find("Enable Aurora Tooltip", 1, true))
-        assert.equals("DaylightUI's tooltips are switched off.", why(false))
+        assert.truthy(why(false):find("DaylightUI's tooltips are switched off", 1, true))
         it.Panel.Begin = nil
         assert.equals("This look does not work with this version of DaylightUI.", why("rich"))
         it.ns.tooltipsError = "x"
         assert.truthy(why("rich"):find("error in Lustre", 1, true))
+    end)
+
+    it("turns DaylightUI's tooltips on with its own switch, and then asks for the reload", function()
+        local it = boot(nil, { style = false })
+        local state, asked = "off", {}
+        it.dui.Options = it.dui.Options or {}
+        it.dui.Options.ModuleState = function(name)
+            return name == "Tooltip" and state or nil
+        end
+        it.dui.Options.SetModule = function(name, on, done)
+            asked[#asked + 1] = name .. "=" .. tostring(on)
+            state = "on"
+            done()
+        end
+        assert.truthy(it.page.why():find("switched off", 1, true))
+        assert.equals(0, #asked)
+        it.page.fix()
+        assert.are.same({ "Tooltip=true" }, asked)
+        assert.truthy(it.page.why():find("next reload", 1, true))
+        assert.equals(false, it.page.fixButton:IsShown()) -- nothing is left to click
+        assert.equals(0, #it.seen)
     end)
 
     it("picks DaylightUI's style Rich from the click alone, and Undo takes it back", function()
