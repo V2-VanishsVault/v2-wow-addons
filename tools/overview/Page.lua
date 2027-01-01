@@ -1,3 +1,4 @@
+local ADDON = ...
 local PAD = 14 -- as DaylightUI's rows
 local SIZES = { headline = "title", line = "body", title = "head", text = "body", needs = "small" }
 local COLORS = { headline = "TITLE", line = "LABEL", title = "VALUE", text = "TEXT", needs = "LABEL" }
@@ -60,6 +61,23 @@ function Overview.Page(API)
         return view.height
     end
 
+    -- The window for the welcome, the news and the overlaps (ADR-0198). It loads after us, and maybe not at all.
+    local function window()
+        local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
+        return lib and lib.offers and lib.offers[ADDON] and lib or nil
+    end
+    local function away()
+        return window() == nil
+    end
+    local function opens(what)
+        return function()
+            local lib = window()
+            if lib then
+                lib.Open(ADDON, what)
+            end
+        end
+    end
+
     return {
         id = "overview",
         label = "Overview",
@@ -75,6 +93,57 @@ function Overview.Page(API)
                         build = build,
                         update = update,
                         height = height,
+                    },
+                },
+            },
+            {
+                label = "Welcome and news",
+                items = {
+                    {
+                        type = "button",
+                        label = "Welcome",
+                        text = "Open",
+                        desc = "Shows what " .. Overview.title .. " can do, with a switch for each part.",
+                        search = "welcome tour start features",
+                        func = opens("welcome"),
+                        hidden = away,
+                    },
+                    {
+                        type = "button",
+                        label = "What's new",
+                        text = "Open",
+                        desc = "Shows what the last updates brought.",
+                        search = "news update changes version",
+                        func = opens("news"),
+                        hidden = away,
+                    },
+                    {
+                        type = "button",
+                        label = "Overlaps with other AddOns",
+                        text = "Open",
+                        desc = "Shows which AddOns do the same work as one of ours, and lets you choose.",
+                        search = "overlap conflict clash same other addon",
+                        func = opens("overlaps"),
+                        hidden = away,
+                    },
+                    {
+                        type = "toggle",
+                        label = "Show what's new after updates",
+                        desc = "Opens the news by itself, once after an update. For all your characters.",
+                        search = "news update window login",
+                        -- Not in DaylightUI's profile: it belongs to the whole account (Welcome/Window.lua).
+                        get = function()
+                            local lib = window()
+                            return lib ~= nil and lib.NewsOn(ADDON)
+                        end,
+                        set = function(on)
+                            local lib = window()
+                            if not lib then
+                                return false
+                            end
+                            lib.SetNews(ADDON, on)
+                        end,
+                        hidden = away,
                     },
                 },
             },

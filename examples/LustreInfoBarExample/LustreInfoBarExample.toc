@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Lustre Info Bar Example
+## Notes: For AddOn authors: one item for the Info Bar of Lustre.
+## Author: DreamScape Visionery, LLC
+## Version: 1.0
+## X-License: All Rights Reserved. No license to copy it has been given yet, see README.md.
+
+Example.lua

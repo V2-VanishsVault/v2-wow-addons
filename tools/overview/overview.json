@@ -48,8 +48,230 @@
         "title": "Day and night on your screen",
         "text": "The sun rises, sets and hands over to the moon, on an arc, a line or a ring round your minimap.",
         "picture": "lustre-day-and-night"
+      },
+      {
+        "title": "Looks with one click",
+        "text": "Ten presets change colors, bars, borders and portraits together. Each one can be taken back.",
+        "picture": "lustre-presets"
+      },
+      {
+        "title": "Tooltips with a picture",
+        "text": "The tooltip of a player shows the class. An elite gets a dragon.",
+        "picture": "lustre-tooltips"
+      },
+      {
+        "title": "A cast bar for each school",
+        "text": "Your cast bar takes the color of the spell's school, with small decorations.",
+        "picture": "lustre-cast-bar"
+      },
+      {
+        "title": "Numbers with an icon",
+        "text": "Hits on you get an icon, and critical hits an animation.",
+        "picture": "lustre-combat-text"
+      },
+      {
+        "title": "Never lose the pointer",
+        "text": "A small light circles the mouse pointer, or follows it as a trail.",
+        "picture": "lustre-cursor"
+      },
+      {
+        "title": "Scenes for quiet moments",
+        "text": "Realistic scenes play while you fish, craft or sit at a campfire. Banners get new styles.",
+        "picture": "lustre-scenes"
+      },
+      {
+        "title": "Weather on your frames",
+        "text": "When it snows or rains outside, it also does on your frames.",
+        "picture": "lustre-weather"
+      },
+      {
+        "title": "Ready for the holidays",
+        "text": "Garlands and lights hang on your frames during eight holidays.",
+        "picture": "lustre-festive"
       }
-    ]
+    ],
+    "welcome": {
+      "cover": "15 features on 5 pages. Almost everything is off until you turn it on. Close this whenever you like. Type /dui lustre welcome to see it again.",
+      "pages": [
+        {
+          "title": "Looks and colors",
+          "features": [
+            {
+              "id": "presets",
+              "title": "Presets",
+              "text": "Ten complete looks change colors, bars, borders and portraits with one click.",
+              "picture": "lustre-presets",
+              "page": "Lustre.presets"
+            },
+            {
+              "id": "gradients",
+              "title": "Gradients",
+              "text": "Put one of 30 gradients on DaylightUI's main color, your borders and your bars.",
+              "picture": "lustre-gradients",
+              "page": "Lustre.main"
+            },
+            {
+              "id": "textures",
+              "title": "Bar textures",
+              "text": "Pick one of 51 textures for your bars, and add a 3D look such as Glass or Tube.",
+              "picture": "lustre-bars",
+              "page": "Lustre.textures"
+            }
+          ]
+        },
+        {
+          "title": "Frames",
+          "features": [
+            {
+              "id": "borders",
+              "title": "Borders",
+              "text": "Six border styles, with a separate choice for windows, frames, nameplates, action buttons and the minimap.",
+              "picture": "lustre-borders",
+              "page": "Lustre.borders"
+            },
+            {
+              "id": "portraits",
+              "title": "Portraits",
+              "text": "Put a ring, a picture or a turning circle round your portrait.",
+              "picture": "lustre-portraits",
+              "page": "Lustre.portraits"
+            },
+            {
+              "id": "tooltips",
+              "title": "Tooltip pictures",
+              "text": "The tooltip of a player shows the class, and that of an elite shows a dragon.",
+              "picture": "lustre-tooltips",
+              "page": "Lustre.tooltips",
+              "switch": {
+                "key": "tooltips.on",
+                "on": true,
+                "off": false
+              },
+              "note": "Point at a player or an elite to see it."
+            }
+          ]
+        },
+        {
+          "title": "Bars and numbers",
+          "features": [
+            {
+              "id": "infoBar",
+              "title": "Info Bar",
+              "text": "Up to four bars show your gold, bags, durability, the time and more.",
+              "picture": "lustre-info-bar",
+              "page": "Lustre.infobar",
+              "switch": {
+                "key": "infoBar.on",
+                "on": true,
+                "off": false
+              },
+              "note": "It takes the place of DaylightUI's Data bar. Turn it off and that bar comes back."
+            },
+            {
+              "id": "castBar",
+              "title": "Cast bar",
+              "text": "Your cast bar takes the color of the spell's school, with small decorations.",
+              "picture": "lustre-cast-bar",
+              "page": "Lustre.castbar",
+              "switch": {
+                "key": "castSchool.on",
+                "on": true,
+                "off": false
+              },
+              "note": "You will see it at your next cast."
+            },
+            {
+              "id": "combatText",
+              "title": "Combat text",
+              "text": "The numbers of hits on you get an icon, and critical hits get an animation.",
+              "picture": "lustre-combat-text",
+              "page": "Lustre.combattext",
+              "switch": {
+                "key": "combatText.you.on",
+                "on": true,
+                "off": false
+              },
+              "note": "You will see it in your next fight."
+            }
+          ]
+        },
+        {
+          "title": "Finding your way",
+          "features": [
+            {
+              "id": "cursor",
+              "title": "Cursor",
+              "text": "A small light circles the mouse pointer, so you find it again.",
+              "picture": "lustre-cursor",
+              "page": "Lustre.cursor",
+              "switch": {
+                "key": "cursor.around.on",
+                "on": true,
+                "off": false
+              }
+            },
+            {
+              "id": "arrows",
+              "title": "Arrows",
+              "text": "Your arrow on the map and the arrow of your guide get a shape, a metal and a gem.",
+              "picture": "lustre-arrows",
+              "page": "Lustre.arrows"
+            },
+            {
+              "id": "dayArc",
+              "title": "Day and Night",
+              "text": "Sun and moon cross a small sky, at the same time as in the game.",
+              "picture": "lustre-day-and-night",
+              "page": "Lustre.daynight",
+              "switch": {
+                "key": "dayArc.on",
+                "on": true,
+                "off": false
+              }
+            }
+          ]
+        },
+        {
+          "title": "Places and seasons",
+          "features": [
+            {
+              "id": "banners",
+              "title": "Banners and scenes",
+              "text": "Realistic scenes play while you fish, craft or sit at a campfire, and banners can have new styles.",
+              "picture": "lustre-scenes",
+              "page": "Lustre.banners",
+              "note": "The scenes are on from the start."
+            },
+            {
+              "id": "weather",
+              "title": "Weather",
+              "text": "When it snows or rains outside, it also does on your frames.",
+              "picture": "lustre-weather",
+              "page": "Lustre.weather",
+              "switch": {
+                "key": "weather.on",
+                "on": true,
+                "off": false
+              },
+              "note": "After the preview you will see it when it rains or snows."
+            },
+            {
+              "id": "festive",
+              "title": "Festive decorations",
+              "text": "Garlands and lights hang on your frames during eight holidays.",
+              "picture": "lustre-festive",
+              "page": "Lustre.festive",
+              "switch": {
+                "key": "festive.mode",
+                "on": "real",
+                "off": "never"
+              },
+              "note": "After the preview you will see them during the next holiday."
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "addon": "GuideTandem",
@@ -81,7 +303,154 @@
         "text": "Your guide and quest counts keep updating. The tabs lock until the fight is over.",
         "picture": "tandem-fight"
       }
-    ]
+    ],
+    "welcome": {
+      "cover": "4 features on 2 pages. Type /dui tandem welcome to see this again.",
+      "pages": [
+        {
+          "title": "One window",
+          "features": [
+            {
+              "id": "dock",
+              "title": "Two tabs",
+              "text": "Your guide is on one tab, and your quest list is on the other.",
+              "picture": "tandem-tabs",
+              "page": "GuideTandem.main",
+              "switch": {
+                "key": "dock",
+                "on": true,
+                "off": false
+              }
+            },
+            {
+              "id": "look",
+              "title": "The same look",
+              "text": "The guide's window takes the colors, font and border of DaylightUI.",
+              "picture": "tandem-look",
+              "page": "GuideTandem.main"
+            }
+          ]
+        },
+        {
+          "title": "Your guide",
+          "features": [
+            {
+              "id": "guides",
+              "title": "Five guides",
+              "text": "It works with Polestar, RestedXP, Guidelime, Zygor Guides and Azeroth Pilot Reloaded, one at a time.",
+              "picture": "tandem-guides",
+              "page": "GuideTandem.main"
+            },
+            {
+              "id": "fight",
+              "title": "In a fight",
+              "text": "Your guide and your quest counts go on, and the tabs are locked until the fight is over.",
+              "picture": "tandem-fight"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "addon": "Sundry",
+    "title": "Sundry",
+    "page": true,
+    "headline": "Small things that should just work.",
+    "line": "A handful of little helpers. Turn on the ones you want, and forget about them.",
+    "needs": "Needs DaylightUI.",
+    "mascot": "mascot-jeweler",
+    "shown": 240,
+    "features": [
+      {
+        "title": "Macros that keep up",
+        "text": "One macro each for food, drink, potions and bandages. It always uses the best you carry.",
+        "picture": "sundry-macros"
+      },
+      {
+        "title": "Dressed to ride",
+        "text": "Your riding gear goes on when you mount. Your own gear comes back when you get off.",
+        "picture": "sundry-riding"
+      },
+      {
+        "title": "Friends in, trades kept",
+        "text": "A friend whispers inv and is invited. Your trades stay in a list: who, what and how much gold.",
+        "picture": "sundry-players"
+      },
+      {
+        "title": "A picture of each new level",
+        "text": "A screenshot is taken by itself whenever you gain a level.",
+        "picture": "sundry-moments"
+      }
+    ],
+    "welcome": {
+      "cover": "Small helpers on 2 pages. Each one is off until you turn it on. Type /dui sundry welcome to see this again.",
+      "pages": [
+        {
+          "title": "Bags and gear",
+          "features": [
+            {
+              "id": "macros",
+              "title": "Macros that keep up",
+              "text": "Macros for food, drink, potions and bandages always use the best you carry.",
+              "picture": "sundry-macros",
+              "page": "Sundry.bags"
+            },
+            {
+              "id": "riding",
+              "title": "Riding set",
+              "text": "Your riding gear goes on when you mount, and your own gear comes back when you dismount.",
+              "picture": "sundry-riding",
+              "page": "Sundry.bags"
+            }
+          ]
+        },
+        {
+          "title": "Players and moments",
+          "features": [
+            {
+              "id": "invite",
+              "title": "Invite by whisper",
+              "text": "A friend or guild member who whispers you \"inv\" is invited to your group.",
+              "picture": "sundry-invite",
+              "page": "Sundry.players",
+              "switch": {
+                "key": "invite",
+                "on": true,
+                "off": false
+              },
+              "note": "It answers the next whisper."
+            },
+            {
+              "id": "trades",
+              "title": "Trade log",
+              "text": "Your last 200 trades stay in a list on your computer.",
+              "picture": "sundry-trades",
+              "page": "Sundry.players",
+              "switch": {
+                "key": "trades",
+                "on": true,
+                "off": false
+              },
+              "note": "Your next trade is the first in the list."
+            },
+            {
+              "id": "levelPicture",
+              "title": "Level pictures",
+              "text": "The game takes a screenshot each time you gain a level.",
+              "picture": "sundry-level",
+              "page": "Sundry.moments",
+              "switch": {
+                "key": "levelPicture",
+                "on": true,
+                "off": false
+              },
+              "note": "The next one comes with your next level."
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "addon": "!LightningBug",
@@ -107,8 +476,54 @@
         "title": "A report the author can use",
         "text": "One click selects it, ready to copy. Your character and realm names are taken out.",
         "picture": "lbug-report"
+      },
+      {
+        "title": "See what AddOns cost",
+        "text": "A table and a graph show how much time each AddOn takes.",
+        "picture": "lbug-performance"
+      },
+      {
+        "title": "A look behind the scenes",
+        "text": "See what the game refused an AddOn, which global names AddOns use, and which game settings differ from their default.",
+        "picture": "lbug-globals"
       }
-    ]
+    ],
+    "welcome": {
+      "cover": "A small bug lights up when an AddOn breaks. Type /lbug welcome to see this again.",
+      "pages": [
+        {
+          "title": "When something breaks",
+          "features": [
+            {
+              "id": "button",
+              "title": "The bug button",
+              "text": "It lights up when an AddOn has an error, and waits until you click it.",
+              "picture": "lbug-button",
+              "button": {
+                "act": "test",
+                "label": "Try it"
+              }
+            },
+            {
+              "id": "window",
+              "title": "What went wrong",
+              "text": "The window says which AddOn has the error and what it means.",
+              "picture": "lbug-window",
+              "button": {
+                "act": "window",
+                "label": "Open"
+              }
+            },
+            {
+              "id": "report",
+              "title": "A report to send",
+              "text": "One click selects a report for the author, without your character and realm names.",
+              "picture": "lbug-report"
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "addon": "LustreCircles",

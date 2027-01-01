@@ -161,6 +161,7 @@ describe("findAddOn and isAffected", () => {
     expect(findAddOn("LightningBug")?.name).toBe("!LightningBug");
     expect(findAddOn("lbug")?.name).toBe("!LightningBug");
     expect(findAddOn("tandem")?.name).toBe("GuideTandem");
+    expect(findAddOn("sundry")?.name).toBe("Sundry");
     expect(findAddOn("lustre")?.name).toBe("Lustre");
     expect(findAddOn("nope")).toBeUndefined();
   });
@@ -168,6 +169,7 @@ describe("findAddOn and isAffected", () => {
   const byName = (name: string) => ADDONS.find((a) => a.name === name) as AddOn;
   const lustre = byName("Lustre");
   const tandem = byName("GuideTandem");
+  const sundry = byName("Sundry");
   const lbug = byName("!LightningBug");
   const circles = byName("LustreCircles");
 
@@ -186,6 +188,7 @@ describe("findAddOn and isAffected", () => {
     expect(affected("tools/v2-palette/palette.tokens.json")).toEqual([lustre]);
     expect(affected("scripts/border-textures.ts")).toEqual([lustre]);
     expect(affected("tools/guide-tandem-art/arrow.png")).toEqual([tandem]);
+    expect(affected("tools/sundry-art/pouch.png")).toEqual([sundry]);
     expect(affected("tools/lightning-bug-art/firefly.png")).toEqual([lbug]);
     expect(affected(".github/ISSUE_TEMPLATE/bug.yml")).toEqual([lbug]);
     expect(affected("tools/bar-texture-art/build.ts")).toEqual([lustre]);

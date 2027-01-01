@@ -5,6 +5,7 @@ describe("problemWith", () => {
   test("accepts a subject with an AddOn scope", () => {
     expect(problemWith("feat(lustre): add a trillion gem to the arrows")).toBeNull();
     expect(problemWith("fix(lbug): keep the bug button in place after a reload")).toBeNull();
+    expect(problemWith("feat(sundry): keep a list of trades")).toBeNull();
     expect(problemWith("feat(tandem)!: drop the old saved settings")).toBeNull();
   });
 

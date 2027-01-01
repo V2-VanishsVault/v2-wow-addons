@@ -419,6 +419,10 @@ Methods.Texture = {
         assert(type(maxColor) == "table" and maxColor.GetRGBA, "stub: SetGradient needs ColorMixin colors")
         self._gradient = { orientation, { minColor:GetRGBA() }, { maxColor:GetRGBA() } }
     end,
+    -- True unless a spec says that the file is still on its way.
+    IsObjectLoaded = function(self)
+        return self._loading ~= true
+    end,
     SetTextureSliceMargins = function(self, l, t, r, b)
         self._slice = { l, t, r, b }
     end,
@@ -431,7 +435,9 @@ Methods.Texture = {
     SetVertTile = function(self, on)
         self._tileV = on
     end,
-    SetDesaturated = function() end,
+    SetDesaturated = function(self, on)
+        self._desaturated = on
+    end,
     SetDesaturation = function(self, v)
         self._desaturation = v
     end,
@@ -525,6 +531,13 @@ Methods.FontString = {
     end,
     SetJustifyH = function(self, j)
         self._justifyH = j
+    end,
+    GetJustifyH = function(self)
+        return self._justifyH or "CENTER"
+    end,
+    SetTextScale = function(self, scale)
+        finite("SetTextScale", scale)
+        self._textScale = scale
     end,
     SetJustifyV = function(self, j)
         self._justifyV = j
@@ -706,7 +719,19 @@ Methods.Frame = {
     IsMovable = function(self)
         return self._movable == true
     end,
-    SetResizable = function() end,
+    SetResizable = function(self, on)
+        self._resizable = on
+    end,
+    -- SetResizeBounds(minWidth, minHeight, maxWidth, maxHeight): recorded in self._bounds.
+    SetResizeBounds = function(self, minW, minH, maxW, maxH)
+        finite("SetResizeBounds", minW, minH, maxW, maxH)
+        self._bounds = { minW, minH, maxW, maxH }
+    end,
+    -- StartSizing(point): recorded in self._sizing until StopMovingOrSizing. A spec changes the size itself.
+    StartSizing = function(self, point)
+        assert(self._resizable, "stub: StartSizing needs SetResizable(true)")
+        self._sizing = point or true
+    end,
     RegisterForDrag = function(self, ...)
         self._drag = { ... }
     end,
@@ -718,6 +743,7 @@ Methods.Frame = {
     end,
     StopMovingOrSizing = function(self)
         self._moving = false
+        self._sizing = nil
     end,
     SetUserPlaced = function() end,
     SetDontSavePosition = function() end,
@@ -808,6 +834,15 @@ Methods.Button = {
     GetText = function(self)
         return self._text
     end,
+    -- The text of a button, which SetText makes. Ours is a copy of the words: read it, do not change it.
+    GetFontString = function(self)
+        if self._text == nil then
+            return nil
+        end
+        self._label = self._label or self:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        self._label:SetText(self._text)
+        return self._label
+    end,
     SetNormalTexture = function() end,
     SetHighlightTexture = function() end,
     -- LockHighlight and UnlockHighlight: recorded in self._highlightLocked (LibDBIcon calls them
@@ -845,6 +880,12 @@ Methods.StatusBar = {
     end,
     GetValue = function(self)
         return self._value
+    end,
+    SetReverseFill = function(self, reverse)
+        self._reverseFill = reverse == true
+    end,
+    GetReverseFill = function(self)
+        return self._reverseFill == true
     end,
     SetStatusBarTexture = function(self, file)
         self._bar = self._bar or self:CreateTexture(nil, "ARTWORK")
@@ -1147,6 +1188,9 @@ Methods.AnimationGroup = {
     SetLooping = function(self, loop)
         assert(loop == "NONE" or loop == "REPEAT" or loop == "BOUNCE", "stub: unknown loop type " .. tostring(loop))
         self._looping = loop
+    end,
+    SetAnimationSpeedMultiplier = function(self, rate)
+        self._rate = rate
     end,
     SetToFinalAlpha = function(self, on)
         self._toFinalAlpha = on
@@ -1474,6 +1518,79 @@ function Stubs.recordBlizzardError(world, message)
     if key then
         world.scriptErrorsSeen[key] = #frame.errorData
     end
+end
+
+-- C_EncodingUtil (see where it is installed). What SerializeCBOR was given is kept in a list: its text is only the place.
+local packed = {}
+local LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+function Stubs.encoding(world)
+    local util = {}
+    function util.EncodeBase64(source)
+        local out = {}
+        for i = 1, #source, 3 do
+            local a, b, c = string.byte(source, i, i + 2)
+            local n = a * 65536 + (b or 0) * 256 + (c or 0)
+            for k, over in ipairs({ 262144, 4096, 64, 1 }) do
+                local at = math.floor(n / over) % 64 + 1
+                out[#out + 1] = (k == 3 and not b or k == 4 and not c) and "=" or string.sub(LETTERS, at, at)
+            end
+        end
+        return table.concat(out)
+    end
+    function util.DecodeBase64(source)
+        assert(#source % 4 == 0, "not Base64")
+        local out = {}
+        for i = 1, #source, 4 do
+            local n, count = 0, 3
+            for k = 0, 3 do
+                local letter = string.sub(source, i + k, i + k)
+                local at = string.find(LETTERS, letter, 1, true)
+                count = letter == "=" and count - 1 or count
+                n = n * 64 + (at or 1) - 1
+            end
+            local bytes = string.char(math.floor(n / 65536), math.floor(n / 256) % 256, n % 256)
+            out[#out + 1] = string.sub(bytes, 1, count)
+        end
+        return table.concat(out)
+    end
+    function util.CompressString(source, method)
+        return (method or 0) .. "deflated" .. source
+    end
+    function util.DecompressString(source, method)
+        return (assert(string.match(source, "^" .. (method or 0) .. "deflated(.*)$"), "not packed"))
+    end
+    local function copied(value)
+        if type(value) ~= "table" then
+            return value
+        end
+        local out = {}
+        for key, inner in pairs(value) do
+            out[key] = copied(inner)
+        end
+        return out
+    end
+    function util.SerializeCBOR(value)
+        packed[#packed + 1] = copied(value)
+        return string.format("cbor%06d", #packed)
+    end
+    function util.DeserializeCBOR(source)
+        return copied(assert(packed[tonumber(string.match(source, "^cbor(%d%d%d%d%d%d)$"))], "not CBOR"))
+    end
+    for _, name in ipairs({ "DecodeBase64", "DecompressString", "DeserializeCBOR" }) do
+        local real = util[name]
+        util[name] = function(...)
+            local answer = world.encoding and world.encoding[name]
+            if answer == "error" then
+                error(name .. " failed")
+            elseif answer == "nothing" then
+                return
+            elseif answer ~= nil then
+                return answer
+            end
+            return real(...)
+        end
+    end
+    return util
 end
 
 function Stubs.install(env, world)
@@ -1991,6 +2108,11 @@ function Stubs.install(env, world)
             world.reloadRequested = true
         end,
     }
+    -- C_EncodingUtil: what is packed comes back as it was. Only Base64 is real; the rest is a list kept here, so a text
+    -- can also go to another session. world.encoding = { DecodeBase64 = "error", DecompressString = "nothing",
+    -- DeserializeCBOR = a value to hand out } makes those calls fail, or answer that. Not seen in the game yet.
+    env.C_EncodingUtil = Stubs.encoding(world)
+    env.Enum.CompressionMethod = { Deflate = 0, Zlib = 1, Gzip = 2 }
     env.C_StringUtil = {
         EscapeDecimalNonPrintables = function(text)
             assert(type(text) == "string", "EscapeDecimalNonPrintables needs a string")
@@ -2146,6 +2268,11 @@ function Stubs.install(env, world)
     env.LOCALIZED_CLASS_NAMES_MALE = {}
     for _, c in pairs(classInfo) do
         env.LOCALIZED_CLASS_NAMES_MALE[c[2]] = c[1]
+    end
+    -- Screenshot(): counted in world.screenshots. A spec fires SCREENSHOT_SUCCEEDED or SCREENSHOT_FAILED itself.
+    world.screenshots = world.screenshots or 0
+    env.Screenshot = function()
+        world.screenshots = world.screenshots + 1
     end
     env.ReloadUI = function()
         world.reloadRequested = true

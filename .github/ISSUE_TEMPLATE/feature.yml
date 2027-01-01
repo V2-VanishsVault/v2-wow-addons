@@ -1,5 +1,5 @@
 name: Idea
-description: Something Lustre, Guide Tandem or Lightning Bug could do. Ask here before building anything big.
+description: Something Lustre, Guide Tandem, Sundry or Lightning Bug could do. Ask here before building anything big.
 labels: [idea]
 body:
   - type: dropdown
@@ -9,6 +9,7 @@ body:
       options:
         - Lustre
         - Guide Tandem
+        - Sundry
         - Lightning Bug
         - A new AddOn, or the repository and its tooling
     validations:

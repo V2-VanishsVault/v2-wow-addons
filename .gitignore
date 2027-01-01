@@ -17,6 +17,9 @@ dist/
 tools/v2-gradients/*.css
 tools/v2-gradients/v2-*.json
 
+# The owner's whole screenshots for the welcome: names and chat may be on them (scripts/welcome.ts cuts them).
+tools/overview/raw/
+
 # Other AddOns kept for reference only. Never commit.
 reference/
 

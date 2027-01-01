@@ -1,5 +1,5 @@
 /**
- * The icons of Lustre, Lustre Circles and Guide Tandem (ADR-0130, ADR-0131): a photorealistic, colorless object, tinted from top to
+ * The icons of Lustre, Lustre Circles, Guide Tandem and Sundry (ADR-0130, ADR-0131): a photorealistic, colorless object, tinted from top to
  * bottom with the orange, coral, purple and blue of DaylightUI's plugins, on the dark rounded tile
  * they share. The gem has a glint. Only the light and dark of the picture count; the colors are ours, so they match exactly.
  * scripts/icons.ts writes and checks the files.
@@ -46,6 +46,13 @@ const ARROW: Subject = {
   art: "guide-tandem-art/arrow.png",
   stops: [0.04, 0.36, 0.66, 0.96],
   scale: 0.88,
+  down: 0,
+};
+/** The pouch fills its square: its frill is orange, its round bottom blue. */
+const POUCH: Subject = {
+  art: "sundry-art/pouch.png",
+  stops: [0.04, 0.34, 0.62, 0.94],
+  scale: 0.84,
   down: 0,
 };
 /** Lustre's gem, small, in the middle of a circle with three stones: one for each talent tree. */
@@ -211,5 +218,7 @@ function picture(subject: Subject): Float64Array {
 export const jewel = (size: number): Uint8Array => shrink(picture(GEM), SIZE, size);
 /** Guide Tandem's icon at size x size as RGBA bytes. */
 export const arrow = (size: number): Uint8Array => shrink(picture(ARROW), SIZE, size);
+/** Sundry's icon at size x size as RGBA bytes. */
+export const pouch = (size: number): Uint8Array => shrink(picture(POUCH), SIZE, size);
 /** The icon of Lustre Circles at size x size as RGBA bytes. */
 export const circles = (size: number): Uint8Array => shrink(picture(CIRCLE), SIZE, size);

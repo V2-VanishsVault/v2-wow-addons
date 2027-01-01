@@ -37,6 +37,13 @@
         { "type": "generic", "path": "Core/Version.lua" }
       ]
     },
+    "addons/Sundry": {
+      "component": "Sundry",
+      "extra-files": [
+        { "type": "generic", "path": "Sundry.toc" },
+        { "type": "generic", "path": "Core/Version.lua" }
+      ]
+    },
     "addons/LustreCircles": {
       "component": "LustreCircles",
       "extra-files": [

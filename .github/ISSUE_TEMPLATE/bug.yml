@@ -1,6 +1,6 @@
 # The ids and the addon options are used by Lightning Bug's Report link (addons/!LightningBug/Report.lua, ADR-0055): change both together.
 name: Bug report
-description: Something in Lustre, Guide Tandem or Lightning Bug is broken or looks wrong.
+description: Something in Lustre, Guide Tandem, Sundry or Lightning Bug is broken or looks wrong.
 labels: [bug]
 body:
   - type: markdown
@@ -15,6 +15,7 @@ body:
       options:
         - Lustre
         - Guide Tandem
+        - Sundry
         - Lightning Bug
         - More than one, or not sure
     validations:

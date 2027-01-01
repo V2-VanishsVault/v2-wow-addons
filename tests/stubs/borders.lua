@@ -51,9 +51,10 @@ return function(Harness, assert)
         local ns = session:load("Lustre")
         dui.fake.login()
         local t = { session = session, ns = ns, dui = dui, env = session.env, Style = dui.Style }
-        -- Picks a style as the player would, in either place.
+        -- Picks a style as the player would, in either place. Then the next frame comes, in which Neon's light follows.
         function t.pick(key)
             dui.fake.playerSets("general", "shellStyle", key)
+            session:flush()
         end
         -- A shell with a band, and DaylightUI's layout of the picked style on it.
         -- parent: what its frame lies on.

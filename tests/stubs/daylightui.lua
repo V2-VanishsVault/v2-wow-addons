@@ -36,6 +36,12 @@
 --     (also by DaylightUI.NotifyStyleChanged, an internal)
 --   threat(kind, frame, level) = a frame's threat changed; a new FrameThreat listener hears those that last
 --   login(), fire(event, ...), playerSets(scope, path, value), byMethod(method) -> list of calls
+--   openPage(id), closeWindow() = the options window at one of our pages: only then Undo keeps its list
+--   sounds = the soft sounds heard, "click" or "toggle": the game's click of the menus is one of them, and none is
+--     heard while fake.noClicks is true; iconButtons = every API.IconButton: { button, file, tip, desc }
+--   icons[texture] = the file of an API.Icon. It has a texture only with the option pictures = true. Without, it is
+--     as with a DaylightUI that no longer has the file
+--   noUndo = true (an option) leaves out the internal DaylightUI.Options and OptionsPanel
 local Daylight = {}
 
 local function copy(value)
@@ -92,8 +98,36 @@ local function loadMedia(env)
 end
 
 -- The frame helpers of API.md's "Look like Daylight UI", as bare stub frames that keep their arguments.
-local function addLook(API, env, fake)
+local function addLook(API, env, fake, pictures)
     local CreateFrame = env.CreateFrame
+    fake.sounds, fake.icons, fake.iconButtons = {}, {}, {}
+    -- Soft sounds, once each however they are asked for. The game's own click turns into one (Sound.lua).
+    local function sound(name)
+        if not fake.noClicks then
+            fake.sounds[#fake.sounds + 1] = name
+        end
+    end
+    env.SOUNDKIT = setmetatable({ IG_MAINMENU_OPTION = 852 }, getmetatable(env.SOUNDKIT))
+    local play = env.PlaySound
+    env.PlaySound = function(kit, ...)
+        if kit == 852 then
+            sound("click")
+        end
+        return play(kit, ...)
+    end
+    -- As in the real one the sound is the button's PostClick: Session:script(button, "OnClick") makes none.
+    local function audible(button, name)
+        button:SetScript("PostClick", function()
+            sound(name)
+        end)
+        local click = button.Click
+        function button.Click(self, ...)
+            click(self, ...)
+            if self:IsEnabled() then
+                self:GetScript("PostClick")(self, ...)
+            end
+        end
+    end
     fake.skins, fake.buttons, fake.texts, fake.switches = {}, {}, {}, {}
     local windows = {}
     API.LINE = 2
@@ -129,6 +163,38 @@ local function addLook(API, env, fake)
         button.text:SetFont(API.Font(), 12, "")
         button.text:SetText(label)
         fake.buttons[#fake.buttons + 1] = button
+        audible(button, "click")
+        return button
+    end
+    -- A bare icon as a button (1.18). tip is its name, or a function that gives it; desc a line under it. Its tooltip
+    -- comes after the mouse rested on it for 0.3 seconds.
+    function API.IconButton(parent, file, tip, onClick, size, desc)
+        assert(type(file) == "string" and tip ~= nil, "API.IconButton needs a file and a name")
+        local button = CreateFrame("Button", nil, parent)
+        button:SetSize(size or 20, size or 20)
+        button.icon = button:CreateTexture(nil, "ARTWORK")
+        button.icon:SetSize(14, 14)
+        button.icon:SetPoint("CENTER", button, "CENTER", 0, 0)
+        function button.SetIcon(name)
+            button.file = name
+            button.icon:SetTexture("Interface\\AddOns\\DaylightUI\\Media\\" .. name)
+        end
+        button.SetIcon(file)
+        function button.SetOff(on)
+            button.off = on == true
+        end
+        function button.SetLit(on)
+            button.lit = on == true
+        end
+        button:SetScript("OnEnter", function() end)
+        button:SetScript("OnLeave", function() end)
+        button:SetScript("OnClick", function(self, which)
+            if onClick and not button.off then
+                onClick(self, which)
+            end
+        end)
+        audible(button, "click")
+        fake.iconButtons[#fake.iconButtons + 1] = { button = button, file = file, tip = tip, desc = desc }
         return button
     end
     -- A tab: the caller sizes and places it and sets OnClick; Pick shows the state, SetOff dims it.
@@ -144,6 +210,25 @@ local function addLook(API, env, fake)
             tab:SetEnabled(not on)
         end
         return tab
+    end
+    -- A choice that fills while it is picked. The caller sets OnClick.
+    function API.Chip(parent, label)
+        local chip = CreateFrame("Button", nil, parent)
+        chip:SetHeight(20)
+        chip.text = API.Text(chip, "small", "CENTER")
+        chip.text:SetText(label or "")
+        function chip.SetOn(on)
+            chip.on = on and true or nil
+        end
+        function chip.FitWidth()
+            chip:SetWidth(chip.text:GetStringWidth() + 20)
+        end
+        chip.FitWidth()
+        return chip
+    end
+    -- The one button of a window that goes on.
+    function API.MainButton(button, on)
+        button.main = on == true
     end
     function API.Close(parent, onClick, size)
         local button = CreateFrame("Button", nil, parent)
@@ -169,6 +254,7 @@ local function addLook(API, env, fake)
             switch.on = on
         end
         fake.switches[#fake.switches + 1] = switch
+        audible(switch, "toggle")
         return switch
     end
     -- A StatusBar with the player's fill, from 0 to 1.
@@ -202,8 +288,12 @@ local function addLook(API, env, fake)
     function API.IsUnlocked()
         return fake.unlocked == true
     end
+    -- fake.tooltipStyle = "simple", or false for tooltips that are off; "rich" until a spec sets it.
     function API.TooltipStyle()
-        return "rich"
+        if fake.tooltipStyle == nil then
+            return "rich"
+        end
+        return fake.tooltipStyle or nil
     end
     -- One secure button for the rows of a window. fake.casters holds each: its spec, and as in DaylightUI its button
     -- (made at the first Over, with the row it lies on). It takes nothing in a fight, and lets go when one starts.
@@ -301,10 +391,17 @@ local function addLook(API, env, fake)
         end)
         return caster
     end
-    function API.Icon(parent, file, size)
+    function API.Icon(parent, file, size, color, layer)
         assert(type(file) == "string", "API.Icon needs a file name")
-        local icon = parent:CreateTexture(nil, "ARTWORK")
+        local icon = parent:CreateTexture(nil, layer or "ARTWORK")
         icon:SetSize(size or 16, size or 16)
+        if pictures then
+            icon:SetTexture("Interface\\AddOns\\DaylightUI\\Media\\" .. file)
+        end
+        if color then
+            icon:SetVertexColor(color[1], color[2], color[3], 1)
+        end
+        fake.icons[icon] = file
         return icon
     end
     function API.Rule(parent, vertical)
@@ -544,6 +641,231 @@ local function addStyle(DUI, fake)
     function Style.JoinBandFromBoolean() end
 end
 
+-- The internal DaylightUI.Options (Options/Registry.lua), as far as a plugin's page meets it: a page by its id, a row's
+-- set, and Undo; and OptionsPanel.Current. write(scope, path, value, source) saves a setting, scopeTable(scope) gives the
+-- live settings. Returns what hears of each change.
+--
+-- Undo: a list of steps, one for each action of the player's, kept only while the window is open. Undo.Run(page, item,
+-- kind, fn, ...) runs fn as one action; an action inside another belongs to it. It runs fn plainly while the window is
+-- closed, for a page DaylightUI does not know, and for a plugin that saves by itself. Undo.Peek drops every step whose
+-- settings no longer hold what it wrote: so an action that writes one setting twice has no step. What is written into the
+-- same settings without a word goes along (raw); into others, and the action gets no step at all.
+--
+-- One difference: here two actions at the same moment are two steps, because a spec's clock stands still.
+local function addOptions(DUI, fake, write, scopeTable)
+    local Options, Undo = {}, { MAX = 20 }
+    DUI.Options, Options.Undo = Options, Undo
+    local pages, current, steps, shadow, op = {}, nil, {}, nil, nil
+    fake.undoSteps = steps
+
+    local function same(a, b)
+        if type(a) ~= "table" or type(b) ~= "table" then
+            return a == b
+        end
+        for key, value in pairs(a) do
+            if not same(value, b[key]) then
+                return false
+            end
+        end
+        for key in pairs(b) do
+            if a[key] == nil then
+                return false
+            end
+        end
+        return true
+    end
+    local function eachScope(visit)
+        visit("general", fake.general)
+        for name, module in pairs(fake.modules) do
+            if module.enabled and module.db then
+                visit(name, module.db)
+            end
+        end
+    end
+    -- Makes the copy hold what is live; out gets what differed.
+    local function mirror(was, live, out, scope, path)
+        for key, value in pairs(live) do
+            local at = path and path .. "." .. tostring(key) or tostring(key)
+            if type(value) == "table" and type(was[key]) == "table" then
+                mirror(was[key], value, out, scope, at)
+            elseif not same(was[key], value) then
+                out[#out + 1] = { scope = scope, path = at, old = was[key], new = copy(value) }
+                was[key] = copy(value)
+            end
+        end
+        for key, value in pairs(was) do
+            if live[key] == nil then
+                local at = path and path .. "." .. tostring(key) or tostring(key)
+                out[#out + 1] = { scope = scope, path = at, old = value }
+                was[key] = nil
+            end
+        end
+    end
+    local function sync()
+        local out = {}
+        eachScope(function(scope, live)
+            shadow[scope] = shadow[scope] or copy(live)
+            mirror(shadow[scope], live, out, scope)
+        end)
+        return out
+    end
+    local function changed()
+        if Undo.onChange then
+            Undo.onChange()
+        end
+    end
+
+    function Options.GetPage(id)
+        if pages[id] then
+            return pages[id]
+        end
+        local name, short = string.match(tostring(id), "^([^.]+)%.(.+)$")
+        for _, own in ipairs(name and fake.modules[name] and fake.modules[name].options.pages or {}) do
+            if own.id == short then
+                pages[id] = { id = id, scope = name, label = own.label, resetAll = own.resetAll }
+                return pages[id]
+            end
+        end
+    end
+    -- A click of the player's on a plain row of a plugin's card: a toggle, a slider or a dropdown.
+    function Options.Set(page, item, value)
+        assert(type(item.key) == "string", "a row without a key saves nothing")
+        return Undo.Run(page, item, nil, function()
+            return write(page.scope, item.key, value, "player")
+        end)
+    end
+    DUI.OptionsPanel = {
+        Current = function()
+            return current
+        end,
+    }
+
+    function Undo.Open()
+        if not shadow then
+            shadow = {}
+            sync()
+        end
+    end
+    function Undo.Close()
+        shadow = nil
+    end
+    function fake.openPage(id)
+        current = assert(Options.GetPage(id), "no page " .. tostring(id)).id
+        Undo.Open()
+        return Options.GetPage(id)
+    end
+    function fake.closeWindow()
+        Undo.Close()
+    end
+
+    local function heard(scope, path, source)
+        if not shadow then
+            return
+        end
+        shadow[scope] = shadow[scope] or {}
+        local old, new = getPath(shadow[scope], path), getPath(scopeTable(scope), path)
+        if same(old, new) then
+            return
+        end
+        local change = { scope = scope, path = path, old = copy(old), new = copy(new) }
+        setPath(shadow[scope], path, copy(new))
+        if Undo.busy then
+            return
+        elseif op then
+            op.changes[#op.changes + 1] = change
+            op.scopes[scope] = true
+        elseif source == "player" then
+            steps[#steps + 1] = { page = Options.GetPage(current), changes = { change }, raw = {}, scopes = {} }
+            changed()
+        end
+    end
+
+    local function finish(outer, ok, ...)
+        if not ok then
+            fake.env.geterrorhandler()((...))
+        end
+        if outer then
+            return
+        end
+        local step = op
+        op = nil
+        for _, raw in ipairs(shadow and step.kind and sync() or {}) do
+            if step.scopes[raw.scope] then
+                step.raw[#step.raw + 1] = raw
+            else
+                step.dead = true
+            end
+        end
+        if #step.changes > 0 and not step.dead then
+            steps[#steps + 1] = step
+            if #steps > Undo.MAX then
+                table.remove(steps, 1)
+            end
+            changed()
+        end
+    end
+    function Undo.Run(page, item, kind, fn, ...)
+        if not shadow or Undo.busy then
+            return fn(...)
+        elseif not op and (not page or Options.GetPage(page.id) ~= page) then
+            return fn(...)
+        end
+        local outer = op
+        if not outer then
+            sync()
+            op = { page = page, item = item, kind = kind, changes = {}, raw = {}, scopes = {} }
+        end
+        local results = { pcall(fn, ...) }
+        finish(outer, unpack(results, 1, 2))
+        if results[1] then
+            return unpack(results, 2)
+        end
+    end
+
+    local function fresh(step)
+        for _, list in ipairs({ step.changes, step.raw }) do
+            for _, one in ipairs(list) do
+                if not same(getPath(shadow[one.scope], one.path), one.new) then
+                    return false
+                end
+            end
+        end
+        return true
+    end
+    function Undo.Peek()
+        if not shadow then
+            return steps[#steps]
+        end
+        sync()
+        while #steps > 0 and not fresh(steps[#steps]) do
+            steps[#steps] = nil
+        end
+        return steps[#steps]
+    end
+    function Undo.Count()
+        return #steps
+    end
+    function Undo.Back()
+        local step = Undo.Peek()
+        if not step or not shadow then
+            return nil
+        end
+        steps[#steps] = nil
+        Undo.busy = true
+        for i = #step.raw, 1, -1 do
+            setPath(scopeTable(step.raw[i].scope), step.raw[i].path, copy(step.raw[i].old))
+        end
+        for i = #step.changes, 1, -1 do
+            write(step.changes[i].scope, step.changes[i].path, copy(step.changes[i].old), "player")
+        end
+        Undo.busy = false
+        sync()
+        changed()
+        return step
+    end
+    return heard
+end
+
 --- Puts the fake into a session as the global DaylightUI and returns it.
 -- Which file made a frame (ScriptRegion:GetSourceLocation): what the spec puts in frame.source.
 local function addSource(env)
@@ -664,14 +986,23 @@ function Daylight.install(session, opts)
         end
     end)
 
+    local undoHears
     -- Every change goes through here, as in DaylightUI: saved, the module told, SettingChanged fired. In a fight the
     -- module hears of it when the fight ends, once for each setting with the last value. SettingChanged fires at once.
+    -- A change made while another one runs has the source of that one: also a hold.
+    local running
     local function set(scope, path, value, source)
         local tbl = scopeTable(scope)
         if not tbl then
             return false
         end
+        local hold, outer = source == "hold", running
+        source = running or source
+        running = source
         setPath(tbl, path, value)
+        if undoHears then
+            undoHears(scope, path, source)
+        end
         local module = fake.modules[scope]
         if module and module.OnSettingChanged then
             DUI.AfterCombat(function()
@@ -679,12 +1010,17 @@ function Daylight.install(session, opts)
             end, "setting:" .. scope .. ":" .. path)
         end
         for _, handle in ipairs(fake.held) do -- whoever changes a held setting ends the hold on it
-            if handle.scope == scope and source ~= "hold" then
+            if handle.scope == scope and not hold then
                 handle.values[path] = nil
             end
         end
         fake.fire("SettingChanged", scope, path, value, source)
+        running = outer
         return true
+    end
+
+    if not opts.noUndo then
+        undoHears = addOptions(DUI, fake, set, scopeTable)
     end
 
     -- One of DaylightUI's own modules, as far as a plugin sees it: settings that can be read.
@@ -937,7 +1273,7 @@ function Daylight.install(session, opts)
 
     local API = { major = opts.major or 1, minor = opts.minor or 33 }
     DUI.API = API
-    addLook(API, env, fake)
+    addLook(API, env, fake, opts.pictures == true)
 
     function API.On(event, fn, owner)
         local handle = { event = event, fn = fn, owner = owner }
@@ -1095,13 +1431,65 @@ function Daylight.install(session, opts)
             end
             return out
         end
+        -- A row's default; nil for a row without one.
+        function API.GetDefault(scope, path)
+            local row = findRow(scope, path)
+            return row and copy(row.default)
+        end
+        -- As the row's reset arrow sees it: one of DaylightUI's rows, or a row of a plugin's card. nil without one.
+        function API.IsDefault(scope, path)
+            local row, default = findRow(scope, path), nil
+            if row then
+                default = row.default
+            else
+                for _, entry in ipairs(fake.groups) do
+                    for _, item in ipairs(entry.plugin == scope and entry.group.items or {}) do
+                        if item.key == path and item.type ~= "custom" then
+                            row, default = item, item.default
+                        end
+                    end
+                end
+                local own = not row and fake.modules[scope]
+                for _, page in ipairs(own and own.options and own.options.pages or {}) do
+                    for _, group in ipairs(page.groups or {}) do
+                        for _, item in ipairs(group.items or {}) do
+                            if item.key == path and item.type ~= "custom" then
+                                row, default = item, getPath(own.defaults, path)
+                            end
+                        end
+                    end
+                end
+            end
+            if not row then
+                return nil
+            elseif type(default) == "function" then
+                default = default()
+            end
+            local value = API.GetSetting(scope, path)
+            if type(value) == "number" and type(default) == "number" then
+                return math.abs(value - default) < 1e-6
+            end
+            return value == default
+        end
+        -- One menu at a time: DaylightUI.Widgets.menuOwner is its owner. A pick closes it, and so does CloseMenu.
+        local widgets
+        widgets = {
+            CloseMenu = function()
+                widgets.menuOwner = nil
+            end,
+        }
+        DUI.Widgets = widgets
         function API.Menu(owner, keys, values, current, onPick, width, menuOpts)
+            widgets.menuOwner = owner
             fake.menu = {
                 owner = owner,
                 keys = keys,
                 values = values,
                 current = current,
-                pick = onPick,
+                pick = function(...)
+                    widgets.menuOwner = nil
+                    return onPick(...)
+                end,
                 width = width,
                 opts = menuOpts,
             }
@@ -1207,11 +1595,25 @@ function Daylight.install(session, opts)
         -- source "hold". fake.otherHolds["scope.path"] = true: another plugin was first.
         --
         -- Only the form for one setting changes the value here: the older specs of the other form read what is held
-        -- from fake.held.
+        -- from fake.held. fake.holdsWrite = true makes that form change the values too.
         function me.Override(scope, path, value)
             if type(path) == "table" then
                 local handle = { override = true, scope = scope, values = copy(path), owner = name }
                 fake.held[#fake.held + 1] = handle
+                if fake.holdsWrite then
+                    local was = {}
+                    for key, one in pairs(path) do
+                        was[key] = { copy(API.GetSetting(scope, key)) }
+                        set(scope, key, copy(one), "hold")
+                    end
+                    function handle.restore()
+                        for key, one in pairs(was) do
+                            if handle.values[key] ~= nil then
+                                set(scope, key, one[1], "hold")
+                            end
+                        end
+                    end
+                end
                 return handle
             end
             if not scopeTable(scope) or holder(scope, path) or fake.otherHolds[scope .. "." .. path] then

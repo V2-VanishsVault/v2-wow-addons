@@ -6,6 +6,9 @@ What the Overview pages in the game and the store texts are made of (ADR-0128). 
 | --- | --- |
 | `overview.json` | The words, one entry per AddOn |
 | `View.lua`, `Page.lua` | The shared Lua. `scripts/overview.ts` copies it into each `Overview.lua` |
+| `Welcome.lua`, `WelcomeKit.lua` | The window for the welcome, the news and the overlaps (ADR-0198). `bun run welcome:build` copies them into each AddOn's `Welcome/`, writes the words, and raises the number in `welcome-version.json` when the text of the window changed |
+| `news.json` | The news of each release, oldest first: `number`, `version`, `features`, or `quiet` with a reason |
+| `pictures.json` | Which part of a screenshot in `raw/` is a picture of the welcome, and what is made unreadable in it. `raw/` is never committed. Cut with `bun scripts/welcome.ts cut <name>`, look for names, set `looked` to true |
 | `art/*.webp` | The mascot, one pose per AddOn |
 | `pictures/` | Screenshots for the store pages, once there are any |
 
@@ -26,5 +29,7 @@ And for the lightning bugs:
 And for the pathfinder:
 
 > Keep the left pose of the sheet (learn): he sits cross-legged on the ground, facing us, holding an open old parchment scroll with dark wooden rollers in both hands, the parchment softly glowing gold. The scroll is magic and shows him where to go. A dotted path of small round glowing golden dots rises off the parchment and floats up through the air in one clear, graceful S-curve toward the upper right beside his head. At the end of the path floats one large navigation arrow: a thick, beveled, polished golden chevron arrowhead with a notched tail and a round bright blue gem set in its middle, tilted in 3D, pointing onward along the path. He looks up from the scroll at the arrow with curious, delighted bright blue eyes. Clean cutout on a fully transparent background.
+
+Sundry has no pose of its own yet: it borrows the jeweler until the owner has seen a new one (he unpacks a small leather bag full of odd, useful things, docs/plan/helpers-addon.md).
 
 After a change of the art run `bun scripts/overview.ts mascot`, then `bun run overview:build`.

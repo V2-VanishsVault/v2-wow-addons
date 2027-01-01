@@ -42,6 +42,7 @@ const TEXTURE_PATHS = [
   "scripts/texture-kit.ts",
   "scripts/png.ts",
   "scripts/arcane-circle.ts",
+  "scripts/arrow-layout-textures.ts",
   "scripts/banner-textures.ts",
   "scripts/bar-lights.ts",
   "scripts/bar-textures.ts",
@@ -72,7 +73,13 @@ const TEXTURE_PATHS = [
 ] as const;
 
 /** The Overview pages' words, art, shared Lua and generator (ADR-0128). */
-const OVERVIEW_PATHS = ["tools/overview/", "scripts/overview.ts", "scripts/png.ts"] as const;
+const OVERVIEW_PATHS = [
+  "tools/overview/",
+  "scripts/overview.ts",
+  "scripts/welcome.ts",
+  "scripts/blp.ts",
+  "scripts/png.ts",
+] as const;
 
 /** The generator of the icons and what it reads; each AddOn adds its own art. */
 const ICON_PATHS = [
@@ -117,13 +124,18 @@ export const ADDONS: readonly AddOn[] = [
       "tools/lustre-arrows/",
       "tools/day-arc-art/",
       "tools/scene-art/",
+      "tools/flight-art/",
+      "tools/tooltip-art/",
       "tools/info-bar-art/",
       "tools/bar-texture-art/",
+      "tools/cast-bar-art/",
       "scripts/blp.ts",
       ...V2_PALETTE_PATHS,
       ...V2_GRADIENT_PATHS,
-      // Its specs load the pack too.
+      // Its specs load the pack too, and hold what it offers other AddOns (addons/Lustre/API.md) against these.
       "addons/LustreCircles/",
+      "examples/LustreInfoBarExample/",
+      "types/lustre-api.lua",
     ],
   },
   {
@@ -134,6 +146,15 @@ export const ADDONS: readonly AddOn[] = [
     workflow: "guide-tandem.yml",
     check: "GuideTandem CI",
     extraPaths: [...OVERVIEW_PATHS, ...ICON_PATHS, "tools/guide-tandem-art/"],
+  },
+  {
+    name: "Sundry",
+    dir: "addons/Sundry",
+    component: "Sundry",
+    scope: "sundry",
+    workflow: "sundry.yml",
+    check: "Sundry CI",
+    extraPaths: [...OVERVIEW_PATHS, ...ICON_PATHS, "tools/sundry-art/"],
   },
   {
     // The pack with more circles for Lustre (ADR-0152). Its specs load Lustre too.

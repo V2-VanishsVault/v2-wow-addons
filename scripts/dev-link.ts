@@ -3,7 +3,8 @@
  * Puts this checkout into the game, so /reload plays what is on disk.
  *
  *   bun run dev:link --addons <path>      link every AddOn into AddOns
- *   bun run dev:unlink --addons <path>    remove those links again
+ *   bun run dev:link --addons <path> --examples    the AddOns of examples/ too
+ *   bun run dev:unlink --addons <path>    remove those links again, the examples' too
  *
  * The game's AddOns folder: --addons <path>, else $WOW_ADDONS. For WoW: Forever on this machine:
  *   set -x WOW_ADDONS "/Volumes/FTL/Gaming/World of Warcraft/_forever_/Interface/AddOns"
@@ -14,6 +15,7 @@
 import {
   existsSync,
   lstatSync,
+  readdirSync,
   readFileSync,
   readlinkSync,
   symlinkSync,
@@ -43,15 +45,22 @@ function readState(addons: string): string[] {
   return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as string[]) : [];
 }
 
-/** Name -> absolute folder for every AddOn this checkout can link. */
-export function linkTargets(root = ROOT): Map<string, string> {
-  return new Map(ADDONS.map((addon) => [addon.name, join(root, addon.dir)]));
+/** Name -> absolute folder for every AddOn this checkout can link; examples/ only when asked for. */
+export function linkTargets(root = ROOT, examples = false): Map<string, string> {
+  const targets = new Map(ADDONS.map((addon) => [addon.name, join(root, addon.dir)]));
+  const folder = join(root, "examples");
+  if (examples && existsSync(folder)) {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      if (entry.isDirectory()) targets.set(entry.name, join(folder, entry.name));
+    }
+  }
+  return targets;
 }
 
-export function linkAll(addons: string, root = ROOT): string[] {
+export function linkAll(addons: string, root = ROOT, examples = false): string[] {
   const log: string[] = [];
   const state = new Set(readState(addons));
-  for (const [name, target] of linkTargets(root)) {
+  for (const [name, target] of linkTargets(root, examples)) {
     const at = join(addons, name);
     if (isLink(at)) {
       if (readlinkSync(at) === target) {
@@ -101,7 +110,8 @@ if (import.meta.main) {
     process.exit(1);
   }
   try {
-    const log = args[0] === "unlink" ? unlinkAll(addons) : linkAll(addons);
+    const examples = args.includes("--examples");
+    const log = args[0] === "unlink" ? unlinkAll(addons) : linkAll(addons, ROOT, examples);
     for (const line of log) console.log(line);
     console.log("\nIn the game: /reload (or log in again if the list of AddOns changed).");
   } catch (error) {

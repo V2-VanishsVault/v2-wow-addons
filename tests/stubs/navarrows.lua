@@ -9,7 +9,15 @@
 --                                                 zygor.skin() = another arrow skin
 --   local lime = Nav.guidelime(session)        -- lime.make() sets GuidelimeArrow, as at its first use
 --   local apr = Nav.apr(session)               -- sets APR_Arrow. Both: turn(column, row), the picture shown
+-- Each has the texts the Ring and the Pill read (ArrowLayout.lua), on the fields NavArrows.lua names.
 local Nav = {}
+
+local function textOn(frame, words)
+    local text = frame:CreateFontString()
+    text:SetFont("Fonts\\FRIZQT__.TTF", 13, "")
+    text:SetText(words)
+    return text
+end
 
 local function frameOf(session, name)
     local frame = session.env.CreateFrame("Frame", nil, session.env.UIParent)
@@ -42,6 +50,8 @@ function Nav.quest(session, dui)
             f.arrow = f:CreateTexture()
             f.glow = f:CreateTexture()
             f.arrow:SetRotation(0.6)
+            f.dist, f.what = textOn(f, "142 yd"), textOn(f, "")
+            f.what:SetAlpha(0)
             quest.frame = f
         end
         quest.frame:Show()
@@ -66,6 +76,12 @@ function Nav.polestar(session)
     star.arrow = {
         frame = frame,
         dial = dial,
+        distText = textOn(frame, "142 yd"),
+        etaText = textOn(frame, "1:05"),
+        labelText = textOn(frame, "Marshal Dughan"),
+        timerText = textOn(frame, ""),
+        floorIcon = frame:CreateTexture(),
+        backing = frame:CreateTexture(),
         GetMode = function()
             return frame:IsShown() and star.mode or nil
         end,
@@ -79,6 +95,11 @@ function Nav.polestar(session)
     function star.busy(on)
         glass = on
         dial:SetAlpha(on and 0 or 1)
+        for _, name in ipairs({ "distText", "labelText", "etaText", "timerText" }) do
+            if star.arrow[name] then
+                star.arrow[name]:SetAlpha(on and 0 or 1)
+            end
+        end
     end
     star.settings = {}
     session.env.Polestar = {
@@ -96,6 +117,7 @@ function Nav.restedxp(session)
     frame:SetSize(32, 32)
     frame.texture = frame:CreateTexture()
     frame.texture:SetRotation(2)
+    frame.text = textOn(frame, "|cff88bbffMarshal Dughan|r\n(142yd)")
     session.world.loaded.RXPGuides = true
     return { frame = frame, texture = frame.texture }
 end
@@ -105,6 +127,8 @@ function Nav.zygor(session)
     local function make()
         local frame = session.env.CreateFrame("Frame", nil, session.env.UIParent)
         frame.arrow = session.env.CreateFrame("Frame", nil, frame)
+        frame.title = textOn(frame, "|cffffffffMarshal Dughan|r\n")
+        frame.desc = textOn(frame, "|cff00ff00142 yd|r  |cffffbb001:05|r")
         function frame.ShowTraveling(self)
             self.arrow:Show()
         end
@@ -147,6 +171,14 @@ local function sheet(session, name, key)
             return left, top, left, bottom, right, top, right, bottom
         end
         it.turn(0, 0)
+        if key == "texture" then
+            it.frame.text, it.frame.eta = textOn(it.frame, "142 yards"), textOn(it.frame, "1:05")
+        else
+            it.frame.distance = textOn(it.frame, "142 yards")
+            it.frame.actionTextFrame = session.env.CreateFrame("Frame", nil, it.frame)
+            it.frame.actionTexts = { textOn(it.frame.actionTextFrame, "Speak to Marshal Dughan") }
+            it.frame.Button = session.env.CreateFrame("Button", nil, it.frame)
+        end
     end
     return it
 end

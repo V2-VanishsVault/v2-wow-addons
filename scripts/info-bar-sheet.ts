@@ -88,7 +88,7 @@ export function lay(
 
 type Outline = { advance: number; edges: [number, number, number, number][] };
 
-function openFont(file: string): (code: number) => Outline {
+export function openFont(file: string): (code: number) => Outline {
   const b = new DataView(new Uint8Array(readFileSync(file)).buffer);
   const tables = new Map<string, number>();
   for (let i = 0; i < b.getUint16(4); i++) {
@@ -207,7 +207,7 @@ const glyphFor = openFont(
   join(ROOT, "addons", "Lustre", "Fonts", "SourceSans3", "SourceSans3-Regular.ttf"),
 );
 
-/** Words with the game's one-pixel shadow; y is the baseline. Returns where they end. */
+/** Words with the game's one-pixel shadow; y is the baseline. font = openFont(file). Returns where they end. */
 export function write(
   s: Sheet,
   words: string,
@@ -215,6 +215,7 @@ export function write(
   y: number,
   size: number,
   color = WHITE,
+  font = glyphFor,
 ): number {
   const SS = 4;
   const mark = (outline: Outline, left: number, base: number, ink: Rgb, strength: number) => {
@@ -239,7 +240,7 @@ export function write(
   };
   let at = x;
   for (const ch of words) {
-    const outline = glyphFor(ch.codePointAt(0) ?? 32);
+    const outline = font(ch.codePointAt(0) ?? 32);
     mark(outline, at + 1, y + 1, [0, 0, 0], 0.9);
     mark(outline, at, y, color, 1);
     at += outline.advance * size;

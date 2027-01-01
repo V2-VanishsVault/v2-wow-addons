@@ -94,6 +94,18 @@ describe("icons", () => {
     }
   });
 
+  test("Sundry is the same tile with a pouch, orange at its frill and blue at its bottom (ADR-0183)", () => {
+    const icon = ICONS.find((i) => i.addon === "Sundry");
+    if (!icon) throw new Error("no Sundry icon");
+    const rgba = icon.draw(SIZE);
+    const at = (x: number, y: number) => [...rgba.subarray((y * 64 + x) * 4, (y * 64 + x) * 4 + 4)];
+    const [r = 0, , b = 0] = at(32, 14);
+    expect(r).toBeGreaterThan(b + 50);
+    const [r2 = 0, , b2 = 0] = at(32, 46);
+    expect(b2).toBeGreaterThan(r2 + 50);
+    expect(Math.max(...at(8, 20).slice(0, 3))).toBeLessThan(40); // beside the neck: the dark tile
+  });
+
   test("Lightning Bug is a bug with a glowing yellow abdomen, light around it and no tile", () => {
     const icon = ICONS.find((i) => i.addon === "!LightningBug");
     if (!icon) throw new Error("no Lightning Bug icon");

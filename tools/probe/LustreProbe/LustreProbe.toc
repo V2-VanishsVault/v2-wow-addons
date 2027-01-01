@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Lustre Probe (test tool)
+## Notes: Asks the game the open questions of our plans. Type /lprobe. Not a part of Lustre, and never released.
+## Author: DreamScape Visionery, LLC
+## Category: Development Tools
+## SavedVariables: LustreProbeDB
+## SavedVariablesPerCharacter: LustreProbeCharDB
+
+# Core.lua sets the shared fields every later file reads. Window.lua reads the list of probes: it is the last.
+Core.lua
+Quick.lua
+Look.lua
+Fight.lua
+Change.lua
+Reload.lua
+Optional.lua
+Thanks.lua
+Flight.lua
+Window.lua

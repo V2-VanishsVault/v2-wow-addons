@@ -28,8 +28,20 @@ globals = {
     "LustreLedgerDB",
     -- and what guild members and friends did, by guild (InfoBar/Activity/)
     "LustreActivityDB",
+    -- and the player's own looks, for every character (Presets/Presets.lua)
+    "LustrePresetsDB",
+    -- What the player has seen of each AddOn's welcome and news (Welcome/Window.lua, ADR-0198)
+    "LustreWelcomeDB",
+    -- The points of the flight under way, for a /reload in the air (Flights/Route.lua, ADR-0199)
+    "LustreFlightDB",
+    "GuideTandemWelcomeDB",
+    "SundryWelcomeDB",
     -- The list of Lustre Circles, for a client that does not hand out its table (ADR-0152)
     "LustreCirclesPack",
+    -- What other AddOns may use of Lustre (InfoBar/Public.lua, addons/Lustre/API.md)
+    "LustreAPI",
+    -- What Sundry keeps for each character, such as trades (Core/Plugin.lua, ADR-0183)
+    "SundryCharDB",
     "SLASH_LIGHTNINGBUG1",
     "SLASH_LIGHTNINGBUG2",
     SlashCmdList = { other_fields = true },
@@ -80,6 +92,8 @@ read_globals = {
     "C_AddOns",
     -- Blizzard_SharedXML/EventUtil.lua: Guide Tandem waits for guide AddOns that load late, without a frame of its own
     "EventUtil",
+    -- Lustre asks which events an item of another AddOn may hear (InfoBar/Public.lua)
+    "C_EventUtils",
     "C_RestrictedActions",
     "C_StringUtil",
     "C_Timer",
@@ -233,6 +247,7 @@ read_globals = {
     "UnitIsPVPFreeForAll",
     "UnitLevel",
     "UnitOnTaxi",
+    "UnitFactionGroup",
     "UnitStat",
     "UnitXP",
     "UnitXPMax",
@@ -272,10 +287,26 @@ read_globals = {
     "BugGrabber", -- detection only (ADR-0022): Lightning Bug checks that it exists, never reads it
 }
 
+-- The test tool that asks the game our plans' open questions (tools/probe/README.md). Never shipped.
+files["tools/probe/LustreProbe/**"] = {
+    globals = { "LustreProbeDB", "LustreProbeCharDB", "SLASH_LUSTREPROBE1" },
+    read_globals = { "C_CVar" },
+    max_line_length = 128, -- its long texts are for the window
+}
+files["tools/probe/test.lua"] = { std = "luajit", globals = { "setfenv" }, self = false }
+
 -- The Overview pages' text (scripts/overview.ts): a sentence is one string.
 files["addons/*/Overview.lua"] = { max_line_length = false }
+-- So are the words of the welcome and the news (scripts/welcome.ts).
+files["addons/*/Welcome/Words.lua"] = { max_line_length = false }
+files["addons/*/Welcome/Window.lua"] = {
+    read_globals = { "C_PlayerInteractionManager", "IsPlayerMoving", "UnitIsDeadOrGhost" },
+}
 -- The parts scripts/overview.ts puts into each page, inside a table called Overview.
-files["tools/overview/**"] = { globals = { "Overview" } }
+files["tools/overview/**"] = {
+    globals = { "Overview" },
+    read_globals = { "C_PlayerInteractionManager", "IsPlayerMoving", "UnitIsDeadOrGhost" },
+}
 
 -- The ring round the minimap follows the map's size in Edit Mode, which only this callback tells (ADR-0143).
 files["addons/Lustre/DayArc/Arc.lua"] = { read_globals = { "EventRegistry" } }
@@ -288,6 +319,75 @@ files["addons/Lustre/CastBar/Words.lua"] =
     { read_globals = { "CHANNELING", "INTERRUPTED", "SPELL_INTERRUPTED_BY", "UnitNameFromGUID" } }
 files["addons/Lustre/CastBar/Example.lua"] = { read_globals = { "SPELL_INTERRUPTED_BY" } }
 files["addons/Lustre/CastBar/Page.lua"] = { read_globals = { "SPELL_INTERRUPTED_BY" } }
+files["addons/Lustre/CastBar/Schools.lua"] = { read_globals = { "C_SpellBook" } } -- is it a spell of the class
+
+-- Packs a look into a text and back (docs/plan/presets.md).
+files["addons/Lustre/Presets/Text.lua"] = { read_globals = { "C_EncodingUtil" } }
+
+-- Writes a number the short way, a secret one too (docs/plan/combat-text.md).
+files["addons/Lustre/CombatText/Lines.lua"] = { read_globals = { "AbbreviateNumbers" } }
+files["addons/Lustre/CombatText/Guess.lua"] = { read_globals = { "UnitExists" } } -- a hit may be the pet's
+
+-- What each AddOn costs, from the game's own profiler.
+files["addons/!LightningBug/Profile.lua"] = { read_globals = { "C_AddOnProfiler" } }
+-- The pages Globals and CVars only ask: who wrote a name, and what each setting is. issecurevariable is not in
+-- Blizzard's docs (research 43 measured it).
+files["addons/!LightningBug/Globals.lua"] = { read_globals = { "issecurevariable" } }
+files["addons/!LightningBug/CVars.lua"] = { read_globals = { "C_CVar", "ConsoleGetAllCommands" } }
+
+-- Sundry's helpers (docs/plan/helpers-addon.md), each with the calls only it needs. Blizzard's own code calls those
+-- of macros and trades; its docs leave them out.
+files["addons/Sundry/LevelPicture.lua"] = { read_globals = { "Screenshot" } }
+files["addons/Sundry/Macros.lua"] = {
+    read_globals = {
+        "C_PlayerInfo",
+        "CreateMacro",
+        "EditMacro",
+        "GetMacroInfo",
+        "GetNumMacros",
+        "ITEM_CONJURED",
+        "MacroFrame",
+        "PickupMacro",
+    },
+}
+files["addons/Sundry/Riding.lua"] = {
+    -- DaylightArmory: another author's AddOn. Only asked whether it saves gear by itself, never written to.
+    read_globals = {
+        "C_EquipmentSet",
+        "CursorHasItem",
+        "DaylightArmory",
+        "IsInventoryItemLocked",
+        "UnitIsDeadOrGhost",
+    },
+}
+files["addons/Sundry/Invite.lua"] = { read_globals = { "Ambiguate", "IsGuildMember", "LE_PARTY_CATEGORY_HOME" } }
+files["addons/Sundry/Trades.lua"] = {
+    read_globals = {
+        "ERR_TRADE_COMPLETE",
+        "GetGameMessageInfo",
+        "GetPlayerTradeMoney",
+        "GetTargetTradeMoney",
+        "GetTradePlayerItemInfo",
+        "GetTradePlayerItemLink",
+        "GetTradeTargetItemInfo",
+        "GetTradeTargetItemLink",
+    },
+}
+files["addons/Sundry/Thanks.lua"] = {
+    read_globals = {
+        "C_Secrets",
+        "C_UnitAuras",
+        "UNKNOWNOBJECT",
+        "UnitInParty",
+        "UnitInRaid",
+        "UnitIsAFK",
+        "UnitIsUnit",
+        "UnitTokenFromGUID",
+    },
+}
+files["addons/Sundry/ThanksBack.lua"] = {
+    read_globals = { "C_SpellBook", "C_UnitAuras", "UnitCanAssist", "UnitIsDeadOrGhost" },
+}
 
 -- Runs the Cursor page's real Lua in plain LuaJIT, with stand-ins for the few game functions it calls.
 files["scripts/cursor-sheet.lua"] = {
@@ -302,6 +402,7 @@ files["scripts/banner-sheet.lua"] = {
     globals = { "CreateFrame", "CreateColor", "GetTime", "UnitClass", "issecretvalue" },
     self = false,
 }
+files["scripts/thanks-card-sheet.lua"] = { std = "luajit", globals = { "Harness" } }
 files["scripts/scene-sheet.lua"] = {
     std = "luajit",
     globals = { "CreateFrame", "CreateColor", "issecretvalue" },

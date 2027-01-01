@@ -2,7 +2,7 @@
 
 <!-- What was wrong, or what this adds, in one or two sentences. Link the issue: "Fixes #12". -->
 
-**AddOn:** <!-- Lustre / Guide Tandem / Lightning Bug / repository, tooling or docs -->
+**AddOn:** <!-- Lustre / Guide Tandem / Sundry / Lightning Bug / repository, tooling or docs -->
 
 ## How I checked it
 
