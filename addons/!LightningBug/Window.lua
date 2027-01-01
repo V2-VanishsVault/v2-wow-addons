@@ -1,646 +1,95 @@
--- The error window (ADR-0096, ADR-0105). It is built the first time it opens, never at load.
+-- The error window (ADR-0096, ADR-0105): its frame, its pages, its size and place, and Escape. It is built the
+-- first time it opens, never at load.
 --
--- Two looks. When DaylightUI is loaded and its API is new enough (1.18), the window wears
--- DaylightUI's look through its public API only (DaylightUI.API, its API.md): the shell, text,
--- buttons, close X, scroll pills, colors and accent. Otherwise, or when any DaylightUI call fails
--- while the window is built, it is plain WoW frames on its own dark background with a gold edge,
--- so it still opens when DaylightUI is the thing that broke. Window.styleError keeps the first
--- reason, and /lbug status says it (Window.StyleProblem).
+-- Two looks (Look.lua). When DaylightUI is loaded and its API is new enough, the window wears DaylightUI's look
+-- through its public API only. Otherwise, or when any DaylightUI call fails while the window is built, it is
+-- plain WoW frames on its own dark background with a gold edge, so it still opens when DaylightUI is the thing
+-- that broke. Look.error keeps the first reason, and /lbug status says it (Window.StyleProblem).
 --
--- DaylightUI is looked up when the window first opens and is not named in the .toc: OptionalDeps
--- would load it before Lightning Bug, and the errors of its own load would be missed. No plugin
--- name is needed (no API.For), so DaylightUI's Plugins page does not list Lightning Bug.
+-- DaylightUI is looked up when the window first opens and is not named in the .toc: OptionalDeps would load it
+-- before Lightning Bug, and the errors of its own load would be missed. No plugin name is needed (no API.For),
+-- so DaylightUI's Plugins page does not list Lightning Bug.
 --
--- No loops: DaylightUI reports some of its own errors to the error handler, which is Lightning
--- Bug, and each new error refreshes this window. So a refresh that only shows errors never calls
--- DaylightUI. It is called while the window is built (once a session), when the style changes,
--- when the blocked notice comes or goes, and when the player hovers or scrolls.
+-- Pages: a row of tabs under the title, one file each. Bugs is made with the window, the others when they first
+-- open. A page that breaks says so and leaves the rest of the window alone; for Bugs a bare text box with the
+-- newest problems takes its place (Window.Plain), made of the client's own widgets only. A page that fails in
+-- DaylightUI's look is made once more in the plain one. "About" swaps all pages for what Lightning Bug does
+-- (Overview.lua, ADR-0128).
 --
--- Across the top: a row of tiles with the counts of the list (Tiles.lua). A click on Errors, Blocked or
--- Warnings shows only that kind, a second click shows all again. The filter only changes the list: Copy
--- takes the selected problem, "Clear all" clears all. A line under the list says how many the filter hides,
--- and how many of them are new. It is off again each time the window opens. When there is more to say (records
--- lost, another AddOn's error handler, a pause), a line under the tiles says it, and the window grows for it.
--- When Tiles.lua is missing or fails, that line and the details say in words what the tiles did.
+-- Size: the player drags the corner. OnSizeChanged only leaves a mark, and the next frame lays the page out
+-- once. The height is never less than the page says it needs (Layout's answer). Size and place are saved for the
+-- account in LightningBugDB.window, in units of UIParent; a right-click on the corner forgets both, one on the
+-- head (the strip with the title) only the place.
 --
--- Left: the problems, newest first (this session, or all). Right: the selected problem in plain
--- words (what it means), its facts as tiles, then the full report in a read-only
--- EditBox. "Copy" puts a copy of the selected problem in that box, in the format picked last (GitHub,
--- Discord or plain text: Formats.lua, ADR-0146), selects all of it, focuses the box and asks for
--- Command+C on a Mac client (IsMacClient) and Ctrl+C elsewhere. The row above the buttons picks a
--- format, which copies in it at once; "With locals" there puts the local variables in, for this
--- problem only. The report comes back when the copy keys were pressed or the box loses the focus.
--- AddOn code never calls CopyToClipboard: whether Forever lets tainted code use it is open
--- (research 27).
+-- Fading (ADR-0196): only in DaylightUI's look and while its Motion switch is on, with its public API.Fade. An
+-- error must never wait for it or hide behind it. So the window is complete before the fade starts, starts at
+-- FADE_FROM and not at nothing, and a timer of our own sets it to full light whatever the fade did. While it fades
+-- out (`closing`) the window counts as closed everywhere.
 --
--- "Report" (ADR-0055), left of Copy, shows only when the selected problem is blamed on one of our
--- AddOns (Report.CanReport). It puts a prefilled GitHub bug-form link (Report.lua) in the
--- same read-only box, highlighted for the copy key; selecting a problem, "Full / short" or Copy
--- brings the report back. AddOn code cannot open a browser, so the player pastes the link.
---
--- While another AddOn blocks the error handler (Capture.mode "blocked", ADR-0022), a notice at the
--- top says so, and the window grows to make room. When the blocker is BugGrabber installed as its
--- own AddOn, the notice has a "Turn off BugGrabber and reload" button that takes two clicks: the
--- first asks to confirm, and the question goes away by itself after a few seconds.
---
--- "About" at the top swaps all of that for what Lightning Bug does (Overview.lua, ADR-0128), and
--- back. The window always opens on the errors.
---
--- Escape closes the window (ADR-0096), without UISpecialFrames (writing into Blizzard's table
--- taints). In the report box, Escape (OnEscapePressed) closes it: the box
--- has the keys while it has focus. Elsewhere the window takes keyboard input on its own frame and
--- lets every key but Escape go on to the game (SetPropagateKeyboardInput(true)); for Escape it
--- turns propagation off for that one press, closes, and turns it back on a frame later.
--- SetPropagateKeyboardInput does nothing during combat and AddOn restrictions (HasRestrictions),
--- so the keyboard is off then (turned off at PLAYER_REGEN_DISABLED and when a restriction starts,
--- before lockdown) and comes back a frame after both end; in combat, Escape in the report box, the
--- close button and /lbug still close it. Escape the game needs (a cast, a spell waiting for a
--- target, a popup, the game menu or settings) goes to the game.
+-- Escape closes the copy dialog, else the window (ADR-0096), without UISpecialFrames (writing into Blizzard's table
+-- taints). A text box has the keys while it has focus, so Escape there closes the window itself (Look.lua); in the
+-- search box it first empties the box. Elsewhere the window takes keyboard input on its own frame and lets every
+-- key but Escape go on to the game (SetPropagateKeyboardInput(true)); for Escape it turns propagation off for that one
+-- press, closes, and turns it back on a frame later. SetPropagateKeyboardInput does nothing during combat and
+-- AddOn restrictions (HasRestrictions), so the keyboard is off then (turned off at PLAYER_REGEN_DISABLED and
+-- when a restriction starts, before lockdown) and comes back a frame after both end; in combat, Escape in a text
+-- box, the close button and /lbug still close it. Escape the game needs (a cast, a spell waiting for a target,
+-- a popup, the game menu or settings) goes to the game.
 local addonName, ns = ...
 
 local Window = {}
 ns.Window = Window
 
-local WIDTH = 780
-local LIST_WIDTH = 270
-local ROWS, ROW_HEIGHT = 15, 24
-local TEXT_GAP = 8 -- between the details' two texts, and below them
-local REPORT_TOP = 104 -- the report box starts here, or lower when the texts above it need more
-local REPORT_MIN = 100 -- the box never gets shorter than this
+local Capture, Look = ns.Capture, ns.Look
+
 local PAD = 12
-local CHIP_HEIGHT, CHIP_PAD, CHIP_GAP = 20, 10, 6 -- the row that picks a copy's format
-local CHIPS_BOTTOM = PAD + 24 + 8 -- above the buttons
-local REPORT_BOTTOM = CHIPS_BOTTOM + CHIP_HEIGHT + 8 -- the report box ends above that row
-local COPIED_SECONDS = 0.3 -- after the copy keys, until the report comes back: the game copies first
-local PLAIN_TOP = -PAD - 28 -- the tiles start here, below the title
-local TILE_HEIGHT = 46 -- one row of tiles; with more rows, or taller ones, the window grows
-local TILE_GAP = 8 -- below the tiles, and below the note
-local ROOM = 414 -- for the list, the details and the buttons
-local NOTICE_HEIGHT = 72 -- the notice and the gap below it
-local FIX_LABEL = "Turn off BugGrabber and reload"
-local FIX_WIDTH = 220
-local CONFIRM_LABEL = "Click again to confirm"
-local CONFIRM_SECONDS = 4
+local LEAST_WIDTH, LEAST_HEIGHT = 780, 600
+local FIRST_WIDTH, FIRST_HEIGHT = 980, 660
+local MARGIN = 20 -- what a screen keeps free around a window that must be scaled down
+local GRIP = 12
+local FADE_FROM = 0.3
+local FADE_IN, FADE_OUT = 0.2, 0.12 -- seconds: DaylightUI's speeds NORMAL and FAST
 local BACKGROUND = { 0.06, 0.06, 0.07, 0.96 }
-local GOLD = { 1, 0.83, 0.35 }
-
--- DaylightUI's look.
-local API_MAJOR, API_MINOR = 1, 18 -- 1.18 added Light, PaintAccent, CardColors, Scroll and Rule
+local GOLD = Look.GOLD
 local HEADER_HEIGHT = 40
-local STYLED_TOP = -(HEADER_HEIGHT + 8) -- below the header
-local WHITE_TEXTURE = "Interface\\Buttons\\WHITE8X8" -- a plain fill the accent can tint
-local BUG_TEXTURE = "Interface\\AddOns\\" .. addonName .. "\\Media\\icon.png"
+local STYLED_TOP, PLAIN_TOP = HEADER_HEIGHT + 6, PAD + 26 -- the tabs of the pages start here
 local BUG_SIZE, PLAIN_BUG_SIZE, BUG_GAP = 30, 22, 6 -- beside the title
-local PICKED_ALPHA = 0.18
--- The Overview's texts: { API.Text's size, API.Colors()'s key, the plain size, the plain color }.
+local PLAIN_PROBLEMS = 20
+-- The Overview's texts: a size and a color of the kit.
 local OVERVIEW_TEXTS = {
-    headline = { "title", "TITLE", 16, GOLD },
-    line = { "body", "LABEL", 12, { 0.75, 0.73, 0.68 } },
-    title = { "head", "VALUE", 13, { 1, 0.95, 0.85 } },
-    text = { "body", "TEXT", 12, { 0.9, 0.88, 0.82 } },
-    needs = { "small", "LABEL", 11, { 0.75, 0.73, 0.68 } },
+    headline = { "xl", "TITLE" },
+    line = { "base", "LABEL" },
+    title = { "lg", "VALUE" },
+    text = { "base", "TEXT" },
+    needs = { "sm", "LABEL" },
 }
-local NOTICE_ALPHA = 0.18
-local SCROLL_GAP = 4 -- the scroll pill sits in the 12 units beside a list
-local WHEEL_ROWS, WHEEL_UNITS = 3, 40 -- one wheel notch in the list, and in the report
-local TEXT_CONTRAST = 4.5 -- WCAG AA, for the report's text on its own background
-local WHITE, BLACK = { 1, 1, 1 }, { 0, 0, 0 }
--- Font sizes by our three size names: the plain look's units, and API.Text's names.
-local SIZES = { sm = 11, base = 12, lg = 13, xl = 18 }
-local STYLED_SIZES = { sm = "small", base = "body", lg = "head", xl = "title" }
--- The plain window's tiles. In DaylightUI's look paint() makes these from its colors.
-local PLAIN_TILES = {
-    value = { 1, 0.95, 0.85 },
-    quiet = { 0.5, 0.48, 0.44 },
-    good = { 0.55, 0.85, 0.5 },
-    warn = GOLD,
-    bad = { 1, 0.45, 0.4 },
-    fill = { 1, 1, 1, 0.04 },
-    button = { 1, 1, 1, 0.09 },
-}
+-- The buttons on the Overview: { what, label }.
+local WELCOME = { { "welcome", "Welcome" }, { "news", "What's new" }, { "overlaps", "Overlaps" } }
+local BROKEN = "This page broke. The others still work. The error is in the list."
 
-local main -- holds all but the title, the close button and the Overview: hidden while that shows
+-- The pages, in the order of their tabs: { key, title, the module that makes it }.
+local PAGES = { { "bugs", "Bugs", "PageBugs" }, { "blocks", "Blocks", "PageBlocks" } }
+PAGES[3] = { "globals", "Globals", "PageGlobals" }
+PAGES[4] = { "cvars", "CVars", "PageCVars" }
+PAGES[5] = { "performance", "Performance", "PagePerformance" }
+PAGES[6] = { "settings", "Settings", "PageSettings" }
+
+local frame, kit -- the window and the look of its own parts
+local main -- holds the tabs and the pages: hidden while the Overview shows
+local closeButton, grip, head
+local waiter -- our own frame for the one OnUpdate: on `frame` it would take away what DaylightUI hooks there
 local overview, overviewButton, drawOverview
-local frame, closeButton, rows, meaning, info, scroll, edit, hint
-local copyButton, reportButton, detailButton
-local body -- the list and the details hang from it, below the notice when it shows
-local notice, noticeText, fixButton
-local confirming, confirmTimer
-local tiles, facts -- the strips of Tiles.lua; nil when they could not be made, or failed
-local note, hiddenLine -- under the tiles, and under the list
-local filter = "session"
-local onlyKind -- the only kind of problem the list shows (a key of Tiles.KINDS), or nil for all
-local full = false
-local offset = 0
-local shown = {} -- the problems the list shows
-local selected
-local reportText = ""
-local showingLink = false -- the box holds the Report link, not the report
-local copyText -- what the box holds to be copied, while it does
-local withLocals = false -- the player wants the locals in the copies of `selected`
-local chipRow, formatChips, localsChip -- picks the copy's format
-local codeColors = ns.Highlight.DARK -- the colors in the report; paint() fits them to the style
-local tilesTop, listTop, baseHeight -- set by buildFrame(), for one row of tiles and no note
-local layout
--- DaylightUI's look; nil when plain: { API, texts, accents, chips, stale, extra, colors, window } and the
--- parts the specs read (bug, title, version, listBar, reportBar, reportBack, noticeBack).
-local look
+local tabs = {} -- by page key
+local pages = {} -- by page key: { host, view, kit } or { host, broken = true }
+local current = "bugs"
 local tooOld -- why a loaded DaylightUI was not used at all, in words
+local API -- DaylightUI's, while the window wears its look
 local keys -- the event frame that turns Escape off for combat and restrictions
-
-local Store, Text, Capture
-
-local function font(region, size, r, g, b)
-    region:SetFont(STANDARD_TEXT_FONT, size or 12, "")
-    region:SetTextColor(r or 0.9, g or 0.88, b or 0.82, 1)
-end
-
-local function texture(parent, layer, r, g, b, a)
-    local t = parent:CreateTexture(nil, layer)
-    t:SetColorTexture(r, g, b, a)
-    return t
-end
-
--- ---------------------------------------------------------------------------------------------
--- Calls into DaylightUI
--- ---------------------------------------------------------------------------------------------
-
--- DaylightUI.API when it is there and new enough, else nil and, when DaylightUI is loaded, why not.
-local function daylight()
-    local ok, API, why = Capture.Try("reading DaylightUI's API", function()
-        local DUI = _G.DaylightUI
-        if type(DUI) ~= "table" then
-            return nil
-        end
-        local api = DUI.API
-        if type(api) ~= "table" then
-            return nil, "it did not finish loading"
-        end
-        if api.major ~= API_MAJOR or type(api.minor) ~= "number" or api.minor < API_MINOR then
-            return nil,
-                string.format(
-                    "its API is %s.%s and Lightning Bug needs %d.%d or a later %d.x",
-                    tostring(api.major),
-                    tostring(api.minor),
-                    API_MAJOR,
-                    API_MINOR,
-                    API_MAJOR
-                )
-        end
-        return api
-    end)
-    if not ok then
-        return nil, "its API could not be read"
-    end
-    return API, why
-end
-
--- Raises a failure that names the DaylightUI call. Every caller runs inside a pcall.
-local function refuse(name, why)
-    error({ call = "API." .. name, why = why }, 0)
-end
-
--- Calls DaylightUI.API[name] and returns its first result; raises when it is missing or raises.
-local function call(name, ...)
-    local fn = look.API[name]
-    if type(fn) ~= "function" then
-        refuse(name, "it is missing")
-    end
-    local ok, result = pcall(fn, ...)
-    if not ok then
-        refuse(name, Capture.Readable(result) or "it raised an error")
-    end
-    return result
-end
-
--- call() for one that must give back a table (a frame, a font string, a set of colors, a handle).
-local function need(name, ...)
-    local result = call(name, ...)
-    if type(result) ~= "table" then
-        refuse(name, "it returned nothing")
-    end
-    return result
-end
-
--- Records a failure of DaylightUI's look as a problem, and keeps the first reason, so /lbug status
--- can say it. Each reason is recorded once (Capture.Fault), so it cannot loop with this window.
-local function noteFailure(err)
-    local name, why = "look", nil
-    if not Capture.IsSecret(err) and type(err) == "table" and err.call then
-        name, why = err.call, err.why
-        err = name .. " failed: " .. why
-    end
-    Capture.Fault("DaylightUI's look", err)
-    if not Window.styleError then
-        Window.styleCall, Window.styleError = name, why or Capture.Readable(err) or "an error with no message"
-    end
-end
-
--- call() for after the window is built: a failure is noted and never raised. Returns whether it
--- worked; false in the plain look.
-local function try(name, ...)
-    if not look then
-        return false
-    end
-    local ok, err = pcall(call, name, ...)
-    if not ok then
-        noteFailure(err)
-    end
-    return ok
-end
-
--- ---------------------------------------------------------------------------------------------
--- Colors
--- ---------------------------------------------------------------------------------------------
-
--- One color of a set DaylightUI returned, as our own { r, g, b }.
-local function pick(name, set, key)
-    local c = set[key]
-    if type(c) ~= "table" or type(c[1]) ~= "number" or type(c[2]) ~= "number" or type(c[3]) ~= "number" then
-        refuse(name, "it has no " .. key .. " color")
-    end
-    return { c[1], c[2], c[3] }
-end
-
-local function luminance(c)
-    local out = 0
-    for i, weight in ipairs({ 0.2126, 0.7152, 0.0722 }) do
-        local v = c[i]
-        v = v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
-        out = out + v * weight
-    end
-    return out
-end
-
-local function contrast(a, b)
-    local la, lb = luminance(a), luminance(b)
-    return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05)
-end
-
--- `color` when it reads on `back`, else white or black, whichever reads better: one of the two
--- always passes, so the report stays readable whatever colors a theme picks.
-local function readableOn(color, back)
-    if contrast(color, back) >= TEXT_CONTRAST then
-        return color
-    end
-    return contrast(WHITE, back) >= contrast(BLACK, back) and WHITE or BLACK
-end
-
--- The report's font: DaylightUI's, or the client's own when that file does not load (an EditBox
--- without a font raises errors).
-local function setReportFont()
-    local file = call("Font")
-    if type(file) ~= "string" then
-        refuse("Font", "it returned no font")
-    end
-    local ok, loaded = Capture.Try("the report's font", edit.SetFont, edit, file, SIZES.base, "")
-    if not ok or loaded == false then
-        edit:SetFont(STANDARD_TEXT_FONT, SIZES.base, "")
-    end
-end
-
--- Puts `reportText` in the box: in colors to read, plain while the box has the focus. A copy is
--- made only then, so no color code can get into it. The Report link and a copy are always plain.
-local function showReport()
-    if copyText then
-        edit:SetText(copyText)
-        return
-    end
-    local text = reportText
-    if text ~= "" and not showingLink and not edit:HasFocus() then
-        local ok, colored = Capture.Try("the report's colors", ns.Highlight.Report, text, codeColors)
-        text = ok and colored or text
-    end
-    edit:SetText(text)
-end
-
--- Paints everything we color ourselves in the player's style now. DaylightUI repaints its own
--- shell, fonts, buttons and scroll pills. Reads every color before it changes anything.
-local function paint()
-    local ink, cards = need("Colors"), need("CardColors")
-    local colors = {}
-    for _, key in ipairs({ "TITLE", "VALUE", "TEXT", "LABEL", "WARN", "BAD", "GOOD", "OFF" }) do
-        colors[key] = pick("Colors", ink, key)
-    end
-    local card, window = pick("CardColors", cards, "card"), pick("CardColors", cards, "window")
-    look.colors, look.window = colors, window
-    local isLight = contrast(BLACK, card) > contrast(WHITE, card)
-    for _, entry in ipairs(look.texts) do
-        local c = colors[entry.key]
-        entry.region:SetTextColor(c[1], c[2], c[3], 1)
-    end
-    for _, strip in ipairs({ tiles or false, facts or false }) do
-        if strip then
-            strip.Paint({
-                value = colors.VALUE,
-                quiet = colors.OFF,
-                good = colors.GOOD,
-                warn = colors.WARN,
-                bad = colors.BAD,
-                light = isLight,
-                fill = { card[1], card[2], card[3], 1 },
-                button = { card[1], card[2], card[3], 1 },
-            })
-        end
-    end
-    local bad = colors.BAD
-    look.noticeBack:SetVertexColor(bad[1], bad[2], bad[3], NOTICE_ALPHA)
-    -- Solid, though the window may be see-through: the report must not depend on what is behind it.
-    look.reportBack:SetVertexColor(card[1], card[2], card[3], 1)
-    local text = readableOn(colors.TEXT, card)
-    edit:SetTextColor(text[1], text[2], text[3], 1)
-    local set = isLight and ns.Highlight.LIGHT or ns.Highlight.DARK
-    codeColors = {}
-    for kind, color in pairs(set) do
-        codeColors[kind] = readableOn(color, card)
-    end
-    setReportFont()
-    showReport()
-    for _, entry in ipairs(look.accents) do
-        call("PaintAccent", entry.region, entry.alpha)
-    end
-    for _, chip in ipairs(look.chips) do
-        chip.FitWidth() -- the font or the text scale may have changed
-    end
-end
-
--- Runs one call into Tiles.lua. When it fails the tiles go for good, the filter with them, and the texts take
--- over: the failure is a new problem, so the window is drawn again. Returns the call's result, or nil.
-local function tiled(fn, ...)
-    local ok, result = Capture.Try("the window's tiles", fn, ...)
-    if ok then
-        return result
-    end
-    for _, strip in ipairs({ tiles or false, facts or false }) do
-        if strip then
-            Capture.Try("the window's tiles", strip.frame.Hide, strip.frame)
-        end
-    end
-    tiles, facts, onlyKind = nil, nil, nil
-    return nil
-end
-
--- Moves the report box below the text and the facts above it. DaylightUI's "Text scale" can make them
--- much taller, and the box is solid, so it would hide their last lines.
-local function placeReport()
-    local high = facts and facts.frame:IsShown() and tiled(facts.Layout, WIDTH - LIST_WIDTH - 3 * PAD)
-    local texts = meaning:GetStringHeight() + TEXT_GAP + (high or info:GetStringHeight()) + TEXT_GAP
-    local lowest = ROOM - REPORT_BOTTOM - REPORT_MIN
-    local top = math.max(REPORT_TOP, math.min(math.ceil(texts), lowest))
-    scroll:SetPoint("TOPLEFT", body, "TOPLEFT", PAD + LIST_WIDTH + PAD, -top)
-end
-
--- Paints again after a style change. After a failure the window keeps the colors it had, and the
--- next open tries once more.
-local function repaint()
-    local ok, err = pcall(paint)
-    look.stale = not ok
-    if not ok then
-        noteFailure(err)
-    end
-end
-
--- Lays the Overview out. With very large texts it shrinks, so that its last line stays inside the window.
-local function fitOverview()
-    local high = drawOverview(WIDTH - 4 * PAD)
-    overview:SetScale(math.min(1, (baseHeight - PAD) / (high - tilesTop)))
-end
-
-local function onStyleChanged()
-    if not look then
-        return -- the look failed after this was registered
-    end
-    if frame:IsShown() then
-        repaint()
-        layout() -- the tiles may need more room, or less
-        if overview and overview:IsShown() then
-            fitOverview()
-        end
-        placeReport() -- DaylightUI changes its texts' size before it says so
-    else
-        look.stale = true -- painted on the next open
-    end
-end
-
--- ---------------------------------------------------------------------------------------------
--- The two shells
--- ---------------------------------------------------------------------------------------------
-
--- A plain white fill to tint. paint() gives it its color.
-local function whiteFill(parent, layer)
-    local t = parent:CreateTexture(nil, layer)
-    t:SetTexture(WHITE_TEXTURE)
-    return t
-end
-
--- A fill in the player's accent (their gradient when they picked one), painted by paint().
-local function accentFill(parent, layer, alpha)
-    local t = whiteFill(parent, layer)
-    look.accents[#look.accents + 1] = { region = t, alpha = alpha }
-    return t
-end
-
--- API.Text in one of API.Colors()'s colors, painted by paint().
-local function styledText(parent, size, key)
-    local text = need("Text", parent, size)
-    look.texts[#look.texts + 1] = { region = text, key = key }
-    return text
-end
-
--- The bug from the AddOn's icon, `size` high, for the left of a title.
-local function titleBug(size)
-    local bug = frame:CreateTexture(nil, "ARTWORK")
-    bug:SetTexture(BUG_TEXTURE)
-    bug:SetSize(size, size)
-    return bug
-end
-
--- DaylightUI's window shell and our header on it: the bug, the title, the small version and a rule.
-local function styledShell()
-    need("Skin", frame, { window = true })
-    local bug = titleBug(BUG_SIZE)
-    bug:SetPoint("LEFT", frame, "TOPLEFT", PAD, -(HEADER_HEIGHT / 2) - 1)
-    local title = styledText(frame, "title", "TITLE")
-    title:SetPoint("LEFT", bug, "RIGHT", BUG_GAP, 0)
-    title:SetText("Lightning Bug")
-    local version = styledText(frame, "small", "LABEL")
-    version:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 1)
-    version:SetText("v" .. tostring(ns.VERSION))
-    local rule = need("Rule", frame)
-    rule:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -HEADER_HEIGHT)
-    rule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -HEADER_HEIGHT)
-    look.bug, look.title, look.version = bug, title, version
-end
-
--- The plain window: our own dark background with a gold edge, the bug and a gold title.
-local function plainShell()
-    texture(frame, "BACKGROUND", BACKGROUND[1], BACKGROUND[2], BACKGROUND[3], BACKGROUND[4]):SetAllPoints()
-    local edges = {
-        { "TOPLEFT", "TOPRIGHT", nil, 1 },
-        { "BOTTOMLEFT", "BOTTOMRIGHT", nil, 1 },
-        { "TOPLEFT", "BOTTOMLEFT", 1, nil },
-        { "TOPRIGHT", "BOTTOMRIGHT", 1, nil },
-    }
-    for _, e in ipairs(edges) do
-        local t = texture(frame, "BORDER", GOLD[1], GOLD[2], GOLD[3], 0.35)
-        t:SetPoint(e[1])
-        t:SetPoint(e[2])
-        if e[3] then
-            t:SetWidth(e[3])
-        else
-            t:SetHeight(e[4])
-        end
-    end
-    local title = frame:CreateFontString(nil, "OVERLAY")
-    font(title, 15, GOLD[1], GOLD[2], GOLD[3])
-    title:SetPoint("TOPLEFT", PAD + PLAIN_BUG_SIZE + BUG_GAP, -PAD)
-    title:SetText("Lightning Bug")
-    titleBug(PLAIN_BUG_SIZE):SetPoint("RIGHT", title, "LEFT", -BUG_GAP, 0)
-end
-
--- A font string: DaylightUI's text in its `key` color, else a plain one in the `plain` color.
-local function newText(parent, size, key, plain)
-    if look then
-        return styledText(parent, STYLED_SIZES[size], key)
-    end
-    local fs = parent:CreateFontString(nil, "OVERLAY")
-    font(fs, SIZES[size], plain[1], plain[2], plain[3])
-    return fs
-end
-
--- ---------------------------------------------------------------------------------------------
--- Buttons
--- ---------------------------------------------------------------------------------------------
-
--- DaylightUI's button, or a plain one. kind: "main" for the window's main action, "danger" for the
--- ones that delete or turn things off (red words in DaylightUI's look).
-local function makeButton(parent, label, onClick, kind, width)
-    local button
-    if look then
-        button = need("Button", parent, label, 24)
-        if type(button.text) ~= "table" then
-            refuse("Button", "it has no text") -- setLabel and the red words need it
-        end
-        if kind == "main" then
-            call("MainButton", button, true)
-        elseif kind == "danger" then
-            look.texts[#look.texts + 1] = { region = button.text, key = "BAD" }
-        end
-    else
-        button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-        button:SetText(label)
-    end
-    button:SetSize(width or 96, 24)
-    button:SetScript("OnClick", function()
-        onClick()
-    end)
-    return button
-end
-
---- The plain window's close button: a gold X drawn with two lines, a hover fill and a tooltip. No
---- Blizzard template and no texture file, so nothing can fail to load.
-local function makeOwnCloseButton(parent)
-    local button = CreateFrame("Button", nil, parent)
-    button:SetSize(24, 24)
-    local lines = {}
-    local ends = { { 7, -7, 17, -17 }, { 17, -7, 7, -17 } }
-    for i, e in ipairs(ends) do
-        local line = button:CreateLine(nil, "ARTWORK")
-        line:SetThickness(2)
-        line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1) -- the title's gold
-        line:SetStartPoint("TOPLEFT", button, e[1], e[2])
-        line:SetEndPoint("TOPLEFT", button, e[3], e[4])
-        lines[i] = line
-    end
-    local hover = texture(button, "BACKGROUND", GOLD[1], GOLD[2], GOLD[3], 0.15) -- the selected row's color
-    hover:SetAllPoints()
-    hover:Hide()
-    -- Kept on our own frame for the specs.
-    button.lines, button.hover = lines, hover
-    button:SetScript("OnEnter", function(self)
-        hover:Show()
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Close")
-        GameTooltip:Show()
-    end)
-    button:SetScript("OnLeave", function()
-        hover:Hide()
-        GameTooltip:Hide()
-    end)
-    button:SetScript("OnClick", function()
-        Window.Hide()
-    end)
-    return button
-end
-
--- A small choice that fills when picked: DaylightUI's chip, or a plain one. Returns it with Set(on).
-local function makeChip(parent, label, onClick)
-    local chip
-    if look then
-        chip = need("Chip", parent, label)
-        if type(chip.SetOn) ~= "function" or type(chip.FitWidth) ~= "function" then
-            refuse("Chip", "it has no SetOn or FitWidth")
-        end
-        chip.FitWidth()
-        look.chips[#look.chips + 1] = chip
-    else
-        chip = CreateFrame("Button", nil, parent)
-        chip.text = newText(chip, "sm", "TEXT", { 0.9, 0.88, 0.82 })
-        chip.text:SetPoint("CENTER")
-        chip.text:SetText(label)
-        chip:SetSize(chip.text:GetStringWidth() + 2 * CHIP_PAD, CHIP_HEIGHT)
-        texture(chip, "BACKGROUND", 1, 1, 1, 0.06):SetAllPoints()
-        chip.picked = texture(chip, "BORDER", GOLD[1], GOLD[2], GOLD[3], 0.3)
-        chip.picked:SetAllPoints()
-    end
-    chip:SetScript("OnClick", function()
-        onClick()
-    end)
-    local entry = { button = chip, on = nil }
-    -- Only a change reaches DaylightUI, so a refresh that changes nothing never calls it.
-    function entry.Set(on)
-        if entry.on == on then
-            return
-        end
-        entry.on = on
-        if chip.picked then
-            chip.picked:SetShown(on)
-            return
-        end
-        local ok, err = pcall(chip.SetOn, on)
-        if not ok then
-            noteFailure({ call = "API.Chip", why = Capture.Readable(err) or "it raised an error" })
-        end
-    end
-    return entry
-end
-
-local function setLabel(button, label)
-    if look then
-        button.text:SetText(label) -- a font string: DaylightUI's button has no SetText of its own
-    else
-        button:SetText(label)
-    end
-end
-
--- ---------------------------------------------------------------------------------------------
--- Scrolling
--- ---------------------------------------------------------------------------------------------
-
--- A wheel notch: DaylightUI's scroll pill glides there; without one, or when it fails, `direct`
--- scrolls at once.
-local function wheel(bar, delta, direct)
-    if bar then
-        local ok, err = pcall(function()
-            bar.Wheel(delta)
-        end)
-        if ok then
-            return
-        end
-        noteFailure({ call = "API.Scroll", why = Capture.Readable(err) or "it raised an error" })
-    end
-    direct()
-end
+local sizing, moving, laying = false, false, false
+local closing = false -- the window fades out
+local faded = false -- DaylightUI has faded this window before, so a fade of its may still run
+local fades = 0 -- counts openings and closings, so that an old timer does nothing
+local skinned -- "width x height" at the last API.Skin
 
 -- ---------------------------------------------------------------------------------------------
 -- Escape
@@ -675,13 +124,18 @@ local function keyboardOff()
     end
 end
 
+-- Whether the player has the window before them.
+local function isOpen()
+    return frame ~= nil and frame:IsShown() and not closing
+end
+
 -- The keyboard is on only while the window shows, nothing restricts it, and propagation has just
 -- read back true.
 local function updateKeys()
     if not frame then
         return
     end
-    if not frame:IsShown() or restricted() then
+    if not isOpen() or restricted() then
         keyboardOff()
         return
     end
@@ -763,7 +217,7 @@ local function onEscape(self)
         keyboardOff() -- the client refused: the game gets the key and the window stays
         return
     end
-    Window.Hide()
+    Window.Escape()
     C_Timer.After(0, function()
         if frame and not restricted() then
             frame:SetPropagateKeyboardInput(true)
@@ -816,234 +270,483 @@ local function attachKeys()
 end
 
 -- ---------------------------------------------------------------------------------------------
--- The list and the details
+-- Pages
 -- ---------------------------------------------------------------------------------------------
 
-local function reportInfo(problem)
-    local version = problem.addon and ns.Report.Version(problem.addon)
-    return {
-        game = ns.Client.Summary() .. ", Lightning Bug " .. ns.VERSION,
-        version = version ~= "unknown" and version or nil,
-        -- Every name to replace with <me>: this character and realm, and the account's other
-        -- characters (Report.Names).
-        names = ns.Report.Names(),
-    }
-end
-
--- The row that picks the copy's format, as the settings and the selected problem have it. "With
--- locals" shows only when there are some and the format takes them.
-local function drawChips()
-    local format = ns.Formats.Key(Store.Get("format"))
-    for key, chip in pairs(formatChips) do
-        chip.Set(key == format)
+-- The bare list for a broken Bugs page: the client's own widgets, and each problem in its own pcall.
+local function plainList(host)
+    local scroll = CreateFrame("ScrollFrame", nil, host)
+    scroll:SetPoint("TOPLEFT", PAD, 0)
+    scroll:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    local edit = CreateFrame("EditBox", nil, scroll)
+    edit:SetMultiLine(true)
+    edit:SetAutoFocus(false)
+    edit:SetFont(STANDARD_TEXT_FONT, 12, "")
+    edit:SetTextColor(0.9, 0.88, 0.82, 1)
+    edit:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+        Window.Hide()
+    end)
+    scroll:SetScrollChild(edit)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        local value = self:GetVerticalScroll() - delta * 40
+        self:SetVerticalScroll(math.max(0, math.min(value, self:GetVerticalScrollRange())))
+    end)
+    local view = { edit = edit }
+    function view.Refresh()
+        if edit:HasFocus() then
+            return
+        end
+        local lines = { "The Bugs page broke. These are the newest problems, as plain text.", "" }
+        for i, problem in ipairs(ns.Store.Problems("all")) do
+            if i > PLAIN_PROBLEMS then
+                break
+            end
+            local ok, text = Capture.Try("the plain list", ns.Text.Report, problem, false)
+            lines[#lines + 1] = ok and ns.Text.Display(text) or "(This one can't be shown.)"
+            lines[#lines + 1] = ""
+        end
+        edit:SetText(table.concat(lines, "\n"))
     end
-    localsChip.Set(withLocals)
-    localsChip.button:SetShown(selected ~= nil and selected.locals ~= nil and format ~= "discord")
-    chipRow:SetShown(selected ~= nil)
+    function view.Layout(width)
+        edit:SetWidth(width - 2 * PAD)
+        return 0
+    end
+    return view
 end
 
--- Ends a copy: the box shows the report again, in color once it has lost the focus.
-local function endCopy()
-    copyText = nil
-    if edit:HasFocus() then
-        edit:ClearFocus() -- OnEditFocusLost shows the report
+-- Takes a page out of use. Its frames stay hidden, and nothing calls into them again.
+local function breakPage(key)
+    local page = pages[key]
+    if page.host then
+        page.host:Hide()
+    end
+    local host = CreateFrame("Frame", nil, main)
+    host:SetFrameLevel(main:GetFrameLevel() + 1)
+    local view
+    if key == "bugs" then
+        view = plainList(host)
     else
-        showReport()
+        local text = host:CreateFontString(nil, "OVERLAY")
+        text:SetFont(STANDARD_TEXT_FONT, 13, "")
+        text:SetTextColor(GOLD[1], GOLD[2], GOLD[3], 1)
+        text:SetPoint("TOPLEFT", PAD, -PAD)
+        text:SetText(BROKEN)
+        view = { text = text }
     end
+    pages[key] = { host = host, view = view, kit = Look.Kit(nil), broken = true }
+    host:SetShown(key == current)
 end
 
--- What the tiles have no room for, or "". Without the tiles, their counts too.
-local function noteText()
-    local stats = Store.Stats()
-    local parts = {}
-    if not tiles then
-        parts[1] = string.format("Session %d: %d errors, %d new kinds", stats.id, stats.errors, stats.newProblems)
-        if Capture.mode == "blocked" then
-            parts[2] = "|cffff6060not catching Lua errors|r"
+-- Calls one function of the page's view, if it has it. A failure breaks the page, not the window, and is a
+-- problem in the list. Returns the function's result.
+local function ask(key, name, ...)
+    local page = pages[key]
+    local fn = page and page.view and page.view[name]
+    if not fn then
+        return nil
+    end
+    local ok, result = Capture.Try("the " .. key .. " page", fn, ...)
+    if ok then
+        return result
+    end
+    breakPage(key)
+    page = pages[key]
+    if name == "Refresh" and page.view.Refresh then
+        page.view.Refresh()
+    end
+    return nil
+end
+
+-- Makes a page on its own host frame. Raises when it fails.
+local function makePage(entry, look)
+    local host = CreateFrame("Frame", nil, main)
+    host:Hide()
+    local page = { host = host, kit = look }
+    pages[entry[1]] = page
+    page.view = ns[entry[3]].Make(look, host)
+    page.view.frame:SetAllPoints()
+    look.Paint()
+    return page
+end
+
+-- A page the player opens later: in the window's look, else plain, else the words that say it broke.
+local function openPage(entry)
+    local key = entry[1]
+    for _, look in ipairs({ Look.Kit(API), API and Look.Kit(nil) or nil }) do
+        local ok, err = pcall(makePage, entry, look)
+        if ok then
+            return
         end
-    end
-    if stats.dropped > 0 then
-        parts[#parts + 1] = string.format("%d not kept (too many new kinds this session)", stats.dropped)
-    end
-    if Capture.dropped > 0 then
-        parts[#parts + 1] = string.format("%d lost in a flood", Capture.dropped)
-    end
-    -- "displaced" and "chained" (ADR-0038): plain text, no warning colour. The notice says it when blocked.
-    local _, short = ns.Replace.Slot()
-    if short then
-        parts[#parts + 1] = short
-    end
-    if Capture.maybePaused then
-        parts[#parts + 1] = "|cffff6060the game may have paused error reporting: /reload|r"
-    end
-    return table.concat(parts, "  ·  ")
-end
-
--- The line under the list, while a filter hides problems: `hidden` is the list of them.
-local function drawHidden(hidden)
-    local new = 0
-    for _, problem in ipairs(hidden) do
-        if Store.IsUnread(problem) then
-            new = new + 1
-        end
-    end
-    local text = ""
-    if #hidden > 0 then
-        -- The new ones before the rest: the largest texts are cut at the end.
-        text = string.format("%d hidden%s by the filter", #hidden, new > 0 and " (" .. new .. " new)" or "")
-    end
-    hiddenLine:SetText(text)
-end
-
--- The details of an empty list: why it is empty, and the way out of a filter.
-local function drawEmpty()
-    local when = filter == "session" and " this session." or "."
-    if not onlyKind then
-        meaning:SetText("No problems" .. when)
-        info:SetText("")
-        return
-    end
-    meaning:SetText("No " .. ns.Tiles.NOUNS[onlyKind] .. when)
-    local lines = { ns.Tiles.Unrecorded(onlyKind) }
-    lines[#lines + 1] = "Click the lit tile again to show every kind."
-    info:SetText(table.concat(lines, "\n"))
-end
-
--- The facts of a problem as text, for when its tiles are gone.
-local function factsText(problem)
-    local place, line = Text.Place(problem.message, problem.stack)
-    local who = problem.addon and (problem.addon .. (problem.sure and "" or " (likely)")) or "unknown"
-    return Text.Display(
-        string.format(
-            "AddOn: %s\nWhere: %s\nSeen %d times (%d this session). First %s, last %s.%s",
-            who,
-            place and (place .. ", line " .. tostring(line)) or "unknown",
-            problem.count or 1,
-            problem.session == Store.Session() and problem.sessionCount or 0,
-            Text.Date(problem.first),
-            Text.Date(problem.last),
-            problem.source == "blizzard" and ("\n" .. Text.FROM_BLIZZARD) or ""
-        )
-    )
-end
-
-local function drawFacts(problem)
-    if facts then
-        tiled(function()
-            facts.Set(ns.Tiles.Facts(problem))
-            facts.frame:Show()
-        end)
-    end
-    info:SetText(facts and "" or factsText(problem))
-end
-
---- "Full / short" sits left of Report when Report shows, else left of Copy; the copy hint stops
---- short of it, wrapping if it must.
-local function placeDetail()
-    if not detailButton then
-        return
-    end
-    detailButton:ClearAllPoints()
-    if reportButton:IsShown() then
-        detailButton:SetPoint("RIGHT", reportButton, "LEFT", -8, 0)
-    else
-        detailButton:SetPoint("RIGHT", copyButton, "LEFT", -8, 0)
-    end
-    hint:ClearAllPoints()
-    hint:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PAD + LIST_WIDTH + PAD, PAD + 6)
-    hint:SetPoint("RIGHT", detailButton, "LEFT", -8, 0)
-end
-
-local function selectProblem(problem)
-    if problem ~= selected then
-        withLocals = false
-        hint:SetText("") -- it was about the other problem's copy
-        if copyText then
-            endCopy()
-        end
-    end
-    selected = problem
-    showingLink = false
-    drawChips()
-    if reportButton then
-        reportButton:SetShown(ns.Report.CanReport(problem))
-        placeDetail()
-    end
-    if not problem then
-        if facts then
-            facts.frame:Hide()
-        end
-        drawEmpty()
-        placeReport()
-        reportText = ""
-        showReport()
-        return
-    end
-    meaning:SetText(Text.Display(Text.Meaning(problem.message) or "No plain-words explanation for this one yet."))
-    drawFacts(problem)
-    placeReport()
-    reportText = Text.Display(Text.Report(problem, full, reportInfo(problem)))
-    if copyText then
-        return -- a new error redrew the window: what the player is about to copy stays, and stays selected
-    end
-    showReport()
-    edit:SetCursorPosition(0)
-    scroll:SetVerticalScroll(0)
-end
-
-local function drawList()
-    for i = 1, ROWS do
-        local row = rows[i]
-        local problem = shown[offset + i]
-        row.problem = problem
-        if problem then
-            local mark = Store.IsUnread(problem) and "|cffffd35a•|r " or "  "
-            local who = problem.addon or "?"
-            row.label:SetText(
-                mark .. Text.Display(string.format("%dx %s: %s", problem.count or 1, who, Text.Words(problem.message)))
-            )
-            row.selectedBg:SetShown(problem == selected)
-            row:Show()
+        if look.styled and Look.IsRefusal(err) then
+            Look.NoteFailure(err)
         else
-            row:Hide()
+            Capture.Fault("the " .. key .. " page", err)
+        end
+        pages[key].host:Hide()
+    end
+    breakPage(key)
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Size and place
+-- ---------------------------------------------------------------------------------------------
+
+local function screen()
+    return Look.Measure(UIParent, "GetWidth", 1024), Look.Measure(UIParent, "GetHeight", 768)
+end
+
+-- What was saved, or nil. Any number in it may be broken or from another screen.
+local function saved()
+    local data = ns.Store.Data()
+    return type(data.window) == "table" and data.window or nil
+end
+
+local function number(value, least, most)
+    if type(value) ~= "number" or value ~= value then
+        return nil
+    end
+    return math.max(least, math.min(most, value))
+end
+
+local function wantedSize()
+    local place = saved() or {}
+    local wide, high = screen()
+    return number(place.w, LEAST_WIDTH, math.max(LEAST_WIDTH, wide)) or math.min(
+        FIRST_WIDTH,
+        math.max(LEAST_WIDTH, wide)
+    ),
+        number(place.h, LEAST_HEIGHT, math.max(LEAST_HEIGHT, high)) or math.min(
+            FIRST_HEIGHT,
+            math.max(LEAST_HEIGHT, high)
+        )
+end
+
+-- Puts the top left corner where the player left it, or the window in the middle; always on the screen.
+local function setPlace(width, height, scale)
+    local place = saved() or {}
+    local wide, high = screen()
+    local right, low = math.max(0, wide - width * scale), math.max(0, high - height * scale)
+    local x = number(place.x, 0, right) or right / 2
+    local y = number(place.y, 0, low) or low / 2
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / scale, -y / scale)
+end
+
+-- Saves where the window is, and its size when the player has changed it.
+local function savePlace(withSize)
+    local scale = frame:GetScale()
+    local left, top = frame:GetLeft(), frame:GetTop()
+    local width, height = frame:GetSize()
+    for _, value in ipairs({ left or false, top or false, width, height }) do
+        if Capture.IsSecret(value) or type(value) ~= "number" then
+            return
         end
     end
-end
-
-local function setOffset(value)
-    value = math.max(0, math.min(value, math.max(0, #shown - ROWS)))
-    if value ~= offset then
-        offset = value
-        drawList()
+    local _, high = screen()
+    local data = ns.Store.Data()
+    data.window = saved() or {}
+    data.window.x = math.floor(left * scale + 0.5)
+    data.window.y = math.floor(high - top * scale + 0.5)
+    if withSize then
+        data.window.w, data.window.h = math.floor(width + 0.5), math.floor(height + 0.5)
     end
 end
 
--- The window in parts (Lua 5.1 allows a function 60 upvalues). Each part raises when a DaylightUI
--- call fails; see build().
+-- The row of tabs. Returns where the page begins.
+local function layoutTabs(width)
+    local items = {}
+    for i, entry in ipairs(PAGES) do
+        local button = tabs[entry[1]].button
+        items[i] = { button, button:GetWidth() }
+    end
+    local top = kit.styled and STYLED_TOP or PLAIN_TOP
+    local rows = Look.Flow(items, width - 2 * PAD, 6, function(button, x, row)
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + x, -top - row * (Look.TAB_HEIGHT + 2))
+    end)
+    return top + rows * (Look.TAB_HEIGHT + 2) + 6
+end
+
+-- Gives the picked page its room, and the window the height the page asks for. While the player drags the
+-- corner the size is theirs, and only the limits follow.
+local function layout()
+    local width, height
+    if sizing then
+        width, height = frame:GetSize()
+    else
+        width, height = wantedSize()
+    end
+    local top = layoutTabs(width)
+    local host = pages[current].host
+    host:ClearAllPoints()
+    host:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -top)
+    host:SetSize(width, height - top)
+    local least = math.max(LEAST_HEIGHT, math.ceil(top + (ask(current, "Layout", width, height - top) or 0)))
+    if pages[current].host ~= host then
+        return layout() -- the page broke just now, and another stands there
+    end
+    if height < least then
+        height = least
+        host:SetSize(width, height - top)
+        ask(current, "Layout", width, height - top)
+    end
+    local wide, high = screen()
+    frame:SetResizeBounds(LEAST_WIDTH, least, math.max(LEAST_WIDTH, wide), math.max(least, high))
+    if sizing then
+        return
+    end
+    -- A screen with no room even for the least size: all of it smaller.
+    local scale = 1
+    if high < least + MARGIN or wide < LEAST_WIDTH + MARGIN then
+        scale = math.min(high / (least + MARGIN), wide / (LEAST_WIDTH + MARGIN), 1)
+    end
+    height = math.min(height, math.max(least, high))
+    frame:SetScale(scale)
+    frame:SetSize(width, height)
+    if not moving then -- an error may come in while the player drags the window
+        setPlace(width, height, scale)
+    end
+    local size = width .. "x" .. height
+    if skinned ~= size then
+        skinned = size
+        kit.Try("Skin", frame, { window = true }) -- DaylightUI asks for this after a resize
+    end
+end
+
+--- Lays the window out now. Pages call it when something on them changed its height.
+function Window.Layout()
+    if laying or not frame or not pages[current] then
+        return
+    end
+    laying = true
+    local ok = Capture.Try("the window's layout", layout)
+    laying = false
+    return ok
+end
+
+-- The size changes many times a frame while the player drags: one layout in the next frame.
+local function onSizeChanged()
+    if laying then
+        return
+    end
+    waiter:SetScript("OnUpdate", function(self)
+        self:SetScript("OnUpdate", nil)
+        Window.Layout()
+    end)
+end
+
+local function stopSizing()
+    if sizing then
+        sizing = false
+        frame:StopMovingOrSizing()
+        savePlace(true)
+        Window.Layout()
+    end
+end
+
+local function stopMoving()
+    moving = false
+    frame:StopMovingOrSizing()
+    savePlace()
+end
+
+local function resetPlace()
+    ns.Store.Data().window = nil
+    Window.Layout()
+end
+
+-- The place only: the size stays.
+local function resetSpot()
+    local place = saved()
+    if moving or sizing or not place then
+        return
+    end
+    place.x, place.y = nil, nil
+    if next(place) == nil then
+        ns.Store.Data().window = nil
+    end
+    Window.Layout()
+end
+
+local function startMoving()
+    moving = true
+    frame:StartMoving()
+end
+
+-- The strip with the title, up to the buttons at its right: drag to move, right-click to put the window back.
+local function buildHead(before)
+    head = CreateFrame("Frame", nil, frame)
+    head:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+    head:SetPoint("BOTTOMRIGHT", before, "BOTTOMLEFT", -4, 0)
+    head:EnableMouse(true)
+    head:RegisterForDrag("LeftButton")
+    head:SetScript("OnDragStart", startMoving)
+    head:SetScript("OnDragStop", stopMoving)
+    head:SetScript("OnMouseUp", function(_, button)
+        if button == "RightButton" then
+            resetSpot()
+        end
+    end)
+    kit.Tip(head, function()
+        return { "Drag to move the window", "Right-click: back to the middle of the screen." }
+    end)
+end
+
+-- Our own corner to drag, never DaylightUI's: that one saves into its own settings.
+local function buildGrip()
+    grip = CreateFrame("Button", nil, frame)
+    grip:SetSize(GRIP, GRIP)
+    grip:SetPoint("BOTTOMRIGHT", -1, 1)
+    grip:SetFrameLevel(frame:GetFrameLevel() + 20)
+    for i = 1, 3 do
+        local line = grip:CreateLine(nil, "ARTWORK")
+        line:SetThickness(1)
+        line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.6)
+        line:SetStartPoint("BOTTOMRIGHT", grip, -1, i * 3)
+        line:SetEndPoint("BOTTOMRIGHT", grip, -i * 3, 1)
+    end
+    grip:SetScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" then
+            sizing = true
+            frame:StartSizing("BOTTOMRIGHT")
+        end
+    end)
+    grip:SetScript("OnMouseUp", function(_, button)
+        if button == "RightButton" and not sizing then
+            resetPlace()
+        else
+            stopSizing()
+        end
+    end)
+    kit.Tip(grip, function()
+        return { "Drag to change the size", "Right-click: the first size and place." }
+    end)
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The shell
+-- ---------------------------------------------------------------------------------------------
+
+-- The bug from the AddOn's icon, `size` high, for the left of a title.
+local function titleBug(size)
+    local bug = frame:CreateTexture(nil, "ARTWORK")
+    bug:SetTexture(Look.BUG_TEXTURE)
+    bug:SetSize(size, size)
+    return bug
+end
+
+-- DaylightUI's window shell and our header on it: the bug, the title, the small version and a rule.
+local function styledShell()
+    kit.need("Skin", frame, { window = true })
+    local bug = titleBug(BUG_SIZE)
+    bug:SetPoint("LEFT", frame, "TOPLEFT", PAD, -(HEADER_HEIGHT / 2) - 1)
+    local title = kit.Text(frame, "xl", "TITLE")
+    title:SetPoint("LEFT", bug, "RIGHT", BUG_GAP, 0)
+    title:SetText("Lightning Bug")
+    local version = kit.Text(frame, "sm", "LABEL")
+    version:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 1)
+    version:SetText("v" .. tostring(ns.VERSION))
+    local rule = kit.Rule(frame)
+    rule:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -HEADER_HEIGHT)
+    rule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -HEADER_HEIGHT)
+    kit.bug, kit.title, kit.version = bug, title, version
+end
+
+local function fill(layer, c, alpha)
+    local t = frame:CreateTexture(nil, layer)
+    t:SetColorTexture(c[1], c[2], c[3], alpha)
+    return t
+end
+
+-- The plain window: our own dark background with a gold edge, the bug and a gold title.
+local function plainShell()
+    fill("BACKGROUND", BACKGROUND, BACKGROUND[4]):SetAllPoints()
+    for _, e in ipairs({
+        { "TOPLEFT", "TOPRIGHT", "SetHeight" },
+        { "BOTTOMLEFT", "BOTTOMRIGHT", "SetHeight" },
+        { "TOPLEFT", "BOTTOMLEFT", "SetWidth" },
+        { "TOPRIGHT", "BOTTOMRIGHT", "SetWidth" },
+    }) do
+        local t = fill("BORDER", GOLD, 0.35)
+        t:SetPoint(e[1])
+        t:SetPoint(e[2])
+        t[e[3]](t, 1)
+    end
+    local title = frame:CreateFontString(nil, "OVERLAY")
+    title:SetFont(STANDARD_TEXT_FONT, 15, "")
+    title:SetTextColor(GOLD[1], GOLD[2], GOLD[3], 1)
+    title:SetPoint("TOPLEFT", PAD + PLAIN_BUG_SIZE + BUG_GAP, -PAD)
+    title:SetText("Lightning Bug")
+    titleBug(PLAIN_BUG_SIZE):SetPoint("RIGHT", title, "LEFT", -BUG_GAP, 0)
+end
+
+--- The plain window's close button: a gold X drawn with two lines, a hover fill and a tooltip. No
+--- Blizzard template and no texture file, so nothing can fail to load.
+local function makeOwnCloseButton(parent)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(24, 24)
+    local lines = {}
+    local ends = { { 7, -7, 17, -17 }, { 17, -7, 7, -17 } }
+    for i, e in ipairs(ends) do
+        local line = button:CreateLine(nil, "ARTWORK")
+        line:SetThickness(2)
+        line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1) -- the title's gold
+        line:SetStartPoint("TOPLEFT", button, e[1], e[2])
+        line:SetEndPoint("TOPLEFT", button, e[3], e[4])
+        lines[i] = line
+    end
+    local hover = button:CreateTexture(nil, "BACKGROUND")
+    hover:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.15) -- the selected row's color
+    hover:SetAllPoints()
+    hover:Hide()
+    -- Kept on our own frame for the specs.
+    button.lines, button.hover = lines, hover
+    button:SetScript("OnEnter", function(self)
+        hover:Show()
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Close")
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function()
+        hover:Hide()
+        GameTooltip:Hide()
+    end)
+    button:SetScript("OnClick", function()
+        Window.Hide()
+    end)
+    return button
+end
 
 local function buildFrame()
     frame = CreateFrame("Frame", nil, UIParent)
     frame:Hide()
-    tilesTop = look and STYLED_TOP or PLAIN_TOP
-    listTop = tilesTop - TILE_HEIGHT - TILE_GAP
-    baseHeight = ROOM - listTop
-    frame:SetSize(WIDTH, baseHeight)
+    frame:SetSize(wantedSize())
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
+    frame:SetResizable(true)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    frame:SetScript("OnDragStart", startMoving)
+    frame:SetScript("OnDragStop", stopMoving)
+    frame:SetScript("OnSizeChanged", onSizeChanged)
+    frame:EnableMouseWheel(true)
+    frame:SetScript("OnMouseWheel", function(_, delta)
+        if main:IsShown() then -- else the Overview stands before the pages
+            ask(current, "Wheel", delta)
+        end
+    end)
 
     main = CreateFrame("Frame", nil, frame)
     main:SetAllPoints()
-
-    if look then
+    waiter = CreateFrame("Frame", nil, frame)
+    if kit.styled then
         styledShell()
-        closeButton = need("Close", frame, function()
+        closeButton = kit.need("Close", frame, function()
             Window.Hide()
         end)
         closeButton:SetPoint("CENTER", frame, "TOPRIGHT", -21, -(HEADER_HEIGHT / 2) - 1)
@@ -1052,346 +755,125 @@ local function buildFrame()
         closeButton = makeOwnCloseButton(frame)
         closeButton:SetPoint("CENTER", frame, "TOPRIGHT", -21, -20) -- its centre on the title line
     end
-end
-
-local function buildNotice()
-    -- The notice for blocked mode (ADR-0022). layout() shows it, places it and moves the body down.
-    notice = CreateFrame("Frame", nil, main)
-    notice:SetHeight(NOTICE_HEIGHT - 8)
-    if look then
-        look.noticeBack = whiteFill(notice, "BACKGROUND")
-        look.noticeBack:SetAllPoints()
-    else
-        texture(notice, "BACKGROUND", 0.55, 0.1, 0.08, 0.35):SetAllPoints()
-    end
-    noticeText = newText(notice, "base", "TEXT", { 1, 0.85, 0.8 })
-    noticeText:SetJustifyH("LEFT")
-    noticeText:SetJustifyV("TOP")
-    fixButton = makeButton(notice, FIX_LABEL, Window.Fix, "danger", FIX_WIDTH)
-    fixButton:SetPoint("RIGHT", notice, "RIGHT", -8, 0)
-    notice:Hide()
-end
-
--- The faint light under the mouse for a row or a tile. Returns it and light(on).
-local function makeHover(owner)
-    local hover = texture(owner, "BORDER", 1, 1, 1, 0.06)
-    hover:SetAllPoints()
-    hover:Hide()
-    if look then
-        call("Light", hover, false, true)
-    end
-    return hover,
-        function(on)
-            if not try("Light", hover, on) then
-                hover:SetShown(on)
-            end
-        end
-end
-
--- The tiles, and the note under them. DaylightUI's failures go on to build(), which then makes the plain
--- window. Any other failure leaves the window without tiles.
-local function buildTiles()
-    note = newText(main, "sm", "LABEL", { 0.6, 0.58, 0.52 })
-    note:SetWidth(WIDTH - 2 * PAD - 4)
-    note:SetJustifyH("LEFT")
-    if not ns.Tiles then
-        return
-    end
-    local kit = {
-        text = function(parent, size, key)
-            return newText(parent, size, key, key == "LABEL" and { 0.75, 0.73, 0.68 } or PLAIN_TILES.value)
-        end,
-        hover = makeHover,
-    }
-    local top, below
-    local ok, err = pcall(function()
-        top = ns.Tiles.Make(main, kit, ns.Tiles.TOP, Window.Filter)
-        below = ns.Tiles.Make(main, kit, ns.Tiles.PROBLEM)
-        if not look then -- else paint() does it
-            top.Paint(PLAIN_TILES)
-            below.Paint(PLAIN_TILES)
-        end
-    end)
-    if ok then
-        tiles, facts = top, below
-        tiles.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, tilesTop)
-        facts.frame:SetPoint("TOPLEFT", meaning, "BOTTOMLEFT", 0, -TEXT_GAP)
-        return
-    end
-    if look and not Capture.IsSecret(err) and type(err) == "table" and err.call then
-        error(err, 0)
-    end
-    Capture.Fault("the window's tiles", err)
-    if top then
-        top.frame:Hide()
-    end
-end
-
-local function buildList()
-    -- The list and the details hang from body.
-    body = CreateFrame("Frame", nil, main)
-    body:SetSize(1, 1)
-    body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, listTop)
-
-    -- The list.
-    rows = {}
-    for i = 1, ROWS do
-        local row = CreateFrame("Button", nil, main)
-        row:SetSize(LIST_WIDTH, ROW_HEIGHT)
-        row:SetPoint("TOPLEFT", body, "TOPLEFT", PAD, -(i - 1) * ROW_HEIGHT)
-        if look then
-            row.selectedBg = accentFill(row, "BACKGROUND", PICKED_ALPHA)
-            local light
-            row.hover, light = makeHover(row)
-            row:SetScript("OnEnter", function()
-                light(true)
-            end)
-            row:SetScript("OnLeave", function()
-                light(false)
-            end)
-        else
-            row.selectedBg = texture(row, "BACKGROUND", GOLD[1], GOLD[2], GOLD[3], 0.15)
-        end
-        row.selectedBg:SetAllPoints()
-        row.label = newText(row, "base", "TEXT", { 0.9, 0.88, 0.82 })
-        row.label:SetPoint("LEFT", 4, 0)
-        row.label:SetPoint("RIGHT", -4, 0)
-        row.label:SetJustifyH("LEFT")
-        row.label:SetWordWrap(false)
-        row:SetScript("OnClick", function(self)
-            selectProblem(self.problem)
-            drawList()
+    tabs = {}
+    for _, entry in ipairs(PAGES) do
+        tabs[entry[1]] = kit.Tab(main, entry[2], function()
+            Window.Open(entry[1])
         end)
-        rows[i] = row
     end
-    hiddenLine = newText(main, "sm", "WARN", GOLD)
-    hiddenLine:SetPoint("TOPLEFT", body, "TOPLEFT", PAD + 4, -ROWS * ROW_HEIGHT - 2)
-    hiddenLine:SetWidth(LIST_WIDTH - 4)
-    hiddenLine:SetJustifyH("LEFT")
-    hiddenLine:SetWordWrap(false)
-    if look then
-        -- The list reuses its rows instead of scrolling a frame, so the pill counts in rows.
-        local area = CreateFrame("Frame", nil, main)
-        area:SetPoint("TOPLEFT", body, "TOPLEFT", PAD, 0)
-        area:SetSize(LIST_WIDTH, ROWS * ROW_HEIGHT)
-        look.listBar = need("Scroll", area, {
-            x = SCROLL_GAP,
-            step = WHEEL_ROWS,
-            wheel = false,
-            read = function()
-                return offset, math.max(0, #shown - ROWS), ROWS
-            end,
-            write = function(value)
-                setOffset(math.floor(value + 0.5))
-            end,
-        })
-    end
-    frame:EnableMouseWheel(true)
-    frame:SetScript("OnMouseWheel", function(_, delta)
-        if not main:IsShown() then
-            return -- the Overview stands before the list
-        end
-        wheel(look and look.listBar, delta, function()
-            setOffset(offset - delta * WHEEL_ROWS)
-        end)
-    end)
+    buildGrip()
 end
 
-local function buildDetails()
-    local left = PAD + LIST_WIDTH + PAD
-    meaning = newText(main, "lg", "VALUE", { 1, 0.95, 0.85 })
-    meaning:SetPoint("TOPLEFT", body, "TOPLEFT", left, 0)
-    meaning:SetWidth(WIDTH - left - PAD)
-    meaning:SetJustifyH("LEFT")
-
-    info = newText(main, "base", "LABEL", { 0.75, 0.73, 0.68 })
-    info:SetPoint("TOPLEFT", meaning, "BOTTOMLEFT", 0, -TEXT_GAP)
-    info:SetWidth(WIDTH - left - PAD)
-    info:SetJustifyH("LEFT")
-
-    -- The report box.
-    scroll = CreateFrame("ScrollFrame", nil, main)
-    scroll:SetPoint("TOPLEFT", body, "TOPLEFT", left, -REPORT_TOP) -- placeReport() moves it down
-    scroll:SetPoint("BOTTOMRIGHT", -PAD, REPORT_BOTTOM)
-    if look then
-        look.reportBack = whiteFill(scroll, "BACKGROUND")
-        look.reportBack:SetAllPoints()
-    else
-        texture(scroll, "BACKGROUND", 0, 0, 0, 0.35):SetAllPoints()
-    end
-    edit = CreateFrame("EditBox", nil, scroll)
-    edit:SetMultiLine(true)
-    edit:SetAutoFocus(false)
-    edit:SetFont(STANDARD_TEXT_FONT, 11, "")
-    edit:SetTextColor(0.88, 0.86, 0.8, 1)
-    edit:SetWidth(WIDTH - left - PAD - 8)
-    edit:SetTextInsets(6, 6, 6, 6)
-    -- The box has the keys while it has focus, so Escape there closes the window itself.
-    edit:SetScript("OnEscapePressed", function(self)
-        self:ClearFocus()
-        Window.Hide()
-    end)
-    edit:SetScript("OnEditFocusGained", showReport)
-    edit:SetScript("OnEditFocusLost", function()
-        hint:SetText("") -- a click elsewhere ends the copy; the hint would be stale
-        copyText = nil
-        showReport()
-    end)
-    edit:SetScript("OnTextChanged", function(self, userInput)
-        if userInput then
-            self:SetText(copyText or reportText) -- read-only
-            if copyText then
-                self:HighlightText() -- the stray key took the selection away
-            end
-        end
-    end)
-    edit:SetScript("OnKeyDown", function(_, key)
-        if key == "C" and copyText and Window.CopyKeyDown() then
-            local copied = copyText
-            C_Timer.After(COPIED_SECONDS, function()
-                if copyText == copied then
-                    endCopy()
-                    hint:SetText(Window.PasteHint())
-                end
-            end)
-        end
-    end)
-    scroll:SetScrollChild(edit)
-    if look then
-        look.reportBar = need("Scroll", scroll, { x = SCROLL_GAP, step = WHEEL_UNITS, wheel = false })
-    end
-    scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
-        wheel(look and look.reportBar, delta, function()
-            local value = self:GetVerticalScroll() - delta * WHEEL_UNITS
-            self:SetVerticalScroll(math.max(0, math.min(value, self:GetVerticalScrollRange())))
-        end)
-    end)
-
-    hint = newText(main, "sm", "WARN", GOLD)
-    hint:SetPoint("BOTTOMLEFT", left, PAD + 6)
-    hint:SetJustifyH("LEFT")
-end
-
-local function buildChips()
-    chipRow = CreateFrame("Frame", nil, main)
-    chipRow:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PAD + LIST_WIDTH + PAD, CHIPS_BOTTOM)
-    chipRow:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
-    chipRow:SetHeight(CHIP_HEIGHT)
-    local label = newText(chipRow, "sm", "LABEL", { 0.75, 0.73, 0.68 })
-    label:SetPoint("LEFT")
-    label:SetText("Copy as")
-    local last = label
-    local function place(chip)
-        chip.button:SetPoint("LEFT", last, "RIGHT", CHIP_GAP, 0)
-        last = chip.button
-        return chip
-    end
-    formatChips = {}
-    for _, format in ipairs(ns.Formats.LIST) do
-        formatChips[format.key] = place(makeChip(chipRow, format.label, function()
-            Window.CopyAs(format.key)
-        end))
-    end
-    localsChip = place(makeChip(chipRow, "With locals", function()
-        withLocals = not withLocals
-        Window.Copy()
-    end))
-end
-
-local function buildButtons()
-    copyButton = makeButton(main, "Copy", Window.Copy, "main")
-    copyButton:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    reportButton = makeButton(main, "Report", Window.Report)
-    reportButton:SetPoint("RIGHT", copyButton, "LEFT", -8, 0)
-    reportButton:Hide()
-    detailButton = makeButton(main, "Full / short", function()
-        full = not full
-        if copyText then
-            endCopy()
-        end
-        selectProblem(selected)
-    end)
-    placeDetail()
-    local which = makeButton(main, "Session / all", function()
-        filter = filter == "session" and "all" or "session"
-        offset = 0
-        Window.Refresh()
-    end)
-    which:SetPoint("BOTTOMLEFT", PAD, PAD)
-    local clear = makeButton(main, "Clear all", function()
-        Store.Clear()
-        Window.Refresh()
-        ns.Button.Update(0)
-    end, "danger")
-    clear:SetPoint("LEFT", which, "RIGHT", 8, 0)
-end
-
--- The player has the list before them. While a filter hides some of it, all stay unread: the line under the
--- list counts the new ones among them.
-local function markRead()
-    if not onlyKind then
-        Store.MarkRead()
-    end
+-- The player has the page before them.
+local function markSeen()
+    ask("bugs", "Seen")
     ns.Button.Update(0)
 end
 
--- What Lightning Bug does, with our mascot, in the place of the errors.
+-- What Lightning Bug does, with our mascot, in the place of the pages.
 local function buildOverview()
     overview = CreateFrame("Frame", nil, frame)
-    overview:SetPoint("TOPLEFT", frame, "TOPLEFT", 2 * PAD, tilesTop)
+    overview:SetPoint("TOPLEFT", frame, "TOPLEFT", 2 * PAD, -(kit.styled and STYLED_TOP or PLAIN_TOP) - 2)
     overview:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2 * PAD, PAD)
     overview:Hide()
     drawOverview = ns.Overview.Make(overview, function(parent, kind)
-        local size, key, points, plain = unpack(OVERVIEW_TEXTS[kind])
-        if look then
-            return styledText(parent, size, key)
-        end
-        local text = parent:CreateFontString(nil, "OVERLAY")
-        font(text, points, plain[1], plain[2], plain[3])
-        return text
+        return kit.Text(parent, unpack(OVERVIEW_TEXTS[kind]))
     end)
-    overviewButton = makeButton(frame, "About", function()
+    overviewButton = kit.Button(frame, "About", function()
         Window.ShowOverview(not overview:IsShown())
         if main:IsShown() then
             Window.Refresh() -- its texts are measured again, now that they show
-            markRead()
+            if current == "bugs" then
+                markSeen()
+            end
         end
     end)
     overviewButton:SetPoint("RIGHT", closeButton, "LEFT", -8, 0)
+    -- The window that our AddOns share (ADR-0198). It loads after this file.
+    local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
+    local last
+    for _, entry in ipairs(lib and lib.offers[addonName] and WELCOME or {}) do
+        local button = kit.Button(overview, entry[2], function()
+            lib.Open(addonName, entry[1])
+        end)
+        kit.SetLabel(button, entry[2])
+        if last then
+            button:SetPoint("LEFT", last, "RIGHT", 8, 0)
+        else
+            button:SetPoint("BOTTOMLEFT", overview, "BOTTOMLEFT", 0, 0)
+        end
+        last = button
+    end
+    overview.room = last and Look.BUTTON_HEIGHT + PAD or 0
 end
 
--- Builds the whole window. With `API` it is in DaylightUI's look and raises when a call fails;
+-- Lays the Overview out. With very large texts it shrinks, so that its last line stays inside the window.
+local function fitOverview()
+    local width, height = frame:GetSize()
+    height = height - overview.room
+    local high = drawOverview(width - 4 * PAD)
+    overview:SetScale(math.min(1, (height - PAD) / (high + (kit.styled and STYLED_TOP or PLAIN_TOP) + 2)))
+end
+
+local function onStyleChanged()
+    if not frame or not kit.styled then
+        return -- the look failed after this was registered
+    end
+    local shown = isOpen()
+    kit.stale = true
+    for _, page in pairs(pages) do
+        page.kit.stale = true
+    end
+    if shown then -- else painted on the next open
+        Window.Repaint()
+        Window.Layout() -- the texts may need more room, or less
+        if overview and overview:IsShown() then
+            fitOverview()
+        end
+    end
+end
+
+--- Paints what a style change left to do. Pages that are not open wait until they are.
+function Window.Repaint()
+    for _, look in ipairs({ kit, pages[current].kit }) do
+        if look.stale then
+            look.Repaint()
+        end
+    end
+end
+
+-- Builds the window with its Bugs page. With `api` it is in DaylightUI's look and raises when a call fails;
 -- create() then hides what was built and builds the plain one.
-local function build(API)
-    tiles, facts, onlyKind = nil, nil, nil
-    look = API and { API = API, texts = {}, accents = {}, chips = {}, extra = 0 } or nil
+local function build(api)
+    API, kit, pages, current, skinned = api, Look.Kit(api), {}, "bugs", nil
+    overview, overviewButton = nil, nil
+    closing = false
     buildFrame()
-    buildNotice()
-    buildList()
-    buildDetails()
-    buildTiles()
-    buildChips()
-    buildButtons()
+    local width, height = frame:GetSize()
+    skinned = width .. "x" .. height
+    if api then
+        makePage(PAGES[1], Look.Kit(api))
+    else
+        openPage(PAGES[1])
+    end
     if ns.Overview then
         buildOverview()
     end
-    if look then
-        paint()
-        need("On", "StyleChanged", onStyleChanged, "Lightning Bug")
+    buildHead(overviewButton or closeButton)
+    kit.Paint()
+    if api then
+        kit.need("On", "StyleChanged", onStyleChanged, "Lightning Bug")
     end
 end
 
 -- Builds the window once a session, whatever happens: a failed DaylightUI look is not tried again.
 local function create()
-    Store, Text, Capture = ns.Store, ns.Text, ns.Capture
-    local API
-    API, tooOld = daylight()
-    if API then
-        local ok, err = pcall(build, API)
+    local api
+    api, tooOld = Look.Daylight()
+    if api then
+        local ok, err = pcall(build, api)
         if not ok then
-            noteFailure(err)
-            look = nil
+            Look.NoteFailure(err)
             if frame then
                 -- Half built: hidden, and no longer referenced.
                 Capture.Try("hiding a half-built window", frame.Hide, frame)
@@ -1403,141 +885,104 @@ local function create()
         build(nil)
     end
     attachKeys()
+    frame:HookScript("OnHide", stopSizing)
+    frame:HookScript("OnHide", function()
+        if moving then
+            stopMoving()
+        end
+    end)
 end
 
-local function resetConfirm()
-    confirming = false
-    if confirmTimer then
-        confirmTimer:Cancel()
-        confirmTimer = nil
-    end
-    if fixButton then
-        setLabel(fixButton, FIX_LABEL)
-    end
-end
-
---- Places the tiles, the note and the notice (when another AddOn blocks the error handler), and makes room
---- for what stands above the list.
-function layout()
-    local problem, advice = ns.Replace.Explain()
-    local blocked = problem ~= nil
-    local above = tiles and tiled(tiles.Layout, WIDTH - 2 * PAD) or 0
-    local words = noteText()
-    note:SetText(words)
-    if words ~= "" then
-        local top = above > 0 and above + TILE_GAP or 0
-        note:ClearAllPoints()
-        note:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + 4, tilesTop - top)
-        above = top + math.ceil(note:GetStringHeight())
-    end
-    above = math.max(TILE_HEIGHT, above) - TILE_HEIGHT
-    notice:ClearAllPoints()
-    notice:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, listTop - above)
-    notice:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, listTop - above)
-    local extra = above + (blocked and NOTICE_HEIGHT or 0)
-    frame:SetHeight(baseHeight + extra)
-    if look and look.extra ~= extra then
-        look.extra = extra
-        try("Skin", frame, { window = true }) -- DaylightUI asks for this after a resize
-    end
-    body:ClearAllPoints()
-    body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, listTop - extra)
-    notice:SetShown(blocked)
-    local canFix = blocked and ns.Replace.CanFix()
-    fixButton:SetShown(canFix)
-    if not canFix then
-        resetConfirm()
-    end
-    if blocked then
-        noticeText:ClearAllPoints()
-        noticeText:SetPoint("TOPLEFT", notice, "TOPLEFT", 8, -6)
-        noticeText:SetPoint("BOTTOMRIGHT", notice, "BOTTOMRIGHT", canFix and -(FIX_WIDTH + 16) or -8, 6)
-        noticeText:SetText(problem .. " " .. advice)
+local function showPage(key)
+    current = key
+    for _, entry in ipairs(PAGES) do
+        local this = entry[1] == key
+        if this and not pages[key] then
+            openPage(entry)
+        end
+        tabs[entry[1]].Set(this)
+        if pages[entry[1]] then
+            pages[entry[1]].host:SetShown(this)
+        end
     end
 end
 
---- The notice's button. The first click asks to confirm; a second click within a few seconds
---- turns BugGrabber off for every character and reloads (Replace.Run).
-function Window.Fix()
-    if not ns.Replace.CanFix() then
-        resetConfirm()
+-- ---------------------------------------------------------------------------------------------
+-- Fading
+-- ---------------------------------------------------------------------------------------------
+
+-- Starts DaylightUI's fade to an alpha. False when nothing may move, or the call failed (which is recorded).
+local function startFade(alpha, speed)
+    local started = kit.styled and Look.MotionOn() == true and kit.Try("Fade", frame, alpha, speed)
+    faded = faded or started
+    return started
+end
+
+-- The window is open and drawn: lets it light up.
+local function fadeIn()
+    frame:SetAlpha(FADE_FROM)
+    if not startFade(1, "NORMAL") then
+        frame:SetAlpha(1)
+        if not faded then
+            return
+        end
+    end
+    local mine = fades
+    C_Timer.After(FADE_IN + 0.1, function()
+        if mine == fades then
+            frame:SetAlpha(1)
+        end
+    end)
+end
+
+local function fadeOut()
+    closing = true
+    if not startFade(0, "FAST") then
+        closing = false
+        frame:Hide()
+        frame:SetAlpha(1)
         return
     end
-    if not confirming then
-        confirming = true
-        setLabel(fixButton, CONFIRM_LABEL)
-        confirmTimer = C_Timer.NewTimer(CONFIRM_SECONDS, resetConfirm)
-        return
-    end
-    resetConfirm()
-    local ok, why = ns.Replace.Run()
-    if not ok and ns.Say then
-        ns.Say(why)
-    end
+    keyboardOff()
+    local mine = fades
+    C_Timer.After(FADE_OUT, function()
+        if mine == fades then
+            frame:Hide()
+            closing = false
+            kit.Try("Fade", frame, 1, 0) -- hidden now, so it only ends a fade that still runs
+            frame:SetAlpha(1)
+        end
+    end)
 end
 
---- Redraws the window from the store, if it is open.
+-- ---------------------------------------------------------------------------------------------
+-- What the rest of Lightning Bug calls
+-- ---------------------------------------------------------------------------------------------
+
+--- Redraws the open page from the store, if the window shows.
 function Window.Refresh()
-    if not frame or not frame:IsShown() then
+    if not isOpen() then
         return
     end
-    local problems = Store.Problems(filter)
-    if tiles then
-        tiled(function()
-            tiles.Set(ns.Tiles.Summary(problems, filter, onlyKind))
-        end)
-    end
-    layout()
-    shown = onlyKind and ns.Tiles.Only(problems, onlyKind) or problems
-    local hidden = {}
-    if onlyKind then
-        for _, problem in ipairs(problems) do
-            if ns.Tiles.Kind(problem) ~= onlyKind then
-                hidden[#hidden + 1] = problem
-            end
-        end
-    end
-    drawHidden(hidden)
-    offset = math.min(offset, math.max(0, #shown - ROWS))
-    local keep
-    for _, problem in ipairs(shown) do
-        if problem == selected then
-            keep = problem
-        end
-    end
-    -- A new error must not take away the Report link the player is about to copy.
-    if not (keep and showingLink and edit:HasFocus()) then
-        selectProblem(keep or shown[1])
-    end
-    drawList()
+    ask(current, "Refresh")
+    Window.Layout()
 end
 
---- Shows only one kind of problem (a key of Tiles.KINDS); the same kind again shows all.
-function Window.Filter(which)
-    if not tiles then
-        return
-    end
-    onlyKind = onlyKind ~= which and which or nil
-    offset = 0
-    Window.Refresh()
-end
-
---- Swaps the errors for the Overview (on), or back.
+--- Swaps the pages for the Overview (on), or back.
 function Window.ShowOverview(on)
     if not frame or not overview then
         return
     end
     if on then
-        edit:ClearFocus()
+        ask(current, "Closed")
         fitOverview()
     end
     overview:SetShown(on)
     main:SetShown(not on)
-    setLabel(overviewButton, on and "Errors" or "About")
+    kit.SetLabel(overviewButton, on and "Errors" or "About")
 end
 
---- onOverview: show what Lightning Bug does instead of the errors, which then stay unread.
-function Window.Show(onOverview)
+local function open(key, onOverview)
     if not frame then
         create()
     end
@@ -1545,134 +990,111 @@ function Window.Show(onOverview)
     if changed and ns.Announce then
         ns.Announce()
     end
-    Window.ShowOverview(onOverview == true)
-    if not frame:IsShown() then
-        onlyKind = nil -- a filter from before must not hide what is new
+    local opens = not isOpen()
+    if opens then
+        ask("bugs", "Opened") -- what was hidden before must not hide what is new
+    elseif key ~= current then
+        ask(current, "Closed")
+    end
+    showPage(key)
+    if opens then
+        fades = fades + 1
+        frame:SetAlpha(1)
     end
     frame:Show()
-    if look and look.stale then
-        repaint()
+    if closing then -- it was still fading out, so OnShow does not run
+        closing = false
+        updateKeys()
     end
-    hint:SetText("")
+    Window.Repaint()
+    Window.Layout()
+    Window.ShowOverview(onOverview == true)
     Window.Refresh()
-    if main:IsShown() then
-        markRead()
+    if main:IsShown() and key == "bugs" then
+        markSeen()
     end
+    if opens then
+        fadeIn()
+    end
+end
+
+--- Opens the window on the Bugs page. onOverview: show what Lightning Bug does instead, and the errors stay
+--- unread.
+function Window.Show(onOverview)
+    open("bugs", onOverview)
+end
+
+--- Opens the window on a page: "bugs", "blocks", "globals", "cvars", "performance" or "settings".
+function Window.Open(key)
+    open(key)
+end
+
+--- Opens one problem on the Bugs page.
+function Window.OpenProblem(problem)
+    open("bugs")
+    ask("bugs", "Open", problem)
 end
 
 function Window.Hide()
-    if frame then
-        if copyText then
-            endCopy()
-        end
-        frame:Hide()
-        resetConfirm()
+    if isOpen() then
+        ask(current, "Closed")
+        fades = fades + 1
+        fadeOut()
     end
 end
 
+--- What Escape does: a page may have something of its own to close first (the copy dialog).
+function Window.Escape()
+    if isOpen() and main:IsShown() and ask(current, "Escape") == true then
+        Window.Layout()
+        return
+    end
+    Window.Hide()
+end
+
 function Window.Toggle()
-    if frame and frame:IsShown() then
+    if isOpen() then
         Window.Hide()
     else
         Window.Show()
     end
 end
 
---- The copy hint for this client: Command+C on a Mac, Ctrl+C elsewhere (and when IsMacClient is
---- missing).
-function Window.CopyHint()
-    local isMac = type(IsMacClient) == "function" and IsMacClient()
-    return isMac and "Press Command+C to copy." or "Press Ctrl+C to copy."
+--- Shows only one kind of problem (a key of Tiles.KINDS); the same kind again shows all.
+function Window.Filter(kind)
+    ask("bugs", "Filter", kind)
 end
 
---- What to do after the copy keys: the report is back in the box, so the hint says what comes next.
-function Window.PasteHint()
-    local isMac = type(IsMacClient) == "function" and IsMacClient()
-    return isMac and "Now paste it with Command+V." or "Now paste it with Ctrl+V."
+--- The notice's button: two clicks turn BugGrabber off.
+function Window.Fix()
+    ask("bugs", "Fix")
 end
 
---- Whether the key of a copy is held: Ctrl, or Command on a Mac.
-function Window.CopyKeyDown()
-    for _, held in ipairs({ IsControlKeyDown or false, IsMetaKeyDown or false }) do
-        if type(held) == "function" and held() then
-            return true
-        end
-    end
-    return false
-end
-
---- Puts a copy of the selected problem in the box, in the format picked last, selects all of it and
---- focuses the box for the client's copy key.
+--- Opens the copy dialog for the selected problem: its text in the format picked last, all of it selected for the
+--- client's copy key.
 function Window.Copy()
-    if not frame or not selected then
-        return
-    end
-    if showingLink then
-        selectProblem(selected) -- its texts again, over the link's
-    end
-    local opts = reportInfo(selected)
-    opts.full, opts.locals = full, withLocals
-    copyText = Text.Display(ns.Formats.Make(Store.Get("format"), selected, opts))
-    drawChips()
-    showReport()
-    edit:SetCursorPosition(0)
-    scroll:SetVerticalScroll(0)
-    edit:SetFocus()
-    edit:HighlightText()
-    hint:SetText(Window.CopyHint())
+    ask("bugs", "Copy")
 end
 
---- Picks the format of a copy (a key of Formats.LIST), remembers it, and copies in it.
+--- Picks the format of a copy (a key of Formats.LIST), remembers it, and selects the text on the Report tab.
 function Window.CopyAs(format)
-    Store.Set("format", ns.Formats.Key(format))
-    Window.Copy()
+    ask("bugs", "CopyAs", format)
 end
 
---- Puts the selected problem's Report link (ADR-0055) in the copy box, highlighted for the copy
---- key. Only for problems blamed on one of our AddOns.
+--- Opens the copy dialog on the best place for a report about the selected problem.
 function Window.Report()
-    if not frame or not selected or not ns.Report.CanReport(selected) then
-        return
-    end
-    local url = ns.Report.Url(selected, ns.Report.Names())
-    if not url then
-        return
-    end
-    copyText = nil
-    reportText = url
-    showingLink = true
-    edit:SetText(url)
-    edit:SetCursorPosition(0)
-    scroll:SetVerticalScroll(0)
-    meaning:SetText(ns.Report.HEADING)
-    if facts then
-        facts.frame:Hide()
-    end
-    info:SetText(ns.Report.ClientHint())
-    placeReport()
-    edit:SetFocus()
-    edit:HighlightText()
-    hint:SetText(Window.CopyHint())
+    ask("bugs", "Report")
 end
 
 function Window.IsShown()
-    return frame ~= nil and frame:IsShown()
-end
-
---- "daylight" when the window has DaylightUI's look, "plain" otherwise; nil until it first opens.
---- The second value is the look's parts (see `look` above) for the specs.
-function Window.Look()
-    if not frame then
-        return nil
-    end
-    return look and "daylight" or "plain", look
+    return isOpen()
 end
 
 --- The /lbug status line about DaylightUI's look, or nil when there is nothing to say.
 function Window.StyleProblem()
-    if Window.styleError then
-        local what = string.format("DaylightUI's %s failed: %s", Window.styleCall, Window.styleError)
-        if look then
+    if Look.error then
+        local what = string.format("DaylightUI's %s failed: %s", Look.errorCall, Look.error)
+        if API and frame then
             return "the window works, but one of its DaylightUI calls did not. " .. what
         end
         return "the window uses its plain look because " .. what
@@ -1683,58 +1105,96 @@ function Window.StyleProblem()
     return nil
 end
 
---- The window frame, for the specs. Nil until the window first opens.
+-- ---------------------------------------------------------------------------------------------
+-- For the specs. Nil until the window first opens.
+-- ---------------------------------------------------------------------------------------------
+
+--- "daylight" when the window has DaylightUI's look, "plain" otherwise, and the kit of the window's own parts.
+function Window.Look()
+    if not frame then
+        return nil
+    end
+    return kit.styled and "daylight" or "plain", kit
+end
+
 function Window.Frame()
     return frame
 end
 
---- The notice, its text and its fix button, for the specs. Nil until the window first opens.
-function Window.Notice()
-    return notice, noticeText, fixButton
+--- A page's view, its host frame and whether it broke. Without a key, the page that shows.
+function Window.Page(key)
+    local page = pages[key or current]
+    if page then
+        return page.view, page.host, page.broken == true
+    end
 end
 
---- The note under the tiles and the line under the list, for the specs. Nil until the window first opens.
-function Window.Note()
-    return note, hiddenLine
+--- The key of the page that shows, and the tabs by key.
+function Window.Current()
+    return current, tabs
 end
 
---- The two strips of tiles, for the specs. Nil until the window first opens, and when they failed.
-function Window.Tiles()
-    return tiles, facts
+function Window.Grip()
+    return grip
 end
 
---- The text above the report box and the one that stands in for its tiles, for the specs.
-function Window.Details()
-    return meaning, info
+--- The strip with the title.
+function Window.Head()
+    return head
 end
 
---- The list's rows, for the specs. Nil until the window first opens.
-function Window.Rows()
-    return rows
+function Window.CloseButton()
+    return closeButton
 end
 
---- The Overview, its button and the frame with everything it stands in for, for the specs.
+--- The Overview, its button and the frame with everything it stands in for.
 function Window.OverviewParts()
     return overview, overviewButton, main
 end
 
---- The report EditBox and the copy hint under it, for the specs. Nil until the window first opens.
+local function bugs()
+    return pages.bugs and pages.bugs.view or {}
+end
+
+--- The notice, its text and its fix button.
+function Window.Notice()
+    local p = bugs()
+    return p.notice, p.noticeText, p.fix
+end
+
+--- The note under the tiles and the line under the list.
+function Window.Note()
+    return bugs().note, bugs().hiddenLine
+end
+
+--- The two strips of tiles; nil when they failed.
+function Window.Tiles()
+    return bugs().tiles, bugs().facts
+end
+
+--- The text above the tabs and the one that stands in for its tiles.
+function Window.Details()
+    return bugs().meaning, bugs().info
+end
+
+function Window.Rows()
+    return bugs().rows
+end
+
+--- The EditBox of the copy dialog while it is open, else that of the tabs, and the hint under it.
 function Window.ReportBox()
-    return edit, hint
+    local p = bugs()
+    if p.dialog and p.dialog.IsOpen() then
+        return p.dialog.box.edit, p.dialog.hint
+    end
+    return p.box and p.box.edit, p.hint
 end
 
---- The chips that pick a copy's format by key, the "With locals" one and their row, for the specs. Each
---- has `button` and `on`. Nil until the window first opens.
+--- The chips that pick a copy's format by key, the "With locals" one and their row. Each has `button` and `on`.
 function Window.Chips()
-    return formatChips, localsChip, chipRow
+    return bugs().formatChips, bugs().localsChip, bugs().toolRow
 end
 
---- The Report button, for the specs. Nil until the window first opens.
 function Window.ReportButton()
-    return reportButton
-end
-
---- The close button at the top right, for the specs. Nil until the window first opens.
-function Window.CloseButton()
-    return closeButton
+    return bugs().reportButton
 end

@@ -34,7 +34,7 @@ describe("Lightning Bug's load line", function()
         local at = loadLines(session)
         assert.are.equal(1, #at)
         assert.are.equal(
-            "|cffffd35aLightning Bug|r v" .. ns.VERSION .. " loaded. /lbug shows errors.",
+            "|cffffd35aLightning Bug|r: v" .. ns.VERSION .. " loaded. /lbug shows errors.",
             session:chat()[at[1]]
         )
         assert.matches("v0%.0%.0", session:chat()[at[1]])

@@ -8,6 +8,7 @@
 -- makes API[name] raise from now on (after that many more good calls). dui.colors, dui.cards,
 -- dui.accent, dui.font and dui.scale (Text scale) are the player's style: change them, then
 -- dui.fire("StyleChanged"), which gives the texts their new font first, as DaylightUI does.
+-- opts.motion (true or false) adds API.MotionOn and API.Fade: dui.motion is the switch, dui.fades what was asked.
 -- As in DaylightUI, an error in a listener goes to the game's error handler and stops there.
 local Daylight = {}
 
@@ -21,6 +22,7 @@ function Daylight.install(session, opts)
         calls = {},
         buttons = {},
         chips = {},
+        tabs = {},
         texts = {},
         skins = {},
         scrolls = {},
@@ -43,17 +45,25 @@ function Daylight.install(session, opts)
     local impl, budget = {}, {}
 
     -- Texts follow the font and the scale, and are as tall as their lines (the stub's are always 12):
-    -- about 0.55 of the size per letter, in the 474 units the window's details have.
+    -- about 0.55 of the size per letter, in the width the text was given, or 474 units.
     local function applyFont(entry)
         entry.points = (SIZES[entry.size] or SIZES.body) * dui.scale
         entry.text:SetFont(dui.font, entry.points, "OUTLINE")
     end
     local function textHeight(entry)
         local lines = 0
+        local wide = rawget(entry.text, "_width") or 474
         for line in string.gmatch((entry.text:GetText() or "") .. "\n", "(.-)\n") do
-            lines = lines + math.max(1, math.ceil(#line * entry.points * 0.55 / 474))
+            lines = lines + math.max(1, math.ceil(#line * entry.points * 0.55 / wide))
         end
         return lines * entry.points
+    end
+
+    -- The words on buttons and chips grow with the text scale too.
+    local function scaled(text)
+        rawset(text, "GetStringWidth", function()
+            return #(text:GetText() or "") * 12 * dui.scale * 0.55
+        end)
     end
 
     function impl.Skin(frame, skinOpts)
@@ -70,6 +80,10 @@ function Daylight.install(session, opts)
         rawset(text, "GetUnboundedStringWidth", function()
             return #(text:GetText() or "") * entry.points * 0.55
         end)
+        rawset(text, "GetStringWidth", function()
+            local wide, room = text:GetUnboundedStringWidth(), rawget(text, "_width") or 0
+            return room > 0 and math.min(wide, room) or wide
+        end)
         dui.texts[#dui.texts + 1] = entry
         return text
     end
@@ -79,6 +93,7 @@ function Daylight.install(session, opts)
         button.text = button:CreateFontString(nil, "OVERLAY")
         button.text:SetFont(dui.font, 12, "OUTLINE")
         button.text:SetText(label)
+        scaled(button.text)
         dui.buttons[label] = button
         return button
     end
@@ -93,6 +108,7 @@ function Daylight.install(session, opts)
         local text = chip:CreateFontString(nil, "OVERLAY")
         text:SetFont(dui.font, 12, "OUTLINE")
         text:SetText(label)
+        scaled(text)
         chip.text = text
         function chip.SetOn(on)
             chip.on = on and true or nil
@@ -103,10 +119,71 @@ function Daylight.install(session, opts)
         dui.chips[label] = chip
         return chip
     end
+    -- A page's tab: Pick(on) marks it, FitWidth(pad) makes it as wide as its text.
+    function impl.Tab(parent, label)
+        local tab = env.CreateFrame("Button", nil, parent)
+        tab.text = impl.Text(tab, "body")
+        tab.text:SetText(label)
+        function tab.Pick(on)
+            tab.on = on and true or nil
+        end
+        function tab.FitWidth(pad)
+            tab:SetWidth(tab.text:GetUnboundedStringWidth() + pad)
+        end
+        dui.tabs[label] = tab
+        return tab
+    end
+    function impl.Switch(parent)
+        local switch = env.CreateFrame("Button", nil, parent)
+        switch:SetSize(36, 20)
+        function switch.SetOn(on)
+            switch.on = on and true or nil
+        end
+        return switch
+    end
+    -- A one-line text box. Escape empties a search that has text, and else gives the focus back.
+    function impl.Input(parent, inputOpts)
+        local box = env.CreateFrame("EditBox", nil, parent)
+        box:SetScript("OnTextChanged", function(self, user)
+            inputOpts.onChange(self:GetText(), user)
+        end)
+        box:SetScript("OnEnterPressed", function(self)
+            self:ClearFocus()
+        end)
+        box:SetScript("OnEscapePressed", function(self)
+            if inputOpts.search and self:GetText() ~= "" then
+                self:SetText("")
+            else
+                self:ClearFocus()
+            end
+        end)
+        return box
+    end
     function impl.Close(parent, onClick)
         local button = env.CreateFrame("Button", nil, parent)
         button:SetScript("OnClick", onClick)
         return button
+    end
+    -- A bare icon as a button; its tooltip's words are kept, not shown.
+    function impl.IconButton(parent, file, tip, onClick)
+        local button = env.CreateFrame("Button", nil, parent)
+        button:SetSize(20, 20)
+        button.file, button.tip = file, tip
+        button:SetScript("OnClick", onClick)
+        return button
+    end
+    if opts.motion ~= nil then
+        dui.motion, dui.fades = opts.motion, {}
+        function impl.MotionOn()
+            return dui.motion
+        end
+        -- Only notes what was asked: the specs say how far a fade came. A hidden region gets its alpha at once.
+        function impl.Fade(region, alpha, speed)
+            dui.fades[#dui.fades + 1] = { region = region, alpha = alpha, speed = speed, from = region:GetAlpha() }
+            if not region:IsShown() then
+                region:SetAlpha(alpha)
+            end
+        end
     end
     function impl.Rule(parent)
         return parent:CreateTexture(nil, "ARTWORK")

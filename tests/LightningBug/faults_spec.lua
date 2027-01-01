@@ -250,11 +250,9 @@ describe("failures that used to be silent", function()
         session:boot({ ADDON })
         local ns = session.ns[ADDON]
         session.env.C_AddOns.SaveAddOns = breaks("not saved")
-        session.env.C_UI.Reload = breaks("not reloaded")
         assert.is_true((ns.Replace.Run()))
         session:flush()
         assert.are.equal(1, #found(ns, "Lightning Bug (saving the AddOn list): not saved"))
-        assert.are.equal(1, #found(ns, "Lightning Bug (reloading the UI): not reloaded"))
         assert.are.equal(0, chatWith(session, "saved the AddOn list."))
         session.env.C_AddOns.DisableAddOn = breaks("refused")
         ns.Replace.pending = nil

@@ -12,6 +12,10 @@
 -- While another AddOn blocks the error handler (Capture.mode "blocked", ADR-0022) it shows even
 -- with no errors, unless the player set it to "never", with a red "!" and a tooltip that explains.
 --
+-- The pulse and the fade ask for DaylightUI's Motion switch, through Look.lua, only at the moment the light goes
+-- on or the button appears, and once more after a loading screen (Button.CheckMotion). Never on each new error:
+-- what DaylightUI reports itself ends up here, and that could loop. Without motion the light is steady.
+--
 -- The art and the buzz come from the owner's !BugVault prototype (Media/). PNG loads on Forever
 -- (research 08).
 --
@@ -29,9 +33,11 @@ local SIZE = 36
 -- The middle of the bug's lit abdomen in icon.png, from the picture's middle, as a part of its size
 -- (scripts/firefly.ts; a unit test compares them).
 local LIT_X, LIT_Y = 0.16, -0.19
+local STEADY_LIGHT = 0.6 -- the glow's alpha when nothing may move; the pulse goes from 0.2 to 0.95
 local SOUND_GAP = 3 -- seconds: a burst of problems plays one sound
 
 local frame, glow, pulse, fade, badge, warn
+local lit -- nil while dark, "pulse" or "steady"
 local lastSound = -math.huge
 local soundReady, soundDue = false, false
 
@@ -41,7 +47,7 @@ end
 
 -- Our own chat line, not Slash.lua's ns.Say: this file must work on its own.
 local function say(text)
-    DEFAULT_CHAT_FRAME:AddMessage("|cffffd35aLightning Bug|r " .. text)
+    DEFAULT_CHAT_FRAME:AddMessage("|cffffd35aLightning Bug|r: " .. text)
 end
 
 local function savePosition()
@@ -71,12 +77,25 @@ local justDragged = false
 local moving = false -- true from an OnDragStart that started moving until its OnDragStop
 local fallbackSaid = false
 
-local function clearAll()
-    store().Clear()
+--- Clear all, for the window, this menu and /lbug clear. Pinned problems stay, and then chat says so.
+--- Returns how many stay.
+function Button.ClearAll()
+    local pinned = store().Clear()
+    Button.Update(0)
     if ns.Window and ns.Window.Refresh then
         ns.Window.Refresh()
     end
-    Button.Update(0)
+    if pinned > 0 then
+        say(
+            string.format(
+                "%d pinned %s. Unpin in the window to clear %s too.",
+                pinned,
+                pinned == 1 and "problem stays" or "problems stay",
+                pinned == 1 and "it" or "them"
+            )
+        )
+    end
+    return pinned
 end
 
 local function hideButton()
@@ -130,7 +149,7 @@ local function buildMenu(_, root)
     end
     root:CreateDivider()
     root:CreateButton("Open errors", openErrors)
-    root:CreateButton("Clear all", clearAll)
+    root:CreateButton("Clear all", Button.ClearAll)
     root:CreateButton("Hide button", hideButton)
 end
 
@@ -399,6 +418,34 @@ function Button.TestSound()
     return Button.DescribeSound()
 end
 
+-- False only when DaylightUI is there and its player turned motion off. Never raises.
+local function mayMove()
+    local Look = ns.Look
+    return not (Look and Look.MotionOn) or Look.MotionOn() ~= false
+end
+
+local function light(on)
+    if on == (lit ~= nil) then
+        return
+    end
+    if lit == "pulse" then
+        pulse:Stop()
+    end
+    lit = on and (mayMove() and "pulse" or "steady") or nil
+    glow:SetAlpha(lit == "steady" and STEADY_LIGHT or 0)
+    if lit == "pulse" then
+        pulse:Play()
+    end
+end
+
+--- Asks for the Motion switch again, if the light is on.
+function Button.CheckMotion()
+    if lit then
+        light(false)
+        light(true)
+    end
+end
+
 --- Shows, hides and lights the button. `fresh` is the number of problems just caught for the first
 --- time this session.
 function Button.Update(fresh)
@@ -414,17 +461,9 @@ function Button.Update(fresh)
     warn:SetShown(blocked)
     local unread = Store.UnreadCount()
     badge:SetText(unread > 0 and tostring(unread) or "")
-    if unread > 0 and shown then
-        if not pulse:IsPlaying() then
-            pulse:Play()
-        end
-    elseif pulse:IsPlaying() then
-        pulse:Stop()
-    end
-    if shown and (fresh or 0) > 0 then
-        if not wasShown then
-            fade:Play()
-        end
+    light(unread > 0 and shown)
+    if shown and not wasShown and (fresh or 0) > 0 and mayMove() then
+        fade:Play()
     end
     -- The LibDataBroker object's text follows the same count (ADR-0100). Broker.Update never
     -- raises, and the button works without it.
@@ -435,9 +474,7 @@ end
 
 function Button.SetLocked(locked)
     store().Set("locked", locked and true or false)
-    DEFAULT_CHAT_FRAME:AddMessage(
-        "|cffffd35aLightning Bug|r " .. (locked and "button locked." or "button unlocked: drag it to move it.")
-    )
+    say(locked and "button locked." or "button unlocked: drag it to move it.")
 end
 
 --- Puts the button back in its first place.
@@ -455,6 +492,11 @@ end
 --- Whether the blocked-mode warning mark shows, for the specs.
 function Button.IsWarningShown()
     return warn ~= nil and warn:IsShown()
+end
+
+--- How the light is: nil while dark, "pulse" or "steady", and its texture. For the specs.
+function Button.Light()
+    return lit, glow
 end
 
 --- The unread count the badge shows ("" for none), for the specs.

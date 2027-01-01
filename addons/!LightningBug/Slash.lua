@@ -1,11 +1,12 @@
 -- /lightningbug and /lbug. "/lbug replace" turns BugGrabber off when it blocks Lightning Bug
--- (ADR-0022): typing it is already deliberate, so it runs at once, unlike the window's button.
+-- (ADR-0022): typing it is already deliberate, so it runs at once, unlike the window's button. It does not
+-- reload, because the game refuses that from an AddOn: chat asks for /reload.
 -- "/lbug minimap" sets the minimap button (ADR-0102); "/lbug lock", "unlock" and "reset" are the
 -- bug button's.
-local _, ns = ...
+local addonName, ns = ...
 
 local function say(text)
-    DEFAULT_CHAT_FRAME:AddMessage("|cffffd35aLightning Bug|r " .. text)
+    DEFAULT_CHAT_FRAME:AddMessage("|cffffd35aLightning Bug|r: " .. text)
 end
 ns.Say = say
 
@@ -28,6 +29,7 @@ local TOGGLES = {
     blocked = "record blocked and forbidden actions",
     warnings = "record the game's Lua warnings",
     chat = "print a chat line for each new problem",
+    group = "group the list by AddOn",
     loadmessage = "print a chat line with the version when Lightning Bug loads",
 }
 
@@ -39,6 +41,38 @@ end
 
 function handlers.about()
     ns.Window.Show(true)
+end
+
+function handlers.bugs()
+    ns.Window.Open("bugs")
+end
+
+function handlers.blocks()
+    ns.Window.Open("blocks")
+end
+
+function handlers.globals()
+    ns.Window.Open("globals")
+end
+
+function handlers.cvars()
+    ns.Window.Open("cvars")
+end
+
+function handlers.performance()
+    ns.Window.Open("performance")
+end
+
+function handlers.perf(arg)
+    if arg == "off" or arg == "window" or arg == "always" then
+        ns.Profile.SetMode(arg)
+        ns.Window.Refresh()
+    end
+    say("record performance: " .. ns.Store.Get("perf") .. ". /lbug perf off | window | always")
+end
+
+function handlers.settings()
+    ns.Window.Open("settings")
 end
 
 function handlers.lock()
@@ -55,10 +89,9 @@ function handlers.reset()
 end
 
 function handlers.clear()
-    ns.Store.Clear()
-    ns.Button.Update(0)
-    ns.Window.Refresh()
-    say("all problems cleared.")
+    if ns.Button.ClearAll() == 0 then
+        say("all problems cleared.")
+    end
 end
 
 function handlers.status()
@@ -217,6 +250,16 @@ function handlers.replace()
     end
 end
 
+-- /lbug welcome, news and overlaps: the window that our AddOns share (ADR-0198).
+for _, what in ipairs({ "welcome", "news", "overlaps" }) do
+    handlers[what] = function()
+        local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
+        if not (lib and lib.Open(addonName, what)) then
+            say("that window is not there. /lbug about says what Lightning Bug does.")
+        end
+    end
+end
+
 function handlers.button(arg)
     if arg == "always" or arg == "errors" or arg == "never" then
         ns.Store.Set("button", arg)
@@ -270,8 +313,11 @@ function handlers.help()
         "/lbug test: raise one harmless test error, to check that errors reach Lightning Bug. "
             .. "Other AddOns that log errors, and the game's error window, see it too."
     )
+    say("/lbug bugs, blocks, globals, cvars, performance or settings: open that page.")
     say("/lbug about: what Lightning Bug does.")
-    say("/lbug replace: when BugGrabber blocks Lightning Bug, turn it and BugSack off for every character, and reload.")
+    say("/lbug perf off|window|always: when to record what AddOns cost. Window: while the page is open.")
+    say("/lbug replace: when BugGrabber blocks Lightning Bug, turn it and BugSack off for every character.")
+    say("/lbug welcome, news or overlaps: what it can do, what is new, and other AddOns that do the same.")
     say("/lbug button always|errors|never, /lbug sound buzz|game|none, /lbug sound test: hear it now.")
     say("/lbug minimap show|hide|lock|unlock|reset: the minimap button.")
     local names = {}

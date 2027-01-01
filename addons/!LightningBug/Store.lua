@@ -14,21 +14,31 @@
 --       nextId = 40,             -- the next problem's id
 --       settings = {},           -- only values that differ from Store.DEFAULTS
 --       button = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 0 },
+--       window = { w = 980, h = 660, x = 0, y = 0 },  -- its size, and its top left corner once moved
+--       ignored = {  -- see Store.Ignore
+--           problems = { { signature, addon, version }, ... },  -- version: only until it changes
+--           addons = { "Folder", ... },
+--       },
 --       minimap = { minimapPos = 270, hide = true, lock = true },  -- LibDBIcon's format (ADR-0102)
 --       sessions = { { id, started, errors, newProblems, dropped }, ... },  -- the last 5
+--       performance = { { t, addons = { { name, average, peak, slow frames }, ... } }, ... },  -- see Profile.Save
 --       names = { "Name", "Realm Name", "RealmName", ... },  -- see Store.RememberNames
 --       problems = { { id, kind, signature, message, hidden, stack, locals, addon, sure, lib,
---                      source, count, first, last, session, sessionCount }, ... }  -- most recent last
+--                      source, count, first, last, session, sessionCount, call, pinned, context,
+--                      firstVersion, lastVersion, reported }, ... }  -- most recent last
 --   }
 --
 -- A problem's source is "blizzard" when Lightning Bug first saw it in Blizzard's error frame,
--- copied at load (Capture.Backfill, ADR-0022), and nil when Lightning Bug caught it itself.
+-- copied at load (Capture.Backfill, ADR-0022), and nil when Lightning Bug caught it itself. `call` is the
+-- function of a blocked action, `context` what was going on the last time (Context.lua), and the two versions
+-- are the blamed AddOn's, when this problem was first and last seen. `reported` is { t = time, v = the AddOn's
+-- version, where = a kind of CopyDialog.lua }: the last time the player copied a report. All may be missing.
 --
 -- Keys are stable so agents can read the file after a /reload (ADR-0017). It never holds account
 -- names. `names` holds the names and realms of the characters that logged in on this account (the
 -- file is account-wide, so a problem caught on one character can name it), only so that copies and
 -- the Report link (ADR-0055) can swap every one of them for <me>; nothing else reads it.
-local _, ns = ...
+local addonName, ns = ...
 
 local Store = {}
 ns.Store = Store
@@ -39,6 +49,8 @@ local NEW_PER_SESSION = 150
 local MAX_SESSIONS = 5
 local MAX_MESSAGE, MAX_STACK, MAX_LOCALS = 2048, 6144, 2048
 local MAX_NAMES, MAX_NAME_BYTES = 60, 64
+local MAX_PINNED, MAX_IGNORED, MAX_IGNORED_ADDONS = 50, 200, 100
+local MAX_CALL, MAX_VERSION = 200, 64
 
 Store.DEFAULTS = {
     button = "errors", -- show the bug button: "always", "errors" (errors since the last clear this session), "never"
@@ -50,17 +62,21 @@ Store.DEFAULTS = {
     locals = false, -- keep each error's local variables (can hold names and chat text)
     blocked = true, -- record blocked and forbidden actions
     warnings = false, -- record the game's Lua warnings
+    group = true, -- one heading for each AddOn in the window's list
     format = "github", -- the last format Copy used: a key of Formats.LIST (ADR-0146)
+    perf = "window", -- record performance: "off", "window" (while its page is open) or "always" (Profile.lua)
 }
 
 local data
 local stats -- this session's entry in data.sessions
--- stats.errors when the player last cleared the list (not saved): the button's "errors" mode
--- counts only errors caught since then.
-local clearedAt = 0
+-- How often each problem was seen since the player last cleared the list, and how many errors were not kept
+-- (neither is saved): the button's "errors" mode counts only these, without the ignored ones.
+local heard, lost = {}, 0
+local ignoredProblems, ignoredAddons = {}, {} -- data.ignored by signature and by folder, for fast answers
 local bySignature = {}
 local unread = {} -- problem -> true: activity since the window was last opened (not saved)
 local unreadCount = 0
+local versions = {} -- folder -> the AddOn's version, or false: read once a session
 
 local function list(value)
     return type(value) == "table" and value or {}
@@ -77,9 +93,68 @@ local function index()
         if type(problem) == "table" and type(problem.signature) == "string" and not bySignature[problem.signature] then
             bySignature[problem.signature] = problem
             kept[#kept + 1] = problem
+            problem.pinned = problem.pinned == true or nil
+            if type(problem.context) ~= "table" then
+                problem.context = nil
+            end
+            if type(problem.reported) ~= "table" or type(problem.reported.t) ~= "number" then
+                problem.reported = nil
+            end
         end
     end
     data.problems = kept
+end
+
+local function mapIgnored()
+    ignoredProblems, ignoredAddons = {}, {}
+    for _, entry in ipairs(data.ignored.problems) do
+        ignoredProblems[entry.signature] = entry
+    end
+    for _, folder in ipairs(data.ignored.addons) do
+        ignoredAddons[folder] = true
+    end
+end
+
+-- The saved ignored problems and AddOns, without what is broken.
+local function loadIgnored()
+    local saved = list(data.ignored)
+    local problems, addons = {}, {}
+    for _, entry in ipairs(list(saved.problems)) do
+        if type(entry) == "table" and type(entry.signature) == "string" and #problems < MAX_IGNORED then
+            problems[#problems + 1] = entry
+        end
+    end
+    for _, folder in ipairs(list(saved.addons)) do
+        if type(folder) == "string" and #addons < MAX_IGNORED_ADDONS then
+            addons[#addons + 1] = folder
+        end
+    end
+    data.ignored = { problems = problems, addons = addons }
+    mapIgnored()
+end
+
+-- The saved performance of earlier sessions, without what is broken.
+local function loadPerformance()
+    local kept = {}
+    for _, session in ipairs(list(data.performance)) do
+        if type(session) == "table" and type(session.t) == "number" then
+            local addons = {}
+            for _, entry in ipairs(list(session.addons)) do
+                local good = type(entry) == "table" and type(entry[1]) == "string"
+                for i = 2, 4 do
+                    good = good and type(entry[i]) == "number"
+                end
+                if good then
+                    addons[#addons + 1] = entry
+                end
+            end
+            kept[#kept + 1] = { t = session.t, addons = addons }
+        end
+    end
+    while #kept > MAX_SESSIONS do
+        table.remove(kept, 1)
+    end
+    data.performance = #kept > 0 and kept or nil
 end
 
 --- Copies the player's settings to the capture path.
@@ -116,9 +191,14 @@ function Store.Load(saved)
     if type(data.minimap) ~= "table" then
         data.minimap = nil
     end
+    if type(data.window) ~= "table" then
+        data.window = nil
+    end
+    loadIgnored()
+    loadPerformance()
     index()
     stats = { id = data.session, started = time(), errors = 0, newProblems = 0, dropped = 0 }
-    clearedAt = 0
+    heard, lost = {}, 0
     table.insert(data.sessions, stats)
     while #data.sessions > MAX_SESSIONS do
         table.remove(data.sessions, 1)
@@ -145,9 +225,15 @@ function Store.Stats()
 end
 
 --- Errors caught this session since the list was last cleared (all of this session's when it was
---- not). The button's "errors" mode shows while this is above 0.
+--- not), without those of ignored problems. The button's "errors" mode shows while this is above 0.
 function Store.ErrorsSinceClear()
-    return math.max(0, stats.errors - clearedAt)
+    local count = lost
+    for problem, times in pairs(heard) do
+        if not Store.IsIgnored(problem) then
+            count = count + times
+        end
+    end
+    return count
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -246,9 +332,53 @@ local function forget(problem)
     end
 end
 
---- Adds one captured record. Returns the problem, whether it is new, and whether this is the first
---- time this session (a new one, or one known from an earlier session). Returns nil when this
---- session's cap of new problems is reached (the record is then only counted).
+-- The version of an AddOn, or nil. Read once for each AddOn and session.
+local function versionOf(folder)
+    if type(folder) ~= "string" then
+        return nil
+    end
+    if versions[folder] == nil then
+        local version = ns.Report.Version(folder)
+        versions[folder] = version ~= "unknown" and ns.Text.Clip(version, MAX_VERSION) or false
+    end
+    return versions[folder] or nil
+end
+Store.VersionOf = versionOf
+
+-- What the latest record says about the moment, kept with its problem.
+local function keepMoment(problem, record)
+    problem.context = record.context or problem.context
+    local version = versionOf(problem.addon)
+    if version then
+        problem.lastVersion = version
+    end
+end
+
+-- Counts it as heard, and as unread unless it is ignored. Returns whether it is.
+local function hear(problem, count)
+    heard[problem] = (heard[problem] or 0) + count
+    local ignored = Store.IsIgnored(problem)
+    if not ignored then
+        markUnread(problem)
+    end
+    return ignored
+end
+
+-- Takes out the oldest problem that is not pinned.
+local function dropOldest()
+    for i, problem in ipairs(data.problems) do
+        if not problem.pinned then
+            forget(table.remove(data.problems, i))
+            return
+        end
+    end
+    forget(table.remove(data.problems, 1))
+end
+
+--- Adds one captured record. Returns the problem, whether it is new, whether this is the first time
+--- this session (a new one, or one known from an earlier session), and whether the player ignores
+--- it. Returns nil when this session's cap of new problems is reached (the record is then only
+--- counted).
 function Store.Add(record)
     local Text = ns.Text
     local count = record.count or 1
@@ -270,12 +400,16 @@ function Store.Add(record)
         if record.locals then
             problem.locals = Text.Clip(record.locals, MAX_LOCALS)
         end
+        keepMoment(problem, record)
         moveToEnd(problem)
-        markUnread(problem)
-        return problem, false, firstNow
+        return problem, false, firstNow, hear(problem, count)
     end
     if stats.newProblems >= NEW_PER_SESSION then
         stats.dropped = stats.dropped + count
+        local from = #data.ignored.addons > 0 and (record.addon or Text.Blame(record.message, record.stack))
+        if not (from and Store.IsIgnored({ addon = from })) then
+            lost = lost + count
+        end
         return nil, false
     end
     local addon, sure, lib = Text.Blame(record.message, record.stack)
@@ -290,6 +424,7 @@ function Store.Add(record)
         addon = record.addon or addon,
         sure = record.addon ~= nil or sure,
         lib = lib,
+        call = Text.Clip(record.call, MAX_CALL),
         source = record.source,
         count = count,
         first = record.time,
@@ -297,15 +432,16 @@ function Store.Add(record)
         session = data.session,
         sessionCount = count,
     }
+    problem.firstVersion = versionOf(problem.addon)
+    keepMoment(problem, record)
     data.nextId = data.nextId + 1
     stats.newProblems = stats.newProblems + 1
     data.problems[#data.problems + 1] = problem
     bySignature[signature] = problem
     while #data.problems > MAX_PROBLEMS do
-        forget(table.remove(data.problems, 1))
+        dropOldest()
     end
-    markUnread(problem)
-    return problem, true, true
+    return problem, true, true, hear(problem, count)
 end
 
 --- Problems, newest first: all of them, or only this session's ("session").
@@ -333,13 +469,146 @@ function Store.MarkRead()
     unread, unreadCount = {}, 0
 end
 
---- Forgets every problem. Settings, the button's place and session counts stay; the button's
---- "errors" mode hides until the next error (Store.ErrorsSinceClear).
+function Store.PinnedCount()
+    local count = 0
+    for _, problem in ipairs(data.problems) do
+        count = count + (problem.pinned and 1 or 0)
+    end
+    return count
+end
+
+--- Pins a problem, or lets it go: a pinned one is never dropped to make room, and Clear leaves it.
+--- Returns false when there is no room for another pinned one.
+function Store.Pin(problem, on)
+    if on and not problem.pinned and Store.PinnedCount() >= MAX_PINNED then
+        return false
+    end
+    problem.pinned = on and true or nil
+    return true
+end
+
+--- Forgets every problem but the pinned ones, and returns how many of those stay. Settings, what is
+--- ignored, the button's place and session counts stay; the button's "errors" mode hides until the
+--- next error (Store.ErrorsSinceClear).
 function Store.Clear()
-    data.problems = {}
+    local kept = {}
     bySignature = {}
+    for _, problem in ipairs(data.problems) do
+        if problem.pinned then
+            kept[#kept + 1] = problem
+            bySignature[problem.signature] = problem
+        end
+    end
+    data.problems = kept
     Store.MarkRead()
-    clearedAt = stats.errors
+    heard, lost = {}, 0
+    return #kept
+end
+
+--- For a problem that first appeared after an update of its AddOn: the version it came with. We know
+--- of the older one only from the problems still stored.
+function Store.NewSince(problem)
+    if not problem.addon or not problem.firstVersion then
+        return nil
+    end
+    for _, other in ipairs(data.problems) do
+        local before = tonumber(other.first) and tonumber(problem.first) and other.first < problem.first
+        if before and other.addon == problem.addon then
+            if other.firstVersion and other.firstVersion ~= problem.firstVersion then
+                return problem.firstVersion
+            end
+        end
+    end
+    return nil
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Ignored problems. They live beside the problems, because Clear removes those. An ignored one is
+-- still caught, grouped and counted, but makes no sound, no chat line and no unread mark, and the
+-- button and the broker leave it out.
+-- ---------------------------------------------------------------------------------------------
+
+--- Whether the player ignores this problem. Ends an "until the AddOn is updated" that is over.
+function Store.IsIgnored(problem)
+    if problem.addon and ignoredAddons[problem.addon] then
+        return true
+    end
+    local entry = problem.signature and ignoredProblems[problem.signature]
+    if not entry then
+        return false
+    end
+    local now = entry.version and versionOf(entry.addon)
+    if now and now ~= entry.version then
+        for i, other in ipairs(data.ignored.problems) do
+            if other == entry then
+                table.remove(data.ignored.problems, i)
+                break
+            end
+        end
+        mapIgnored()
+        return false
+    end
+    return true
+end
+
+--- The ways a problem can be ignored: { problem, version, addon }, each true or false. A message the
+--- game kept secret cannot be ignored alone, because all of those look the same to us.
+function Store.IgnoreWays(problem)
+    local alone = problem.hidden ~= true and type(problem.signature) == "string"
+    return {
+        problem = alone,
+        version = alone and versionOf(problem.addon) ~= nil,
+        addon = problem.addon ~= nil and problem.addon ~= addonName,
+    }
+end
+
+--- Ignores a problem ("problem"), until its AddOn's version changes ("version"), or everything of its
+--- AddOn ("addon"). Returns false when it cannot be ignored that way.
+function Store.Ignore(problem, how)
+    if not Store.IgnoreWays(problem)[how] then
+        return false
+    end
+    Store.StopIgnoring(problem)
+    local ignored = data.ignored
+    if how == "addon" then
+        ignored.addons[#ignored.addons + 1] = problem.addon
+        while #ignored.addons > MAX_IGNORED_ADDONS do
+            table.remove(ignored.addons, 1)
+        end
+    else
+        ignored.problems[#ignored.problems + 1] = {
+            signature = problem.signature,
+            addon = problem.addon,
+            version = how == "version" and versionOf(problem.addon) or nil,
+        }
+        while #ignored.problems > MAX_IGNORED do
+            table.remove(ignored.problems, 1)
+        end
+    end
+    mapIgnored()
+    for other in pairs(unread) do
+        if Store.IsIgnored(other) then
+            unread[other] = nil -- allowed while walking: no key is added
+            unreadCount = unreadCount - 1
+        end
+    end
+    return true
+end
+
+--- Ends every way this problem is ignored, that of its whole AddOn too.
+function Store.StopIgnoring(problem)
+    local ignored = data.ignored
+    for i = #ignored.addons, 1, -1 do
+        if ignored.addons[i] == problem.addon then
+            table.remove(ignored.addons, i)
+        end
+    end
+    for i = #ignored.problems, 1, -1 do
+        if ignored.problems[i].signature == problem.signature then
+            table.remove(ignored.problems, i)
+        end
+    end
+    mapIgnored()
 end
 
 --- The saved table arrived after our files ran (LoadSavedVariablesFirst did not apply): load it
@@ -356,6 +625,8 @@ function Store.Adopt(saved)
                 stack = problem.stack,
                 locals = problem.locals,
                 addon = problem.sure and problem.addon or nil,
+                call = problem.call,
+                context = problem.context,
                 source = problem.source,
                 time = problem.last,
                 count = problem.sessionCount,
@@ -373,5 +644,8 @@ end
 
 Store.MAX_PROBLEMS = MAX_PROBLEMS
 Store.NEW_PER_SESSION = NEW_PER_SESSION
+Store.MAX_PINNED = MAX_PINNED
+Store.MAX_IGNORED = MAX_IGNORED
+Store.MAX_IGNORED_ADDONS = MAX_IGNORED_ADDONS
 
 Store.Load(LightningBugDB)

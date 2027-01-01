@@ -24,6 +24,14 @@ local Overview = {
             title = "A report the author can use",
             text = "One click selects it, ready to copy. Your character and realm names are taken out.",
         },
+        {
+            title = "See what AddOns cost",
+            text = "A table and a graph show how much time each AddOn takes.",
+        },
+        {
+            title = "A look behind the scenes",
+            text = "See what the game refused an AddOn, which global names AddOns use, and which game settings differ from their default.",
+        },
     },
 }
 ns.Overview = Overview

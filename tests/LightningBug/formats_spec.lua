@@ -40,6 +40,15 @@ end
 
 local NAMES = { names = { "Tester" }, game = "WoW x" }
 
+--- The list's rows with a problem, without the headings of the groups.
+local function problemRows(ns)
+    local out = {}
+    for _, row in ipairs(ns.Window.Rows()) do
+        out[#out + 1] = row:IsShown() and row.problem and row or nil
+    end
+    return out
+end
+
 describe("a copy for GitHub", function()
     it("has a title, plain words, a table, the message, the folded stack and a place to write", function()
         local Formats, session = formats()
@@ -119,6 +128,26 @@ describe("a copy for Discord", function()
             assert.are.equal(2, fences, piece)
         end
     end)
+
+    it("cuts the message and then the player's own words when they alone are too long", function()
+        local Formats = formats()
+        for _, piece in ipairs({ "x", "*", "é", "世", "a " }) do
+            local words = string.rep(piece, 300)
+            local long = problem({
+                message = string.rep("boom ", 400),
+                addon = "A" .. string.rep("_", 300),
+                stack = "",
+                context = { zone = string.rep("_", 200), fight = true, up = 60 },
+            })
+            local text = Formats.Make("discord", long, { said = words })
+            assert.is_true(#text <= Formats.DISCORD_MAX, piece .. ": " .. #text)
+            has(text, "boom boom")
+            assert.matches("%*%*What I was doing:%*%* .", text)
+            local _, fences = string.gsub(text, "```", "")
+            assert.are.equal(2, fences, piece)
+        end
+        has(Formats.Make("discord", problem(), { said = "Jumping" }), "**What I was doing:** Jumping")
+    end)
 end)
 
 describe("a plain copy", function()
@@ -184,12 +213,13 @@ describe("the window's copy formats", function()
 
         it("take the locals only when ticked, for that problem only" .. which, function()
             local session, ns = open(styled)
-            local rows, _, localsChip = ns.Window.Rows(), ns.Window.Chips()
+            local rows, _, localsChip = problemRows(ns), ns.Window.Chips()
             local edit = ns.Window.ReportBox()
+            ns.Window.CopyAs("github")
             assert.is_false(localsChip.button:IsShown()) -- the newest has none
             session:script(rows[2], "OnClick", "LeftButton")
             assert.is_true(localsChip.button:IsShown())
-            ns.Window.Copy()
+            ns.Window.CopyAs("github")
             hasNot(edit:GetText(), "Locals")
             localsChip.button:Click()
             has(edit:GetText(), "<summary>Locals</summary>")
@@ -201,13 +231,15 @@ describe("the window's copy formats", function()
         end)
     end
 
-    it("give the report back after the copy keys, and when the box loses the focus", function()
+    it("stay after the copy keys, and say what comes next", function()
         local session, ns = open(false)
         local edit, hint = ns.Window.ReportBox()
-        local report = edit:GetText()
-        has(report, "|cff")
-        hasNot(report, "```")
-        ns.Window.Copy()
+        ns.Window.CopyAs("github")
+        local copied = edit:GetText()
+        hasNot(copied, "|cff")
+        local function plain()
+            return (string.gsub(string.gsub(edit:GetText(), "|cff%x%x%x%x%x%x", ""), "|r", ""))
+        end
         local held = false
         session.env.IsControlKeyDown = function()
             return held
@@ -219,12 +251,13 @@ describe("the window's copy formats", function()
         session:script(edit, "OnKeyDown", "C")
         assert.matches("^## ", edit:GetText()) -- still there while the game copies
         session:flush()
-        assert.are.equal(report, edit:GetText())
+        assert.are.equal(copied, plain())
+        has(edit:GetText(), "|cff")
         assert.is_false(edit:HasFocus())
         assert.are.equal("Now paste it with Ctrl+V.", hint:GetText())
-        ns.Window.Copy()
+        ns.Window.CopyAs("github")
         edit:ClearFocus()
-        assert.are.equal(report, edit:GetText())
+        assert.are.equal(copied, plain())
         assert.are.equal("", hint:GetText())
     end)
 
@@ -232,9 +265,9 @@ describe("the window's copy formats", function()
         local session, ns = open(false)
         session.env.geterrorhandler()("Interface/AddOns/Lustre/A.lua:1: ours")
         session:flush()
-        session:script(ns.Window.Rows()[1], "OnClick", "LeftButton")
-        local edit = ns.Window.ReportBox()
+        session:script(problemRows(ns)[1], "OnClick", "LeftButton")
         ns.Window.Report()
+        local edit = ns.Window.ReportBox()
         local link = edit:GetText()
         assert.matches("^https://", link)
         session.env.geterrorhandler()("Interface/AddOns/Foo/C.lua:3: third")
@@ -248,7 +281,7 @@ describe("the window's copy formats", function()
     it("keep the copy while new errors arrive or keys are hit, and drop it for another problem", function()
         local session, ns = open(false)
         local edit = ns.Window.ReportBox()
-        ns.Window.Copy()
+        ns.Window.CopyAs("github")
         local copy = edit:GetText()
         session.env.geterrorhandler()("Interface/AddOns/Foo/C.lua:3: third")
         session:flush()
@@ -257,17 +290,17 @@ describe("the window's copy formats", function()
         session:type(edit, "oops")
         assert.are.equal(copy, edit:GetText())
         assert.is_true(edit._highlighted)
-        session:script(ns.Window.Rows()[1], "OnClick", "LeftButton")
+        session:script(problemRows(ns)[1], "OnClick", "LeftButton")
         assert.is_false(edit:HasFocus())
         has(edit:GetText(), "third")
-        hasNot(edit:GetText(), "## ")
-        ns.Window.Copy()
+        hasNot(edit:GetText(), "B.lua")
+        ns.Window.CopyAs("github")
         ns.Store.Clear()
         ns.Window.Refresh()
         assert.are.equal("", edit:GetText())
         local _, _, row = ns.Window.Chips()
         assert.is_false(row:IsShown())
-        ns.Window.Copy()
+        ns.Window.CopyAs("github")
         assert.are.equal("", edit:GetText())
         assert.are.equal(0, ns.Capture.internalErrors)
     end)

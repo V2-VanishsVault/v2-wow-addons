@@ -142,7 +142,7 @@ describe("another AddOn takes the slot", function()
         assert.is_nil(string.find(status, "|cffff6060", 1, true))
         assert.is_false(ns.Button.IsWarningShown())
         -- Opening the window re-checks the slot; still no chat line.
-        assert.are.same({}, chatMatching(session, "^.-Lightning Bug|r another AddOn"))
+        assert.are.same({}, chatMatching(session, "^.-Lightning Bug|r: another AddOn"))
     end)
 
     it("turns displaced into chained when an error comes through, and names the wrapper", function()

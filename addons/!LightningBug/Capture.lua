@@ -182,7 +182,7 @@ local function sayFault(text)
     if faultLines < FAULT_LINES_MAX then
         faultLines = faultLines + 1
         pcall(function()
-            DEFAULT_CHAT_FRAME:AddMessage("|cffffd35aLightning Bug|r " .. string.gsub(text, "|", "||"))
+            DEFAULT_CHAT_FRAME:AddMessage("|cffffd35aLightning Bug|r: " .. string.gsub(text, "|", "||"))
         end)
     end
 end
@@ -692,6 +692,7 @@ local function eventRecord(kind, tag, addon, detail)
         message = message,
         hidden = (not message) or nil,
         addon = who,
+        call = what,
         stack = readable(debugstack(3)),
         time = time(),
     })
@@ -789,17 +790,24 @@ function Capture.Drain()
     local started = debugprofilestop()
     local count = 0
     local firsts = 0 -- problems seen for the first time this session, the new ones included
+    -- Read once, whatever the number of errors: they all happened a frame ago.
+    local context
+    if Capture.Pending() > 0 and ns.Context then
+        local ok, now = Capture.Try("reading what was going on", ns.Context.Now)
+        context = ok and now or nil
+    end
     local record = take()
     while record do
         if admit(record) then
-            local ok, problem, isNew, firstNow = pcall(store.Add, record)
+            record.context = context
+            local ok, problem, isNew, firstNow, ignored = pcall(store.Add, record)
             if not ok then
                 notKept(record, problem)
-            elseif isNew then
+            elseif isNew and not ignored then
                 count = count + 1
                 fresh[count] = problem
             end
-            if ok and firstNow then
+            if ok and firstNow and not ignored then
                 firsts = firsts + 1
             end
         end

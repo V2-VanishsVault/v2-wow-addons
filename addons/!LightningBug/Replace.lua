@@ -1,7 +1,8 @@
 -- Replacing BugGrabber (ADR-0022). When BugGrabber is enabled it loads first, takes the game's one
 -- error handler slot and turns seterrorhandler off, so Lightning Bug is "blocked" (Capture.lua).
 -- This file names the blocker in plain words and, when the blocker is BugGrabber installed as its
--- own AddOn, turns it off (and BugSack, which needs it) for every character and reloads.
+-- own AddOn, turns it off (and BugSack, which needs it) for every character. The player then reloads:
+-- in the shared window in the same click (Welcome/Window.lua), elsewhere by typing /reload.
 --
 -- It never reads BugGrabber's data or events: only AddOn names, through C_AddOns. A copy of
 -- BugGrabber inside another AddOn, or an unknown blocker, gets an explanation and no fix, because
@@ -21,12 +22,9 @@
 --     DisableAddOn(i) with no character at all (Blizzard_AddOnList/AddonList.lua). warcraft.wiki.gg
 --     (API_C_AddOns.DisableAddOn) agrees: omitted means every character since patch 10.2.0.
 --   C_AddOns.SaveAddOns() writes the AddOn list now, as the AddOn list does when it closes.
---   C_UI.Reload() reloads the UI. Whether AddOn code may call it on Forever is an in-game check
---     (research 10, section 9). A blocked call is not a Lua error (pcall does not see it): the
---     game fires ADDON_ACTION_BLOCKED instead. So Run marks the fix as pending once the AddOn
---     list is saved. From then on every text asks the player to type /reload instead of offering
---     the fix again, and Capture.lua does not record our own blocked Reload() as a new bug; it
---     calls Replace.ReloadBlocked, which says so in chat.
+--   C_UI.Reload() is not called: the game refuses it from AddOn code, also in a click (ADR-0124).
+--     TurnOff marks the fix as pending once the AddOn list is saved. From then on every text asks
+--     the player to type /reload instead of offering the fix again.
 local _, ns = ...
 
 local Replace = {}
@@ -35,7 +33,7 @@ ns.Replace = Replace
 local BUGGRABBER, BUGSACK = "!BugGrabber", "BugSack"
 local SHOWN_AS = { [BUGGRABBER] = "BugGrabber", [BUGSACK] = "BugSack" }
 
--- Session only: the AddOns Run turned off, while the UI has not reloaded yet.
+-- Session only: the AddOns TurnOff turned off, while the UI has not reloaded yet.
 Replace.pending = nil
 
 --- Whether an AddOn is installed, enabled or not. Questions: the client may raise an error for an
@@ -141,7 +139,7 @@ function Replace.Explain()
     elseif Replace.CanFix() then
         advice = "Turn off "
             .. Replace.Names(list)
-            .. " for every character and reload: /lbug replace, or the button in the window. "
+            .. " for every character: /lbug replace, or the button in the window. Then type /reload. "
             .. "Until then only blocked actions and warnings are recorded."
     elseif blocker == "buggrabber-embedded" then
         advice = "Lightning Bug can't tell which AddOn carries the copy, so it turns nothing off. "
@@ -198,9 +196,10 @@ function Replace.WhyNot()
     return problem .. " " .. advice
 end
 
---- Turns off BugGrabber (and BugSack, when installed) for every character, saves the AddOn list
---- and reloads the UI. Returns true and the list, or false and why when it cannot fix the block.
-function Replace.Run()
+--- Turns off BugGrabber (and BugSack, when installed) for every character and saves the AddOn
+--- list. Returns true and the list, or false and why when it cannot fix the block. It says
+--- nothing: the shared window reloads the game in the same click.
+function Replace.TurnOff()
     if not Replace.CanFix() then
         return false, Replace.WhyNot()
     end
@@ -214,21 +213,22 @@ function Replace.Run()
     end
     local saved = ns.Capture.Try("saving the AddOn list", C_AddOns.SaveAddOns)
     Replace.pending = list
-    if ns.Say then
+    Replace.Refresh() -- the pending state, until the reload
+    return true, list, saved
+end
+
+--- The same for /lbug replace and the button in our window. Then chat asks for /reload.
+function Replace.Run()
+    local ok, list, saved = Replace.TurnOff()
+    if ok and ns.Say then
         ns.Say(
             "turned off "
                 .. Replace.Names(list)
                 .. (saved and " for every character and saved the AddOn list." or " for every character.")
-                .. " Reloading now; if the UI does not reload, type /reload."
+                .. " Type /reload to finish."
         )
     end
-    ns.Capture.expectReload = true
-    if C_UI and C_UI.Reload then
-        ns.Capture.Try("reloading the UI", C_UI.Reload)
-    end
-    -- Still here: the reload has not happened (yet). Show the pending state.
-    Replace.Refresh()
-    return true, list
+    return ok, list
 end
 
 --- Redraws what shows the blocker: the window, if open, and the button.

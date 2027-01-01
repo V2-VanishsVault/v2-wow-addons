@@ -11,6 +11,8 @@
 ## LoadSavedVariablesFirst: 1
 ## X-License: All Rights Reserved (see LICENSE), except Libs\LibStub (public domain), Libs\CallbackHandler-1.0 (BSD-style), Libs\LibDataBroker-1.1 (no license stated upstream) and Libs\LibDBIcon-1.0 (Ace3 Style BSD per its project page, All Rights Reserved per its .toc), see the files beside each
 ## X-Website: https://github.com/V2-VanishsVault/v2-wow-addons
+## X-LightningBug-Report: https://github.com/V2-VanishsVault/v2-wow-addons
+## X-LightningBug-Note: Say which settings you changed last.
 
 # Version.lua, then Capture.lua, come first: Capture installs the error handler before any other file can fail.
 Version.lua
@@ -25,13 +27,34 @@ Text.lua
 Highlight.lua
 Report.lua
 Formats.lua
+Authors.lua
 Store.lua
+Profile.lua
+Context.lua
+Slices.lua
 Replace.lua
+Globals.lua
+CVars.lua
 Button.lua
 Overview.lua
 Tiles.lua
+List.lua
+Look.lua
+Table.lua
+Graph.lua
+CopyDialog.lua
 Window.lua
+PageBugs.lua
+PageBlocks.lua
+PageGlobals.lua
+PageCVars.lua
+PagePerformance.lua
+PageSettings.lua
 Broker.lua
 MinimapButton.lua
 Slash.lua
 Init.lua
+# The window for the welcome, the news and the overlaps (ADR-0198). It stays last.
+Welcome\Window.lua
+Welcome\Words.lua
+Welcome\Offer.lua

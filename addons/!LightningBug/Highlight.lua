@@ -123,3 +123,37 @@ function Highlight.Report(text, colors)
     end
     return table.concat(out)
 end
+
+--- The same for a list of local variables, without a title.
+function Highlight.Locals(text, colors)
+    local out = {}
+    for line in string.gmatch(text .. "\n", "([^\n]*)\n") do
+        if #out > 0 then
+            out[#out + 1] = "\n"
+        end
+        colorLine(out, colors, line, true)
+    end
+    return table.concat(out)
+end
+
+--- The same for a message with its stack: the lines of `addon` in full color, the game's own dim, and those of
+--- other AddOns as plain text.
+function Highlight.Stack(text, colors, addon)
+    local out, inStack = {}, false
+    for line in string.gmatch(text .. "\n", "([^\n]*)\n") do
+        if #out > 0 then
+            out[#out + 1] = "\n"
+        end
+        local folder = inStack and ns.Text.FolderOf(line)
+        if line == "" then
+            inStack = true -- the message stands above the first empty line
+        elseif not inStack or folder and folder == addon then
+            colorLine(out, colors, line, false)
+        elseif folder and not string.find(folder, "^Blizzard_") then
+            out[#out + 1] = line
+        else
+            paint(out, colors, "dim", line)
+        end
+    end
+    return table.concat(out)
+end

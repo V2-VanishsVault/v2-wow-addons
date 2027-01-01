@@ -74,7 +74,7 @@ describe("Lightning Bug's Overview", function()
         ns.Window.Show(true)
         local overview = ns.Window.OverviewParts()
         assert.are.equal(1, overview:GetScale())
-        high = 900
+        high = 1200
         ns.Window.ShowOverview(true)
         assert.is_true(overview:GetScale() < 0.6)
     end)
@@ -85,7 +85,7 @@ describe("Lightning Bug's Overview", function()
         session.env.geterrorhandler()("Interface/AddOns/Bar/Core.lua:3: boom")
         session:flush()
         ns.Window.ShowOverview(false)
-        assert.is_true(string.find(ns.Window.Rows()[1].label:GetText(), "Bar", 1, true) ~= nil)
+        assert.are.equal("- Bar (1, 1 new)", ns.Window.Rows()[1].heading:GetText())
     end)
 
     it("lets the window work without the Overview's file", function()

@@ -5,7 +5,7 @@
 -- AddOns pass errors on, so /lbug status, the window and the tooltip say it quietly (ADR-0038).
 --
 -- At PLAYER_LOGIN (every login and /reload, once chat is ready) it prints one line with the
--- version, "Lightning Bug v1.2.3 loaded. /lbug shows errors." (ADR-0095), unless the player
+-- version, "Lightning Bug: v1.2.3 loaded. /lbug shows errors." (ADR-0095), unless the player
 -- turned it off with /lbug loadmessage off. It comes first, so the blocked line, the only other
 -- line Lightning Bug prints at login, follows it and reads as its detail. A development checkout
 -- shows "v0.0.0" as it is.
@@ -33,12 +33,17 @@ function ns.Announce()
     end
     if Capture.mode == "blocked" then
         announced = true
+        -- The shared window asks about it some seconds later, or the player wants BugGrabber (ADR-0198).
+        local lib = ns.ErrorsRow and LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
+        if ns.Replace.CanFix() and lib and lib.Settles(addonName, ns.ErrorsRow) then
+            return
+        end
         if ns.Replace.CanFix() then
             local _, list = ns.Replace.Detect()
             ns.Say(
                 "BugGrabber is blocking Lightning Bug, so Lua errors aren't caught. Type /lbug replace to turn off "
                     .. ns.Replace.Names(list)
-                    .. " for every character and reload, or click the bug."
+                    .. " for every character, or click the bug."
             )
         else
             ns.Say((ns.Replace.Explain()) .. " Click the bug or type /lbug status for more.")
@@ -82,14 +87,21 @@ frame:SetScript("OnEvent", function(_, event, name)
         -- account still replace them with <me> (ADR-0055).
         Store.RememberNames(ns.Report.CurrentNames())
         Capture.Check(nil, "login")
+        if ns.LoadWelcome then -- before the next reload, which would make a new player look like an old one
+            ns.LoadWelcome()
+        end
         ns.LoadMessage()
         ns.Announce()
         ns.Button.Update(0)
     elseif event == "PLAYER_ENTERING_WORLD" then
-        C_Timer.After(SOUND_DELAY, ns.Button.SoundReady)
+        C_Timer.After(SOUND_DELAY, function()
+            ns.Button.SoundReady()
+            ns.Button.CheckMotion() -- an error during loading lit the bug before DaylightUI could be asked
+        end)
     elseif event == "PLAYER_LEAVING_WORLD" then
         ns.Button.SoundWait()
     elseif event == "SAVED_VARIABLES_TOO_LARGE" and name == addonName then
+        ns.tooLarge = true -- this player is not new (Welcome/Offer.lua)
         ns.Say("the saved errors file was too large to load, so errors won't be saved this session. /lbug clear")
     end
 end)

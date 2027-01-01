@@ -1,5 +1,7 @@
--- The Report link (ADR-0055): a GitHub new-issue URL that opens our Bug report form
--- (.github/ISSUE_TEMPLATE/bug.yml) filled in from one problem, for the AddOns we make only.
+-- The Report links: a GitHub new-issue URL filled in from one problem. For the AddOns we make it opens our Bug
+-- report form (.github/ISSUE_TEMPLATE/bug.yml, ADR-0055). For any other repository (Report.RepoUrl) it has only
+-- a title and a text, because we do not know the fields of another author's form. Report.SearchUrl looks for the
+-- same error among a repository's issues.
 -- AddOn code cannot copy to the clipboard or open a browser, so the window puts this URL in its
 -- read-only copy box and the player copies and pastes it. Nothing is sent from the game.
 --
@@ -33,6 +35,7 @@ Report.TEMPLATE = "bug.yml"
 Report.ADDONS = {
     Lustre = "Lustre",
     GuideTandem = "Guide Tandem",
+    Sundry = "Sundry",
     ["!LightningBug"] = "Lightning Bug",
 }
 Report.MAX_URL = 8000 -- characters in the whole URL; browsers and GitHub refuse much longer ones
@@ -42,7 +45,8 @@ Report.TRIMMED = "(trimmed)"
 -- The same words as Text.Report: HIDDEN only for a message Capture marked secret.
 Report.HIDDEN = "(The game kept this message secret, so it can't be shown.)"
 Report.NO_MESSAGE = "(No message.)"
-Report.HEADING = "A link that opens a bug report on GitHub, filled in from this problem."
+Report.VERSION_MAX = 64 -- bytes: a .toc may hold anything there
+Report.SEARCH_MAX = 120 -- bytes of the error's words in a search
 
 --- The form's dropdown label for the problem's AddOn, or nil when it is not one of ours. Only
 --- problem.addon counts: problem.lib (an embedded library copy) never does (ADR-0055).
@@ -102,7 +106,7 @@ function Report.Version(folder)
     local ok, value = pcall(C_AddOns.GetAddOnMetadata, folder, "Version")
     value = ok and readable(value) or nil
     if value and value ~= "" then
-        return value
+        return Report.Cut(value, Report.VERSION_MAX)
     end
     return "unknown"
 end
@@ -146,28 +150,31 @@ function Report.Cut(s, max)
     return string.sub(s, 1, stop)
 end
 
-local function query(params)
+local function query(address, params)
     local parts = {}
     for i, pair in ipairs(params) do
         parts[i] = pair[1] .. "=" .. Report.Encode(pair[2])
     end
-    return Report.URL .. "?" .. table.concat(parts, "&")
+    return address .. "?" .. table.concat(parts, "&")
 end
 
---- The URL for one problem (nil when it is not one of ours). `names`, and always Report.Names(),
---- are replaced with <me>. Longer than MAX_URL: stack lines go first, from the bottom, then the
---- message is cut; each trim says "(trimmed)".
-function Report.Url(problem, names)
-    local label = Report.Label(problem)
-    if not label then
-        return nil
-    end
+-- Every name to replace: always Report.Names(), and `names` too.
+local function allNames(names)
     local all = Report.Names()
     for _, name in ipairs(names or {}) do
         all[#all + 1] = name
     end
-    local Formats = ns.Formats
-    local parts = Formats.Parts(problem, all)
+    return all
+end
+
+-- The link for a problem that is no longer than MAX_URL: stack lines go first, from the bottom, then the message
+-- is cut; each trim says "(trimmed)". address and params(parts, said) make the link. Nil when the game keeps
+-- something in it secret.
+local function link(problem, names, said, address, params)
+    local all = allNames(names)
+    local parts = ns.Formats.Parts(problem, all)
+    said = readable(said)
+    said = said and string.find(said, "%S") and ns.Text.Scrub(ns.Text.Escape(said), all) or nil
 
     local message, messageTrimmed = parts.message, false
     local lines, stackTrimmed = {}, false
@@ -186,14 +193,7 @@ function Report.Url(problem, names)
             stack = stack == "" and Report.TRIMMED or (stack .. "\n" .. Report.TRIMMED)
         end
         parts.stack = stack ~= "" and stack or nil
-        return query({
-            { "template", Report.TEMPLATE },
-            { "title", Report.Cut(label .. ": " .. parts.words, Report.TITLE_MAX) },
-            { "addon", label },
-            { "addon-version", Report.Version(readable(problem.addon)) },
-            { "client", Report.Client() },
-            { "what", Formats.Markdown(parts, { expected = true }) },
-        })
+        return query(address, params(parts, said))
     end
 
     local url = build()
@@ -217,16 +217,56 @@ function Report.Url(problem, names)
     return url
 end
 
---- What to do with the link, for a Mac client (isMac) or any other.
-function Report.Hint(isMac)
-    return "Press "
-        .. (isMac and "Command+C" or "Ctrl+C")
-        .. " to copy it, then paste it into your browser's address bar. Check the form, add your steps, "
-        .. "and submit. Nothing is sent until you submit, and you need a GitHub account."
+--- The URL of our own bug form for one problem (nil when it is not one of ours). `names`, and always
+--- Report.Names(), are replaced with <me>. said: what the player was doing, or nil.
+function Report.Url(problem, names, said)
+    local label = Report.Label(problem)
+    if not label then
+        return nil
+    end
+    return link(problem, names, said, Report.URL, function(parts, words)
+        return {
+            { "template", Report.TEMPLATE },
+            { "title", Report.Cut(label .. ": " .. parts.words, Report.TITLE_MAX) },
+            { "addon", label },
+            { "addon-version", Report.Version(readable(problem.addon)) },
+            { "client", Report.Client() },
+            { "what", ns.Formats.Markdown(parts, { expected = true, said = words }) },
+        }
+    end)
 end
 
---- Report.Hint for this client (Ctrl+C when IsMacClient is missing).
-function Report.ClientHint()
-    local isMac = type(IsMacClient) == "function" and IsMacClient() == true
-    return Report.Hint(isMac)
+--- The URL of a new issue in any repository on GitHub, as Report.Url: a title and a text, never the locals.
+function Report.RepoUrl(owner, repository, problem, names, said)
+    local address = "https://github.com/" .. owner .. "/" .. repository .. "/issues/new"
+    return link(problem, names, said, address, function(parts, words)
+        return {
+            { "title", Report.Cut(parts.words, Report.TITLE_MAX) },
+            { "body", ns.Formats.Markdown(parts, { doing = true, expected = true, said = words }) },
+        }
+    end)
+end
+
+--- The URL that looks for a problem's words among a repository's issues. Only letters, digits, dots and low
+--- lines: GitHub reads other signs as commands.
+function Report.SearchUrl(owner, repository, problem, names)
+    local words = ns.Formats.Parts(problem, allNames(names)).words
+    words = string.gsub(words, "<me>", " ")
+    words = string.gsub(words, "[^A-Za-z0-9_%.\128-\255]+", " ")
+    words = string.match(Report.Cut(words, Report.SEARCH_MAX), "^%s*(.-)%s*$")
+    local address = "https://github.com/" .. owner .. "/" .. repository .. "/issues"
+    return query(address, { { "q", "is:issue " .. words } })
+end
+
+--- What Formats.Make needs for a copy of `problem`. said: what the player was doing. locals: put them in.
+function Report.Info(problem, said, locals)
+    local version = problem.addon and Report.Version(problem.addon)
+    return {
+        game = ns.Client.Summary() .. ", Lightning Bug " .. ns.VERSION,
+        version = version ~= "unknown" and version or nil,
+        names = Report.Names(),
+        full = true,
+        locals = locals == true,
+        said = said,
+    }
 end

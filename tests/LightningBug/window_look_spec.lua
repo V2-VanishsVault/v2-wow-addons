@@ -35,7 +35,7 @@ local function checkWorks(session, ns)
     local shown = string.gsub(string.gsub(edit:GetText(), "|cff%x%x%x%x%x%x", ""), "|r", "") -- without its colors
     assert.is_true(string.find(shown, "attempt to index a nil value", 1, true) ~= nil)
     ns.Window.Copy()
-    assert.is_true(edit:HasFocus())
+    assert.is_true((ns.Window.ReportBox()):HasFocus())
     session:script(ns.Window.CloseButton(), "OnClick", "LeftButton")
     assert.is_false(ns.Window.IsShown())
 end
@@ -106,7 +106,7 @@ describe("the window in DaylightUI's look", function()
         assert.are.equal("Interface\\AddOns\\!LightningBug\\Media\\icon.png", parts.bug:GetTexture())
         assert.are.equal(parts.bug, (select(2, parts.title:GetPoint(1)))) -- the bug stands before the title
         assert.is_nil(dui.calls.For)
-        assert.is_nil(ns.Window.styleError)
+        assert.is_nil(ns.Look.error)
         assert.is_nil(ns.Window.StyleProblem())
         assert.is_nil(string.find(statusText(session), "DaylightUI", 1, true))
         checkWorks(session, ns)
@@ -114,22 +114,29 @@ describe("the window in DaylightUI's look", function()
     end)
 
     it("makes every button with API.Button, Copy the main one and the dangerous ones red", function()
-        local _, ns, dui = open(true)
-        assert.are.equal(7, dui.calls.Button)
+        local session, ns, dui = open(true)
+        -- Fix, Session / all, Clear all, Keep locals, Ignore, Pin, Report, Copy and About, and the three of the
+        -- Overview: Welcome, What's new and Overlaps.
+        assert.are.equal(12, dui.calls.Button)
         assert.are.equal(1, dui.calls.MainButton)
         assert.is_true(dui.buttons.Copy.main)
-        assert.are.same({ "BOTTOMRIGHT", -12, 12 }, { dui.buttons.Copy:GetPoint(1) })
-        for _, label in ipairs({ "Clear all", "Turn off BugGrabber and reload" }) do
+        local point, _, _, x, y = dui.buttons.Copy:GetPoint(1)
+        assert.are.equal("BOTTOMLEFT", point)
+        assert.are.equal(980 - 12, x + dui.buttons.Copy:GetWidth()) -- it ends at the right edge
+        assert.are.equal(12, y)
+        for _, label in ipairs({ "Clear all", "Turn off BugGrabber" }) do
             assert.are.same(dui.colors.BAD, rgb(dui.buttons[label].text, "_textColor"), label)
         end
         assert.are.equal(ns.Window.ReportButton(), dui.buttons.Report)
+        dui.buttons["Clear all"]:Click()
+        session.world.now = session.world.now + 1
         dui.buttons["Clear all"]:Click()
         assert.are.equal(0, #ns.Store.Data().problems)
     end)
 
     it("lights the row under the mouse and marks the picked one in the accent", function()
         local session, ns, dui = open(true)
-        local row = ns.Window.Rows()[1]
+        local row = ns.Window.Rows()[2] -- below the heading
         assert.is_true(row.selectedBg:IsShown())
         assert.are.same({ 0.6, 0.3, 0.9, 0.18 }, row.selectedBg._vertex)
         assert.is_false(row.hover:IsShown())
@@ -141,7 +148,7 @@ describe("the window in DaylightUI's look", function()
         dui.fail("Light")
         session:script(row, "OnEnter")
         assert.is_true(row.hover:IsShown())
-        assert.matches("Light", ns.Window.styleCall)
+        assert.matches("Light", ns.Look.errorCall)
     end)
 
     it("scrolls the list three rows a notch, and the report, through its scroll pills", function()
@@ -151,23 +158,24 @@ describe("the window in DaylightUI's look", function()
             end
             s:flush()
         end)
+        ns.Store.Set("group", false)
+        ns.Window.Refresh()
         assert.are.equal(2, #dui.scrolls)
         local list = dui.scrolls[1].opts
-        assert.are.same({ 0, 6, 15 }, { list.read() }) -- 21 problems, 15 rows
+        assert.are.same({ 0, 3, 18 }, { list.read() }) -- 21 problems, 18 rows
         local rows = ns.Window.Rows()
         local fourth = rows[4].problem
         session:script(ns.Window.Frame(), "OnMouseWheel", -1)
         assert.are.equal(fourth, rows[1].problem)
         session:script(ns.Window.Frame(), "OnMouseWheel", -1)
-        session:script(ns.Window.Frame(), "OnMouseWheel", -1)
-        assert.are.same({ 6, 6, 15 }, { list.read() })
+        assert.are.same({ 3, 3, 18 }, { list.read() })
         list.write(2.4) -- a glide passes values between rows
-        assert.are.same({ 2, 6, 15 }, { list.read() })
+        assert.are.same({ 2, 3, 18 }, { list.read() })
         -- A pill that breaks leaves the wheel working.
         dui.scrolls[1].Wheel = nil
         session:script(ns.Window.Frame(), "OnMouseWheel", 1)
-        assert.are.same({ 0, 6, 15 }, { list.read() })
-        assert.are.equal("API.Scroll", ns.Window.styleCall)
+        assert.are.same({ 0, 3, 18 }, { list.read() })
+        assert.are.equal("API.Scroll", ns.Look.errorCall)
 
         local edit = ns.Window.ReportBox()
         local scroll = edit:GetParent()
@@ -202,7 +210,7 @@ describe("the window in DaylightUI's look", function()
             dui.fire("StyleChanged")
             assert.are.same({ session.env.STANDARD_TEXT_FONT, 12, "" }, edit._font)
         end
-        assert.is_nil(ns.Window.styleError)
+        assert.is_nil(ns.Look.error)
     end)
 
     it("moves the report box below the texts above it when a larger text scale needs the room", function()
@@ -216,12 +224,14 @@ describe("the window in DaylightUI's look", function()
             return -y
         end
         local function needed()
-            return meaning:GetStringHeight() + 8 + facts.height
+            local _, _, _, _, y = meaning:GetPoint(1)
+            return meaning:GetStringHeight() + 8 + facts.height - y
         end
-        assert.are.equal(104, top())
+        local first = top()
+        assert.is_true(first >= needed())
         dui.scale = 1.6
         dui.fire("StyleChanged")
-        assert.is_true(needed() > 104)
+        assert.is_true(top() > first)
         assert.is_true(top() >= needed())
         -- Reopened: the same place. The box keeps some height however tall the texts get.
         ns.Window.Hide()
@@ -229,17 +239,19 @@ describe("the window in DaylightUI's look", function()
         assert.is_true(top() >= needed())
         dui.scale = 4
         dui.fire("StyleChanged")
-        assert.are.equal(414 - 72 - 100, top())
+        assert.is_true(box:GetHeight() >= 100)
+        assert.is_true(ns.Window.Frame():GetHeight() > 660)
         dui.scale = 1
         dui.fire("StyleChanged")
-        assert.are.equal(104, top())
-        assert.is_nil(ns.Window.styleError)
+        assert.are.equal(first, top())
+        assert.are.equal(660, ns.Window.Frame():GetHeight())
+        assert.is_nil(ns.Look.error)
     end)
 
     it("keeps the report readable whatever colors a theme picks", function()
         local _, ns, dui = open(true)
         local edit = ns.Window.ReportBox()
-        local _, parts = ns.Window.Look()
+        local back = ns.Window.Page("bugs").box.back
         assert.are.same(dui.colors.TEXT, rgb(edit, "_textColor"))
         for _, theme in ipairs({
             { text = { 0.9, 0.9, 0.9 }, card = { 0.95, 0.95, 0.9 } },
@@ -249,7 +261,7 @@ describe("the window in DaylightUI's look", function()
             dui.colors.TEXT = theme.text
             dui.cards.card = { theme.card[1], theme.card[2], theme.card[3], 0.1 }
             dui.fire("StyleChanged")
-            assert.are.same({ theme.card[1], theme.card[2], theme.card[3], 1 }, parts.reportBack._vertex)
+            assert.are.same({ theme.card[1], theme.card[2], theme.card[3], 1 }, back._vertex)
             assert.is_true(contrast(rgb(edit, "_textColor"), theme.card) >= 4.5)
         end
     end)
@@ -259,18 +271,20 @@ describe("the window in DaylightUI's look", function()
         local notice, text, fix = ns.Window.Notice()
         assert.is_true(notice:IsShown())
         assert.matches("BugGrabber", text:GetText())
-        assert.are.equal(2, #dui.skins) -- skinned again once the window grew for the notice
+        assert.are.equal(1, #dui.skins) -- the window has the room, so nothing changed its size
         ns.Window.Refresh()
-        assert.are.equal(2, #dui.skins)
-        assert.are.equal("Turn off BugGrabber and reload", fix.text:GetText())
+        assert.are.equal(1, #dui.skins)
+        assert.are.equal("Turn off BugGrabber", fix.text:GetText())
         session:script(fix, "OnClick", "LeftButton")
         assert.matches("again", fix.text:GetText())
         assert.are.equal(0, #session.world.addonCalls)
         session:flush() -- the question times out
-        assert.are.equal("Turn off BugGrabber and reload", fix.text:GetText())
+        assert.are.equal("Turn off BugGrabber", fix.text:GetText())
         session:script(fix, "OnClick", "LeftButton")
+        session.world.now = session.world.now + 1
         session:script(fix, "OnClick", "LeftButton")
-        assert.is_true(session.world.reloadRequested)
+        assert.is_nil(session.world.reloadRequested)
+        assert.are.equal(2, #session.world.addonCalls)
         assert.are.equal(0, ns.Capture.internalErrors)
     end)
 end)
@@ -320,7 +334,7 @@ describe("the plain window", function()
             local session, ns, dui = open(version)
             assert.are.equal("plain", (ns.Window.Look()))
             assert.are.equal(0, dui.total())
-            assert.is_nil(ns.Window.styleError)
+            assert.is_nil(ns.Look.error)
             local text = statusText(session)
             assert.matches("plain look", text)
             assert.is_true(string.find(text, "its API is " .. version.major .. "." .. version.minor, 1, true) ~= nil)
@@ -345,8 +359,8 @@ describe("the plain window", function()
                 end)
                 local what = name .. " after " .. after
                 assert.are.equal("plain", (ns.Window.Look()), what)
-                assert.are.equal("API." .. name, ns.Window.styleCall, what)
-                assert.are.equal("test failure in " .. name, ns.Window.styleError, what)
+                assert.are.equal("API." .. name, ns.Look.errorCall, what)
+                assert.are.equal("test failure in " .. name, ns.Look.error, what)
                 assert.is_true(onlyOneWindow(session, ns), what)
                 local expected = "the window uses its plain look because DaylightUI's API."
                     .. name
@@ -421,8 +435,8 @@ describe("the plain window", function()
                 dui.API[case[1]] = case[2]
             end)
             assert.are.equal("plain", (ns.Window.Look()), case[1])
-            assert.are.equal("API." .. case[1], ns.Window.styleCall)
-            assert.are.equal(case[3], ns.Window.styleError)
+            assert.are.equal("API." .. case[1], ns.Look.errorCall)
+            assert.are.equal(case[3], ns.Look.error)
             checkWorks(session, ns)
         end
     end)
@@ -436,7 +450,7 @@ describe("after the window is built", function()
         end
         dui.fire("StyleChanged")
         assert.are.equal("daylight", (ns.Window.Look()))
-        assert.are.equal("API.Colors", ns.Window.styleCall)
+        assert.are.equal("API.Colors", ns.Look.errorCall)
         assert.matches("the window works, but", statusText(session))
         assert.is_true((pcall(ns.Window.Refresh)))
         ns.Window.Hide()
@@ -506,10 +520,12 @@ describe("Copy", function()
     it("selects all of the report, focuses the box and asks for the copy key, without Escape", function()
         for _, with in ipairs({ false, true }) do
             local session, ns = open(with)
-            local edit, hint = ns.Window.ReportBox()
+            local edit = ns.Window.ReportBox()
+            local hint
             session:script(ns.Window.Frame(), "OnMouseWheel", 0) -- nothing else focuses the box
             assert.is_false(edit:HasFocus())
             ns.Window.Copy()
+            edit, hint = ns.Window.ReportBox()
             assert.is_true(edit:HasFocus())
             assert.is_true(edit._highlighted)
             assert.are.same({}, edit._highlight) -- no range: all of the text
@@ -526,9 +542,9 @@ describe("Copy", function()
         local ns = session.ns[ADDON]
         ns.Window.Show()
         session:flush()
-        local edit = ns.Window.ReportBox()
         assert.is_true(ns.Window.ReportButton():IsShown())
         ns.Window.Report()
+        local edit = ns.Window.ReportBox()
         assert.matches("^https://", edit:GetText())
         ns.Window.Copy()
         assert.matches("^## Lustre: `boom`\n", edit:GetText())
@@ -547,13 +563,15 @@ describe("Copy", function()
 end)
 
 describe("Escape", function()
-    it("closes the window from the report box", function()
+    it("closes the dialog and then the window from the report box", function()
         local session, ns = open()
         ns.Window.Copy()
         local edit = ns.Window.ReportBox()
         session:script(edit, "OnEscapePressed")
-        assert.is_false(ns.Window.IsShown())
         assert.is_false(edit:HasFocus())
+        assert.is_true(ns.Window.IsShown())
+        session:key(ns.Window.Frame(), "ESCAPE")
+        assert.is_false(ns.Window.IsShown())
     end)
 
     it("closes the window from its own keyboard and lets every other key reach the game", function()

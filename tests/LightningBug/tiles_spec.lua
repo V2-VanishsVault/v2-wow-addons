@@ -46,9 +46,18 @@ end
 local function shownRows(ns)
     local n = 0
     for _, row in ipairs(ns.Window.Rows()) do
-        n = n + (row:IsShown() and 1 or 0)
+        n = n + (row:IsShown() and row.problem and 1 or 0)
     end
     return n
+end
+
+--- The list's rows with a problem, without the headings of the groups.
+local function problemRows(ns)
+    local out = {}
+    for _, row in ipairs(ns.Window.Rows()) do
+        out[#out + 1] = row:IsShown() and row.problem and row or nil
+    end
+    return out
 end
 
 local function tip(session, tile)
@@ -99,7 +108,7 @@ for _, styled in ipairs({ false, true }) do
             assert.are.equal("", hidden:GetText())
             top.tiles.blocked:Click()
             assert.are.equal(1, shownRows(ns))
-            assert.are.equal("Baz", ns.Window.Rows()[1].problem.addon)
+            assert.are.equal("Baz", problemRows(ns)[1].problem.addon)
             assert.is_true(top.tiles.blocked.picked:IsShown())
             assert.is_false(top.tiles.error.picked:IsShown())
             assert.are.equal("2 hidden by the filter", hidden:GetText())
@@ -120,7 +129,7 @@ for _, styled in ipairs({ false, true }) do
             local top = ns.Window.Tiles()
             local edit = ns.Window.ReportBox()
             top.tiles.blocked:Click()
-            ns.Window.Copy()
+            ns.Window.CopyAs("github")
             local copy = edit:GetText()
             session.env.geterrorhandler()("Interface/AddOns/New/A.lua:1: new one")
             session:flush()
@@ -131,7 +140,7 @@ for _, styled in ipairs({ false, true }) do
             assert.are.equal(copy, edit:GetText()) -- the copy under way stays
             assert.is_true(edit:HasFocus())
             top.tiles.blocked:Click()
-            assert.are.equal("New", ns.Window.Rows()[1].problem.addon)
+            assert.are.equal("New", problemRows(ns)[1].problem.addon)
             assert.are.equal(4, shownRows(ns))
         end)
 
@@ -152,7 +161,7 @@ for _, styled in ipairs({ false, true }) do
                     end
                 end
             end
-            assert.is_true(ns.Window.Rows()[1]:IsVisible())
+            assert.is_true(problemRows(ns)[1]:IsVisible())
             ns.Window.Refresh()
             assert.are.equal("3 hidden (1 new) by the filter", hidden:GetText())
             assert.are.equal(1, ns.Store.UnreadCount())
@@ -249,9 +258,9 @@ for _, styled in ipairs({ false, true }) do
         it("say the picked problem's facts, the whole of them in the tooltips", function()
             local session, ns = open(styled)
             local _, facts = ns.Window.Tiles()
-            session:script(ns.Window.Rows()[3], "OnClick", "LeftButton")
+            session:script(problemRows(ns)[3], "OnClick", "LeftButton")
             assert.are.same({ "AddOn", "Where", "Seen", "First", "Last" }, labels(facts))
-            local problem = ns.Window.Rows()[3].problem
+            local problem = problemRows(ns)[3].problem
             local at = session.env.date("%H:%M", problem.first)
             assert.are.same({ "Foo", "Core.lua:12", "3", at, at }, values(facts))
             has(tip(session, facts.tiles.where), "Foo/Core.lua, line 12")
@@ -313,6 +322,8 @@ describe("an empty list", function()
         for _, f in ipairs(session.world.frames) do
             if f.text and type(f.text) == "table" and f.text.GetText and f.text:GetText() == "Clear all" then
                 f:Click()
+                session.world.now = session.world.now + 1
+                f:Click()
             end
         end
         assert.are.equal(0, #ns.Store.Problems("all"))
@@ -338,7 +349,11 @@ describe("the Catching tile", function()
 
     it("says Paused, and a line under the tiles says why and what to do", function()
         local session, ns = open(false)
-        local before = ns.Window.Frame():GetHeight()
+        local page = ns.Window.Page("bugs")
+        local function searchTop()
+            return -(select(5, page.search:GetPoint(1)))
+        end
+        local before = searchTop()
         ns.Capture.maybePaused = true
         ns.Capture.dropped = 7
         ns.Window.Refresh()
@@ -348,7 +363,7 @@ describe("the Catching tile", function()
         local note = ns.Window.Note():GetText()
         has(note, "may have paused error reporting: /reload")
         has(note, "7 lost in a flood")
-        assert.is_true(ns.Window.Frame():GetHeight() > before) -- the window makes room for it
+        assert.is_true(searchTop() > before) -- the list makes room for it
     end)
 end)
 
@@ -487,10 +502,9 @@ describe("the room for the tiles", function()
         checkPlaces(places, 300)
     end)
 
-    it("grows the window at every text scale DaylightUI has, and cuts no label or count", function()
+    it("wraps at every text scale DaylightUI has, and cuts no label or count", function()
         local _, styled, dui = open(true)
         local top, facts = styled.Window.Tiles()
-        local base = styled.Window.Frame():GetHeight()
         for _, scale in ipairs({ 0.7, 1, 1.1, 1.3, 1.6 }) do
             dui.scale = scale
             dui.fire("StyleChanged")
@@ -505,10 +519,10 @@ describe("the room for the tiles", function()
                     assert.is_true(tile:GetHeight() >= texts)
                 end
             end
-            -- The list keeps its room below them, and the window stays on a screen 768 high.
-            local height = styled.Window.Frame():GetHeight()
-            assert.are.equal(base + math.max(0, top.height - 46), height)
-            assert.is_true(height <= 768 - 72 - 20) -- with the notice and a note too
+            -- The list begins below them, and the window keeps its size.
+            local _, _, _, _, y = styled.Window.Page("bugs").search:GetPoint(1)
+            assert.are.equal(top.height + 8, -y)
+            assert.are.equal(660, styled.Window.Frame():GetHeight())
         end
         assert.are.equal(0, styled.Capture.internalErrors)
     end)
@@ -535,10 +549,10 @@ describe("a failure in the tiles", function()
         has(info:GetText(), "AddOn: ")
         has(ns.Window.Note():GetText(), "Session 1:")
         assert.is_nil((ns.Window.Tiles()))
-        assert.are.equal("Baz", ns.Window.Rows()[ns.Capture.internalErrors > 0 and 2 or 1].problem.addon)
+        assert.are.equal("Baz", problemRows(ns)[ns.Capture.internalErrors > 0 and 2 or 1].problem.addon)
         session.env.geterrorhandler()("Interface/AddOns/After/A.lua:1: still caught")
         session:flush()
-        assert.are.equal("After", ns.Window.Rows()[1].problem.addon)
+        assert.are.equal("After", problemRows(ns)[1].problem.addon)
         ns.Window.Copy()
         assert.is_true((ns.Window.ReportBox()):HasFocus())
         assert.are.equal(0, #session.world.timers)
@@ -606,8 +620,8 @@ describe("the tiles in a fight", function()
     end)
 end)
 
-describe("the Report link", function()
-    it("takes the facts' place, and gives it back", function()
+describe("the copy dialog", function()
+    it("takes the place of the whole page, and gives it back", function()
         local session = Harness.new()
         session:boot({ ADDON })
         session.env.geterrorhandler()("Interface/AddOns/Lustre/A.lua:1: ours")
@@ -615,13 +629,12 @@ describe("the Report link", function()
         local ns = session.ns[ADDON]
         ns.Window.Show()
         local _, facts = ns.Window.Tiles()
-        local _, info = ns.Window.Details()
+        assert.is_true(facts.frame:IsVisible())
         ns.Window.Report()
-        assert.is_false(facts.frame:IsShown())
-        assert.is_true(info:GetText() ~= "")
-        ns.Window.Copy()
-        assert.is_true(facts.frame:IsShown())
-        assert.are.equal("", info:GetText())
+        assert.is_false(facts.frame:IsVisible())
+        ns.Window.Escape()
+        assert.is_true(facts.frame:IsVisible())
+        assert.is_true(ns.Window.IsShown())
     end)
 end)
 

@@ -137,7 +137,7 @@ describe("installing the handler", function()
 end)
 
 describe("turning BugGrabber off", function()
-    it("turns off BugGrabber and BugSack for every character, saves the list, then reloads", function()
+    it("turns off BugGrabber and BugSack for every character, saves the list, and asks for /reload", function()
         local session, ns = boot("standalone", { "BugSack" })
         local blocker, list = ns.Replace.Detect()
         assert.are.equal("buggrabber", blocker)
@@ -151,9 +151,17 @@ describe("turning BugGrabber off", function()
             { "DisableAddOn", "!BugGrabber", 1 },
             { "DisableAddOn", "BugSack", 1 },
             { "SaveAddOns" },
-            { "Reload" },
         }, session.world.addonCalls)
-        assert.are.equal(1, #chatMatching(session, "turned off BugGrabber and BugSack for every character"))
+        assert.are.equal(1, #chatMatching(session, "turned off BugGrabber and BugSack for every character.*/reload"))
+    end)
+
+    it("says nothing in chat for the shared window, which reloads in the same click", function()
+        local session, ns = boot("standalone", { "BugSack" })
+        local from = #session:chat() + 1
+        assert.is_true((ns.Replace.TurnOff()))
+        assert.are.equal(0, #chatMatching(session, ".", from))
+        assert.are.equal(3, #session.world.addonCalls)
+        assert.is_false(ns.Replace.CanFix())
     end)
 
     it("turns off only BugGrabber when BugSack is not installed", function()
@@ -162,7 +170,6 @@ describe("turning BugGrabber off", function()
         assert.are.same({
             { "DisableAddOn", "!BugGrabber", 1 },
             { "SaveAddOns" },
-            { "Reload" },
         }, session.world.addonCalls)
     end)
 
@@ -240,28 +247,20 @@ describe("turning BugGrabber off", function()
         assert.are.equal(1, #chatMatching(session, "Turned off BugGrabber and BugSack.*/reload", from))
     end)
 
-    it("does not record its own blocked reload as a new bug, and says to type /reload", function()
-        for _, how in ipairs({ "blocked", "forbidden" }) do
-            local session, ns = boot("standalone")
-            session.world.reloadBlocked = how
-            session.world.reloadCaller = ADDON
-            assert.is_true((ns.Replace.Run()))
-            session:flush()
-            assert.is_true(ns.Capture.reloadBlocked)
-            assert.are.equal(0, #ns.Store.Problems())
-            assert.are.equal(0, ns.Store.Stats().errors)
-            assert.are.equal(1, #chatMatching(session, "didn't let Lightning Bug reload.*/reload"))
-            local from = #session:chat() + 1
-            slash(session, "status")
-            assert.are.equal(1, #chatMatching(session, "game blocked Lightning Bug's reload", from))
-        end
+    it("never asks the game to reload", function()
+        local session, ns = boot("standalone")
+        session.world.reloadBlocked = "blocked"
+        session.world.reloadCaller = ADDON
+        assert.is_true((ns.Replace.Run()))
+        session:flush()
+        assert.is_nil(session.world.reloadRequested)
+        assert.are.equal(0, #ns.Store.Problems())
     end)
 
     it("still records a blocked reload from another AddOn", function()
         local session, ns = boot("standalone")
-        session.world.reloadBlocked = "blocked"
-        session.world.reloadCaller = "Other"
         ns.Replace.Run()
+        session:fire("ADDON_ACTION_BLOCKED", "Other", "Reload()")
         session:flush()
         assert.is_false(ns.Capture.reloadBlocked)
         assert.are.equal(1, #ns.Store.Problems())
@@ -310,8 +309,8 @@ describe("turning BugGrabber off", function()
     it("runs at once from /lbug replace", function()
         local session = boot("standalone", { "BugSack" })
         slash(session, "replace")
-        assert.is_true(session.world.reloadRequested)
-        assert.are.equal(4, #session.world.addonCalls)
+        assert.is_nil(session.world.reloadRequested)
+        assert.are.equal(3, #session.world.addonCalls)
     end)
 
     it("explains from /lbug replace when it cannot fix the block", function()
@@ -368,7 +367,7 @@ describe("what the player sees while blocked", function()
                 slash(session, command)
             end
             assert.is_true(#session:chat() > 0)
-            assert.are.same({}, chatMatching(session, "Lightning Bug|r Lightning Bug"))
+            assert.are.same({}, chatMatching(session, "Lightning Bug|r: Lightning Bug"))
         end
     end)
 
@@ -424,14 +423,17 @@ describe("what the player sees while blocked", function()
         assert.matches("BugGrabber holds the game's only error handler slot", text:GetText())
         assert.matches("Turn off BugGrabber and BugSack", text:GetText())
         assert.is_true(fix:IsShown())
-        assert.are.equal("Turn off BugGrabber and reload", fix:GetText())
+        assert.are.equal("Turn off BugGrabber", fix:GetText())
         session:script(fix, "OnClick", "LeftButton")
         assert.matches("again", fix:GetText())
         noCalls(session)
+        session:script(fix, "OnClick", "LeftButton") -- the end of a double click
+        noCalls(session)
+        session.world.now = session.world.now + 1
         session:script(fix, "OnClick", "LeftButton")
-        assert.is_true(session.world.reloadRequested)
-        assert.are.equal(4, #session.world.addonCalls)
-        -- Still here (the reload did not happen): the notice asks for /reload, with no button.
+        assert.is_nil(session.world.reloadRequested)
+        assert.are.equal(3, #session.world.addonCalls)
+        -- The notice asks for /reload, with no button.
         assert.is_false(fix:IsShown())
         assert.matches("/reload", text:GetText())
     end)
@@ -444,7 +446,7 @@ describe("what the player sees while blocked", function()
         assert.matches("again", fix:GetText())
         ns.Window.Hide()
         ns.Window.Show()
-        assert.are.equal("Turn off BugGrabber and reload", fix:GetText())
+        assert.are.equal("Turn off BugGrabber", fix:GetText())
         session:script(fix, "OnClick", "LeftButton")
         noCalls(session)
         assert.matches("again", fix:GetText())
@@ -456,7 +458,7 @@ describe("what the player sees while blocked", function()
         local _, _, fix = ns.Window.Notice()
         session:script(fix, "OnClick", "LeftButton")
         session:flush() -- the confirmation timer runs out
-        assert.are.equal("Turn off BugGrabber and reload", fix:GetText())
+        assert.are.equal("Turn off BugGrabber", fix:GetText())
         session:script(fix, "OnClick", "LeftButton")
         noCalls(session)
         assert.matches("again", fix:GetText())

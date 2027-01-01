@@ -1,6 +1,6 @@
--- Lightning Bug's Report link (ADR-0055): only for our AddOns, the URL's exact shape and
+-- Lightning Bug's Report link (ADR-0055): our AddOns' form, the URL's exact shape and
 -- percent-encoding, the Markdown in it, trimming under the limit without splitting a UTF-8
--- character, no locals or names, secrets never used, and the Mac and other hints. The window's Report button is tested
+-- character, no locals or names, and secrets never used. The window's Report button is tested
 -- here too, in the plain window and in DaylightUI's look.
 
 local Daylight = dofile("tests/LightningBug/daylight_fake.lua")
@@ -46,7 +46,7 @@ end
 describe("which problems can be reported", function()
     it("is our AddOns, surely or likely blamed", function()
         local Report = report()
-        for _, folder in ipairs({ "Lustre", "GuideTandem", ADDON }) do
+        for _, folder in ipairs({ "Lustre", "GuideTandem", "Sundry", ADDON }) do
             assert.is_true(Report.CanReport({ addon = folder, sure = true }), folder)
             assert.is_true(Report.CanReport({ addon = folder, sure = false }), folder .. " (likely)")
         end
@@ -365,23 +365,6 @@ describe("trimming", function()
     end)
 end)
 
-describe("the hint", function()
-    it("asks for Command+C on a Mac and Ctrl+C elsewhere", function()
-        local Report, session = report()
-        assert.matches(
-            "^Press Command%+C to copy it, then paste it into your browser's address bar%.",
-            Report.Hint(true)
-        )
-        assert.matches("^Press Ctrl%+C to copy it", Report.Hint(false))
-        assert.matches("Nothing is sent until you submit", Report.Hint(false))
-        assert.matches("^Press Ctrl%+C", Report.ClientHint())
-        session.world.mac = true
-        assert.matches("^Press Command%+C", Report.ClientHint())
-        session.env.IsMacClient = nil
-        assert.matches("^Press Ctrl%+C", Report.ClientHint())
-    end)
-end)
-
 describe("the window's Report button", function()
     --- Opens the window with an error from `file` selected, in DaylightUI's look when `styled`.
     local function open(styled, file, prepare)
@@ -402,13 +385,13 @@ describe("the window's Report button", function()
     for _, styled in ipairs({ true, false }) do
         local which = styled and "in DaylightUI's look" or "in the plain window"
 
-        it("shows only for our AddOns' problems, " .. which, function()
+        it("shows for every AddOn's problems, " .. which, function()
             local _, ns = open(styled, "Lustre")
             local button = ns.Window.ReportButton()
             assert.is_not_nil(button)
             assert.is_true(button:IsShown())
             local _, ns2 = open(styled, "SomeAddOn")
-            assert.is_false(ns2.Window.ReportButton():IsShown())
+            assert.is_true(ns2.Window.ReportButton():IsShown())
             assert.are.equal(0, ns.Capture.internalErrors)
             assert.are.equal(0, ns2.Capture.internalErrors)
         end)
@@ -440,22 +423,47 @@ describe("the window's Report button", function()
 
     it("gives the report back when a problem is selected again", function()
         local session, ns = open(false, "Lustre")
+        ns.Window.Copy()
         local edit = ns.Window.ReportBox()
-        edit:SetFocus() -- plain, as it stays while the box has the focus
         local before = edit:GetText()
         ns.Window.Report()
         assert.are_not.equal(before, edit:GetText())
         ns.Window.Refresh() -- a new error leaves the link
         assert.are_not.equal(before, edit:GetText())
-        session:script(ns.Window.Rows()[1], "OnClick", "LeftButton")
+        session:script(ns.Window.Rows()[2], "OnClick", "LeftButton") -- below the heading
+        ns.Window.Copy()
         assert.are.equal(before, edit:GetText())
     end)
 
-    it("does nothing for another AddOn's problem", function()
-        local _, ns = open(false, "SomeAddOn")
-        local edit = ns.Window.ReportBox()
-        local before = edit:GetText()
+    it("carries what the player was doing into the link, without their names", function()
+        local session, ns = open(false, "Lustre")
+        ns.Report.Names = function()
+            return { "Somebody" }
+        end
+        ns.Window.Page("bugs").tabs.report.button:Click()
+        session:type(ns.Window.Page("bugs").doing, "Somebody opened bags")
         ns.Window.Report()
-        assert.are.equal(before, edit:GetText())
+        local url = ns.Window.ReportBox():GetText()
+        assert.is_true(string.find(url, "opened%20bags", 1, true) ~= nil, url)
+        assert.is_nil(string.find(url, "Somebody", 1, true))
+        assert.are.equal(0, ns.Capture.internalErrors)
+    end)
+
+    it("has only the text for an AddOn that names no place", function()
+        local _, ns = open(false, "SomeAddOn")
+        ns.Window.Report()
+        assert.matches("^## SomeAddOn", (ns.Window.ReportBox()):GetText())
+    end)
+end)
+
+describe("an AddOn's version", function()
+    it("is cut, so that a strange .toc cannot fill a link", function()
+        local session = Harness.new()
+        session:load("!LightningBug")
+        session.world.metadata.Foo = { Version = string.rep("9", 9000) }
+        local ns = session.ns["!LightningBug"]
+        assert.are.equal(64, #ns.Report.Version("Foo"))
+        local problem = { kind = "error", message = "Interface/AddOns/Foo/A.lua:1: x", addon = "Foo", sure = true }
+        assert.is_true(#ns.Report.RepoUrl("a", "b", problem) <= ns.Report.MAX_URL)
     end)
 end)
