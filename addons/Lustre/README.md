@@ -151,7 +151,7 @@ Borders, rings and circles show all colors of a gradient, images the first and l
 
 Lustre can draw the arrows for you. Every arrow is off until you turn it on.
 
-1. **Settings for**: All arrows, or one of them. What you pick under All arrows is the look they share.
+1. **Settings for**: All arrows, or one of them. The arrow of a guide addon is listed only while that addon is loaded. What you picked for it stays saved. What you pick under All arrows is the look they share.
 2. **The live example** turns slowly while the page is open. Beside it is the arrow as large as in game. It stands still when Motion effects is off in DaylightUI.
 3. **The switches** turn each arrow on and off.
 4. **Its own look** gives one arrow a look of its own. It starts as what that arrow looks like now. If you change it, it is still there when you turn this off and on again.
@@ -167,7 +167,7 @@ Lustre can draw the arrows for you. Every arrow is off until you turn it on.
 - **Polestar arrow:** yours shows on the way. Polestar's own signs stay, such as the ring when you arrive, flights and boats. Yours keeps its colors: it does not change color as you get close, as Polestar's does.
 - **RestedXP arrow:** not tested in the game yet. If EUI-RestedXP or FUI-RestedXP is on, they keep the arrow. If another addon hides RestedXP's arrow, yours is hidden too.
 - **Zygor arrow, Guidelime arrow and Azeroth Pilot arrow:** not tested in the game yet. Zygor's own signs stay, such as the ones for waiting, stairs and flights. Yours keeps its colors, while theirs may change with direction and distance.
-- If an addon is missing, or an update changed its arrow, the page says so beside the switch, and that addon's own arrow stays.
+- If an update changed the arrow of an addon, the page says so beside the switch, and that addon's own arrow stays.
 
 ## More about the looks
 

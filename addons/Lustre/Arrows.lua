@@ -16,6 +16,8 @@
 --       off = function() end,       everything back as it was. Also called after an error, so it must work half done
 --       addon = "Polestar",         the AddOn the arrow belongs to, when it is not the game's. While the switch is on
 --                                   and the arrow is not there, we ask again when that AddOn loads
+--       guide = "Polestar",         what the page calls the guide AddOn in addon. The page shows this arrow only while
+--                                   that AddOn is loaded; what the player picked for it stays saved
 --       untested = true,            the page says beside the switch that nobody has tested it in the game
 --       hint = "...",               a line the page always shows for this arrow, or nil
 --       note = function() end,      a line for now under the example, or nil
@@ -104,6 +106,12 @@ function Arrows.Available(id)
     return false, ran and type(why) == "string" and why or GONE
 end
 
+--- True when the page shows this arrow: always, but for one of a guide AddOn that is not loaded.
+function Arrows.IsThere(id)
+    local target = states[id] and states[id].target
+    return target ~= nil and (target.guide == nil or C_AddOns.IsAddOnLoaded(target.addon) == true)
+end
+
 --- The line a target has for now under the example, or nil.
 function Arrows.Note(id)
     local note = states[id] and states[id].target.note
@@ -133,9 +141,10 @@ local function refresh(id)
     end
 end
 
--- Arrows of AddOns that load later. The frame exists only once a switched on arrow has waited, and hears events only
--- while one waits.
+-- Arrows of AddOns that load later. The frame exists only once a switched on arrow has waited, or the page was open
+-- without one of the guide AddOns. It hears events only for that long.
 local waiter
+local watched = false -- the Arrows page is in sight
 
 local function waits(state)
     return state.target.addon ~= nil and not state.live and not ns[state.field] and Arrows.IsOn(state.target.id)
@@ -143,8 +152,8 @@ end
 
 local function listen()
     local any = false
-    for _, state in pairs(states) do
-        any = any or waits(state)
+    for id, state in pairs(states) do
+        any = any or waits(state) or watched and not Arrows.IsThere(id)
     end
     if any then
         if not waiter then
@@ -176,12 +185,27 @@ end
 
 -- An AddOn may make its arrow only after its own start, so not at once, and once more a little later.
 function catchUp(addon)
+    for id, state in pairs(states) do
+        if watched and state.target.guide and addon == state.target.addon and Arrows.IsThere(id) then
+            C_Timer.After(0, ns.API.RefreshOptions) -- its rows come onto the page
+            C_Timer.After(5, ns.API.RefreshOptions)
+            break
+        end
+    end
     for _, state in pairs(states) do
         if waits(state) and (addon == nil or addon == state.target.addon) then
             C_Timer.After(0, askAgain)
             C_Timer.After(5, askAgain)
             return
         end
+    end
+end
+
+--- The page says whether it is in sight, so that a guide AddOn that loads meanwhile gets its rows.
+function Arrows.Watch(on)
+    if watched ~= on then
+        watched = on
+        listen()
     end
 end
 

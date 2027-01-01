@@ -16,6 +16,7 @@
  *   reach.png                     256 x 8, a mask with two soft sides
  *   pool-a.png, pool-b.png        256 x 128, two shapes of a small lake, as masks: where they meet is its shore
  *   foam.png                      512 x 128, the foam along the shore of pool-a
+ *   bobber.png, fish.png, splash-a.png, splash-b.png   the lake's float, its trout, and water thrown up
  *   hammer.png, iron.png, gear.png, stand.png, needle.png, steam.png
  *
  * A .blp of ours has no see-through parts but is a third of a .png's size or less, so the large pictures are one .blp
@@ -33,7 +34,7 @@ const SOURCE = join(HERE, "originals");
 export const OUT = resolve(HERE, "..", "..", "addons", "Lustre", "Textures", "photo");
 export const SHIPPED = join(HERE, "shipped.json");
 /** All files together stay below this. */
-export const BUDGET = 4 * 1024 * 1024;
+export const BUDGET = 4.25 * 1024 * 1024;
 
 /** The wide originals' size. */
 const [W, H] = [3061, 1312];
@@ -458,6 +459,14 @@ async function files(): Promise<[string, Uint8Array][]> {
     bright("candle", "brew", [276, 690, 364, 806], 64, 128, (l) => smoothstep(0.62, 0.9, l)),
     bright("steam", "steam", [130, 80, 910, 920], 256, 256, (l) => l * 1.35, true),
     bright("iron", "iron", [36, 436, 988, 590], 256, 64, (l) => smoothstep(0.1, 0.24, l)),
+    bright("splash-a", "splash-a", [75, 100, 2023, 2048], 256, 256, (l) =>
+      smoothstep(0.05, 0.8, l),
+    ),
+    bright("splash-b", "splash-b", [24, 791, 2024, 1791], 256, 128, (l) =>
+      smoothstep(0.05, 0.8, l),
+    ),
+    thing("bobber", [271, 128, 1391, 2368], 128, 256),
+    thing("fish", [144, 168, 2544, 1368], 512, 256),
     thing("hammer", [6, 256, 1006, 756], 512, 256),
     thing("gear", [42, 42, 982, 982], 256, 256),
     thing("stand", [376, 240, 1376, 2336], 256, 512),

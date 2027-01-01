@@ -47,7 +47,8 @@ local function boot(saved, opts)
             y = opts.y or 0,
             width = 285,
             height = 27,
-            spell = { show = opts.spell ~= false },
+            showIcon = opts.showIcon == true,
+            spell = { show = opts.spell ~= false, pos = "left" },
         },
         target = { enabled = opts.target ~= false },
         casts = { flash = opts.flash ~= false, latency = false, channelTicks = false, instant = false },
@@ -62,6 +63,7 @@ local function boot(saved, opts)
             choices = { "below", "above", "middle", "free" },
         })
         dui.fake.addRow("UnitFrames", { path = "playerCastbar.spell.show", type = "toggle" })
+        dui.fake.addRow("UnitFrames", { path = "playerCastbar.showIcon", type = "toggle" })
         dui.fake.addRow("UnitFrames", { path = "casts.flash", type = "toggle" })
         dui.fake.pages["UnitFrames.castbars"] = true
     end
@@ -91,7 +93,8 @@ local function boot(saved, opts)
     bar:SetScale(opts.pf and opts.pf.scale or 1)
     bar.kind, bar.unit, bar.fillT = "player", "player", 1
     bar.bar = env.CreateFrame("StatusBar", nil, bar)
-    bar.icon = bar:CreateTexture()
+    bar.overlay = env.CreateFrame("Frame", nil, bar)
+    bar.icon = bar.overlay:CreateTexture()
     bar.icon:Hide()
     for _, name in ipairs({ "text", "time" }) do
         bar[name] = bar:CreateFontString()
@@ -139,14 +142,28 @@ local function boot(saved, opts)
         it.laid = it.laid + 1
         h.middle = cfg.at == "middle" or nil
         h.icon:Hide()
+        h.fillLead = 0
         if h.middle then
             CB.Middle(h, cfg, 1, cfg.height)
+        elseif cfg.showIcon and cfg.at ~= "below" then
+            h:SetHeight(cfg.height)
+            h.icon:ClearAllPoints()
+            h.icon:SetPoint("TOPLEFT", h, "TOPLEFT", 1, -1)
+            h.icon:SetSize(cfg.height - 2, cfg.height - 2)
+            h.icon:Show()
+            h.fillLead = cfg.height - 2
         end
-        h.timeAt = { point = it.timeLeft and "LEFT" or "RIGHT" }
+        h.bar:ClearAllPoints()
+        h.bar:SetPoint("TOPLEFT", h, "TOPLEFT", 1 + h.fillLead, -1)
+        h.bar:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", -1, 1)
+        h.timeAt = { point = it.timeAt or it.timeLeft and "LEFT" or "RIGHT", x = 0, y = 0 }
         h.time:ClearAllPoints()
         h.time:SetPoint(h.timeAt.point, h.bar, h.timeAt.point, 0, 0)
         h.text:ClearAllPoints()
-        if it.noTime then -- the time is off, or at the same end: the name hangs on the bar alone
+        if db.playerCastbar.spell.pos == "center" then
+            h.text:SetPoint("LEFT", h.bar, "LEFT", 9 - h.fillLead, 0)
+            h.text:SetPoint("RIGHT", h.bar, "RIGHT", -9, 0)
+        elseif it.noTime then -- the time is off, or at the same end: the name hangs on the bar alone
             h.text:SetPoint("LEFT", h.bar, "LEFT", 8, 0)
             h.text:SetPoint("RIGHT", h.bar, "RIGHT", -8, 0)
         elseif it.timeLeft then
@@ -213,7 +230,10 @@ local function boot(saved, opts)
                 sample.f = f
                 function sample.castDraw()
                     sample.near = sample.near or CB.Create(id, nil, nil, { parent = f, preview = true })
-                    CB.Layout(sample.near, { at = db.playerCastbar.at, width = 187, height = 27 })
+                    CB.Layout(
+                        sample.near,
+                        { at = db.playerCastbar.at, width = 187, height = 27, showIcon = db.playerCastbar.showIcon }
+                    )
                     sample.castShown = sample.near
                 end
                 function sample.Refresh()
@@ -821,6 +841,172 @@ describe("The icon and the number on the cast bar", function()
     end)
 end)
 
+describe("A larger spell icon on the cast bar", function()
+    local function offset(region, i)
+        return (select(4, region:GetPoint(i)))
+    end
+    -- Where the icon's border ends and where the fill starts, from the bar's left end.
+    local function ends(at)
+        local icon = at.bar.icon
+        return offset(icon, 1) + icon:GetWidth() + 2, offset(at.bar.bar, 1)
+    end
+
+    it("stands out over and under the bar with a border above everything, and the fill starts past it", function()
+        local at = boot({ icon = true, iconSize = 1.5 })
+        local icon = at.bar.icon
+        assert.equals(true, icon:IsShown())
+        assert.equals(41 - 4, icon:GetWidth()) -- the bar's 27, 7 whole pixels on both sides, less the border
+        local point, to, _, x, y = icon:GetPoint(1)
+        assert.equals("TOPLEFT", point)
+        assert.equals(at.bar, to)
+        assert.equals(5, y)
+        near(1 + 0.21 * 27 + 0.21 * 7 + 2, x) -- along the leaning end
+        local badge = icon:GetParent()
+        assert.equals(false, badge == at.bar.overlay)
+        assert.equals(at.dui.API.Attach(at.bar), badge:GetParent())
+        assert.equals(true, badge:IsShown())
+        local border, fill = ends(at)
+        near(border, fill)
+        near(8 - 0.21 * 27, offset(at.bar.text, 1)) -- the leaning end is under the icon now
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        near(fill, offset(at.bar.bar, 1))
+        near(8 - 0.21 * 27, offset(at.bar.text, 1))
+        assert.same({}, at.seen)
+    end)
+
+    it("lies over every border Lustre can put on the bar", function()
+        local at = boot({ icon = true, iconSize = 1.5 })
+        local holder = at.dui.API.Attach(at.bar)
+        -- FrameArt puts a look at 1 + its level, which goes up to 9.
+        assert.truthy(at.bar.icon:GetParent():GetFrameLevel() > holder:GetFrameLevel() + 10)
+    end)
+
+    it("takes no more than half of a short, tall bar", function()
+        local at = boot({ iconSize = 2 }, { at = "free", showIcon = true })
+        at.bar:SetWidth(80)
+        at.db.playerCastbar.height = 32
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.equals(40 - 4, at.bar.icon:GetWidth())
+        near(4, at.ns.CastBar.Reach(at.bar))
+        local border, fill = ends(at)
+        near(border, fill)
+    end)
+
+    it("gives everything back at the normal size and when the icon is switched off", function()
+        for _, step in ipairs({ { "iconSize", 1, 25 }, { "icon", false } }) do
+            local at = boot({ icon = true, iconSize = 2 })
+            local badge = at.bar.icon:GetParent()
+            at.set(step[1], step[2])
+            assert.equals(at.bar.overlay, at.bar.icon:GetParent())
+            assert.equals(false, badge:IsShown())
+            assert.equals(step[3] ~= nil, at.bar.icon:IsShown())
+            assert.equals(1, offset(at.bar.bar, 1))
+            assert.equals(8 + (step[3] or 0), offset(at.bar.text, 1))
+            at.set("icon", false)
+            at.set("iconSize", 1)
+            at.session:flush()
+            assert.equals(0, at.ours())
+        end
+    end)
+
+    it("is no larger than twice, and a wrong value is the normal size", function()
+        assert.equals(55 - 4, boot({ icon = true, iconSize = 9 }).bar.icon:GetWidth())
+        for _, value in ipairs({ 0.2, "big" }) do
+            local at = boot({ icon = true, iconSize = value })
+            assert.equals(25, at.bar.icon:GetWidth())
+            assert.equals(at.bar.overlay, at.bar.icon:GetParent())
+        end
+    end)
+
+    it("stands at the other end when the time is at the left", function()
+        local at = boot({ icon = true, iconSize = 1.5 })
+        at.timeLeft = true
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.equals("TOPRIGHT", (at.bar.icon:GetPoint(1)))
+        assert.equals(1, offset(at.bar.bar, 1))
+        near(offset(at.bar.icon, 1) - 39, offset(at.bar.bar, 2))
+        near(-8 + 0.21 * 27, offset(at.bar.text, 2))
+    end)
+
+    it("keeps a centered name and time at the middle of the whole bar", function()
+        local at = boot({ icon = true, iconSize = 1.5 })
+        at.db.playerCastbar.spell.pos, at.timeAt = "center", "CENTER"
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        local _, fill = ends(at)
+        near(3, offset(at.bar.text, 1)) -- clear of the icon
+        near(-(fill - 1 + 3), offset(at.bar.text, 2)) -- and as far from the other end
+        near(-(fill - 1) / 2, offset(at.bar.time, 1))
+        near(-(fill - 1) / 2, at.bar.timeAt.x)
+    end)
+
+    it("makes DaylightUI's own icon larger where DaylightUI shows it", function()
+        for _, place in ipairs({ "above", "free" }) do
+            local at = boot({ iconSize = 1.5 }, { at = place, showIcon = true })
+            assert.equals(37, at.bar.icon:GetWidth())
+            assert.equals(3, offset(at.bar.icon, 1))
+            local border, fill = ends(at)
+            near(border, fill)
+            assert.equals(8, offset(at.bar.text, 1))
+            at.db.playerCastbar.spell.pos, at.timeAt = "center", "CENTER"
+            at.CB.Layout(at.bar, at.db.playerCastbar)
+            near(3, offset(at.bar.text, 1))
+            near(-(fill - 1 + 3), offset(at.bar.text, 2))
+            near(-(fill - 1 - 25) / 2, offset(at.bar.time, 1)) -- DaylightUI allows for its own 25 itself
+            at.set("iconSize", 1)
+            assert.equals(25, at.bar.icon:GetWidth())
+            assert.equals(at.bar.overlay, at.bar.icon:GetParent())
+            assert.same({}, at.seen)
+        end
+    end)
+
+    it("shows nothing where there is no icon", function()
+        for _, opts in ipairs({
+            { at = "below", showIcon = true },
+            { at = "above" },
+            { at = "middle", showIcon = true },
+        }) do
+            local at = boot({ iconSize = 2 }, opts)
+            assert.equals(false, at.bar.icon:IsShown())
+            assert.equals(at.bar.overlay, at.bar.icon:GetParent())
+            assert.equals(1, offset(at.bar.bar, 1))
+        end
+    end)
+
+    it("waits for the end of a fight, on and off", function()
+        local at = boot({ icon = true })
+        at.world.combat = true
+        at.set("iconSize", 1.5)
+        assert.equals(25, at.bar.icon:GetWidth())
+        at.endFight()
+        assert.equals(37, at.bar.icon:GetWidth())
+        at.set("icon", false)
+        at.set("icon", true)
+        at.world.combat = true
+        at.set("icon", false)
+        at.set("iconSize", 1)
+        assert.equals(37, at.bar.icon:GetWidth())
+        assert.equals(false, at.bar.icon:GetParent() == at.bar.overlay)
+        at.endFight()
+        at.session:flush()
+        assert.equals(at.bar.overlay, at.bar.icon:GetParent())
+        assert.equals(false, at.bar.icon:IsShown())
+        assert.equals(0, at.ours())
+        assert.same({}, at.seen)
+    end)
+
+    it("goes back to DaylightUI after an error, which is reported once", function()
+        local at = boot({ icon = true, iconSize = 1.5, latency = true })
+        at.bar.time.GetFont = function()
+            error("no font")
+        end
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        assert.equals(at.bar.overlay, at.bar.icon:GetParent())
+        assert.equals(1, offset(at.bar.bar, 1))
+        assert.equals(0, at.ours())
+        assert.equals(1, #at.seen)
+    end)
+end)
+
 describe("The Cast Bar page", function()
     local function open(saved, opts)
         local at = boot(saved, opts)
@@ -998,6 +1184,35 @@ describe("The Cast Bar page", function()
             assert.same({}, at.seen)
         end)
 
+        it("shows a larger icon as it is in the game, and leaves room for it", function()
+            local page, at, bar = real({ icon = true })
+            local tall = page.tall
+            page.click("Spell icon size", "200%")
+            page.refresh()
+            assert.equals(51, bar.icon:GetWidth())
+            assert.equals(false, bar.icon:GetParent() == bar)
+            assert.truthy(page.tall > tall)
+            local _, _, top = place(bar)
+            assert.truthy(top - select(5, bar.icon:GetPoint(1)) * bar:GetScale() >= 2) -- inside the picture
+            page.click("Spell icon size", "Normal")
+            page.refresh()
+            assert.equals(25, bar.icon:GetWidth())
+            assert.equals(tall, page.tall)
+            assert.same({}, at.seen)
+        end)
+
+        it("shows the larger icon of a bar above the frame and of one on its own", function()
+            for _, where in ipairs({ "above", "free" }) do
+                local page, at, bar = real(nil, { at = where, showIcon = true })
+                local tall = page.tall
+                page.click("Spell icon size", "150%")
+                page.refresh()
+                assert.equals(37, bar.icon:GetWidth())
+                assert.truthy(page.tall > tall)
+                assert.same({}, at.seen)
+            end
+        end)
+
         it("goes on from where the cast was when the page is drawn again", function()
             local page, at, bar = real()
             withHolder(at)
@@ -1065,6 +1280,39 @@ describe("The Cast Bar page", function()
         assert.equals(nil, page.why())
         assert.equals(true, page.tile("Between the frames", "Bottom"):IsEnabled())
         assert.equals(nil, page.row("Your cast bar is not between the frames"))
+    end)
+
+    it("offers the icon's size where there is an icon, and says what is missing elsewhere", function()
+        local page, at = open()
+        local function usable()
+            return page.tile("Spell icon size", "150%"):IsEnabled()
+        end
+        assert.equals("Normal", page.checked("Spell icon size"))
+        assert.equals(false, usable())
+        assert.truthy(page.row("Turn on Spell icon between the frames first. Then you can make the icon larger."))
+        page.click("Spell icon between the frames")
+        assert.equals(true, usable())
+        local tall = page.stage:GetHeight()
+        page.click("Spell icon size", "150%")
+        assert.equals(1.5, at.ns.Get("castBar.iconSize"))
+        page.refresh()
+        assert.truthy(page.stage:GetHeight() > tall) -- the plain drawing makes room too
+        page.click("Undo the last change")
+        assert.equals(1, at.ns.Get("castBar.iconSize"))
+        page.refresh()
+        assert.equals(tall, page.stage:GetHeight())
+
+        at.db.playerCastbar.at = "above"
+        page.refresh()
+        assert.equals(false, usable())
+        page.click("The spell icon is off in DaylightUI")
+        assert.equals(true, at.db.playerCastbar.showIcon)
+        assert.equals(true, usable())
+        at.db.playerCastbar.at = "below"
+        page.refresh()
+        assert.equals(false, usable())
+        assert.equals(nil, page.row("The spell icon is off in DaylightUI"))
+        assert.same({}, at.seen)
     end)
 
     it("grays out everything while DaylightUI's cast bar is off", function()

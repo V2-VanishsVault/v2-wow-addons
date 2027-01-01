@@ -41,6 +41,12 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | [0169](../../docs/decisions/ADR-0169-the-cast-bar-example-is-daylightuis-preview.md) | The Cast Bar example, drawn by DaylightUI |
 | [0170](../../docs/decisions/ADR-0170-gems-set-into-the-tilted-arrow.md) | The gem set into the tilted arrow, and the texture budget |
 | [0171](../../docs/decisions/ADR-0171-every-circle-is-seen-to-turn.md) | How fast a circle must turn |
+| [0175](../../docs/decisions/ADR-0175-day-and-night-follows-the-sky-of-the-game.md) | Sun and moon follow the signal of the game, and how the hours are learned |
+| [0176](../../docs/decisions/ADR-0176-the-arrows-page-lists-only-loaded-guides.md) | The Arrows page lists only loaded guide AddOns |
+| [0177](../../docs/decisions/ADR-0177-raised-scenes-give-way-only-to-real-windows.md) | What counts as a window for a raised scene |
+| [0178](../../docs/decisions/ADR-0178-a-larger-spell-icon-on-the-cast-bar.md) | The larger spell icon on the cast bar |
+| [0179](../../docs/decisions/ADR-0179-3d-portraits-that-step-out-of-the-frame.md) | 3D portraits that step out of the frame |
+| [0180](../../docs/decisions/ADR-0180-the-lake-has-its-own-float-and-trout.md) | The float, the splashes and the trout of the fishing scene |
 | [0024](../../docs/decisions/ADR-0024-v2-palette-data-keeps-its-own-license.md), [0033](../../docs/decisions/ADR-0033-ship-a-sampler-of-the-v2-gradient-packs.md) | The V2 data in `Data/` keeps its own licenses |
 | [0016](../../docs/decisions/ADR-0016-combat-taint-and-secret-value-rules.md) | Taint and secret rules |
 
@@ -72,6 +78,7 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | `BorderWidth.lua` | How wide a border is: the rule by size, our options before the maker's, and contents that did not ask for the width | hand |
 | `ActionBorders.lua` | The borders of action buttons, in every shape | hand |
 | `PortraitRings.lua` | Our pictures on DaylightUI's portrait rings | hand |
+| `PortraitPop.lua` | 3D portraits that step out of the frame: two models of ours, one under and one over the ring. DaylightUI's own stays at alpha 0 and in charge | hand |
 | `Ornaments.lua` | The dragon in our colors, or our images in its place, by rank | hand |
 | `CircleDesigns.lua`, `Circles.lua` | The animated circles: the designs as data, and what draws them | hand |
 | `BorderPage.lua`, `PortraitPage.lua` | The Borders and the Portraits page | hand |
@@ -178,6 +185,7 @@ Plan and settings: [docs/plan/day-arc.md](../../docs/plan/day-arc.md). Decisions
 - `Scene.At` runs every frame in the example: make no table, function or string in it.
 - After a change, draw the sheets with `scripts/day-arc-sheet.ts` and look at them. They run the AddOn's own Lua, so no number stands there twice. `WIDEST` and `CELL` of `Rim.lua` are also in `scripts/day-arc-textures.ts`: change both.
 - A new border style also needs its strip, `dayarc/rim-<style>`. The script draws it from `PROFILES`; add its name in `media_spec.lua`.
+- `Time.Sky` is the one source for the position of the sun. Never draw it from a clock alone: `IsDayTime` decides between sun and moon.
 - It takes the mouse's motion, never its clicks. Round the minimap DaylightUI's mover rests.
 - A new landscape is an original in `tools/day-arc-art/`, its name in `LANDS` there and in `Scene.LANDS`. Keep the ids once shipped.
 
@@ -201,13 +209,15 @@ Decisions: [ADR-0159](../../docs/decisions/ADR-0159-banners-and-scenes.md), [ADR
 - `SceneArt.lua` draws the photoreal scenes on a child of DaylightUI's frame, whose alpha is 0 meanwhile and is always given back. `BENCHES` and `GLOWS` are also in `tools/scene-art/build.ts`: change both. Nothing in a step function may make a table, a function or a string. A net of water or fire moves about 30 times a second (`due30`), the nets by turns. Large glows are mixed in behind the objects, never added.
 - A new style is one entry in `Styles.lua`; its id is saved, so keep it. Draw with `Pieces.lua`.
 - Never raise Last light.
-- The art of the banners and of the moving layers is in `Textures/banners/`, not in the manifest: change `scripts/banner-textures.ts`, run `build`, then look at the `sheet`. That of the photoreal scenes is in `Textures/photo/`, at most 4 MiB, from `tools/scene-art/build.ts`; `scripts/scene-sheet.ts` draws them.
+- Hang a new layer of a scene through `Art.Carry`, or it stays behind when the scene is raised. What is a window is decided in `Scenes.lua` alone (ADR-0177).
+- The art of the banners and of the moving layers is in `Textures/banners/`, not in the manifest: change `scripts/banner-textures.ts`, run `build`, then look at the `sheet`. That of the photoreal scenes is in `Textures/photo/`, at most 4.25 MiB, from `tools/scene-art/build.ts`; `scripts/scene-sheet.ts` draws them.
 
 ## Cast Bar
 
 Plan: [docs/plan/cast-bar.md](../../docs/plan/cast-bar.md). Decisions: [ADR-0160](../../docs/decisions/ADR-0160-the-cast-bar-page.md), [ADR-0169](../../docs/decisions/ADR-0169-the-cast-bar-example-is-daylightuis-preview.md).
 
 - `CastBar.lua` places the bar after DaylightUI has, only outside combat. Top means no hook of ours. Never call DaylightUI's full refresh from there: it would call us again without end.
+- The larger spell icon is DaylightUI's own texture, lent to our frame and given back. It lies 12 levels over the holder of `API.Attach`, above all our border styles.
 - `Words.lua` builds the text from its parts each time. Names may be secret: show them, never compare or shorten them.
 - `Example.lua` draws the page's example with DaylightUI's own preview code (`PageSample` and `CastBar`, internals). Without them the plain drawing in `Page.lua` stands in. Look at it after each update of DaylightUI.
 - What DaylightUI has is not built again; the page points to it. Quartz's code stays unread (GPL).

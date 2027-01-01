@@ -4,7 +4,12 @@
 --   Time.Words(hours, h, m)     as text; hours = "game" (as the game's own clock), "12" or "24"
 --   Time.ToNextMinute(zone)     seconds
 --   Time.Phase(h, m, rise, set) where in the day that is: 0 midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset
+--   Time.Sky()                  the same for the sky of the game now, and its hours of sunrise and sunset
 --   Time.Tip(tip, get)          the lines of a clock's tooltip, for the Info Bar's builder (InfoBar/Tip.lua)
+--
+-- The sky of the game goes by the realm's clock, and only the game knows when its day begins and ends: it says "day" or
+-- "night" (C_DateAndTime.IsDayTime), never an hour. So Time.Sky starts with the hours players report and puts them
+-- right as soon as the game says otherwise. What it learned is saved for all characters (ADR-0175).
 local _, ns = ...
 if not ns.me then
     return
@@ -14,6 +19,10 @@ local Time = {}
 ns.DayTime = Time
 
 local DAY = 24 * 60
+local RISE, SET = 5.5 * 60, 21 * 60 -- in minutes, until the game has said otherwise
+-- When the day may begin and end. Outside of these the sky does not go by this clock.
+local EARLY, LATE, FIRST, LAST = 3 * 60, 10 * 60, 15 * 60, 23.5 * 60
+local PATIENCE = 15 -- so many minutes the sun or the moon waits at the horizon for the game
 
 local function plain(value)
     if not issecretvalue(value) then
@@ -56,6 +65,59 @@ function Time.Phase(hour, minute, rise, set)
     return 0.75 + (h - set) / (24 - set) * 0.25
 end
 
+local function within(value, low, high)
+    return type(value) == "number" and value >= low and value <= high and value or nil
+end
+
+-- The ends that wait for the game, by key: { from = where it was, to = where it is now }.
+local waiting = {}
+
+-- One end of the day is not where we thought: later than now, or now at the latest. It moves to now, each minute
+-- while it waits. Far off, what we knew was wrong (another realm, an odd answer), and the hour players report is the
+-- better guess, if it can be true: else the sun would lie on the horizon for hours.
+local function learn(shelf, key, was, now, later, reported, low, high)
+    local edge = later and now + 1 or now
+    if not within(edge, low, high) then
+        return was
+    end
+    local wait = waiting[key]
+    local from = later and wait and wait.to == was and wait.from or was
+    local possible = later and reported > edge or not later and reported < edge
+    if possible and math.abs(edge - from) > PATIENCE then
+        edge = reported
+    end
+    waiting[key] = later and { from = from, to = edge } or nil
+    shelf[key] = edge
+    return edge
+end
+
+--- Where in the day the sky of the game is, then sunrise and sunset in minutes after midnight, or nil.
+function Time.Sky()
+    local shelf = ns.InfoBar.Ledger.Shelf()
+    local hour, minute = Time.Now("realm")
+    local now, day = hour * 60 + minute, C_DateAndTime.IsDayTime() == true
+    local rise, set = within(shelf.sunrise, EARLY, LATE) or RISE, within(shelf.sunset, FIRST, LAST) or SET
+    if day ~= (now >= rise and now < set) then
+        if now < DAY / 2 then
+            rise = learn(shelf, "sunrise", rise, now, not day, RISE, EARLY, LATE)
+        else
+            set = learn(shelf, "sunset", set, now, day, SET, FIRST, LAST)
+        end
+    end
+    local phase = Time.Phase(hour, minute, rise / 60, set / 60)
+    if day ~= (now >= rise and now < set) then
+        -- Another clock than we know: then at least the sun or the moon is right, and no hours are named.
+        return (phase + 0.5) % 1
+    end
+    -- Hours are fractions: at the very minute of sunrise the phase can come out a hair too small, which is the moon.
+    if now >= set then
+        phase = math.max(0.75, phase)
+    elseif now >= rise then
+        phase = math.max(0.25, phase)
+    end
+    return phase, rise, set
+end
+
 --- "sun" or "moon", by the game's own day.
 function Time.Icon()
     return C_DateAndTime.IsDayTime() and "sun" or "moon"
@@ -82,7 +144,17 @@ function Time.Tip(tip, get)
         tip:Row({ icon = "clock", left = "Realm time", right = Time.Words(get("hours"), Time.Now("realm")) })
     end
     local icon = Time.Icon()
-    tip:Row({ icon = icon, left = icon == "sun" and "It is day in the game" or "It is night in the game" })
+    local _, rise, set = Time.Sky()
+    local ends = rise and (icon == "sun" and set or rise)
+    local hour, minute = Time.Now("realm")
+    if ends == hour * 60 + minute + 1 then
+        ends = nil -- it waits for the game, and that can take longer than this minute
+    end
+    tip:Row({
+        icon = icon,
+        left = icon == "sun" and "It is day in the game" or "It is night in the game",
+        right = ends and "until about " .. Time.Words(get("hours"), math.floor(ends / 60), ends % 60),
+    })
     if get("tipResets") then
         tip:Head("Resets")
         for _, reset in ipairs({

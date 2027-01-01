@@ -51,6 +51,7 @@ Packs.lua
 CircleDesigns.lua
 Circles.lua
 BorderPage.lua
+PortraitPop.lua
 PortraitPage.lua
 ArrowTilt.lua
 ArrowArt.lua

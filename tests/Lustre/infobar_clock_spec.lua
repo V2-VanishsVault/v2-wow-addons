@@ -8,6 +8,7 @@ local function boot(set, more)
     end
     local it = World.boot("Clock", "clock", {
         set = { clock = set },
+        with = { "Ledger" },
         game = {
             date = function(format)
                 local h, m, s = unpack(state.local_)
@@ -108,6 +109,19 @@ describe("the Clock item", function()
         local _, it = boot({ style = "line", length = 202, lineText = false })
         assert.equals("1:05 PM", it.show("clock"))
         assert.equals(0, #it.seen)
+    end)
+
+    it("says when the day of the game ends", function()
+        local _, it = boot()
+        it.env.LustreLedgerDB = { sunrise = 360, sunset = 1260 }
+        it.env.GetGameTime = function()
+            return 12, 30
+        end
+        assert.truthy(it.tip("clock"):find("It is day in the game | until about 9:00 PM", 1, true))
+        it.env.GetGameTime = function()
+            return 21, 5 -- still day: it waits for the game, and names no hour
+        end
+        assert.falsy(it.tip("clock"):find("until about", 1, true))
     end)
 
     it("tells both times, the resets and waiting invites", function()

@@ -123,6 +123,7 @@ describe("Core/Plugin.lua", function()
             return out
         end
         ns.PortraitRings.ready, ns.Ornaments.ready, ns.Circles.ready = false, false, true
+        ns.PortraitPop.ready = false
         assert.equals("", line(5))
         ns.Circles.ready = false
         assert.equals("1", line(5))
@@ -280,7 +281,11 @@ describe("Core/Plugin.lua", function()
             for _, item in ipairs(entry.group.items) do
                 if item.key then
                     found = found + 1
-                    assert.equals(ns.Get(item.key), item.default)
+                    local default = item.default
+                    if type(default) == "function" then
+                        default = default()
+                    end
+                    assert.equals(ns.Get(item.key), default)
                 end
             end
         end
@@ -292,7 +297,7 @@ describe("Core/Plugin.lua", function()
                 + 1
                 + 1
                 + #ns.Arrows.TARGETS
-                + 14
+                + 12
                 + 1
                 + #ns.BorderLooks.PLACES
                 + 26

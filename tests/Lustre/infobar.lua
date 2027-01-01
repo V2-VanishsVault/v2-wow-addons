@@ -90,13 +90,14 @@ local function tooltip(env)
 end
 
 --- opts.infoBar = saved settings of the Info Bar; opts.panel = false: no Info Panel; art = true: with Icons.lua and
---- Looks.lua; opts.before(ns) runs after the
+--- Looks.lua; ledger = true: with Ledger.lua, which Day and Night needs; opts.before(ns) runs after the
 --- files loaded and before login, to register items. Answers { session, dui, ns, IB, env, fake, seen = errors }.
 function Info.boot(opts)
     opts = opts or {}
     local skip = {}
     for _, pattern in ipairs(SKIP) do
-        if not (opts.art and (pattern:find("Icons", 1, true) or pattern:find("Looks", 1, true))) then
+        local art = opts.art and (pattern:find("Icons", 1, true) or pattern:find("Looks", 1, true))
+        if not (art or opts.ledger and pattern:find("Ledger", 1, true)) then
             skip[#skip + 1] = pattern
         end
     end

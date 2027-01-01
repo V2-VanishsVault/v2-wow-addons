@@ -1,6 +1,6 @@
 -- The Day and Night page (docs/plan/day-arc.md, ADR-0143), laid out like the Arrows page: above it, always in sight, a
 -- live example in which a day passes in half a minute, then the switch, the shapes and landscapes as tiles, the size,
--- the hours, the words and the fade. Core/Plugin.lua declares the page.
+-- the words and the fade. Core/Plugin.lua declares the page.
 local _, ns = ...
 if not ns.me or type(ns.me.AddOptionsGroup) ~= "function" then
     return
@@ -261,18 +261,19 @@ for _, one in ipairs(Scene.SHAPES) do
     end)
 end
 
-menu("zone", "Which time", "realm local mine server", {
-    { id = "realm", label = "The realm's" },
-    { id = "local", label = "Yours" },
+add({
+    type = "text",
+    label = "The sun and the moon follow the sky of the game: when it says that the day begins or ends, they rise and "
+        .. "set. A day there is as long as a real one and goes by the realm's clock.",
 })
-add({ type = "text", label = "The sky of the game follows the realm's time." })
-slider("rise", "Sunrise", 3, 10, 0.5, "The hour at which the sun comes up.")
-slider("set", "Sunset", 14, 22, 0.5, "The hour at which the sun goes down and the moon comes up.")
-
 toggle("text", "Show the time as text")
 local function noText()
     return get("text") ~= true
 end
+menu("zone", "Which time the text shows", "realm local mine server game", {
+    { id = "realm", label = "The game's (realm)" },
+    { id = "local", label = "Yours" },
+}, noText)
 menu("hours", "Hours", "12 24 am pm format", {
     { id = "game", label = "As the game's clock" },
     { id = "12", label = "12 hours" },

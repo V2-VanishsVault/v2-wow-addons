@@ -2,6 +2,9 @@
 -- example that turns and a line when it does not show in game. Then the arrow picked under "Settings for", Undo, the
 -- switches, the choices as tiles, the colors and the size. Core/Plugin.lua declares the page. A new arrow needs no
 -- change here: the rows come from the list in Arrows.lua, a new set or shape from ArrowArt.lua.
+--
+-- The arrow of a guide AddOn is on the page only while that AddOn is loaded (Arrows.IsThere). Its rows are always made
+-- and then hidden, because DaylightUI takes the rows once. What the player picked for it stays saved, also on a reset.
 local _, ns = ...
 if not ns.me or type(ns.me.AddOptionsGroup) ~= "function" then
     return
@@ -29,10 +32,15 @@ for _, target in ipairs(Arrows.TARGETS) do
     places[#places + 1] = target
 end
 
+local function isThere(id)
+    return id == Arrows.ALL or Arrows.IsThere(id)
+end
+
+-- A saved choice whose AddOn is not loaded stays saved; the page is about all arrows meanwhile.
 local function place()
     local id = ns.Get("arrowPlace")
     for _, one in ipairs(places) do
-        if one.id == id then
+        if one.id == id and isThere(id) then
             return one
         end
     end
@@ -73,7 +81,7 @@ end
 local function reason()
     if isAll() then
         for _, target in ipairs(Arrows.TARGETS) do
-            if Arrows.IsOn(target.id) then
+            if Arrows.IsThere(target.id) and Arrows.IsOn(target.id) then
                 return nil
             end
         end
@@ -121,7 +129,13 @@ local function example(stage)
         large.SetAngle(angle)
         small.SetAngle(angle)
     end
+    local function watch()
+        Arrows.Watch(driver:IsVisible())
+    end
+    driver:SetScript("OnShow", watch)
+    driver:SetScript("OnHide", watch)
     return function(_, room)
+        watch()
         local now = look()
         large.SetLook(now)
         large.SetHeight(EXAMPLE * 0.8 / now.size) -- the same at every size; the small one shows the size
@@ -180,18 +194,43 @@ local function named(list)
     return table.concat(out, " ")
 end
 
+-- DaylightUI reads the search words once, so a guide AddOn's name is not among these: its own switch has it.
+local always, guides = {}, {}
+for _, one in ipairs(places) do
+    if one.guide then
+        guides[#guides + 1] = one
+    else
+        always[#always + 1] = one
+    end
+end
+
+local function noGuide()
+    for _, one in ipairs(guides) do
+        if isThere(one.id) then
+            return false
+        end
+    end
+    return true
+end
+
 add({
     Kit.MenuRow({
         label = "Settings for",
         search = table.concat({
             WORDS,
             "navigation player minimap world map waypoint own look all metal gem color size",
-            named(places),
+            named(always),
             named(Art.SETS),
             named(Art.SHAPES),
         }, " "),
         choices = function()
-            return places
+            local out = {}
+            for _, one in ipairs(places) do
+                if isThere(one.id) then
+                    out[#out + 1] = one
+                end
+            end
+            return out
         end,
         current = place,
         choose = function(id)
@@ -211,7 +250,7 @@ for _, target in ipairs(Arrows.TARGETS) do
             search = WORDS .. " on off switch " .. target.label,
             at = 170,
             hidden = function()
-                return not isAll() and place().id ~= target.id
+                return not isThere(target.id) or not isAll() and place().id ~= target.id
             end,
             state = function()
                 local there, why = Arrows.Available(target.id)
@@ -242,6 +281,24 @@ for _, target in ipairs(Arrows.TARGETS) do
             },
         })
     end
+end
+
+if #guides > 0 then
+    local names = {}
+    for i, one in ipairs(guides) do
+        names[i] = one.guide
+    end
+    local last = table.remove(names)
+    local list = #names > 0 and table.concat(names, ", ") .. " and " .. last or last
+    add({
+        {
+            type = "text",
+            label = "Lustre can also restyle the arrow of a guide AddOn once it is loaded: " .. list .. ".",
+            hidden = function()
+                return not isAll() or not noGuide()
+            end,
+        },
+    })
 end
 
 add({
@@ -375,13 +432,18 @@ colorRows("Inset color", "gem", "inset", Art.GEMS, function()
 end)
 
 for _, one in ipairs(places) do
+    local key = Arrows.Key(one.id, "size")
     add({
         {
             type = "slider",
-            key = Arrows.Key(one.id, "size"),
+            key = key,
             label = "Size",
             desc = "1 is the usual size.",
-            default = 1,
+            -- "Reset page" puts hidden sliders back too. One whose AddOn is not loaded always has its default, so
+            -- DaylightUI leaves it alone.
+            default = one.guide and function()
+                return isThere(one.id) and ns.Default(key) or ns.Get(key)
+            end or 1,
             min = Arrows.MIN_SIZE,
             max = Arrows.MAX_SIZE,
             step = 0.05,
@@ -392,14 +454,16 @@ for _, one in ipairs(places) do
     })
 end
 
---- DaylightUI's "Reset page" for this page (Core/Plugin.lua). "Settings for" stays where it is.
+--- DaylightUI's "Reset page" for this page (Core/Plugin.lua). "Settings for" stays where it is, and so does all that
+--- was picked for an arrow that is not on the page now.
 function ns.ResetArrows()
     local keys = {}
     for _, one in ipairs(places) do
-        for _, part in ipairs(Arrows.PARTS) do
+        local there = isThere(one.id)
+        for _, part in ipairs(there and Arrows.PARTS or {}) do
             keys[#keys + 1] = Arrows.Key(one.id, part)
         end
-        if one.id ~= Arrows.ALL then
+        if there and one.id ~= Arrows.ALL then
             keys[#keys + 1] = Arrows.Key(one.id, "on")
             keys[#keys + 1] = Arrows.Key(one.id, "own")
             keys[#keys + 1] = Arrows.Key(one.id, "kept")

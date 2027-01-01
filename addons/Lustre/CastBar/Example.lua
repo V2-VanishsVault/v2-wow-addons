@@ -293,6 +293,7 @@ function Example.New(stage)
 
         local was = bar
         local long, barLeft, barTop, barScale, cut
+        local over = 0 -- how far a larger spell icon reaches over and under the bar
         if at == "middle" then
             own = own or newBar()
             bar, barScale = own, mine
@@ -317,6 +318,7 @@ function Example.New(stage)
                 long = near + number(cfg.width, LEAST)
                 layOwn(cfg, long - near, cfg.slant ~= false and slope or 0)
             end
+            over = CastBar.Reach(own, cut)
             barLeft = inner + near * mine
             long = long * mine
         elseif at == "free" then
@@ -326,7 +328,9 @@ function Example.New(stage)
             barScale = real and number(real:GetScale(), 1) or 1
             layOwn(cfg, cfg.width)
             long = APART
-            barLeft, barTop = (inner + long + after - own:GetWidth() * barScale) / 2, bottom + UNDER
+            over = CastBar.Reach(own)
+            barLeft = (inner + long + after - own:GetWidth() * barScale) / 2
+            barTop = bottom + UNDER + over * barScale
             bottom = barTop
         else
             bar, long = you.castShown, APART
@@ -337,8 +341,8 @@ function Example.New(stage)
                 local past = math.max(0, (bar:GetWidth() - pf:GetWidth()) / 2 + math.abs(number(cfg.x, 0)))
                 local tall = bar:GetHeight()
                 if at == "above" then
-                    local _, over = reach(pf)
-                    top = math.min(top, -(over + BETWEEN + y + tall) * mine)
+                    local _, tab = reach(pf)
+                    top = math.min(top, -(tab + BETWEEN + y + tall + CastBar.Reach(bar)) * mine)
                 else
                     local hung = at == "below"
                     bottom = math.max(
@@ -352,8 +356,8 @@ function Example.New(stage)
 
         local from, to = 0, inner + long + after
         if barLeft then
-            bottom = math.max(bottom, barTop + own:GetHeight() * barScale)
-            top = math.min(top, barTop)
+            bottom = math.max(bottom, barTop + (own:GetHeight() + over) * barScale)
+            top = math.min(top, barTop - over * barScale)
             from = math.min(from, barLeft)
             to = math.max(to, barLeft + own:GetWidth() * barScale)
         end

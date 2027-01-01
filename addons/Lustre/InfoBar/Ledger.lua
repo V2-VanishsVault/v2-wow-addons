@@ -11,6 +11,7 @@
 --   L.Mine()                  the saved record of this character, for what an item keeps for it (Mail.lua)
 --   L.Shelf()                 the saved table for all characters: .tokens, .vendorCurrencies, .scan (Currency.lua),
 --                             .told = { [item's id] = true }, what is said in chat only once (PartyXP.lua)
+--                             .sunrise, .sunset, the hours the game has shown (DayArc/Time.lua)
 --   L.Forget(id)              takes a character out
 --   IB.MoneyText(copper, how) "2g 1s 45c". how = { short, plain, plus }
 --   IB.ItemFacts(id, who)     what an item is, or nil until the game has loaded it; then item who is drawn again
@@ -223,6 +224,8 @@ local function repaired(saved)
         vendorCurrencies = ids(saved.vendorCurrencies),
         scan = scan(saved.scan),
         told = ids(saved.told, "string"),
+        sunrise = number(saved.sunrise),
+        sunset = number(saved.sunset),
     }
     for id, one in each(saved.characters) do
         out.characters[id] = type(id) == "string" and character(one) or nil

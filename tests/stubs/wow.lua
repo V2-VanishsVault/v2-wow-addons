@@ -772,6 +772,10 @@ Methods.Frame = {
     end,
     SetHitRectInsets = function() end,
     GetChildren = function() end,
+    -- Counts what GetChildren answers, so a spec sets only that one.
+    GetNumChildren = function(self)
+        return select("#", self:GetChildren())
+    end,
 }
 
 Methods.Button = {
@@ -960,6 +964,30 @@ Methods.ScrollFrame = {
     end,
     UpdateScrollChildRect = function(self)
         Stubs.runScript(self, "OnScrollRangeChanged", 0, self:GetVerticalScrollRange())
+    end,
+}
+
+-- PlayerModel: what it was told is recorded. SetUnit answers true unless world.noModel[unit] is set.
+Methods.PlayerModel = {
+    SetUnit = function(self, unit)
+        self._unit = unit
+        return not (self._world.noModel and self._world.noModel[unit])
+    end,
+    ClearModel = function(self)
+        self._unit = nil
+    end,
+    SetPortraitZoom = function(self, zoom)
+        self._zoom = zoom
+    end,
+    SetCamDistanceScale = function(self, scale)
+        self._camera = scale
+    end,
+    SetFacing = function(self, facing)
+        self._facing = facing
+    end,
+    SetAnimation = function(self, animation, variation)
+        self._animation = { animation, variation }
+        self._animations = (self._animations or 0) + 1
     end,
 }
 
@@ -1262,6 +1290,7 @@ local INHERITS = {
     StatusBar = { "StatusBar", "Frame", "Animatable", "Region" },
     EditBox = { "EditBox", "Frame", "Animatable", "Region" },
     ScrollFrame = { "ScrollFrame", "Frame", "Animatable", "Region" },
+    PlayerModel = { "PlayerModel", "Frame", "Animatable", "Region" },
     Slider = { "Slider", "Frame", "Animatable", "Region" },
     GameTooltip = { "GameTooltip", "Frame", "Animatable", "Region" },
     AnimationGroup = { "AnimationGroup" },

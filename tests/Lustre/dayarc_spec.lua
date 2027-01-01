@@ -6,7 +6,8 @@ local Pages = dofile("tests/stubs/pages.lua")
 local PATH = "addons/Lustre/DayArc/Page.lua"
 
 -- set = saved settings under dayArc. Answers what Info.boot does, with page, and:
---   clock        { hour, minute }, what the realm says; it.server = the second
+--   clock        { hour, minute }, what the realm says; it.state.server = the second; it.state.day = what the game
+--                says, else it is day from 6 to 18, as saved
 --   arc()        the frame on the screen, or nil while it is not there
 --   shown()      the files drawn on it now, without folder and extension: "sky-day, land-forest, ..."
 --   timer()      the seconds of the one timer, and its handle
@@ -15,6 +16,7 @@ local function boot(set)
     local it
     local clock, state = { 12, 0 }, { server = 20 }
     it = Info.boot({
+        ledger = true,
         before = function(_, own)
             local env = own.env
             env.GetGameTime = function()
@@ -30,8 +32,12 @@ local function boot(set)
                 return (format:gsub("%%H", "07"):gsub("%%M", "30"):gsub("%%S", "10"))
             end
             env.C_DateAndTime = env.C_DateAndTime or {}
+            env.LustreLedgerDB = { sunrise = 6 * 60, sunset = 18 * 60 }
             env.C_DateAndTime.IsDayTime = function()
-                return true
+                if state.day ~= nil then
+                    return state.day
+                end
+                return clock[1] >= 6 and clock[1] < 18
             end
             env.C_DateAndTime.GetSecondsUntilDailyReset = function()
                 return 3600
@@ -176,6 +182,112 @@ describe("the time of day", function()
                 assert.truthy(now > last and now < 1)
                 last = now
             end
+        end
+    end)
+end)
+
+describe("the sky of the game", function()
+    it("begins and ends the day when the game does, and remembers it", function()
+        local it = boot({ on = true })
+        local Time = it.ns.DayTime
+        local function at(hour, minute, day)
+            it.clock[1], it.clock[2], it.state.day = hour, minute, day
+            return Time.Sky()
+        end
+        local phase, _, set = at(18, 5, true) -- still day, as the sky says
+        assert.truthy(phase < 0.75 and phase > 0.74)
+        assert.equals(18 * 60 + 6, set)
+        at(20, 30, true)
+        near(0.75, (at(20, 31, false)))
+        assert.equals(20 * 60 + 31, it.env.LustreLedgerDB.sunset)
+        near(0.75, (at(20, 20, false))) -- earlier than thought
+        assert.equals(20 * 60 + 20, it.env.LustreLedgerDB.sunset)
+        near(0.25, (at(5, 20, true)))
+        assert.equals(5 * 60 + 20, it.env.LustreLedgerDB.sunrise)
+        assert.truthy(at(5, 19, false) < 0.25)
+        assert.equals(5 * 60 + 20, it.env.LustreLedgerDB.sunrise)
+    end)
+
+    it("shows the right one of sun and moon also where the clock cannot be right", function()
+        local it = boot({ on = true })
+        it.state.day = false
+        it.at(12)
+        assert.truthy(it.shown():find("moon", 1, true))
+        it.state.day = true
+        it.at(0)
+        assert.truthy(it.shown():find("sun", 1, true))
+        assert.equals(6 * 60, it.env.LustreLedgerDB.sunrise)
+        assert.equals(18 * 60, it.env.LustreLedgerDB.sunset)
+        assert.equals(0, #it.seen)
+    end)
+
+    -- at(hour, minute, day) is Time.Sky then, and the saved hours.
+    local function sky(saved)
+        local it = boot({ on = true })
+        it.env.LustreLedgerDB = saved
+        return function(hour, minute, day)
+            it.clock[1], it.clock[2], it.state.day = hour, minute, day
+            return it.ns.DayTime.Sky()
+        end, function()
+            return it.env.LustreLedgerDB
+        end
+    end
+
+    it("does not leave the sun on the horizon for hours after a wrong sunset", function()
+        local at, saved = sky({ sunrise = 330, sunset = 15 * 60 })
+        for minute = 0, 14 do
+            at(15, minute, true)
+            assert.equals(15 * 60 + minute + 1, saved().sunset)
+        end
+        local phase, _, set = at(15, 15, true)
+        assert.equals(21 * 60, set)
+        assert.truthy(phase < 0.65)
+        near(0.75, (at(20, 30, false)))
+        assert.equals(20 * 60 + 30, saved().sunset) -- and the game still has the last word
+
+        at = sky({ sunrise = 330, sunset = 15 * 60 }) -- who comes later does not wait at all
+        assert.equals(21 * 60, select(3, at(17, 0, true)))
+    end)
+
+    it("does not keep a sunrise that was far too late", function()
+        local at, saved = sky({ sunrise = 9 * 60 + 30, sunset = 1260 })
+        assert.truthy(at(8, 0, true) > 0.3)
+        assert.equals(330, saved().sunrise)
+    end)
+
+    it("learns nothing outside the hours it can keep", function()
+        local at, saved = sky({ sunrise = 360, sunset = 1260 })
+        assert.equals(600, select(2, at(9, 59, false)))
+        assert.falsy(select(2, at(10, 0, false)))
+        assert.equals(600, saved().sunrise)
+        at, saved = sky({ sunrise = 360, sunset = 1260 })
+        assert.falsy(select(2, at(23, 30, true)))
+        assert.equals(1260, saved().sunset)
+    end)
+
+    it("agrees with the game at every minute, whenever the sun rises and sets", function()
+        local it = boot({ on = true })
+        for edge = 180, 600 do
+            local rise, set = edge, 900 + edge - 180
+            it.env.LustreLedgerDB = { sunrise = rise, sunset = set }
+            for _, now in ipairs({ rise - 1, rise, set - 1, set }) do
+                it.clock[1], it.clock[2] = math.floor(now / 60), now % 60
+                it.state.day = now >= rise and now < set
+                local phase, known = it.ns.DayTime.Sky()
+                assert.equals(it.state.day, phase >= 0.25 and phase < 0.75)
+                assert.equals(rise, known)
+            end
+        end
+    end)
+
+    it("starts with the hours players report, also after damaged ones", function()
+        local it = boot({ on = true })
+        for _, bad in ipairs({ {}, { sunrise = "x", sunset = 5 } }) do
+            it.env.LustreLedgerDB = bad
+            it.state.day = true
+            local _, rise, set = it.ns.DayTime.Sky()
+            assert.equals(330, rise)
+            assert.equals(1260, set)
         end
     end)
 end)

@@ -55,6 +55,13 @@ local NEEDS = {
         text = "Turn it on",
         desc = "The same as Player spell name, in DaylightUI under Unit Frames, Player.",
     },
+    icon = {
+        path = "playerCastbar.showIcon",
+        value = true,
+        label = "The spell icon is off in DaylightUI",
+        text = "Turn it on",
+        desc = "The same as Your cast bar spell icon, in DaylightUI under Unit Frames, Player.",
+    },
     flash = {
         path = "casts.flash",
         off = false,
@@ -100,6 +107,18 @@ local function blocked(need)
     end
 end
 
+-- Why there is no spell icon to make larger: "switch" = ours between the frames is off, "theirs" = DaylightUI's is off,
+-- "place" = there is none under your frame. nil while there is one.
+local function noIcon()
+    local at = theirs("playerCastbar.at")
+    if at == "middle" then
+        return get("icon") ~= true and "switch" or nil
+    elseif at == "above" or at == "free" then
+        return missing(NEEDS.icon) and "theirs" or nil
+    end
+    return "place"
+end
+
 local function reason()
     local words = broken()
     if words then
@@ -133,6 +152,7 @@ end
 local TALL, SLOPE, BAR = 43, 0.21, 27
 local EXAMPLE, LEAST_FRAME, MOST_FRAME = 480, 60, 130
 local EDGE, SPACE = 8, 12 -- above the frames, and between them and the second bar
+local RIM = 2 -- the border of a larger icon, in two lines
 local ICON = "Interface\\Icons\\Spell_Frost_FrostBolt02"
 local SPELL, RANK, TARGET, KICKER = "Frostbolt", "Rank 3", "Defias Pillager", "Defias Magician"
 
@@ -179,15 +199,24 @@ local function example(stage)
     local icon = stage:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(ICON)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local rims = {}
+    for i, gray in ipairs({ 0.04, 0.78 }) do
+        rims[i] = stage:CreateTexture(nil, "ARTWORK", nil, i - 3)
+        rims[i]:SetColorTexture(gray, gray, gray, 1)
+        rims[i]:SetPoint("TOPLEFT", icon, "TOPLEFT", i - 1 - RIM, RIM + 1 - i)
+        rims[i]:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", RIM + 1 - i, i - 1 - RIM)
+    end
+
+    local head = EDGE -- above the frames: more under an icon that stands out there
 
     -- The inner end leans, with its upper corner out.
     local function drawFrame(one, left, wide, right)
         local function part(texture, from, to)
             local top, low = SLOPE * from, SLOPE * to
             if right then
-                lean(texture, stage, left, EDGE + from, wide, to - from, 0, top, 0, low)
+                lean(texture, stage, left, head + from, wide, to - from, 0, top, 0, low)
             else
-                lean(texture, stage, left, EDGE + from, wide, to - from, top, 0, low, 0)
+                lean(texture, stage, left, head + from, wide, to - from, top, 0, low, 0)
             end
         end
         part(one.back, 0, TALL)
@@ -195,26 +224,35 @@ local function example(stage)
         part(one.power, 30, TALL - 2)
         one.text:ClearAllPoints()
         if right then
-            one.text:SetPoint("LEFT", stage, "TOPLEFT", left + 8, -(EDGE + 15))
+            one.text:SetPoint("LEFT", stage, "TOPLEFT", left + 8, -(head + 15))
         else
-            one.text:SetPoint("RIGHT", stage, "TOPLEFT", left + wide - 8, -(EDGE + 15))
+            one.text:SetPoint("RIGHT", stage, "TOPLEFT", left + wide - 8, -(head + 15))
         end
     end
 
     return function(wide)
         local each = math.max(LEAST_FRAME, math.min(MOST_FRAME, math.floor(wide * 0.27)))
+        local bottom, cut = get("align") == "bottom", SLOPE * BAR
+        local over = 0 -- how far a larger icon stands out of the bar, with its border
+        if get("icon") == true then
+            over = CastBar.Over(BAR)
+        end
+        local rim = over > 0 and RIM or 0
+        head = EDGE + (bottom and 0 or over)
         drawFrame(you, 0, each, true)
         drawFrame(them, wide - each, each, false)
 
-        local bottom, cut = get("align") == "bottom", SLOPE * BAR
         local gap = bottom and CastBar.Gap(SLOPE * (TALL - BAR), SLOPE * TALL, cut) or CastBar.Gap(0, SLOPE * BAR, cut)
-        local left, top = each + gap, EDGE + (bottom and TALL - BAR or 0)
+        local left, top = each + gap, head + (bottom and TALL - BAR or 0)
         local long = wide - 2 * left
-        local function drawBar(one, y, share)
+        -- past = where the fill starts, behind a larger icon.
+        local function drawBar(one, y, share, past)
             lean(one.back, stage, left, y, long, BAR, cut, cut, 0, 0)
-            lean(one.fill, stage, left, y, long * share, BAR, cut, cut, 0, 0)
+            lean(one.fill, stage, left + past, y, (long - past) * share, BAR, past > 0 and 0 or cut, cut, 0, 0)
         end
-        drawBar(bar, top, 0.6)
+        local lead = cut + 1 + SLOPE * over -- to the icon, along the leaning end
+        local size = over > 0 and BAR + 2 * over or BAR - 2
+        drawBar(bar, top, 0.6, over > 0 and lead + size or 0)
         API.PaintAccent(bar.fill, 0.9)
 
         local middle = -(top + BAR / 2)
@@ -231,9 +269,12 @@ local function example(stage)
         local start = left + cut + 4
         if get("icon") == true then
             icon:ClearAllPoints()
-            icon:SetPoint("TOPLEFT", stage, "TOPLEFT", left + cut + 1, -(top + 1))
-            icon:SetSize(BAR - 2, BAR - 2)
-            start = start + BAR - 2
+            icon:SetPoint("TOPLEFT", stage, "TOPLEFT", left + lead + rim, over - rim - top - (over > 0 and 0 or 1))
+            icon:SetSize(size - 2 * rim, size - 2 * rim)
+            start = left + lead + size + 3
+        end
+        for _, line in ipairs(rims) do
+            line:SetShown(over > 0)
         end
         bar.text:ClearAllPoints()
         bar.text:SetPoint("LEFT", stage, "TOPLEFT", start, middle)
@@ -242,14 +283,15 @@ local function example(stage)
             Words.Compose(SPELL, Words.Rank(RANK, get("rank")), get("target") == true and TARGET or nil)
         )
 
-        local tall = EDGE + TALL + EDGE
+        local low = bottom and over or 0 -- how far the icon reaches under the frames
+        local tall = head + TALL + low + EDGE
         local again = get("kicker") == true
         for _, piece in pairs(kicked) do
             piece:SetShown(again)
         end
         if again then
-            local y = EDGE + TALL + SPACE
-            drawBar(kicked, y, 1)
+            local y = head + TALL + low + SPACE
+            drawBar(kicked, y, 1, 0)
             kicked.text:ClearAllPoints()
             kicked.text:SetPoint("LEFT", stage, "TOPLEFT", left + cut + 4, -(y + BAR / 2))
             kicked.text:SetPoint("RIGHT", stage, "TOPLEFT", left + long - cut - 4, -(y + BAR / 2))
@@ -318,7 +360,8 @@ local function add(row)
     items[#items + 1] = row
 end
 
-local function choice(key, label, search, list, need)
+-- usable() = whether its tiles can be clicked; more = fields of the row that differ.
+local function choice(key, label, search, list, usable, more)
     local tiles = {}
     for i, one in ipairs(list) do
         tiles[i] = {
@@ -333,16 +376,17 @@ local function choice(key, label, search, list, need)
         title = label,
         search = WORDS .. search,
         height = 30,
-        columns = 3,
+        columns = more and more.columns or 3,
+        width = more and more.width,
         tiles = tiles,
         state = function()
             local now = get(key)
             for i, one in ipairs(list) do
                 if one.id == now then
-                    return i, not blocked(need)
+                    return i, usable()
                 end
             end
-            return nil, not blocked(need)
+            return nil, usable()
         end,
     }))
 end
@@ -362,8 +406,14 @@ local function switch(key, label, search, words, need)
     }))
 end
 
--- What one of DaylightUI's settings keeps away, with a click that sets it.
-local function needRow(need)
+local function with(need)
+    return function()
+        return not blocked(need)
+    end
+end
+
+-- What one of DaylightUI's settings keeps away, with a click that sets it. only() = whether it matters now.
+local function needRow(need, only)
     add({
         type = "button",
         label = need.label,
@@ -373,7 +423,10 @@ local function needRow(need)
             set(need)
         end,
         hidden = function()
-            return broken() ~= nil or need ~= NEEDS.shown and missing(NEEDS.shown) or not missing(need)
+            return broken() ~= nil
+                or need ~= NEEDS.shown and missing(NEEDS.shown)
+                or not missing(need)
+                or only ~= nil and not only()
         end,
     })
 end
@@ -393,7 +446,7 @@ needRow(NEEDS.shown)
 choice("align", "Between the frames", "top bottom position place edge align middle", {
     { id = "top", label = "Top, as DaylightUI has it" },
     { id = "bottom", label = "Bottom" },
-}, NEEDS.middle)
+}, with(NEEDS.middle))
 needRow(NEEDS.middle)
 text(
     "DaylightUI's slider Your cast bar up / down still moves it from there. The swing timers hang from the bar, so "
@@ -403,11 +456,39 @@ text(
     end
 )
 switch("icon", "Spell icon between the frames", "icon picture", "In front of the spell name", NEEDS.middle)
+choice("iconSize", "Spell icon size", "icon picture large larger bigger big scale", {
+    { id = 1, label = "Normal" },
+    { id = 1.25, label = "125%" },
+    { id = 1.5, label = "150%" },
+    { id = 1.75, label = "175%" },
+    { id = 2, label = "200%" },
+}, function()
+    return not blocked() and noIcon() == nil
+end, { columns = 5, width = 90 })
+needRow(NEEDS.icon, function()
+    return noIcon() == "theirs"
+end)
+text("Turn on Spell icon between the frames first. Then you can make the icon larger.", function()
+    return not blocked() and noIcon() == "switch"
+end)
+text(
+    "Under your frame the cast bar has no spell icon. It has one between the frames, above your frame and on its own.",
+    function()
+        return not blocked() and noIcon() == "place"
+    end
+)
+text(
+    "At 150% the icon is one and a half times as tall as the bar. The bar itself stays as it is. While swing timers "
+        .. "hang right under the bar, the icon lies over the start of the first one.",
+    function()
+        return not blocked() and noIcon() == nil and get("iconSize") ~= 1
+    end
+)
 choice("rank", "Spell rank", "rank level number", {
     { id = "off", label = "Off" },
     { id = "full", label = "Frostbolt (Rank 3)" },
     { id = "short", label = "Frostbolt R3" },
-}, NEEDS.name)
+}, with(NEEDS.name))
 switch("target", "Target of your cast", "target name who heal", "Heal > Name", NEEDS.name)
 needRow(NEEDS.name)
 switch("kicker", "Who interrupted you", "interrupt kick name who", "Interrupted by Name", NEEDS.flash)

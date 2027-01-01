@@ -20,8 +20,8 @@ describe("the photoreal scenes", () => {
     expect(now).toEqual(JSON.parse(readFileSync(SHIPPED, "utf8")));
   });
 
-  test("stay within their budget of 4 MiB", () => {
-    expect(BUDGET).toBe(4 * 1024 * 1024);
+  test("stay within their budget of 4.25 MiB", () => {
+    expect(BUDGET).toBe(4.25 * 1024 * 1024);
     expect(files.reduce((sum, name) => sum + bytes(name).length, 0)).toBeLessThan(BUDGET);
   });
 

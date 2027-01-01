@@ -12,6 +12,10 @@ local function boot(on, day)
     env.GetGameTime = function()
         return 12, 0
     end
+    env.C_DateAndTime = env.C_DateAndTime or {}
+    env.C_DateAndTime.IsDayTime = function()
+        return true
+    end
     env.GetServerTime = function()
         return 1782043200
     end

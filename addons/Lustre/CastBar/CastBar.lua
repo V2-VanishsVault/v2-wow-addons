@@ -6,6 +6,8 @@
 --   ns.CastBar.Gap(top, bottom, cut)  how far one end of the bar stands from its frame
 --   ns.CastBar.Apply()                puts all as the settings say, in the next frame
 --   ns.CastBar.Ends(...), Dress(...)  the same for the bar of the page's example (Example.lua)
+--   ns.CastBar.Over(tall, wide)       how far a larger spell icon stands out over and under a bar of that size
+--   ns.CastBar.Reach(bar, cut)        the same for a bar that is laid out; 0 while its icon is not larger
 --
 -- Off means nothing of ours is there: no hook, no painter, no event, no frame. DaylightUI places its bar only outside
 -- combat, and our two hooks run right after it does. Putting anything back is asking it to lay the bar out once more,
@@ -24,6 +26,16 @@ local BETWEEN = 6 -- units from a frame to the bar, as DaylightUI's CB.AT_GAP
 local SAME = 0.5 -- units two frames may differ and still end at one height
 local LEAST = 40 -- units: a narrower bar is not one, so it stays where DaylightUI put it
 local SMALL, ROOM, STEP = 0.8, 38, 4 -- the number beside the time: its size, the room it takes from the name, its gap
+local PAD = 3 -- units from the icon to a centered name, as DaylightUI's CB.PAD
+local MOST = 2 -- the largest icon, in heights of the bar
+local SHARE = 0.5 -- and the most of the bar's width it takes, so that a short bar still shows its fill
+local ABOVE = 12 -- levels over the holder of API.Attach: Lustre's own borders take up to 10 there (FrameArt.lua)
+local LINE = 0.7 -- units: how thick each of the two lines around a larger icon is, in whole pixels
+local BEHIND = { -- behind a larger icon, from the back: how many lines it stands out, and its gray
+    { out = 2, gray = 0.04 },
+    { out = 1, gray = 0.78 },
+    { out = 0, gray = 0.04 }, -- seen only for a spell without an icon
+}
 
 local EVENTS = {
     rank = { "SPELL_TEXT_UPDATE" },
@@ -46,7 +58,7 @@ local hooks = {} -- "Middle", "Layout" -> its handle
 local moves = {} -- what tells us that a frame was moved
 local painter, ear, number
 local placed = false -- the number has its place and its room
-local laid = "" -- what the bar was last laid out with
+local laid = " 1" -- what the bar was last laid out with
 
 local function get(key)
     return ns.Get("castBar." .. key)
@@ -206,7 +218,9 @@ end
 local function shift(text, piece, by)
     for i = 1, text:GetNumPoints() do
         local point, to, toPoint, x, y = text:GetPoint(i)
-        if to == piece and (by > 0 and point == "LEFT" or by < 0 and point == "RIGHT") then
+        if issecretvalue(point) then
+            return false
+        elseif to == piece and (by > 0 and point == "LEFT" or by < 0 and point == "RIGHT") then
             text:SetPoint(point, to, toPoint, (x or 0) + by, y or 0)
             return true
         end
@@ -225,6 +239,150 @@ local function showIcon(bar, timeAtLeft, cut)
     bar.icon:SetSize(size, size)
     bar.icon:Show()
     shift(bar.text, bar.bar, way * size)
+end
+
+-- A larger icon (castBar.iconSize) is a badge: DaylightUI's own texture, which it keeps up to date, lent to a frame of
+-- ours above the bar's border, with two thin lines around it. The fill and the words start past it.
+local badges = setmetatable({}, { __mode = "k" }) -- bar -> { frame, home, lent, [1..3] }
+
+local function iconScale()
+    local value = plainNumber(get("iconSize")) or 1
+    return math.max(1, math.min(MOST, value))
+end
+
+--- How far a larger icon stands out over a bar of that height, and as far under it. With its border it is as many times
+--- as tall as the whole bar: measured by DaylightUI's icon, which is inside the bar's border, it would hardly stand out
+--- of a heavy one. wide = the bar's width, or nil: on a short, tall bar the icon stays smaller.
+function CastBar.Over(tall, wide)
+    local over = tall * (iconScale() - 1) / 2
+    wide = plainNumber(wide) or 0
+    if wide > 0 then
+        over = math.max(0, math.min(over, (wide * SHARE - tall) / 2))
+    end
+    return over
+end
+
+-- cut = how far the bar's upper corner is in while it stands between the frames, else nil.
+local function isLarger(bar, cut)
+    if not bar.icon or iconScale() <= 1 then
+        return false
+    elseif cut then
+        return get("icon") == true
+    end
+    return bar.icon:IsShown() == true and plainNumber(bar.fillLead) ~= nil
+end
+
+local function giveBack(bar)
+    local badge = badges[bar]
+    if badge and badge.lent then
+        badge.lent = false
+        badge.frame:Hide()
+        bar.icon:SetParent(badge.home)
+    end
+end
+
+local function lend(bar)
+    local badge = badges[bar]
+    if not badge then
+        local holder = API.Attach(bar)
+        if not holder then
+            return
+        end
+        badge = { frame = CreateFrame("Frame", nil, holder), home = bar.icon:GetParent() }
+        badge.frame:SetAllPoints(holder)
+        badge.frame:SetFrameLevel(holder:GetFrameLevel() + ABOVE)
+        for i, one in ipairs(BEHIND) do
+            badge[i] = badge.frame:CreateTexture(nil, "BACKGROUND", nil, i)
+            badge[i]:SetColorTexture(one.gray, one.gray, one.gray, 1)
+        end
+        badges[bar] = badge
+    end
+    if not badge.lent then
+        badge.lent = true
+        bar.icon:SetParent(badge.frame)
+        badge.frame:Show()
+    end
+    return badge
+end
+
+-- The fill starts past the icon, as it does past DaylightUI's own. taken = from the bar's inner edge to the end of the
+-- icon's border, had = how much of that DaylightUI has kept free, lean = what the name keeps free for a leaning end
+-- that is under the icon now.
+local function makeRoom(bar, atRight, edge, taken, had, lean)
+    local fill, text, way = bar.bar, bar.text, atRight and -1 or 1
+    fill:ClearAllPoints()
+    fill:SetPoint("TOPLEFT", bar, "TOPLEFT", edge + (atRight and 0 or taken), -edge)
+    fill:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", -edge - (atRight and taken or 0), edge)
+
+    -- The words hang on the fill. Centered ones stay at the middle of the whole bar.
+    if type(bar.timeAt) == "table" and bar.timeAt.point == "CENTER" then
+        local by = -way * (taken - had) / 2
+        bar.timeAt.x = (plainNumber(bar.timeAt.x) or 0) + by -- DaylightUI places the time by this, often
+        for i = 1, bar.time:GetNumPoints() do
+            local point, to, toPoint, x, y = bar.time:GetPoint(i)
+            if to == fill then
+                bar.time:SetPoint(point, to, toPoint, (x or 0) + by, y or 0)
+            end
+        end
+    end
+    local first, last -- where the name begins and ends, when both hang on the fill
+    local y = 0
+    for i = 1, text:GetNumPoints() do
+        local point, to, toPoint, x, up = text:GetPoint(i)
+        if issecretvalue(point) then
+            return
+        elseif to == fill and point == toPoint then
+            first = point == "LEFT" and (x or 0) or first
+            last = point == "RIGHT" and (x or 0) or last
+            y = up or 0
+        end
+    end
+    if API.GetSetting(UNITS, "playerCastbar.spell.pos") == "center" and first and last then
+        local nudge = (first + last + had) / 2
+        local room = math.max((first - last + had) / 2, taken + PAD)
+        text:SetPoint("LEFT", fill, "LEFT", nudge + room - (atRight and 0 or taken), y)
+        text:SetPoint("RIGHT", fill, "RIGHT", nudge - room + (atRight and taken or 0), y)
+    elseif atRight and last then
+        text:SetPoint("RIGHT", fill, "RIGHT", last + lean, y)
+    elseif not atRight and first then
+        text:SetPoint("LEFT", fill, "LEFT", first - lean, y)
+    end
+end
+
+function CastBar.Reach(bar, cut)
+    return isLarger(bar, cut) and CastBar.Over(bar:GetHeight(), bar:GetWidth()) or 0
+end
+
+-- The spell icon, just after CB.Layout. Between the frames it is only there when our switch is on.
+local function layIcon(bar, cut, timeAtLeft)
+    local badge = isLarger(bar, cut) and lend(bar)
+    if not badge then
+        giveBack(bar)
+        if cut and get("icon") == true and bar.icon then
+            showIcon(bar, timeAtLeft, cut)
+        end
+        return
+    end
+    local tall, edge = bar:GetHeight(), plainNumber(bar.fillT) or 0
+    local one = type(DUI.Pixel) == "table" and type(DUI.Pixel.Px) == "function" and DUI.Pixel.Px(bar, 1) or 1
+    local line = math.max(1, math.floor(LINE / one + 0.5)) * one
+    local border, out = 2 * line, math.floor(CastBar.Over(tall, bar:GetWidth()) / one + 0.5) * one
+    local whole = tall + 2 * out -- with its border
+    -- Between the frames it goes on along the leaning end, so its upper corner comes no nearer to the frame.
+    local lead = cut and cut + cut / tall * out or math.max(0, bar.fillLead - (tall - 2 * edge))
+    local atRight = cut ~= nil and timeAtLeft
+    local side = atRight and "TOPRIGHT" or "TOPLEFT"
+    bar.icon:ClearAllPoints()
+    bar.icon:SetPoint(side, bar, side, (atRight and -1 or 1) * (edge + lead + border), out - border)
+    bar.icon:SetSize(whole - 2 * border, whole - 2 * border)
+    bar.icon:Show()
+    for i, behind in ipairs(BEHIND) do
+        local past = behind.out * line
+        badge[i]:ClearAllPoints()
+        badge[i]:SetPoint("TOPLEFT", bar.icon, "TOPLEFT", -past, past)
+        badge[i]:SetPoint("BOTTOMRIGHT", bar.icon, "BOTTOMRIGHT", past, -past)
+    end
+    makeRoom(bar, atRight, edge, lead + whole, cut and 0 or bar.fillLead, cut or 0)
 end
 
 local function newNumber(bar)
@@ -259,9 +417,7 @@ end
 --- corner is in while it stands between the frames, else nil. text = the number made here before, or nil. Answers the
 --- number, or nil while it is off.
 function CastBar.Dress(bar, cut, text)
-    if cut and get("icon") == true and bar.icon then
-        showIcon(bar, atLeft(bar), cut)
-    end
+    layIcon(bar, cut, atLeft(bar))
     if get("latency") == true then
         text = text or newNumber(bar)
         if text then
@@ -329,6 +485,9 @@ local function stop()
     if number then
         number:Hide()
     end
+    for bar in pairs(badges) do
+        giveBack(bar)
+    end
     layOut()
 end
 local guard = ns.Guard("castBarError", stop)
@@ -343,9 +502,8 @@ local afterLayout = guard(function(bar)
     if bar ~= barNow() then
         return
     end
-    if get("icon") == true and bar.middle and bar.icon then
-        showIcon(bar, atLeft(bar), (bar.fanRate or 0) * bar:GetHeight())
-    end
+    local lent = badges[bar] and badges[bar].lent
+    layIcon(bar, bar.middle and (bar.fanRate or 0) * bar:GetHeight() or nil, atLeft(bar))
     placed = false
     if get("latency") == true then
         number = number or newNumber(bar)
@@ -355,6 +513,9 @@ local afterLayout = guard(function(bar)
         end
     end
     showNumber(bar)
+    if lent and not badges[bar].lent then
+        CastBar.Apply() -- in case that was all our hook was still there for
+    end
 end)
 
 local moved = guard(function(key)
@@ -417,7 +578,7 @@ local run = guard(function()
         return
     end
     local bottom = get("align") == "bottom"
-    local dressed = get("icon") == true or get("latency") == true
+    local dressed = get("icon") == true or get("latency") == true or iconScale() > 1
     if not bottom then
         unhook("Middle")
         stopMoves()
@@ -428,9 +589,7 @@ local run = guard(function()
             moved()
         end)
     end
-    if not dressed then
-        unhook("Layout")
-    elseif not hooks.Layout then
+    if dressed and not hooks.Layout then
         hooks.Layout = me.Hook(CB, "Layout", afterLayout) or nil
     end
 
@@ -456,9 +615,15 @@ local run = guard(function()
 
     -- Last: outside a fight DaylightUI does this at once, with the hooks that are on now.
     local now = (bottom and "bottom" or "") .. (get("icon") and " icon" or "") .. (get("latency") and " latency" or "")
+    now = now .. " " .. iconScale()
     if now ~= laid then
         laid = now
         layOut()
+    end
+    -- A lent icon goes back when DaylightUI lays the bar out, which waits for the end of a fight.
+    local badge = bar and badges[bar]
+    if not dressed and not (badge and badge.lent) then
+        unhook("Layout")
     end
 end)
 
@@ -480,7 +645,7 @@ me.On("StyleChanged", CastBar.Apply) -- another profile comes without a word of 
 
 me.On("Login", function()
     loggedIn = true
-    if get("align") == "bottom" or get("icon") == true or get("latency") == true or hasWords() then
+    if get("align") == "bottom" or get("icon") == true or get("latency") == true or iconScale() > 1 or hasWords() then
         run()
     end
 end)

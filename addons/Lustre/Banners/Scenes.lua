@@ -23,14 +23,19 @@ ns.Scenes = Scenes
 
 local QOL = "QoL"
 local FISH, FIRE = "DaylightUIFishScene", "DaylightUICampfire"
+local NAMES = { FISH, FIRE }
 local FADE = 0.6 -- seconds a layer of ours comes and goes in
+local LOOK = 0.25 -- seconds between two looks at the windows, while a raised scene shows
+local TOP = 9000 -- above everything on a strata, with room for ours: the game's levels end at 10000
+local SMALL = 60 -- what is not as wide and high as this is no window
 local LINE = 0.095 -- how high the water stands in DaylightUI's scene, as a part of the screen
 
--- Bars and unit frames of DaylightUI and of the game lie on the strata MEDIUM, and so do windows. A window comes to
--- the front when it opens or is clicked. For those that are open already, level() stays below the lowest.
+-- Bars and unit frames lie on the strata MEDIUM or lower, DaylightUI's info panel with the minimap, the chat and the
+-- meter on LOW, and most windows on MEDIUM. level: ours lies above all of that strata up to there (the game's pet bar
+-- is at 70). A window comes to the front when it opens or is clicked; spot() keeps ours below the lowest that is open.
 Scenes.HEIGHTS = {
     { id = "back", label = "Behind everything" },
-    { id = "bars", label = "Above the bars", level = 40 },
+    { id = "bars", label = "Above the bars", level = 120 },
     { id = "windows", label = "Above all but windows", level = 400 },
 }
 Scenes.LOOKS = {
@@ -230,6 +235,7 @@ local layers = {} -- extra id -> { frame, groups, come, go, w, h }
 local touched = {} -- a frame of DaylightUI's -> true: its height or strength is ours
 local now = {} -- frame name -> the scene that runs on it
 local loggedIn = false
+local live = false -- while we follow DaylightUI; when not, place() only gives back
 
 -- One of its two frames, when it is there and a plain one.
 local function frameOf(name)
@@ -261,7 +267,17 @@ local function rest(layer)
     end
 end
 
+local watch -- the ticker that looks at the windows, while a raised scene shows
+local function unwatch()
+    if watch then
+        watch:Cancel()
+        watch = nil
+    end
+end
+
 local function stop()
+    live = false -- first: what stopped us can be place() itself, and Art.Drop calls it
+    unwatch()
     local list, handle = hooks, shownHandle
     hooks, shownHandle = {}, nil
     for _, one in ipairs(list) do
@@ -273,7 +289,7 @@ local function stop()
     for _, layer in pairs(layers) do
         rest(layer)
     end
-    for _, name in ipairs({ FISH, FIRE }) do
+    for _, name in ipairs(NAMES) do
         if type(_G[name]) == "table" then
             Art.Drop(_G[name])
         end
@@ -284,41 +300,117 @@ local function stop()
 end
 local guard = ns.Guard("scenesError", stop)
 
--- The level for a height: at most that much, and below every window that is open.
-local function levelFor(most)
-    local lowest = most + 1
-    for _, frame in ipairs({ UIParent:GetChildren() }) do
+-- The frames that may be a window: those the game brings to the front. Many of them never are one: the game's holder of
+-- the bags lies over the whole screen all the time, at a low level, and so do holders of other AddOns. So a holder that
+-- takes no mouse is passed over for its children. Gathered anew only when UIParent has more children than before.
+local fronts, children = {}, nil
+
+local function gather(depth, ...)
+    if issecretvalue((...)) then
+        return -- a holder that keeps its children to itself
+    end
+    for _, frame in ipairs({ ... }) do
         if not frame:IsForbidden() then
-            -- A frame of the game can keep any of these to itself.
-            local shown, window = frame:IsShown(), frame:IsToplevel()
-            local strata, level = frame:GetFrameStrata(), frame:GetFrameLevel()
-            local secret = issecretvalue(shown) or issecretvalue(window) or issecretvalue(strata)
-            if not secret and not issecretvalue(level) and shown and window and strata == "MEDIUM" then
-                lowest = math.min(lowest, level)
+            local front = frame:IsToplevel()
+            if not issecretvalue(front) and front then
+                fronts[#fronts + 1] = frame
+                if depth == 1 and not frame:IsMouseEnabled() then
+                    gather(2, frame:GetChildren())
+                end
             end
         end
     end
-    return math.max(0, lowest - 1)
 end
 
-local function place(frame)
-    local height, strength = nil, get("strength")
-    for _, one in ipairs(Scenes.HEIGHTS) do
-        height = one.id == get("height") and one or height
+local function gatherAgain(count)
+    children = count
+    wipe(fronts)
+    gather(1, UIParent:GetChildren())
+end
+
+-- The level of an open window on the strata MEDIUM, else nil. A frame of the game can keep any of these to itself.
+local function windowLevel(frame)
+    local seen, strata, level = frame:IsVisible(), frame:GetFrameStrata(), frame:GetFrameLevel()
+    if issecretvalue(seen) or issecretvalue(strata) or issecretvalue(level) then
+        return nil
+    elseif not seen or strata ~= "MEDIUM" or not frame:IsMouseEnabled() then
+        return nil
     end
-    local most = height and height.level
-    local veiled = Art.Veiled(frame)
-    if not most and strength == 1 and not veiled then
+    local alpha, w, h = frame:GetAlpha(), frame:GetSize()
+    if not issecretvalue(alpha) and alpha < 0.05 then
+        return nil
+    elseif not issecretvalue(w) and not issecretvalue(h) and (w < SMALL or h < SMALL) then
+        return nil
+    end
+    return level
+end
+
+-- Where DaylightUI's frame goes for a height: below every open window. If the lowest leaves no room for all of
+-- ours, on top of the strata LOW. Never low on LOW: the minimap and the chat are there, and lay over ours.
+local function spot(height, veiled)
+    local under, over = 0, 1 -- levels needed below and above it: of a layer of ours, or of our art
+    if veiled then
+        under, over = Art.LEVEL, Art.OVER
+    end
+    local level = height + under
+    for _, frame in ipairs(fronts) do
+        local window = windowLevel(frame)
+        if window then
+            level = math.min(level, window - over - 1)
+        end
+    end
+    if level < under then
+        return "LOW", TOP
+    end
+    return "MEDIUM", level
+end
+
+local function most()
+    for _, one in ipairs(Scenes.HEIGHTS) do
+        if one.id == get("height") then
+            return one.level
+        end
+    end
+end
+
+-- A window can open while a scene shows, or come to the front.
+local lookAtWindows = guard(function()
+    local raised, showing = most(), false
+    local count = UIParent:GetNumChildren()
+    if raised and not issecretvalue(count) and not issecretvalue(children) and count ~= children then
+        gatherAgain(count)
+    end
+    for _, name in ipairs(NAMES) do
+        local frame = frameOf(name)
+        if raised and frame and touched[frame] and frame:IsShown() then
+            showing = true
+            local strata, level = spot(raised, Art.Veiled(frame))
+            if frame:IsVisible() and (strata ~= frame:GetFrameStrata() or level ~= frame:GetFrameLevel()) then
+                frame:SetFrameStrata(strata)
+                frame:SetFrameLevel(level)
+                Art.Settle(frame, get("strength"))
+            end
+        end
+    end
+    if not showing then
+        unwatch()
+    end
+end)
+
+local function place(frame)
+    if not live then
+        return untouch(frame)
+    end
+    local raised, strength, veiled = most(), get("strength"), Art.Veiled(frame)
+    if not raised and strength == 1 and not veiled then
         return untouch(frame)
     end
     touched[frame] = true
-    local strata, level = most and "MEDIUM" or "BACKGROUND", most and levelFor(most) or 0
-    if veiled then
-        -- Ours needs levels below and above theirs. With a window too low for that it lies under the bars.
-        level = most and level - Art.OVER or Art.LEVEL
-        if level < Art.LEVEL then
-            strata, level = "LOW", Art.LEVEL
-        end
+    local strata, level = "BACKGROUND", veiled and Art.LEVEL or 0
+    if raised then
+        gatherAgain(UIParent:GetNumChildren())
+        strata, level = spot(raised, veiled)
+        watch = watch or C_Timer.NewTicker(LOOK, lookAtWindows)
     end
     frame:SetFrameStrata(strata)
     frame:SetFrameLevel(level)
@@ -408,6 +500,7 @@ local function dress(leaving)
             layer.frame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, up or 0)
             layer.frame:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, up or 0)
             layer.frame:SetFrameLevel(parent:GetFrameLevel() + 1)
+            Art.Carry(parent, layer.frame)
             layer.frame:SetAlpha(1)
             if not layer.on then
                 layer.on = true
@@ -491,6 +584,7 @@ local function inUse()
 end
 
 local function follow()
+    live = true
     local scene, fire = sceneTable(), ns.Internal(QOL, "Campfire")
     local function hook(tbl, name, fn)
         hooks[#hooks + 1] = me.Hook(tbl, name, guard(fn))
@@ -552,7 +646,7 @@ Scenes.Apply = guard(function()
         return
     end
     if on then
-        for _, name in ipairs({ FISH, FIRE }) do
+        for _, name in ipairs(NAMES) do
             local frame = frameOf(name)
             if frame then
                 place(frame)

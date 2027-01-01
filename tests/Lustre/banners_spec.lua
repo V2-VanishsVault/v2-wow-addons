@@ -688,6 +688,17 @@ describe("the colors of the banners", function()
     end)
 end)
 
+-- A frame the game brings to the front, as large as a window and with the mouse, unless told otherwise.
+local function openWindow(it, level, w, h, mouse)
+    local window = it.env.CreateFrame("Frame", nil, it.env.UIParent)
+    window:SetFrameStrata("MEDIUM")
+    window:SetToplevel(true)
+    window:SetFrameLevel(level)
+    window:SetSize(w or 400, h or 500)
+    window:EnableMouse(mouse ~= false)
+    return window
+end
+
 describe("the scenes", function()
     -- With DaylightUI's own art.
     local function scenes(set)
@@ -708,7 +719,7 @@ describe("the scenes", function()
         it.qol.Fishing.Scene.Cast()
         local frame = it.env.DaylightUIFishScene
         assert.equals("MEDIUM", frame:GetFrameStrata())
-        assert.equals(40, frame:GetFrameLevel())
+        assert.equals(120, frame:GetFrameLevel())
         assert.equals(0.5, frame:GetAlpha())
         it.ns.Set("scenes.height", "windows")
         assert.equals(400, frame:GetFrameLevel())
@@ -723,10 +734,7 @@ describe("the scenes", function()
 
     it("stay below a window that is open, and pass over frames that keep things secret", function()
         local it = boot(scenes({ height = "windows" }))
-        local window = it.env.CreateFrame("Frame", nil, it.env.UIParent)
-        window:SetFrameStrata("MEDIUM")
-        window:SetToplevel(true)
-        window:SetFrameLevel(120)
+        local window = openWindow(it, 120)
         local odd = it.env.CreateFrame("Frame", nil, it.env.UIParent)
         odd.IsShown = function()
             return Harness.secret(true)
@@ -737,7 +745,7 @@ describe("the scenes", function()
             return closed, odd, window
         end
         it.qol.Fishing.Scene.Craft("forge")
-        assert.equals(119, it.env.DaylightUIFishScene:GetFrameLevel())
+        assert.equals(118, it.env.DaylightUIFishScene:GetFrameLevel()) -- a moving layer lies one above it
         assert.equals(0, #it.seen)
     end)
 
@@ -910,12 +918,12 @@ describe("the photoreal scenes", function()
         end)
     end
 
-    it("keep DaylightUI's bobber, counts and words to be seen", function()
+    it("keep DaylightUI's counts and words to be seen, and hide its bobber, as the lake has our float", function()
         local it = photo()
         local scene = it.qol.Fishing.Scene
         scene.Cast()
         local f = it.env[FISH]
-        assert.truthy(f.bobber._ignoreParentAlpha)
+        assert.falsy(f.bobber._ignoreParentAlpha)
         assert.truthy(f.countBox._ignoreParentAlpha)
         scene.Craft("forge", 1, 0, 1) -- there the bobber is DaylightUI's flat anvil
         assert.falsy(f.bobber._ignoreParentAlpha)
@@ -933,7 +941,7 @@ describe("the photoreal scenes", function()
         assert.falsy(fire.mark._ignoreParentAlpha)
     end)
 
-    it("have the bobber between the lake and its front wave", function()
+    it("keep DaylightUI's level between the lake and its front wave", function()
         local it = photo()
         it.qol.Fishing.Scene.Cast()
         local level, below, above = it.env[FISH]:GetFrameLevel(), 0, 0
@@ -1113,23 +1121,178 @@ describe("the photoreal scenes", function()
         assert.equals(0, #it.seen)
     end)
 
-    it("stay below a window that is open", function()
-        for _, level in ipairs({ 2, 60 }) do
-            local it = photo({ height = "windows" })
-            local window = it.env.CreateFrame("Frame", nil, it.env.UIParent)
-            window:SetFrameStrata("MEDIUM")
-            window:SetToplevel(true)
-            window:SetFrameLevel(level)
-            it.env.UIParent.GetChildren = function()
-                return window
+    -- All of ours on DaylightUI's frame, lowest and highest level, itself included.
+    local function span(it, name)
+        local low, high = it.env[name]:GetFrameLevel(), it.env[name]:GetFrameLevel()
+        for _, one in ipairs(it.frames) do
+            local up = one:GetParent()
+            while up and up ~= it.env[name] do
+                up = up:GetParent()
             end
-            START.water(it)
-            local frame, top = it.env[FISH], 0
-            for _, one in ipairs(it.frames) do
-                top = one ~= window and math.max(top, one:GetFrameLevel()) or top
+            if up and one ~= it.env[name].countBox and one ~= it.env[name].mark then
+                low, high = math.min(low, one:GetFrameLevel()), math.max(high, one:GetFrameLevel())
             end
-            assert.truthy(frame:GetFrameStrata() == "LOW" or top < level)
         end
+        return low, high
+    end
+    local function children(it, ...)
+        local list = { ... }
+        it.env.UIParent.GetChildren = function()
+            return unpack(list)
+        end
+        return list
+    end
+    local function tick(it)
+        for _, ticker in ipairs(it.world.tickers or {}) do
+            if not ticker.cancelled then
+                ticker.fn(ticker)
+            end
+        end
+    end
+    local function ticking(it)
+        local n = 0
+        for _, ticker in ipairs(it.world.tickers or {}) do
+            n = n + (ticker.cancelled and 0 or 1)
+        end
+        return n
+    end
+
+    it("stay below a window that is open, and never low on the minimap's strata", function()
+        for id, start in pairs(START) do
+            for _, height in ipairs({ "bars", "windows" }) do
+                for _, level in ipairs(height == "bars" and { 1, 200 } or { 2, 17, 18 }) do
+                    local it = photo({ height = height })
+                    children(it, openWindow(it, level))
+                    local name = start(it)
+                    local low, high = span(it, name)
+                    local strata = it.env[name]:GetFrameStrata()
+                    if level < 18 then
+                        assert.equals("LOW", strata, id)
+                        assert.truthy(low > 8000 and high < 10000, id)
+                    else
+                        assert.equals("MEDIUM", strata, id)
+                        assert.truthy(low > 0 and high < level, id)
+                    end
+                    assert.equals(0, #it.seen)
+                end
+            end
+        end
+    end)
+
+    it("are not pushed down by frames that are no windows", function()
+        local it = photo({ height = "windows" })
+        local faded, closed = openWindow(it, 1), openWindow(it, 1)
+        faded:SetAlpha(0)
+        closed:Hide()
+        local holder = openWindow(it, 1, 1600, 900, false) -- as the game's holder of the bags
+        children(it, holder, faded, closed, openWindow(it, 1, 40, 40), openWindow(it, 1, 300, 200, false))
+        START.water(it)
+        local low = span(it, FISH)
+        assert.equals("MEDIUM", it.env[FISH]:GetFrameStrata())
+        assert.truthy(low > 400)
+        -- A bag in that holder is a window.
+        local bag = openWindow(it, 200)
+        bag:SetParent(holder)
+        holder.GetChildren = function()
+            return bag
+        end
+        it.qol.Fishing.Scene.Cast()
+        local _, high = span(it, FISH)
+        assert.truthy(high < 200)
+        assert.equals(0, #it.seen)
+    end)
+
+    it("make room for a window that opens meanwhile, and look only while they show", function()
+        local it = photo({ height = "windows", extras = { sparks = true } })
+        local list = children(it)
+        START.forge(it)
+        assert.equals(1, ticking(it))
+        local frame = it.env[FISH]
+        local before = frame:GetFrameLevel()
+        tick(it)
+        assert.equals(before, frame:GetFrameLevel())
+        local window = openWindow(it, 100)
+        list[1] = window
+        tick(it)
+        local _, top = span(it, FISH)
+        assert.equals("MEDIUM", frame:GetFrameStrata())
+        assert.truthy(top < 100)
+        window:SetFrameLevel(5)
+        tick(it)
+        local low = span(it, FISH)
+        assert.equals("LOW", frame:GetFrameStrata())
+        assert.truthy(low > 8000)
+        window:Hide()
+        tick(it)
+        assert.equals("MEDIUM", frame:GetFrameStrata())
+        assert.equals(before, frame:GetFrameLevel())
+        assert.equals(0, frame:GetAlpha())
+        frame:Hide()
+        tick(it)
+        assert.equals(0, ticking(it))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("give all back and look no more when the look at the windows fails", function()
+        local it = photo({ height = "windows" })
+        START.water(it)
+        local frame = it.env[FISH]
+        assert.equals(0, frame:GetAlpha())
+        local function broken()
+            error("odd frame")
+        end
+        it.env.UIParent.GetChildren = broken
+        it.env.UIParent.GetNumChildren = function()
+            return 99
+        end
+        tick(it)
+        assert.equals(1, #it.seen)
+        assert.truthy(it.ns.scenesError)
+        assert.equals(0, ticking(it))
+        assert.equals("BACKGROUND", frame:GetFrameStrata())
+        assert.equals(0, frame:GetFrameLevel())
+        assert.equals(1, frame:GetAlpha())
+    end)
+
+    it("leave no look at the windows behind when an act fails", function()
+        local it = photo({ height = "windows" })
+        START.water(it)
+        it.env[FISH].tide.GetWidth = function()
+            error("odd tide")
+        end
+        local ours = root(it, FISH)
+        ours._scripts.OnUpdate(ours, 0.1)
+        assert.truthy(it.ns.scenesError)
+        assert.equals(0, ticking(it))
+        assert.equals(1, it.env[FISH]:GetAlpha())
+    end)
+
+    it("keep a moving layer among ours when the interface comes back", function()
+        local it = photo({ height = "windows", extras = { sparks = true } })
+        START.forge(it)
+        local ours, layer = root(it, FISH), nil
+        for _, one in ipairs(it.frames) do
+            if one:GetParent() == ours and one.near then
+                layer = one
+            end
+        end
+        assert.truthy(layer)
+        layer:SetFrameLevel(1)
+        it.env.UIParent:Hide()
+        it.env.UIParent:Show()
+        assert.equals(it.env[FISH]:GetFrameLevel() + 1, layer:GetFrameLevel())
+    end)
+
+    it("look at no windows behind everything", function()
+        local it = photo({ height = "back" })
+        START.water(it)
+        assert.equals(0, ticking(it))
+        it.ns.Set("scenes.height", "bars")
+        assert.equals(1, ticking(it))
+        it.ns.Set("scenes.height", "back")
+        tick(it)
+        assert.equals(0, ticking(it))
+        assert.equals("BACKGROUND", it.env[FISH]:GetFrameStrata())
     end)
 
     it("do not come for the sleeping bag's count alone", function()
@@ -1146,6 +1309,214 @@ describe("the photoreal scenes", function()
         run(it, FIRE, 2)
         assert.truthy(root(it, FIRE))
         assert.equals(0, #it.seen)
+    end)
+
+    -- The lake, with the pictures on it: float, mirror, shadow, trout (its pieces), columns and crowns of water.
+    local function lake(still)
+        local it = photo()
+        local made, create = {}, it.env.CreateFrame
+        it.env.CreateFrame = function(...)
+            local frame = create(...)
+            local texture = frame.CreateTexture
+            frame.CreateTexture = function(...)
+                made[#made + 1] = texture(...)
+                return made[#made]
+            end
+            return frame
+        end
+        it.still = still
+        it.ns.API.MotionOn = function()
+            return not it.still
+        end
+        it.scene = it.qol.Fishing.Scene
+        it.scene.Cast()
+        local function pictures(name)
+            local out = {}
+            for _, one in ipairs(made) do
+                if string.find(tostring(one:GetTexture()), "photo[/\\]" .. name) then
+                    out[#out + 1] = one
+                end
+            end
+            return out
+        end
+        it.float, it.mirror = unpack(pictures("bobber"))
+        it.trout = pictures("fish")
+        it.shadow = table.remove(it.trout, 1)
+        it.water = pictures("splash%-")
+        assert.equals(16, #it.trout)
+        assert.equals(4, #it.water)
+        function it.high()
+            return (select(5, it.float:GetPoint(1)))
+        end
+        function it.splashes()
+            local n = 0
+            for _, one in ipairs(it.water) do
+                n = n + (one:IsShown() and 1 or 0)
+            end
+            return n
+        end
+        function it.leaps()
+            return it.trout[1]:GetParent():IsShown()
+        end
+        return it
+    end
+    local REST = 900 * 0.0867 -- the middle of the float at rest, on a screen 900 high
+
+    it("let the float fall into the lake once that is there, and throw up water where it lands", function()
+        local it = lake()
+        run(it, FISH, 0.7)
+        assert.equals(0, it.float:GetAlpha())
+        run(it, FISH, 0.35)
+        assert.truthy(it.float:GetAlpha() > 0.5)
+        assert.truthy(it.high() > REST + 100)
+        assert.equals(0, it.splashes())
+        run(it, FISH, 0.25)
+        assert.equals(1, it.splashes())
+        run(it, FISH, 1.7)
+        assert.equals(0, it.splashes())
+        assert.equals(1, it.float:GetAlpha())
+        assert.truthy(math.abs(it.high() - REST) < 15)
+        assert.truthy(it.mirror:GetAlpha() > 0.2)
+        assert.truthy(it.shadow:GetAlpha() > 0.1)
+        assert.falsy(it.leaps())
+        -- The next cast throws it in again, at once.
+        it.scene.Cast()
+        run(it, FISH, 0.15)
+        assert.truthy(it.high() > REST + 100)
+        assert.equals(0, #it.seen)
+    end)
+
+    it("pull the float under on a catch, until the next cast", function()
+        local it = lake()
+        run(it, FISH, 5)
+        it.scene.LineIn()
+        it.scene.Caught()
+        assert.equals(1, it.splashes())
+        run(it, FISH, 0.5)
+        assert.equals(0, it.float:GetAlpha())
+        assert.equals(0, it.mirror:GetAlpha())
+        run(it, FISH, 2)
+        assert.equals(0, it.float:GetAlpha())
+        it.scene.Cast()
+        run(it, FISH, 2)
+        assert.equals(1, it.float:GetAlpha())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("have a trout that leaps after a catch, over the float's place, and is gone afterwards", function()
+        local it, sides, n = lake(), {}, 0
+        run(it, FISH, 5)
+        while n < 2 do -- until it has leaped to the left and to the right
+            it.scene.Caught()
+            assert.falsy(it.leaps())
+            run(it, FISH, 0.85)
+            assert.truthy(it.leaps())
+            assert.equals(1, it.trout[1]:GetParent():GetAlpha())
+            -- To the left the picture is mirrored, and its pieces still stand side by side from left to right.
+            local u = it.trout[1]._texCoord[1]
+            n = n + (sides[u] and 0 or 1)
+            sides[u] = true
+            local last
+            for i = 1, 8 do
+                local x = select(4, it.trout[i]:GetPoint(1)) + it.trout[i]._vertexOffset[2][1]
+                assert.truthy(not last or x > last)
+                last = x
+            end
+            run(it, FISH, 0.8)
+            assert.falsy(it.leaps())
+            run(it, FISH, 1)
+            assert.equals(0, it.splashes())
+        end
+        assert.truthy(sides[0] and sides[1])
+        assert.equals(0, #it.seen)
+    end)
+
+    it("let a trout leap to its end when the next cast or catch comes meanwhile", function()
+        local it = lake()
+        run(it, FISH, 5)
+        it.scene.Caught()
+        run(it, FISH, 0.8)
+        it.scene.Cast()
+        run(it, FISH, 0.1)
+        assert.truthy(it.leaps())
+        it.scene.Caught() -- the float still falls: it is in the water, and goes under
+        run(it, FISH, 0.05)
+        assert.truthy(it.high() < REST + 15)
+        assert.equals(2, it.splashes()) -- the trout's and the catch's, none for a landing
+        run(it, FISH, 0.3)
+        assert.equals(0, it.float:GetAlpha())
+        run(it, FISH, 0.25)
+        assert.falsy(it.leaps())
+        run(it, FISH, 1)
+        assert.falsy(it.leaps())
+        assert.equals(0, it.splashes())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("begin anew when the last one ended in the middle of a leap", function()
+        local it = lake()
+        run(it, FISH, 5)
+        it.scene.Caught()
+        run(it, FISH, 0.5)
+        assert.truthy(it.leaps() and it.splashes() > 0)
+        it.scene.Wake(true) -- a fight
+        it.scene.Cast()
+        assert.falsy(it.leaps())
+        assert.equals(0, it.splashes())
+        assert.equals(0, it.shadow:GetAlpha())
+        run(it, FISH, 0.5)
+        assert.falsy(it.leaps())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("show the float at rest with motion effects off, also when they are switched off in a leap", function()
+        local it = lake(true)
+        assert.equals(1, it.float:GetAlpha())
+        assert.truthy(math.abs(it.high() - REST) < 15)
+        local high = it.high()
+        run(it, FISH, 2)
+        it.scene.Caught()
+        run(it, FISH, 1)
+        assert.equals(high, it.high())
+        assert.equals(1, it.float:GetAlpha())
+        assert.equals(0, it.splashes())
+        assert.falsy(it.leaps())
+        it.still = false
+        run(it, FISH, 1)
+        it.scene.Caught()
+        run(it, FISH, 0.6)
+        assert.truthy(it.leaps())
+        it.still = true
+        run(it, FISH, 0.1)
+        assert.falsy(it.leaps())
+        assert.equals(0, it.splashes())
+        assert.equals(0, it.float:GetAlpha()) -- caught: it is under
+        it.scene.Cast()
+        assert.equals(1, it.float:GetAlpha())
+        it.still = false
+        it.scene.Cast()
+        run(it, FISH, 0.1)
+        it.still = true -- while it falls
+        run(it, FISH, 0.1)
+        assert.truthy(math.abs(it.high() - REST) < 15)
+        assert.equals(1, it.float:GetAlpha())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("have the float's reflection lean to the side the float leans to", function()
+        local it = lake()
+        local same, seen = 0, 0
+        for _ = 1, 60 do
+            run(it, FISH, 0.1)
+            local offsets = it.mirror._vertexOffset -- its tip is below: the corners 2 and 4
+            local lean, answer = it.float._vertexOffset[1][1], (offsets[2][1] + offsets[4][1]) / 2
+            if math.abs(lean) > 4 then
+                seen = seen + 1
+                same = same + (lean * answer > 0 and 1 or 0)
+            end
+        end
+        assert.truthy(seen > 5)
+        assert.equals(seen, same)
     end)
 
     it("make no frame and no color anew while they run", function()

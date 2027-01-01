@@ -154,6 +154,7 @@ local function register(o)
         label = o.label,
         height = o.height,
         addon = o.addon,
+        guide = o.guide,
         untested = o.untested,
         tilts = true,
         hint = o.hint,
@@ -286,11 +287,12 @@ do
         height = 50,
         level = 4, -- over the dial and the sparks some of its skins add
         addon = "Polestar",
+        guide = "Polestar",
         hint = "Yours shows on the way. Polestar's own signs stay, such as the ring when you arrive, flights and "
             .. "boats, and its own arrow while it looks for a path. Yours keeps its colors: it does not change color "
             .. "as you get close, as Polestar's does.",
         available = function()
-            if _G.Polestar == nil then
+            if _G.Polestar == nil and not isLoaded("Polestar") then
                 return false, "Polestar is not loaded."
             end
             local arrow = find()
@@ -355,6 +357,7 @@ do
         height = 30,
         level = 1,
         addon = "RXPGuides",
+        guide = "RestedXP",
         untested = true,
         hint = "This one has not been tested in the game yet. If it looks wrong, turn it off and tell us.",
         available = function()
@@ -419,6 +422,7 @@ do
         height = 46,
         level = 1,
         addon = "ZygorGuidesViewerForever",
+        guide = "Zygor Guides",
         untested = true,
         steps = true, -- Zygor works out the angle up to 30 times a second
         late = true, -- each of its arrow skins has a frame of its own
@@ -426,7 +430,7 @@ do
             .. "boats. Yours keeps its colors: it does not change color as you turn or get close, as Zygor's does.",
         available = function()
             local there = pointer()
-            if there == nil then
+            if there == nil and not isLoaded("ZygorGuidesViewerForever") then
                 return false, "Zygor Guides is not loaded."
             elseif type(there) == "table" and (there.ArrowFrame == nil or known(there.ArrowFrame)) then
                 return true
@@ -532,6 +536,7 @@ do
             height = 46,
             level = 1,
             addon = o.addon,
+            guide = o.name,
             untested = true,
             steps = true,
             late = true,

@@ -9,11 +9,12 @@
 --   Art.End(frame, snap)      ours fades, and theirs is given back
 --   Art.Drop(frame)           the same at once
 --   Art.On(frame)             whether ours is on it
+--   Art.Carry(frame, layer)   a layer hung on that keeps its level among ours
 --   Art.Holder(frame)         the frame for more layers: it has our strength and our fade, and how far up the thing in
 --                             the middle of the scene is above the water of DaylightUI's
 --
 -- DaylightUI's frame is made invisible (alpha 0), never hidden, and what must stay to be seen of it does not follow
--- that alpha: the bobber, the count, the words at the campfire. Its own pieces go on as always. All of ours hangs on a
+-- that alpha: the count, the words at the campfire. Its own pieces go on as always. All of ours hangs on a
 -- child of its frame, so it goes when that goes.
 --
 -- How it moves: a mesh is one picture cut into a net of small textures. Each frame its corners take their part of the
@@ -372,6 +373,7 @@ end
 
 -- ---------------------------------------------------------------------------------------------
 -- The scenes: build(act, w, h) once, step(act, t, dt, share, busy) each frame. hit: seconds since the last Strike.
+-- begin(act, moving, fresh) at each Begin, fresh when it did not show before; still(act) when motion is switched off.
 -- ---------------------------------------------------------------------------------------------
 
 local ACTS = {}
@@ -417,6 +419,210 @@ local function lay(act, m, t, u0, scroll, round, v0, v1, warp, lift)
     flush(m)
 end
 
+-- The lake's float, its trout and the water they throw up. All sizes are parts of the screen's height.
+local WATER = 0.079 -- where the float meets the water
+local FLOAT, MARK = 0.108, 0.071 -- its height, and how far above that its picture's middle is, as a part of it
+local FALL = 0.42 -- seconds in the air after a cast
+local WAITS, LEAP, TROUT = 0.26, 1.15, 0.21 -- seconds until the trout leaps, and in the air; its length
+
+local function burst(act, tall, x, size)
+    local list = tall and act.columns or act.crowns
+    list.at = list.at % #list + 1
+    local one = list[list.at]
+    one.age, one.x, one.size, one.life = 0, x, size, tall and 0.85 or 0.6
+    one.tex:Show()
+end
+-- Up fast, then it falls back into itself and thins out.
+local function splashes(list, h, dt)
+    for i = 1, #list do
+        local one = list[i]
+        if one.age < one.life then
+            one.age = one.age + dt
+            local k = one.age / one.life
+            if k >= 1 then
+                one.tex:Hide()
+            else
+                local up = 1 - (1 - min(1, k / 0.3)) ^ 3
+                local high = one.size * up * (1 - 0.55 * max(0, k - 0.3) ^ 1.3)
+                local wide = one.size * list.wide * (0.6 + 0.55 * k ^ 0.6)
+                one.tex:SetPoint(
+                    "BOTTOM",
+                    one.parent,
+                    "BOTTOMLEFT",
+                    one.x,
+                    h * (WATER - 0.012) - one.size * 0.3 * k * k
+                )
+                one.tex:SetSize(wide, high)
+                one.tex:SetAlpha(min(1, (1 - k) * 1.7))
+            end
+        end
+    end
+end
+local function spray(act, x, n, strength)
+    local h = act.h
+    for _ = 1, n do
+        local size = h * (0.002 + 0.0055 * random() ^ 2)
+        local up = h * (0.16 + 0.3 * random()) * strength
+        throw(
+            act.drops,
+            around(x, h * 0.012),
+            h * 0.092,
+            around(0, h * 0.17) * strength,
+            up,
+            0.5 + up / h * 1.7,
+            size * 2,
+            size,
+            0.9
+        )
+    end
+end
+
+-- The trout as a net: bent like a bow, its tail beating. x, y: its middle; side: 1 to the right, -1 to the left. To the
+-- left the picture is mirrored, not the net, so no piece of it is ever turned inside out.
+local function pose(m, x, y, side, angle, bend, t)
+    local c, s, n = cos(angle), sin(angle), 0
+    for r = 0, m.rows do
+        for i = 0, m.cols do
+            n = n + 1
+            local spot = i / m.cols
+            local k = side > 0 and spot or 1 - spot -- 0 the tail, 1 the head
+            local along = (k - 0.5) * m.long
+            local across = (r / m.rows - 0.5) * m.long / 2
+                + m.long * (bend * (0.25 - (k - 0.5) ^ 2 * 2) + 0.07 * (1 - k) ^ 2 * sin(t * 27 + k * 3))
+            m.u[n] = k
+            m.dx[n] = x + side * (along * c - across * s) - spot * m.long
+            m.dy[n] = y + along * s + across * c - r / m.rows * m.long / 2
+        end
+    end
+    flush(m)
+end
+
+local function trout(act, dt)
+    local m, w, h = act.trout, act.w, act.h
+    if not act.leap then
+        return
+    end
+    act.leap = act.leap + dt
+    local p = (act.leap - WAITS) / LEAP
+    if p < 0 then
+        return
+    elseif p >= 1 then
+        act.leap = nil
+        m.frame:Hide()
+        return
+    end
+    local side, high = act.side, act.high
+    local x = w / 2 + side * h * (-0.11 + 0.36 * p)
+    local y = h * (0.03 + high * 4 * p * (1 - p))
+    if not act.out then
+        act.out = true
+        m.frame:Show()
+        burst(act, true, w / 2 - side * h * 0.08, h * 0.25)
+        spray(act, w / 2 - side * h * 0.08, 16, 0.9)
+    elseif p > 0.86 and not act.back then
+        act.back = true
+        burst(act, false, x + side * h * 0.02, h * 0.11)
+        burst(act, true, x + side * h * 0.02, h * 0.15)
+        spray(act, x, 14, 0.7)
+        for i = 1, 2 do
+            throw(act.rings, x, h * WATER, 0, 0, 1.5 + i * 0.6, h * 0.05 * i, h * 0.011 * i, 0.9)
+        end
+    end
+    -- It points where it flies, a little less steep than that.
+    local angle = 0.85 * math.atan2(high * 4 * (1 - 2 * p), 0.36)
+    pose(m, x, y, side, angle, 0.16 * sin(act.leap * 6.5), act.leap)
+    m.frame:SetAlpha(max(0, min(1, (y / h - 0.045) / 0.045)))
+    if y > h * 0.13 then
+        for _ = 1, due(act.drops, dt, 26) do
+            local size = h * (0.0018 + 0.003 * random())
+            throw(act.drops, around(x, h * 0.07), y - h * 0.02, side * h * 0.1, 0, 0.5, size * 2, size, 0.8)
+        end
+    end
+end
+
+local function float(act, t, dt, busy)
+    local w, h = act.w, act.h
+    local tall, x = h * FLOAT, w / 2
+    local wide = tall / 2
+    act.cast, act.tug = act.cast + dt, act.tug + dt
+    local water = h * (WATER + 0.008 * roll(0.7, t) + 0.0016 * sin(t * 2.2))
+    local y, a
+    local tilt = 0.08 * sin(t * 1.4) + 0.05 * sin(t * 2.7)
+    local since = act.cast - FALL
+    if since < 0 then
+        local k = max(0, act.cast / FALL)
+        y, a, tilt = h * 0.3 * (1 - k * k), min(1, k * 4), 0.7 * (1 - k)
+    else
+        if not act.landed then
+            act.landed = true
+            burst(act, false, x, h * 0.07)
+            spray(act, x, 9, 0.5)
+            throw(act.rings, x, h * WATER, 0, 0, 2.2, h * 0.05, h * 0.011, 1)
+        end
+        y, a = -0.036 * h * exp(-3 * since) * sin(9 * since), 1 -- under, up again, and at rest
+    end
+    if busy and not act.sunk and t >= act.nibble then
+        act.nibble, act.tug = t + 3.5 + 5 * random(), 0
+        throw(act.rings, x, h * WATER, 0, 0, 1.8, h * 0.035, h * 0.008, 0.8)
+    end
+    if act.tug < 1.6 then
+        local pull = exp(-2.6 * act.tug)
+        y = y - 0.017 * h * pull * abs(sin(act.tug * 8))
+        tilt = tilt + 0.24 * pull * sin(act.tug * 10)
+    end
+    if act.sunk then
+        act.sunk = act.sunk + dt
+        local k = min(1, act.sunk / 0.3)
+        y, a, tilt = y - 0.11 * h * k * k, a * (1 - k ^ 3), tilt + 0.5 * k
+    end
+    put(act.float, act.held, x + tilt * 0.1 * tall, water + y + MARK * tall)
+    turned(act.float, wide, tall, -tilt)
+    act.float:SetAlpha(a)
+    -- What of it is above the water is seen in it once more, upside down and never still.
+    local back = (0.5 + MARK) * tall * 0.66
+    put(act.mirror, act.splash, x + 0.002 * h * sin(t * 3.1), water - max(0, y) * 0.3 - back / 2 - 0.006 * h)
+    local sway1, sway2 = 0.006 * h * sin(t * 2.6), 0.006 * h * sin(t * 2.1 + 2)
+    act.mirror:SetVertexOffset(2, sway1 + tilt * back, 0)
+    act.mirror:SetVertexOffset(4, sway2 + tilt * back, 0)
+    act.mirror:SetAlpha(0.3 * a * max(0, 1 - max(0, y) / (0.1 * h)))
+end
+
+-- A dark shape goes to and fro below the float.
+local function lurk(act, t, dt, share)
+    local w, h = act.w, act.h
+    local at = t * 0.33
+    local way = cos(at)
+    local near = min(1, share * 1.6)
+    local long = h * 0.17 * max(0.45, abs(way))
+    put(act.shadow, act.splash, w / 2 + w * 0.13 * near * sin(at), h * (0.045 + 0.006 * sin(t * 0.9)), long, h * 0.046)
+    if way > 0 then
+        act.shadow:SetTexCoord(0, 1, 0, 1)
+    else
+        act.shadow:SetTexCoord(1, 0, 0, 1)
+    end
+    local seen = act.sunk and 0 or 0.3 * max(0, min(1, (share - 0.06) / 0.2)) * (0.75 + 0.25 * sin(t * 0.7))
+    act.seen = act.seen + (seen - act.seen) * (act.moved and min(1, dt * 3.7) or 1)
+    act.shadow:SetAlpha(act.seen)
+end
+
+local function gone(list)
+    for i = 1, #list do
+        list[i].age = list[i].life
+        list[i].tex:Hide()
+    end
+end
+-- Nothing is in the air any more, and the float is at rest, or under if it was caught.
+local function calm(act)
+    gone(act.columns)
+    gone(act.crowns)
+    gone(act.drops)
+    gone(act.rings)
+    act.leap = nil
+    act.trout.frame:Hide()
+    act.cast, act.landed, act.tug = 99, true, 99
+    act.sunk = act.sunk and 1
+end
+
 ACTS.water = {
     build = function(act, w, h)
         act.w, act.h = w, h
@@ -458,16 +664,64 @@ ACTS.water = {
         act.splash = sheet(act.near, 3)
         act.foam = plain(act.splash, photo("foam"), "ARTWORK", 0)
         banks(act.splash, { act.foam }, 2)
-        act.rings = swarm(act.over, 7, RIPPLE, "OVERLAY", true)
-        act.drops = swarm(act.splash, 40, SOFT, "OVERLAY")
+        act.rings = swarm(act.over, 9, RIPPLE, "OVERLAY", true)
+        act.held = sheet(act.far, 7)
+        act.float = plain(act.held, photo("bobber"), "ARTWORK", 0)
+        act.float:SetSize(h * FLOAT / 2, h * FLOAT)
+        act.shadow = plain(act.splash, photo("fish"), "BACKGROUND", 0)
+        act.shadow:SetVertexColor(0.01, 0.05, 0.07)
+        act.shadow:SetAlpha(0)
+        act.mirror = plain(act.splash, photo("bobber"), "BACKGROUND", 1)
+        act.mirror:SetTexCoord(0, 1, 0.5 + MARK, 0)
+        act.mirror:SetVertexColor(0.75, 0.85, 0.9)
+        act.mirror:SetSize(h * FLOAT / 2, (0.5 + MARK) * h * FLOAT * 0.66)
+        act.trout = mesh(act.far, 8, photo("fish"), 8, 2, 0, 0, h * TROUT, h * TROUT / 2)
+        act.trout.long = h * TROUT
+        act.trout.frame:Hide()
+        for i = 1, #act.trout.v do -- the corners, row by row from the bottom
+            act.trout.v[i] = 1 - floor((i - 1) / 9) / 2
+        end
+        local function water(name, wide)
+            local list = { at = 0, wide = wide }
+            for i = 1, 2 do
+                local texture = plain(act.splash, photo(name), "ARTWORK", 1)
+                texture:Hide()
+                list[i] = { tex = texture, parent = act.splash, age = 1, life = 0 }
+            end
+            return list
+        end
+        act.columns, act.crowns = water("splash-a", 0.95), water("splash-b", 2)
+        act.cast, act.tug, act.nibble, act.seen, act.side = 99, 99, 4, 0, 1
+        act.landed = true
+        act.drops = swarm(act.splash, 60, SOFT, "OVERLAY")
         for i = 1, act.drops.n do
             act.drops[i].tex:SetVertexColor(0.86, 0.95, 1)
         end
         act.mist = swarm(act.over, 6, photo("steam"), "OVERLAY")
         act.next = 0.5
     end,
+    -- Every cast throws the float in again. What leaps still leaps.
+    begin = function(act, moving, fresh)
+        act.sunk = nil
+        if fresh or not moving then
+            calm(act) -- the last scene may have ended in the middle of a leap
+            act.seen = 0
+        end
+        if moving then
+            -- The first time the lake has to be there before the float falls into it.
+            act.cast, act.landed = fresh and -0.8 or 0, false
+        end
+        act.nibble = act.clock + 3 + 3 * random()
+        act.next = act.clock + 3
+    end,
+    still = calm,
     step = function(act, t, dt, share, busy)
         local w, h = act.w, act.h
+        float(act, t, dt, busy)
+        trout(act, dt)
+        lurk(act, t, dt, share)
+        splashes(act.columns, h, dt)
+        splashes(act.crowns, h, dt)
         lay(act, act.deep, t, 0, 0.0040, 1.15, 0.03, 0.72, 0.006, 0.006)
         lay(act, act.swell, t, 0.37, -0.0061, 0.93, 0.05, 0.80, 0.008, 0.007)
         act.swell.frame:SetAlpha(0.5 + 0.12 * sin(t * 0.31))
@@ -515,14 +769,17 @@ ACTS.water = {
     end,
     strike = function(act)
         local w, h = act.w, act.h
-        for _ = 1, act.drops.n do
-            local size = h * (0.002 + 0.0055 * random() ^ 2)
-            local up = h * (0.16 + 0.3 * random())
-            local side = around(0, h * 0.17)
-            throw(act.drops, around(w / 2, h * 0.012), h * 0.092, side, up, 0.5 + up / h * 1.7, size * 2, size, 0.9)
+        act.sunk = 0
+        act.cast, act.landed = max(act.cast, FALL), true -- caught while it still fell: it is in the water now
+        if not act.leap then -- one that is on its way leaps to its end
+            act.leap, act.out, act.back = 0, false, false
+            act.side = random() < 0.5 and -1 or 1
+            act.high = 0.19 + 0.07 * random()
         end
+        burst(act, false, w / 2, h * 0.1)
+        spray(act, w / 2, 20, 0.8)
         for i = 1, 3 do
-            throw(act.rings, w / 2, h * 0.095, 0, 0, 1.4 + i * 0.7, h * 0.07 * i, h * 0.015 * i, 1)
+            throw(act.rings, w / 2, h * 0.095, 0, 0, 1.4 + i * 0.7, h * 0.07 * i, h * 0.015 * i, 0.65)
         end
     end,
 }
@@ -973,7 +1230,7 @@ ACTS.campfire = {
 -- ---------------------------------------------------------------------------------------------
 
 local stages = {} -- DaylightUI's frame -> what is ours on it
--- What stays to be seen of theirs: always, and in the lake.
+-- What stays to be seen of theirs.
 local KEEP = { "countBox", "mark", "count", "bagTime", "bagLabel" }
 
 local function plainNumber(v)
@@ -1024,9 +1281,6 @@ local function veil(stage, on)
             word.fs:SetIgnoreParentAlpha(on)
         end
     end
-    if frame.bobber then
-        frame.bobber:SetIgnoreParentAlpha(on and stage.scene == "water")
-    end
     stage.changed(frame) -- Scenes.lua sets its strength and level
 end
 
@@ -1057,11 +1311,15 @@ local function step(stage, dt)
     if not moving then
         dt = 0
         stage.fade = stage.leaving and 0 or 1
+        if act.moved and ACTS[stage.scene].still then
+            ACTS[stage.scene].still(act) -- switched off meanwhile: nothing is to hang in the air
+        end
     elseif stage.leaving then
         stage.fade = stage.fade - dt / OUT
     else
         stage.fade = min(1, stage.fade + dt / IN)
     end
+    act.moved = moving
     if stage.fade <= 0 and stage.leaving then
         return drop(stage)
     end
@@ -1157,6 +1415,9 @@ function Art.Begin(frame, scene, strength, guard, changed)
         stage.veiled = nil -- another scene keeps other parts of theirs
     end
     stage.act, stage.scene, stage.strength = act, scene, strength
+    if ACTS[scene].begin then
+        ACTS[scene].begin(act, API.MotionOn(), fresh)
+    end
     stage.on, stage.leaving, stage.busy = true, false, true
     act.frame:Show()
     stage.root:Show()
@@ -1205,7 +1466,23 @@ end
 Art.LEVEL = LEVEL
 Art.OVER = 5 -- and this many levels of ours lie above it
 
--- After a change of the strength or the height.
+-- A layer of Scenes.lua's on our art keeps its place among ours: just before DaylightUI's pieces.
+function Art.Carry(frame, layer)
+    local stage = stages[frame]
+    if not stage or not stage.on then
+        return
+    end
+    local list = stage.act.sheets
+    for i = 1, #list do
+        if list[i] == layer then
+            return
+        end
+    end
+    layer.depth, layer.near = 0, true
+    list[#list + 1] = layer
+end
+
+-- After a change of the strength, the height or the level.
 function Art.Settle(frame, strength)
     local stage = stages[frame]
     if stage and stage.on then

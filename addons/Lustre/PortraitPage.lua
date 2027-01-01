@@ -4,7 +4,7 @@
 -- it: PortraitLooks.lua says which of ring, image and circle has its turn (ADR-0119). Core/Plugin.lua declares the
 -- page. New rings, images and circles need no change here: the tiles come from the STYLES lists of PortraitRings.lua,
 -- Ornaments.lua and Circles.lua. Those of a pack (Packs.lua) come once it is loaded, and until then the card "More
--- circles" says how to get it.
+-- circles" says how to get it. "3D portrait" is about PortraitPop.lua, which goes with any of the looks.
 local _, ns = ...
 if not ns.me or type(ns.me.AddOptionsGroup) ~= "function" then
     return
@@ -12,6 +12,7 @@ end
 
 local API, Tints, Kit = ns.API, ns.Tints, ns.PageKit
 local Rings, Ornaments, Circles, Looks = ns.PortraitRings, ns.Ornaments, ns.Circles, ns.PortraitLooks
+local Pop = ns.PortraitPop
 local PAGE = "Lustre.portraits"
 local WORDS = "portrait portraits"
 local EXAMPLE, RING, IMAGE, CIRCLE = 96, 60, 68, 104 -- the pictures' sizes
@@ -19,7 +20,7 @@ local ROUND = 120 -- the example's size with a circle in it: the portrait in its
 
 --- True while any part of the page works (Core/Plugin.lua asks).
 function ns.PortraitPageReady()
-    return Rings.ready or Ornaments.ready or Circles.ready
+    return Rings.ready or Ornaments.ready or Circles.ready or Pop.ready
 end
 local function gone()
     return not ns.PortraitPageReady()
@@ -36,11 +37,12 @@ local function set(path, value)
 end
 
 -- ---------------------------------------------------------------------------------------------
--- The five places
+-- The six places
 -- ---------------------------------------------------------------------------------------------
 
--- kind: "ring", "image" or "circle". rank: for an image, the start of its settings' names. look: for the three that
--- take turns on the player's own portrait, what the lines call it, and the words of the button that gives it its turn.
+-- kind: "ring", "image", "circle" or "pop". rank: for an image, the start of its settings' names. look: for the three
+-- that take turns on the player's own portrait, what the lines call it, and the words of the button that gives it its
+-- turn.
 local PLACES = {
     { id = "ring", kind = "ring", label = "Ring", look = "your ring", use = "Use the ring" },
     { id = "elite", kind = "image", rank = "elite", label = "Elites and bosses", unit = "target" },
@@ -61,18 +63,20 @@ local PLACES = {
         look = "your animated circle",
         use = "Use the circle",
     },
+    { id = "pop", kind = "pop", label = "3D portrait" },
 }
 local BY_LOOK = {}
 for _, one in ipairs(PLACES) do
     BY_LOOK[one.id] = one.look and one or nil
 end
-local PART = { ring = Rings, image = Ornaments, circle = Circles }
+local PART = { ring = Rings, image = Ornaments, circle = Circles, pop = Pop }
 -- Where ns.Guard keeps an error of each part, and what the player sees then.
-local ERROR = { ring = "ringsError", image = "ornamentsError", circle = "circlesError" }
+local ERROR = { ring = "ringsError", image = "ornamentsError", circle = "circlesError", pop = "popError" }
 local INSTEAD = {
     ring = "DaylightUI draws its own ring",
     image = "DaylightUI draws its own dragon",
     circle = "no circles are drawn",
+    pop = "3D portraits stay inside their frame",
 }
 
 local function place()
@@ -272,6 +276,68 @@ local function circleReason()
     end
 end
 
+-- The frames a 3D portrait can step out of, and the one of DaylightUI's settings that stands for each.
+local POP = {
+    { id = "player", label = "Your portrait", path = "player" },
+    { id = "target", label = "Target", path = "target" },
+    { id = "focus", label = "Focus", path = "focus" },
+    { id = "others", label = "Other frames", path = "party" },
+}
+
+local function popOn(one)
+    return ns.Get("portraitPopOn." .. one.id) == true
+end
+
+-- What keeps the portrait of a frame inside: "card" (a frame style with its picture behind the name), "flat" (not a 3D
+-- one), "bare" (no frame round it), or nil.
+local function popStop(one)
+    local styles = ns.Internal("UnitFrames", "STYLES")
+    local style = styles and styles[units(one.path .. ".style")]
+    if type(style) == "table" and style.backdrop then
+        return "card"
+    elseif units(one.path .. ".portrait") ~= "3d" then
+        return "flat"
+    elseif units(one.path .. ".portraitLook") == "bare" then
+        return "bare"
+    end
+end
+
+-- Only when it shows nowhere: one 3D portrait is enough.
+local function popReason()
+    if Pop.Size().times == 1 then
+        return nil
+    end
+    local first
+    for _, one in ipairs(POP) do
+        if popOn(one) then
+            if not popStop(one) then
+                return nil
+            end
+            first = first or one
+        end
+    end
+    if not first then
+        return { text = "No frame is switched on below, so nothing steps out." }
+    elseif first.id == "others" then
+        return { text = "Your party's portraits are not 3D in DaylightUI. It may show on other frames with a 3D one." }
+    end
+    local name = first.id == "player" and "Your portrait" or "The portrait of your " .. first.id
+    if popStop(first) == "card" then
+        return { text = "This frame's style in DaylightUI has no portrait to step out of." }
+    elseif popStop(first) == "bare" then
+        return fixed(
+            name .. " has no frame round it in DaylightUI, so there is nothing to step out of.",
+            "Give it one",
+            set(first.path .. ".portraitLook", "socket")
+        )
+    end
+    return fixed(
+        name .. " is not 3D in DaylightUI, and only 3D portraits can step out.",
+        "Make it 3D",
+        set(first.path .. ".portrait", "3d")
+    )
+end
+
 local function capital(text)
     return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
 end
@@ -350,6 +416,8 @@ local function reason()
         why = ringReason()
     elseif now.kind == "image" then
         why = imageReason(now)
+    elseif now.kind == "pop" then
+        why = popReason()
     else
         why = circleReason()
     end
@@ -398,6 +466,10 @@ local function nowWords(now)
         end
         return name .. ", " .. Tints.Label(ns.Get(now.rank .. "Color"))
     end
+    if now.kind == "pop" then
+        local size = Pop.Size()
+        return size.times == 1 and "inside the frame" or "steps out of the frame, " .. size.label
+    end
     local style, class = circle()
     return style and style.label .. ", " .. Circles.Gradient(Circles.OwnWord(class), style).name or "no circle"
 end
@@ -426,7 +498,7 @@ local function example(stage)
     box:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
     local head = box:CreateTexture(nil, "BACKGROUND")
     head:SetPoint("CENTER", box, "CENTER", 0, 0)
-    local ORDER = { circle = 1, image = 3, ring = 4 } -- the circle's own face is one above it
+    local ORDER = { circle = 1, pop = 1, image = 3, ring = 4 } -- the circle's own face is one above it
     local function picture(kind)
         local one = pictures[kind]
         if not one then
@@ -455,6 +527,11 @@ local function example(stage)
         if not PART[now.kind].ready then
             head:Hide()
             return 0, "Now: " .. nowWords(now)
+        elseif now.kind == "pop" then
+            box:SetSize(EXAMPLE, EXAMPLE)
+            head:Hide()
+            picture("pop").Set(Pop.Size(), showing("ring") and ring() or nil, Tints.StopsOrAccent(ns.Get("ringColor")))
+            return EXAMPLE, "Now: " .. nowWords(now)
         elseif not now.look then -- elites, bosses and rares
             box:SetSize(EXAMPLE, EXAMPLE)
             image(now.rank, art(now), EXAMPLE)
@@ -601,6 +678,7 @@ add({
             WORDS,
             "ring image dragon elite boss rare own animated circle color gradient invert borders and portraits",
             "drawn realistic metal gemstone finish studs stack looks together",
+            "3d portrait step out of the frame larger bigger head",
             ringNames,
             imageNames,
             circleNames,
@@ -1221,9 +1299,76 @@ add({
     ),
 })
 
+-- ---------------------------------------------------------------------------------------------
+-- 3D portraits that step out of the frame
+-- ---------------------------------------------------------------------------------------------
+
+local steps = {}
+for i, size in ipairs(Pop.SIZES) do
+    steps[i] = {
+        name = size.label,
+        click = function()
+            page.Save({ { key = "portraitPop", value = size.id } })
+        end,
+    }
+end
+add({
+    Kit.TileRow({
+        label = "Step out of the frame",
+        title = "Step out of the frame",
+        search = WORDS .. " 3d step out of the frame larger bigger head over border off 25% 50% 75%",
+        hidden = unless("pop"),
+        width = 110,
+        height = 26,
+        tiles = steps,
+        state = function()
+            local now = Pop.Size()
+            for i, size in ipairs(Pop.SIZES) do
+                if size == now then
+                    return i, true
+                end
+            end
+        end,
+    }),
+    {
+        type = "text",
+        label = "The head rises over the frame, and over a ring, an image or a circle on it. Only 3D portraits can do "
+            .. "this: a 2D portrait has a background of its own.",
+        hidden = unless("pop"),
+    },
+})
+for _, one in ipairs(POP) do
+    add({
+        Kit.SwitchRow({
+            label = one.label,
+            search = WORDS .. " 3d step out of the frame " .. one.label,
+            at = 150,
+            hidden = unless("pop", function()
+                return Pop.Size().times > 1
+            end),
+            state = function()
+                local why, note = popStop(one), ""
+                if one.id == "others" then
+                    note = "Party, pet and all others with a 3D portrait"
+                elseif why then
+                    note = why == "flat" and "Not 3D in DaylightUI" or "Nothing to step out of in DaylightUI"
+                end
+                return popOn(one), true, note
+            end,
+            click = function()
+                page.Save({ { key = "portraitPopOn." .. one.id, value = not popOn(one) } })
+            end,
+        }),
+    })
+end
+
 --- DaylightUI's "Reset page" for this page (Core/Plugin.lua). "Settings for" stays where it is.
 function ns.ResetPortraits()
-    local keys = { "stackLooks", "portraitLast", "ring", "ringColor", "ringMetal", "studs", "studsColor" }
+    local keys =
+        { "stackLooks", "portraitLast", "ring", "ringColor", "ringMetal", "studs", "studsColor", "portraitPop" }
+    for _, id in ipairs(Pop.FRAMES) do
+        keys[#keys + 1] = "portraitPopOn." .. id
+    end
     for _, one in ipairs(PLACES) do
         for _, name in ipairs(one.rank and { "Art", "Color", "Look", "Metal" } or {}) do
             keys[#keys + 1] = one.rank .. name

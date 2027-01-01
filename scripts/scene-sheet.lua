@@ -197,13 +197,25 @@ local function dump(scene, label)
     end
 end
 
--- Moments: seconds since the start; what has happened; how much is made (or left, for the lake).
+-- Moments: seconds since the start; what has happened; how much is made, or left, for the lake; seconds since a strike.
 local MOMENTS = {
-    { 0.7, "coming", 0.04, 0.97 },
-    { 3.0, "early", 0.15, 0.85 },
-    { 6.13, "at work", 0.55, 0.6 },
-    { 8.5, "done", 0.85, 0.42, 0.22 },
-    { 12.3, "late", 1, 0.2 },
+    { 0.7, "coming", 0.04 },
+    { 3.0, "early", 0.15 },
+    { 6.13, "at work", 0.55 },
+    { 8.5, "done", 0.85, 0.22 },
+    { 12.3, "late", 1 },
+}
+-- The lake has more to show: the float in the air, then the trout.
+local LAKE = {
+    { 1.05, "cast", 1 },
+    { 1.4, "lands", 0.97 },
+    { 5.2, "waits", 0.7 },
+    { 8.5, "caught", 0.5, 0.16 },
+    { 8.84, "leaps", 0.48 },
+    { 9.15, "high", 0.47 },
+    { 9.5, "back", 0.46 },
+    { 9.8, "splash", 0.45 },
+    { 14, "late", 0.2 },
 }
 for _, scene in ipairs({ "water", "forge", "brew", "workshop", "sewing", "campfire" }) do
     if not ONLY or ONLY == scene then
@@ -221,23 +233,18 @@ for _, scene in ipairs({ "water", "forge", "brew", "workshop", "sewing", "campfi
         end
         local tide = scene == "water" and 1 or 0
         frame.tide.w = W * 1.1 * tide
-        if scene == "water" then -- where DaylightUI's lies: 7 above its water line, 34 wide on a screen 768 high
-            local b, unit = frame:CreateTexture(nil, "ARTWORK"), H / 768
-            b.w, b.h, b.file, b.alone = 34 * unit, 34 * unit, "bobber", true
-            b:SetPoint("CENTER", frame, "BOTTOMLEFT", W / 2, H * 0.095 + 7 * unit)
-        end
         moved, drawn = 0, 0
         local frames = 0
         assert(ns.SceneArt.Begin(frame, scene, 1, guard, nothing))
         local root, t = frame.children[1], 0
-        for _, at in ipairs(MOMENTS) do
-            local to, struck = at[scene == "water" and 4 or 3], false
+        for _, at in ipairs(scene == "water" and LAKE or MOMENTS) do
+            local to, struck = at[3], false
             while t < at[1] do
                 local dt = 1 / 60
                 t = t + dt
                 tide = tide + (to - tide) * dt / math.max(dt, at[1] - t + dt)
                 frame.tide.w = W * 1.1 * tide
-                if at[5] and not struck and t >= at[1] - at[5] then
+                if at[4] and not struck and t >= at[1] - at[4] then
                     struck = true
                     ns.SceneArt.Strike(frame)
                 end

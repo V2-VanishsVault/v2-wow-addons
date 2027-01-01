@@ -178,9 +178,7 @@ local function dayArcDefaults()
         rim = "gold",
         widths = { arch = 260, low = 400, ring = 200, line = 320 },
         around = false, -- the ring lies round the minimap
-        zone = "realm", -- the world of the game follows the realm's time
-        rise = 6,
-        set = 18,
+        zone = "realm", -- only the text: the sun follows the game's own day (DayArc/Time.lua)
         text = true,
         textSize = 14,
         hours = "game",
@@ -344,6 +342,7 @@ local function castBarDefaults()
         target = false,
         kicker = false, -- who interrupted you
         icon = false,
+        iconSize = 1, -- the spell icon, up to twice DaylightUI's
         latency = false,
     }
 end
@@ -403,6 +402,9 @@ local DEFAULTS = {
     ownColor = "daylight",
     ownLook = "drawn",
     ownMetal = "radial-polished-steel",
+    -- 3D portraits that step out of their frame (PortraitPop.lua): "off", "25", "50", "75", and on which frames.
+    portraitPop = "off",
+    portraitPopOn = { player = true, target = true, focus = true, others = true },
     -- The circles' design and gradient are saved by class, as circles.Mage.design; no design is off.
     circles = {
         target = false,
@@ -540,6 +542,7 @@ DUI:RegisterModule(MODULE, {
                             or ns.ringsError ~= nil
                             or ns.ornamentsError ~= nil
                             or ns.circlesError ~= nil
+                            or ns.popError ~= nil
                     end),
                 },
             },
@@ -749,6 +752,9 @@ function ns.CheckRows(page, items, defaults)
             local default = item.default
             if defaults and type(item.key) == "string" then
                 default = defaults[item.key]
+            end
+            if type(default) == "function" then -- DaylightUI takes one on the rows of AddOptionsGroup
+                default = default()
             end
             if type(item.key) ~= "string" then
                 return "has no key"

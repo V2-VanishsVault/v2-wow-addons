@@ -1,4 +1,4 @@
--- PortraitPage.lua: the five things under "Settings for", their tiles and colors, the line with its fixes,
+-- PortraitPage.lua: the six things under "Settings for", their tiles and colors, the line with its fixes,
 -- Undo, and that nothing moves while the page is closed.
 local Daylight = dofile("tests/stubs/daylightui.lua")
 local Portraits = dofile("tests/stubs/portraits.lua")
@@ -6,7 +6,7 @@ local Pages = dofile("tests/stubs/pages.lua")
 local CORE = { skipFiles = { "/Animations/", "/Swatches%.lua$", "/GradientPage%.lua$" } }
 
 local ROWS = {
-    { "player.portrait", { "none", "class" } },
+    { "player.portrait", { "none", "class", "3d" } },
     { "target.portrait", { "none", "class" } },
     { "player.portraitLook", { "bare", "socket" } },
     { "player.portraitRingWidth", { "none", "hairline", "normal" } },
@@ -38,7 +38,16 @@ local function boot(opts)
     end
     dui.fake.addRow("general", { path = "motion", type = "toggle" })
     dui.fake.modules.UnitFrames.ns = {
-        UF = { RING_FILE = "daylight-ring", RING_COLOR = { 0.3, 0.3, 0.4 }, DRAGON_FILE = "daylight-dragon" },
+        UF = {
+            RING_FILE = "daylight-ring",
+            RING_COLOR = { 0.3, 0.3, 0.4 },
+            DRAGON_FILE = "daylight-dragon",
+            SetModel = function(model, unit)
+                return model:SetUnit(unit)
+            end,
+            FollowModels = function() end,
+            LayoutPortrait = function() end,
+        },
     }
     if opts.prepare then
         opts.prepare(session.env, session.world)
@@ -73,7 +82,7 @@ local function setting(dui, path, value)
 end
 
 describe("the Portraits page", function()
-    it("offers five things, and starts with the ring, None in use", function()
+    it("offers six things, and starts with the ring, None in use", function()
         local page, _, dui = boot()
         assert.equals("Settings for, Stack looks, Undo the last change, Ring", list(page.shown()))
         assert.equals("None, Bevel, Twin, Rope, Gem, Studs, Brushed metal", list(page.tiles("Ring")))
@@ -84,7 +93,7 @@ describe("the Portraits page", function()
         for i, key in ipairs(dui.fake.menu.keys) do
             names[i] = dui.fake.menu.values[key]
         end
-        assert.equals("Ring, Elites and bosses, Rares, Your own portrait, Animated circle", list(names))
+        assert.equals("Ring, Elites and bosses, Rares, Your own portrait, Animated circle, 3D portrait", list(names))
     end)
 
     it("picks a ring, its studs and both colors, and takes the last click back", function()
@@ -355,6 +364,7 @@ describe("the Portraits page", function()
             ring = { "PortraitRings", "ringsError", "its own ring" },
             elite = { "Ornaments", "ornamentsError", "its own dragon" },
             circle = { "Circles", "circlesError", "no circles" },
+            pop = { "PortraitPop", "popError", "stay inside their frame" },
         }) do
             local part = ns[case[1]]
             part.ready, ns[case[2]] = false, "x"
@@ -367,9 +377,39 @@ describe("the Portraits page", function()
             part.ready, ns[case[2]] = true, nil
         end
         ns.PortraitRings.ready, ns.Ornaments.ready, ns.Circles.ready = false, false, false
+        ns.PortraitPop.ready = false
         page.refresh()
         assert.equals(0, page.tall) -- no example above a page with nothing on it
         assert.equals(false, page.strip:IsShown())
+    end)
+
+    it("lets a 3D portrait step out, and says so when no portrait is 3D", function()
+        local page, ns, dui = boot()
+        page.pick("pop")
+        assert.equals("Off, 25% larger, 50% larger, 75% larger", list(page.tiles("Step out of the frame")))
+        assert.equals("Off", page.checked("Step out of the frame"))
+        assert.equals(nil, page.row("Focus"))
+        assert.equals(nil, page.why())
+        page.click("Step out of the frame", "50% larger")
+        assert.equals("50", ns.Get("portraitPop"))
+        assert.truthy(
+            page.row("Your portrait") and page.row("Target") and page.row("Focus") and page.row("Other frames")
+        )
+        assert.truthy(page.why():find("not 3D in DaylightUI", 1, true))
+        page.fix()
+        assert.equals("3d", dui.fake.modules.UnitFrames.db.player.portrait)
+        assert.equals(nil, page.why())
+        setting(dui, "player.portraitLook", "bare")
+        assert.truthy(page.why():find("nothing to step out of", 1, true))
+        page.fix()
+        assert.equals(nil, page.why())
+        assert.equals("Now: steps out of the frame, 50% larger", page.now())
+        for _, id in ipairs(ns.PortraitPop.FRAMES) do
+            ns.Set("portraitPopOn." .. id, false)
+        end
+        page.refresh()
+        assert.truthy(page.why():find("No frame is switched on", 1, true))
+        assert.equals(nil, ns.popError)
     end)
 
     local function example(page)
@@ -550,6 +590,8 @@ describe("the Portraits page", function()
         local page, ns, dui = boot()
         for key, value in pairs({
             stackLooks = true,
+            portraitPop = "75",
+            ["portraitPopOn.target"] = false,
             ringMetal = "divine-ruby",
             ownMetal = "divine-ruby",
             ring = "studs",
@@ -584,6 +626,8 @@ describe("the Portraits page", function()
         for _, key in ipairs({ "stackLooks", "portraitLast", "ring", "ringColor", "ringMetal", "studs", "studsColor" }) do
             assert.equals(ns.Default(key), ns.Get(key))
         end
+        assert.equals("off", ns.Get("portraitPop"))
+        assert.equals(true, ns.Get("portraitPopOn.target"))
         for _, rank in ipairs({ "elite", "rare", "own" }) do
             for _, name in ipairs({ "Art", "Color", "Look", "Metal" }) do
                 assert.equals(ns.Default(rank .. name), ns.Get(rank .. name))

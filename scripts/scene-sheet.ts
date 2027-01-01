@@ -2,11 +2,11 @@
 /**
  * The contact sheets of the photoreal scenes, to judge them before they ship:
  *
- *   bun scripts/scene-sheet.ts [scene...]     dist/sheets/scene-<name>.png: the lower part of a screen at five moments,
+ *   bun scripts/scene-sheet.ts [scene...]     dist/sheets/scene-<name>.png: the lower part of a screen at some moments,
  *                                             over snow, grass and at night
  *
  * scripts/scene-sheet.lua runs the AddOn's own Lua and says where each texture lies; here they are only laid down, as
- * the game blends them. The bobber is a plain stand-in for DaylightUI's.
+ * the game blends them.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -54,27 +54,11 @@ function tga(bytes: Uint8Array): Picture {
     }
   return { w, h, px };
 }
-/** Our own plain drawing of a bobber, in the place of DaylightUI's: a round float, half red, with a thin mast. */
-function bobber(): Picture {
-  const n = 128;
-  const px = new Uint8Array(n * n * 4);
-  for (let i = 0; i < n * n; i++) {
-    const [x, y] = [((i % n) + 0.5) / n - 0.5, 0.5 - (Math.floor(i / n) + 0.5) / n];
-    const far = Math.hypot(x, y + 0.12) / 0.3;
-    const light = 0.62 + 0.45 * clamp01(0.5 + (y + 0.12 - x) / 0.6) - 0.25 * Math.min(1, far) ** 4;
-    const ball = clamp01((1 - far) * 20);
-    const mast = clamp01((0.035 - Math.abs(x)) * 90) * (y > 0.1 && y < 0.46 ? 1 : 0);
-    const color = ball > 0.5 ? (y > -0.12 ? [205, 48, 36] : [238, 232, 220]) : [96, 70, 48];
-    px.set([...color.map((v) => Math.min(255, v * light)), 255 * Math.max(ball, mast)], i * 4);
-  }
-  return { w: n, h: n, px };
-}
 function open(name: string): Picture {
   const known = pictures.get(name);
   if (known) return known;
   let made: Picture = { w: 1, h: 1, px: new Uint8Array([255, 255, 255, 255]) };
-  if (name === "bobber") made = bobber();
-  else if (name !== "white") {
+  if (name !== "white") {
     const bytes = new Uint8Array(readFileSync(join(ROOT, "addons/Lustre/Textures", name)));
     if (name.endsWith(".tga")) made = tga(bytes);
     else {

@@ -2,7 +2,7 @@
 -- timer, the tooltip, and the ring round the minimap. Scene.lua draws it, Time.lua knows the time.
 --
 --   ns.DayArc.Get(key)     a setting under dayArc
---   ns.DayArc.Phase()      where in the day it is now, with the player's hours (Time.Phase)
+--   ns.DayArc.Phase()      where in the day the game is now (Time.Sky)
 --   ns.DayArc.Words()      the time as text, or nil when the player wants none
 --   ns.DayArc.Look()       what Scene.Set takes
 --   ns.DayArc.Around()     whether the ring belongs round the minimap
@@ -38,8 +38,7 @@ end
 local get = Arc.Get
 
 function Arc.Phase()
-    local hour, minute = Time.Now(get("zone"))
-    return Time.Phase(hour, minute, get("rise"), get("set"))
+    return (Time.Sky())
 end
 
 function Arc.Words()
@@ -260,6 +259,8 @@ local function watchMap()
     end
 end
 
+local EVENTS = { "PLAYER_ENTERING_WORLD", "DIEL_CYCLE_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
+
 local function start()
     running = true
     if not frame then
@@ -271,7 +272,7 @@ local function start()
             Arc.Apply()
         end)
     end
-    for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
+    for _, event in ipairs(EVENTS) do
         driver:RegisterEvent(event)
     end
     hooks[1] = me.On("StyleChanged", function()

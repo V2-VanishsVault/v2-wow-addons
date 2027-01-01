@@ -12,8 +12,8 @@ local function boot(opts)
     local session = Harness.new(CORE)
     local dui = Daylight.install(session, opts)
     local map = WorldMap.install(session)
-    if opts.nav then
-        Nav[opts.nav](session, dui)
+    for _, name in ipairs(type(opts.nav) == "table" and opts.nav or { opts.nav }) do
+        Nav[name](session, dui)
     end
     if opts.noMap then
         session.env.WorldMapFrame = nil
@@ -31,6 +31,18 @@ end
 
 local function list(values)
     return table.concat(values, ", ")
+end
+
+local GUIDES = { "polestar", "restedxp", "zygor", "guidelime", "apr" }
+
+-- The names in the menu of "Settings for".
+local function offered(page, dui)
+    page.pick("all")
+    local names = {}
+    for i, key in ipairs(dui.fake.menu.keys) do
+        names[i] = dui.fake.menu.values[key]
+    end
+    return list(names)
 end
 
 -- Every frame under one that turns something, as the game would run it.
@@ -64,7 +76,7 @@ end
 
 describe("the Arrows page", function()
     it("starts with all arrows: a switch for each, all off, and the look they share", function()
-        local page, ns, dui = boot()
+        local page, ns, dui = boot({ nav = GUIDES })
         assert.equals(
             "Settings for, Undo the last change, Minimap arrow, World map arrow, "
                 .. "DaylightUI arrow, Polestar arrow, RestedXP arrow, Zygor arrow, Guidelime arrow, "
@@ -77,15 +89,10 @@ describe("the Arrows page", function()
         assert.truthy(page.why():find("No arrow is switched on", 1, true))
         assert.equals(false, ns.Get("arrows.minimap.on"))
         assert.equals(false, ns.Get("arrows.map.on"))
-        page.pick("minimap")
-        local names = {}
-        for i, key in ipairs(dui.fake.menu.keys) do
-            names[i] = dui.fake.menu.values[key]
-        end
         assert.equals(
             "All arrows, Minimap arrow, World map arrow, DaylightUI arrow, Polestar arrow, RestedXP arrow, "
                 .. "Zygor arrow, Guidelime arrow, Azeroth Pilot arrow",
-            list(names)
+            offered(page, dui)
         )
     end)
 
@@ -255,21 +262,148 @@ describe("the Arrows page", function()
         assert.equals(false, page.row("World map arrow").control:IsEnabled())
     end)
 
-    it("gives a short reason for the arrow of an AddOn that is not there", function()
+    it("keeps DaylightUI's own arrow there without its quest tracker, with the reason", function()
         local page = boot()
-        for id, case in pairs({
-            quest = { "DaylightUI arrow", "DaylightUI's quest tracker is off." },
-            polestar = { "Polestar arrow", "Polestar is not loaded." },
-            restedxp = { "RestedXP arrow", "RestedXP is not loaded." },
-        }) do
-            page.pick(id)
-            assert.equals(case[2], page.why())
-            assert.equals(false, page.row(case[1]).control:IsEnabled())
+        page.pick("quest")
+        assert.equals("DaylightUI's quest tracker is off.", page.why())
+        assert.equals(false, page.row("DaylightUI arrow").control:IsEnabled())
+    end)
+
+    describe("with guide AddOns", function()
+        local LINE = "Lustre can also restyle the arrow of a guide AddOn once it is loaded: Polestar, RestedXP, "
+            .. "Zygor Guides, Guidelime and Azeroth Pilot Reloaded."
+
+        -- What DaylightUI's "Reset page" does: the page's own part first, then every row that saves, hidden or not.
+        local function resetPage(page, ns, dui)
+            dui.fake.modules.Lustre.options.pages[6].resetAll()
+            for _, row in ipairs(page.rows) do
+                local item = row.item
+                if item.key then
+                    local default = item.default
+                    if type(default) == "function" then
+                        default = default()
+                    end
+                    ns.Set(item.key, default)
+                end
+            end
+            page.refresh()
         end
+
+        it("shows none that is not loaded, and one line that names them all", function()
+            local page, _, dui = boot()
+            assert.truthy(
+                list(page.shown()):find("DaylightUI arrow, " .. LINE .. ", Set, Shape, View", 1, true),
+                list(page.shown())
+            )
+            assert.equals("All arrows, Minimap arrow, World map arrow, DaylightUI arrow", offered(page, dui))
+            page.pick("minimap")
+            assert.equals(nil, page.row(LINE))
+        end)
+
+        it("shows the loaded ones alone, without the line", function()
+            local page, _, dui = boot({ nav = { "zygor", "apr" } })
+            assert.equals(
+                "All arrows, Minimap arrow, World map arrow, DaylightUI arrow, Zygor arrow, Azeroth Pilot arrow",
+                offered(page, dui)
+            )
+            assert.truthy(list(page.shown()):find("DaylightUI arrow, Zygor arrow, Azeroth Pilot arrow, Set", 1, true))
+        end)
+
+        it("is found by a guide AddOn's name only on that one's own rows, which hide with it", function()
+            local page = boot()
+            for _, row in ipairs(page.rows) do
+                local words = string.lower((row.item.search or "") .. " " .. row.label)
+                for _, name in ipairs({ "polestar", "restedxp", "zygor", "guidelime", "azeroth pilot" }) do
+                    if row.item.type ~= "text" and words:find(name, 1, true) then
+                        assert.equals(true, row.item.hidden(), row.label)
+                    end
+                end
+            end
+            page = boot({ nav = "zygor" })
+            assert.truthy(page.row("Zygor arrow").item.search:find("Zygor", 1, true))
+        end)
+
+        it("still shows a loaded one that something else keeps us from", function()
+            local page, _, _, session = boot({ nav = "restedxp" })
+            session.world.loaded["EUI-RestedXP"] = true
+            page.pick("restedxp")
+            assert.equals("EUI-RestedXP changes this arrow already.", page.why())
+            assert.equals(false, page.row("RestedXP arrow").control:IsEnabled())
+        end)
+
+        it("never calls a loaded one not loaded, also when its arrow is missing", function()
+            local page, _, _, session = boot()
+            for id, addon in pairs({
+                polestar = "Polestar",
+                restedxp = "RXPGuides",
+                zygor = "ZygorGuidesViewerForever",
+            }) do
+                session.world.loaded[addon] = true
+                page.refresh()
+                page.pick(id)
+                assert.truthy(page.why():find("draws its arrow another way now", 1, true), page.why())
+            end
+        end)
+
+        it("keeps what was picked for one that is away, through Reset page too", function()
+            local page, ns, dui, session = boot()
+            local kept = { on = true, own = true, kept = true, shape = "heart", size = 2 }
+            for name, value in pairs(kept) do
+                ns.Set("arrows.polestar." .. name, value)
+            end
+            ns.Set("arrowPlace", "polestar")
+            ns.Set("arrows.all.size", 2)
+            assert.equals("All arrows", page.title())
+            assert.truthy(page.why():find("No arrow is switched on", 1, true)) -- none that is here
+            resetPage(page, ns, dui)
+            assert.equals(1, ns.Get("arrows.all.size"))
+            for name, value in pairs(kept) do
+                assert.equals(value, ns.Get("arrows.polestar." .. name), name)
+            end
+            assert.equals("polestar", ns.Get("arrowPlace"))
+
+            Nav.polestar(session)
+            session:fire("ADDON_LOADED", "Polestar")
+            session:flush()
+            page.refresh()
+            assert.equals("Polestar arrow", page.title())
+            assert.equals("Heart", page.checked("Shape"))
+            assert.equals(true, ns.Arrows.IsLive("polestar"))
+            resetPage(page, ns, dui)
+            assert.equals(1, ns.Get("arrows.polestar.size"))
+            assert.equals(false, ns.Get("arrows.polestar.on"))
+        end)
+
+        it("shows one that loads while the page is open, and listens only for that long", function()
+            local page, _, dui, session = boot()
+            local function hears()
+                return next(session.world.events.ADDON_LOADED or {}) ~= nil
+            end
+            assert.equals(true, hears())
+            session:fire("ADDON_LOADED", "Another")
+            assert.equals(0, #session.world.timers)
+            Nav.zygor(session)
+            local refreshes = dui.fake.refreshes
+            session:fire("ADDON_LOADED", "ZygorGuidesViewerForever")
+            session:flush()
+            assert.truthy(dui.fake.refreshes > refreshes)
+            page.refresh()
+            assert.truthy(page.row("Zygor arrow"))
+            assert.equals(nil, page.row(LINE))
+            page.close()
+            assert.equals(false, hears())
+            page.reopen()
+            assert.equals(true, hears())
+        end)
+
+        it("listens to nothing when all of them are there", function()
+            local _, _, _, session = boot({ nav = GUIDES })
+            assert.equals(nil, next(session.world.events.ADDON_LOADED or {}))
+        end)
     end)
 
     it("offers the view from the side for the arrows that show the way alone", function()
-        local page, ns = boot()
+        local page, ns = boot({ nav = "polestar" })
         page.click("View", "From above")
         assert.equals("above", ns.Get("arrows.all.view"))
         page.click("Undo the last change")
