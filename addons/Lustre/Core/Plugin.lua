@@ -546,8 +546,12 @@ local DEFAULTS = {
     overlaps = {}, -- the answers about other AddOns: id -> { side, was } (Welcome/Overlaps.lua)
 }
 
--- The Overview page stands before our others. It is only words and a picture: without it all else works.
+-- The pages in the sidebar: the Overview first, then the others by their names (ADR-0213), whatever their order below.
+-- The Overview is only words and a picture: without it all else works.
 local function withOverview(pages)
+    table.sort(pages, function(a, b)
+        return string.lower(a.label) < string.lower(b.label)
+    end)
     if ns.Overview then
         table.insert(pages, 1, ns.Overview.Page(API))
     end

@@ -279,6 +279,6 @@ describe("Media.lua", function()
         assert.truthy(ns.me)
         assert.equals(nil, ns.Media)
         local pages = session.env.DaylightUI.fake.modules.Lustre.options.pages
-        assert.equals(false, pages[4].groups[1].items[1].hidden())
+        assert.equals(false, pages[16].groups[1].items[1].hidden())
     end)
 end)

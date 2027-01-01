@@ -124,6 +124,6 @@ describe("the Overview page", function()
         dui.fake.login()
         local pages = dui.fake.modules.Lustre.options.pages
         assert.equals(17, #pages)
-        assert.equals("presets", pages[1].id)
+        assert.equals("arrows", pages[1].id)
     end)
 end)

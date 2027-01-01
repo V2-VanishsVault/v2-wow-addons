@@ -180,7 +180,7 @@ local function open(dui, session, width)
         end
     end
     local strip = session.env.CreateFrame("Frame", nil, session.env.UIParent)
-    page.sample = dui.fake.modules.Lustre.options.pages[3].sample(strip)
+    page.sample = dui.fake.modules.Lustre.options.pages[6].sample(strip)
     local last = #dui.fake.texts
     page.titleText, page.nowText, page.whyText =
         dui.fake.texts[last - 2].text, dui.fake.texts[last - 1].text, dui.fake.texts[last].text

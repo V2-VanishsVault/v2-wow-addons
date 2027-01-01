@@ -47,48 +47,27 @@ describe("Core/Plugin.lua", function()
     end)
 
     it(
-        "has an Overview and seventeen more pages; the second of those, Color: a toggle for a setting that exists, then labeled text rows",
+        "has an Overview and then seventeen pages by their names; Color: a toggle for a setting that exists, then labeled text rows",
         function()
             local _, dui = boot()
             local def = dui.fake.modules.Lustre
-            assert.equals(18, #def.options.pages)
-            assert.equals("overview", def.options.pages[1].id)
-            assert.equals("presets", def.options.pages[2].id)
-            assert.equals("Presets", def.options.pages[2].label)
-            assert.equals("main", def.options.pages[3].id)
-            assert.equals("Color", def.options.pages[3].label)
-            assert.equals("textures", def.options.pages[4].id)
-            assert.equals("Textures", def.options.pages[4].label)
-            assert.equals("borders", def.options.pages[5].id)
-            assert.equals("Borders", def.options.pages[5].label)
-            assert.equals("shapes", def.options.pages[6].id)
-            assert.equals("Shapes", def.options.pages[6].label)
-            assert.equals("tooltips", def.options.pages[7].id)
-            assert.equals("Tooltips", def.options.pages[7].label)
-            assert.equals("portraits", def.options.pages[8].id)
-            assert.equals("Portraits", def.options.pages[8].label)
-            assert.equals("arrows", def.options.pages[9].id)
-            assert.equals("Arrows", def.options.pages[9].label)
-            assert.equals("infobar", def.options.pages[10].id)
-            assert.equals("Info Bar", def.options.pages[10].label)
-            assert.equals("daynight", def.options.pages[11].id)
-            assert.equals("flights", def.options.pages[12].id)
-            assert.equals("Flights", def.options.pages[12].label)
-            assert.equals("cursor", def.options.pages[13].id)
-            assert.equals("Day and Night", def.options.pages[11].label)
-            assert.equals("banners", def.options.pages[14].id)
-            assert.equals("Banners and Scenes", def.options.pages[14].label)
-            assert.equals("weather", def.options.pages[15].id)
-            assert.equals("Weather", def.options.pages[15].label)
-            assert.equals("festive", def.options.pages[16].id)
-            assert.equals("Festive", def.options.pages[16].label)
-            assert.equals("castbar", def.options.pages[17].id)
-            assert.equals("Cast Bar", def.options.pages[17].label)
-            assert.equals("combattext", def.options.pages[18].id)
-            assert.equals("Combat Text", def.options.pages[18].label)
-            assert.equals("Color picker", def.options.pages[3].groups[1].label)
+            local ids, labels = {}, {}
+            for i, page in ipairs(def.options.pages) do
+                ids[i], labels[i] = page.id, page.label
+            end
+            assert.equals(
+                "overview arrows banners borders castbar main combattext cursor daynight festive flights infobar portraits "
+                    .. "presets shapes textures tooltips weather",
+                table.concat(ids, " ")
+            )
+            assert.equals(
+                "Arrows, Banners and Scenes, Borders, Cast Bar, Color, Combat Text, Cursor, Day and Night, Festive, "
+                    .. "Flights, Info Bar, Portraits, Presets, Shapes, Textures, Tooltips, Weather",
+                table.concat(labels, ", ", 2)
+            )
+            assert.equals("Color picker", def.options.pages[6].groups[1].label)
             local toggles, texts = 0, 0
-            for _, group in ipairs(def.options.pages[3].groups) do
+            for _, group in ipairs(def.options.pages[6].groups) do
                 for _, item in ipairs(group.items) do
                     assert.equals("string", type(item.label))
                     if item.type == "toggle" then
@@ -108,21 +87,22 @@ describe("Core/Plugin.lua", function()
 
     it("gives every page a card, without which DaylightUI refuses it, seen only when nothing works", function()
         local ns, dui = boot()
-        for i = 4, 10 do
+        local SEVEN = { 2, 4, 12, 13, 15, 16, 17 } -- Arrows, Borders, Info Bar, Portraits, Shapes, Textures, Tooltips
+        for _, i in ipairs(SEVEN) do
             local groups = dui.fake.modules.Lustre.options.pages[i].groups
             assert.equals(1, #groups)
             assert.equals(2, #groups[1].items) -- the second is for an error of ours
         end
         local pages = dui.fake.modules.Lustre.options.pages
-        assert.equals(true, pages[4].groups[1].items[1].hidden())
+        assert.equals(true, pages[16].groups[1].items[1].hidden())
         ns.Borders.ready = true
-        assert.equals(true, pages[5].groups[1].items[1].hidden())
+        assert.equals(true, pages[4].groups[1].items[1].hidden())
         ns.Borders.ready = false
-        assert.equals(false, pages[5].groups[1].items[1].hidden())
-        assert.equals(true, pages[5].groups[1].items[2].hidden())
+        assert.equals(false, pages[4].groups[1].items[1].hidden())
+        assert.equals(true, pages[4].groups[1].items[2].hidden())
         ns.bordersError = "x" -- our own error: DaylightUI's version is not to blame
-        assert.equals(true, pages[5].groups[1].items[1].hidden())
-        assert.equals(false, pages[5].groups[1].items[2].hidden())
+        assert.equals(true, pages[4].groups[1].items[1].hidden())
+        assert.equals(false, pages[4].groups[1].items[2].hidden())
         ns.bordersError = nil
         -- Which of the two lines shows: "1", "2" or "" (neither, so DaylightUI shows no card).
         local function line(i)
@@ -134,21 +114,21 @@ describe("Core/Plugin.lua", function()
         end
         ns.PortraitRings.ready, ns.Ornaments.ready, ns.Circles.ready = false, false, true
         ns.PortraitPop.ready = false
-        assert.equals("", line(8))
+        assert.equals("", line(13))
         ns.Circles.ready = false
-        assert.equals("1", line(8))
+        assert.equals("1", line(13))
         ns.circlesError = "x"
-        assert.equals("2", line(8))
-        assert.equals("", line(9))
+        assert.equals("2", line(13))
+        assert.equals("", line(2))
         ns.ResetArrows = nil -- as when an error stopped ArrowPage.lua while it loaded
-        assert.equals("2", line(9))
-        assert.equals("", line(4))
+        assert.equals("2", line(2))
+        assert.equals("", line(16))
         ns.ResetTextures = nil
-        assert.equals("2", line(4))
-        assert.equals("", line(10))
+        assert.equals("2", line(16))
+        assert.equals("", line(12))
         ns.infoBarError = "x"
-        assert.equals("2", line(10))
-        for i = 4, 10 do
+        assert.equals("2", line(12))
+        for _, i in ipairs(SEVEN) do
             local ours = pages[i].groups[1].items[2].label
             assert.truthy(ours:find("error in Lustre", 1, true) and ours:find("/lbug", 1, true))
         end
@@ -156,7 +136,7 @@ describe("Core/Plugin.lua", function()
 
     it("blames the missing list of textures, and nothing else, when DaylightUI has none", function()
         local _, dui = boot({ noMedia = true })
-        local items = dui.fake.modules.Lustre.options.pages[4].groups[1].items
+        local items = dui.fake.modules.Lustre.options.pages[16].groups[1].items
         assert.equals(false, items[1].hidden())
         assert.equals(true, items[2].hidden())
     end)
@@ -169,14 +149,13 @@ describe("Core/Plugin.lua", function()
             assert.equals(nil, pages[1].sample)
             for i = 2, #pages do
                 local page = pages[i]
-                if page.id == "infobar" and not ns.Samples.infobar then
-                    break -- its page may come later than its bars
+                if page.id ~= "infobar" or ns.Samples.infobar then -- its page may come later than its bars
+                    local sample = page.sample(session.env.UIParent)
+                    assert.equals("table", type(sample.frame))
+                    assert.truthy(type(sample.hint) == "string") -- DaylightUI's own hint speaks of parts to click
+                    ns.Samples[page.id] = nil
+                    assert.equals(nil, page.sample(session.env.UIParent))
                 end
-                local sample = page.sample(session.env.UIParent)
-                assert.equals("table", type(sample.frame))
-                assert.truthy(type(sample.hint) == "string") -- DaylightUI's own hint speaks of parts to click
-                ns.Samples[page.id] = nil
-                assert.equals(nil, page.sample(session.env.UIParent))
             end
         end
     )

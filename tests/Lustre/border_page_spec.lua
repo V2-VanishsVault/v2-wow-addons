@@ -468,7 +468,7 @@ describe("the Borders page", function()
 
     it("puts the whole page back with Reset page, but not another addon's border", function()
         local page, ns, dui = boot()
-        local reset = dui.fake.modules.Lustre.options.pages[5].resetAll
+        local reset = dui.fake.modules.Lustre.options.pages[4].resetAll
         page.click("Style", "Glass")
         page.click("Glow", "Soft")
         page.click("V2 colors", "Azure")
@@ -919,7 +919,7 @@ describe("the Borders page", function()
             page.click("Style", "Neon tube")
             page.click("V2 colors", "Azure")
         end
-        dui.fake.modules.Lustre.options.pages[5].resetAll()
+        dui.fake.modules.Lustre.options.pages[4].resetAll()
         page.refresh()
         assert.equals("daylight", dui.fake.general.shellStyle)
         assert.equals("dayarc", ns.Get("borderPlace"))
