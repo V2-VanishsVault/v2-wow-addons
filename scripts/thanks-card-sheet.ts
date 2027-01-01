@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Sundry's thank-you card in each of its states, into dist/sheets/thanks-card.png:
- * `bun scripts/thanks-card-sheet.ts [font.ttf]`. Above in real size, over a cave, grass, snow and stone; below twice as
+ * `bun scripts/thanks-card-sheet.ts [size] [font.ttf]`, size 0.5 to 1.25, where 1 is 100%. Above in real size, over a cave, grass, snow and stone; below twice as
  * large. scripts/thanks-card-sheet.lua runs the real Lua on the stubs of the specs and says where each part lies.
  *
  * The words are set in Overpass, which is close to DaylightUI's own font and ships with Lustre. Name another font file
@@ -14,7 +14,10 @@ import { decodePng } from "./png.ts";
 import { clamp01, mix } from "./texture-kit.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
-const FONT = process.argv[2] ?? join(ROOT, "addons/Lustre/Fonts/Overpass/Overpass-Regular.ttf");
+const SIZE = Number(process.argv[2]) ? [String(process.argv[2])] : [];
+const FONT =
+  process.argv[SIZE.length ? 3 : 2] ??
+  join(ROOT, "addons/Lustre/Fonts/Overpass/Overpass-Regular.ttf");
 const font = openFont(FONT);
 type Rgb = readonly [number, number, number];
 type Picture = Parameters<typeof lay>[1];
@@ -86,7 +89,7 @@ function standIn(file: string): StandIn {
 
 type Card = { title: string; wide: number; high: number; lines: string[][] };
 function cards(): Card[] {
-  const run = Bun.spawnSync(["luajit", "scripts/thanks-card-sheet.lua"], {
+  const run = Bun.spawnSync(["luajit", "scripts/thanks-card-sheet.lua", ...SIZE], {
     cwd: ROOT,
     stdout: "pipe",
     stderr: "pipe",

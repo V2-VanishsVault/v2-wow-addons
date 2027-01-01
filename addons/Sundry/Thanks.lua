@@ -4,7 +4,8 @@
 --   Thanks.lua       who it was, the limits, the whisper and the emote
 --   ThanksCard.lua   the card
 --   ThanksBack.lua   the buff back: the one secure button
---   ThanksPage.lua   the rows on the options page, with the list of messages
+--   ThanksEditor.lua the window in which the player changes the messages
+--   ThanksPage.lua   the rows on the options page
 --
 -- Only the game can show whether it names a stranger, lets an AddOn whisper without a click, and casts on a stranger
 -- from our button. So each way asks for an answer after it acted. When the game refuses, only that way stands aside
@@ -33,12 +34,37 @@ local OURS = table.concat({
     "Much appreciated, {name}.",
     "The {buff} helps a lot. Thanks!",
     "Thank you, and safe travels!",
+    "Thanks, {name}! The boars around here will regret this.",
+    "Thank you! I shall now make poor choices with more confidence.",
+    "{buff}! Suddenly I feel overdressed for this quest. Thanks!",
+    "Thanks for the {buff}! That crab looked tougher than me.",
+    "Much better. I was running on stale bread and hope. Thanks!",
+    "Thank you, {name}! May your bags never be full.",
+    "Thank you! I'll tell the murlocs you said hello.",
+    "My armor is still shabby, but I feel magnificent. Thanks, {name}!",
+    "Thanks for the {buff}! I promise to waste it on something silly.",
+    "Thanks for the {buff}! And I didn't even sneeze.",
+    "Thanks, {name}! I'd share my lunch, but it is mostly spider.",
+    "I feel stronger already. Or that was the cheese. Thanks, {name}!",
+    "Thank you! If I fall off a cliff now, I'll do it with style.",
+    "Thanks for the {buff}! The wolves have filed a complaint.",
+    "Thanks! My plan was to run away. Now I have a second plan.",
+    "Thank you, {name}! I owe you one. I'll write it down and lose the note.",
+    "Thanks! I was exactly one {buff} short of impressive.",
+    "Thanks, {name}! You work better than my lucky rabbit's foot.",
+    "Thanks for the {buff}! I'll try to look like I deserve it.",
+    "Thank you! May your flights be short and your loot be shiny.",
+    "Your mother raised you well, {name}. Thanks for the {buff}!",
+    "Thanks, {name}! I'll name my next fish after you.",
+    "{buff}! My boots feel braver already. Thank you!",
+    "Thank you, {name}! Somewhere a kobold just got nervous.",
+    "Thanks for the {buff}! I had been counting on good looks alone.",
 }, "\n")
 
 local helper = ns.Helper("thanks", {
     name = "Thanks for a buff",
     page = "players",
-    search = "thank you manners emote whisper buff back card stranger",
+    search = "thank you manners emote whisper buff back card stranger message",
     line = "A small card shows who gave you a buff. Choose below how you thank them: each way works by itself.",
     defaults = {
         thanksEmote = false,
@@ -47,6 +73,7 @@ local helper = ns.Helper("thanks", {
         thanksMessages = OURS, -- one on each line. Not a table: DaylightUI would fill what you removed with ours again
         thanksBuff = false,
         thanksWho = "everyone", -- or "strangers"
+        thanksSize = 0.65, -- of the card. 1 is the size it was first made in
     },
 })
 
@@ -214,12 +241,12 @@ function Thanks.Clean(text)
     return strtrim((string.gsub(text, "[%c|]", "")))
 end
 
-local last -- the message that went out last: it does not come twice in a row
+local last, shown -- the message that went out last, and the last one that was only shown: none comes twice in a row
 
-local function pick()
+local function pick(before)
     local all, others = Thanks.Messages(), {}
     for _, line in ipairs(all) do
-        if line ~= last then
+        if line ~= before then
             others[#others + 1] = line
         end
     end
@@ -236,6 +263,12 @@ local function written(line, person)
     return text
 end
 
+--- One of the messages as a whisper would read, with your own name, or nil. It goes to nobody.
+function Thanks.Preview()
+    shown = pick(shown)
+    return shown and written(shown, { name = UnitName("player"), buff = Thanks.Back.Example().name })
+end
+
 local sent = {} -- whispers the game has not answered yet: { person, text }
 
 local NO_WHISPER = "The game did not let the whisper out without a click of yours."
@@ -244,7 +277,7 @@ local function whisper(person)
     if not Thanks.Has("whisper") or Thanks.Quiet() or yes(UnitIsAFK("player")) then
         return
     end
-    local line = pick()
+    local line = pick(last)
     if not line then
         return
     elseif not mayWrite() then
@@ -502,6 +535,7 @@ function helper.Stop()
     had, sent, aside, misses = nil, {}, {}, {}
     Thanks.Back.Stop()
     Thanks.Card.Stop()
+    Thanks.Editor.Hide()
 end
 
 function helper.Changed(path)
@@ -512,4 +546,5 @@ function helper.Changed(path)
         end
     end
     Thanks.Card.Fill()
+    Thanks.Editor.Draw()
 end

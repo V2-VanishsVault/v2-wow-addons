@@ -184,7 +184,6 @@ end
 local function build()
     key = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
     key:Hide()
-    key:SetSize(Thanks.Card.BACK, Thanks.Card.BACK)
     key:SetFrameStrata("DIALOG") -- one above the card's
     key:RegisterForClicks("LeftButtonUp")
     key:SetAttribute("useOnKeyDown", false) -- else a setting of the player's may ignore the click
@@ -233,8 +232,10 @@ function Back.Offer(person, card)
     key.light = card.backLight
     -- The card's own scale, so that its places count for the button too.
     key:SetScale(card:GetEffectiveScale() / UIParent:GetEffectiveScale())
+    local right, size = Thanks.Card.BackSpot()
+    key:SetSize(size, size)
     key:ClearAllPoints()
-    key:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x + Thanks.Card.WIDE / 2 - Thanks.Card.PAD - Thanks.Card.BACK / 2, y)
+    key:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x + right, y)
     key:Show()
     offer = { person = person, name = give.name }
     return give

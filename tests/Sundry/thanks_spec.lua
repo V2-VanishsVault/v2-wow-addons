@@ -837,48 +837,199 @@ describe("the buff back", function()
     end)
 end)
 
+-- Where a region of the card starts and ends, left to right, from the card's left edge.
+local function across(card, region)
+    local left, right
+    for _, point in ipairs(region._points) do
+        if string.find(point[1], "LEFT") then
+            left = point[4]
+        elseif string.find(point[1], "RIGHT") then
+            right = card:GetWidth() + point[4]
+        end
+    end
+    return left or right - region:GetWidth(), right or left + region:GetWidth()
+end
+
+describe("the size of the card", function()
+    local ALL = { thanksBuff = true, thanksEmote = true }
+    local LETTERS = { name = 15, buff = 13, words = 12 }
+
+    it("is 65% at first, and the setting stays within 50% and 125%", function()
+        local game = start()
+        assert.are.same({ 209, 47 }, { game.cardFrame():GetSize() })
+        game.set("thanksSize", 1)
+        assert.are.same({ 322, 72 }, { game.cardFrame():GetSize() })
+        game.set("thanksSize", 9)
+        assert.are.same({ 403, 90 }, { game.cardFrame():GetSize() })
+        game.set("thanksSize", 0)
+        assert.are.same({ 161, 36 }, { game.cardFrame():GetSize() })
+        local row = game.row("thanksSize")
+        assert.are.same({ 0.5, 1.25, "%" }, { row.min, row.max, row.unit })
+    end)
+
+    it("keeps the words readable and on the card at every step", function()
+        for percent = 50, 125, 5 do
+            local game = start({ saved = { thanksSize = percent / 100, thanksBuff = true, thanksEmote = true } })
+            meet(game)
+            game.give("nameplate1")
+            local card, shown = game.cardFrame(), 0
+            local foot = 0
+            for _, key in ipairs({ "name", "buff", "words" }) do
+                local text = card[key]
+                if text:IsShown() then
+                    shown = shown + 1
+                    local letters = LETTERS[key] * text._textScale
+                    assert.is_true(letters >= 10.99, percent .. "% " .. key .. ": " .. letters)
+                    local top = -text._points[1][5]
+                    assert.is_true(top >= foot - 0.01, percent .. "% " .. key .. " lies on the line above")
+                    foot = top + letters * 1.15
+                    local _, right = across(card, text)
+                    assert.is_true(right < across(card, card.back), percent .. "% " .. key .. " runs into the icon")
+                end
+            end
+            assert.is_true(foot <= card:GetHeight() - 2, percent .. "%: below the card")
+            assert.equals(percent >= 95 and 3 or 2, shown, percent .. "%")
+        end
+    end)
+
+    it("keeps the button exactly on its picture, moved and scaled by DaylightUI, and while the size changes", function()
+        local game = start({ saved = ALL })
+        meet(game)
+        game.give("nameplate1")
+        for _, scale in ipairs({ 1, 0.8 }) do
+            game.dui.fake.scale = scale
+            game.dui.fake.moveFrame("plugin.Sundry.thanks", "CENTER", game.session.env.UIParent, "CENTER", -200, 90)
+            for percent = 50, 125, 5 do
+                game.set("thanksSize", percent / 100)
+                local card, button = game.cardFrame(), game.button()
+                local left, right = across(card, card.back)
+                local x, y = card:GetCenter()
+                local _, _, _, atX, atY = button:GetPoint(1)
+                assert.equals(1, button:GetNumPoints())
+                assert.equals(game.session.env.UIParent, button._parent)
+                assert.are.same({ card.back:GetSize() }, { button:GetSize() })
+                assert.is_true(math.abs(x - card:GetWidth() / 2 + (left + right) / 2 - atX) < 0.001, percent .. "%")
+                assert.equals(y, atY)
+                assert.equals(scale, button:GetScale())
+                assert.is_true(button:IsShown())
+            end
+        end
+        assert.equals(0, #game.session:errors())
+    end)
+
+    it("leaves the spot and the scale to DaylightUI", function()
+        local game = start()
+        local mover, card = game.dui.fake.movers["plugin.Sundry.thanks"], game.cardFrame()
+        game.dui.fake.moveFrame("plugin.Sundry.thanks", "CENTER", game.session.env.UIParent, "CENTER", -200, 90)
+        local placed, at, x, y = mover.placed, mover.at, card:GetCenter()
+        game.set("thanksSize", 1.25)
+        assert.are.same({ x, y }, { card:GetCenter() })
+        assert.equals(at, mover.at)
+        assert.are.same({ placed, 1, 0 }, { mover.placed, card:GetScale(), mover.saves })
+    end)
+
+    it("is that of the example too", function()
+        local game = start({ saved = { thanksSize = 0.8 } })
+        game.Card.Sample()
+        assert.equals(258, game.cardFrame():GetWidth())
+        game.set("thanksSize", 0.6)
+        assert.equals("Tester", game.showing())
+        assert.equals(193, game.cardFrame():GetWidth())
+    end)
+
+    it("shows news in place of the buff while it is small, and all of it in a tooltip", function()
+        local game = start({ saved = { thanksEmote = true } })
+        meet(game)
+        game.give("nameplate1")
+        local card, tooltip = game.cardFrame(), game.session.env.GameTooltip
+        assert.is_true(card.buff:IsShown())
+        assert.is_false(card.words:IsShown())
+        game.session:script(card, "OnEnter")
+        assert.is_true(card.words:IsShown())
+        assert.is_false(card.buff:IsShown())
+        assert.is_true(tooltip:IsOwned(card))
+        game.session:script(card, "OnClick", "LeftButton")
+        game.session:script(card, "OnLeave")
+        assert.equals("You thanked them.", game.says())
+        assert.is_true(card.words:IsShown())
+        assert.is_false(tooltip:IsOwned(card))
+        game.set("thanksSize", 1)
+        game.session:script(card, "OnEnter")
+        assert.is_true(card.buff:IsShown())
+        assert.is_false(tooltip:IsOwned(card))
+        assert.equals(0, #game.session:errors())
+    end)
+end)
+
+describe("our messages", function()
+    it("are about thirty, each thanks, each once, and each fits whoever it goes to", function()
+        local game = start({ saved = { thanksWhisper = true } })
+        local seen, list = {}, game.Thanks.Messages()
+        assert.equals(30, #list)
+        for _, line in ipairs(list) do
+            assert.is_nil(seen[line], line)
+            seen[line] = true
+            local low = string.lower(line)
+            assert.truthy(string.find(low, "thank", 1, true) or string.find(low, "appreciated", 1, true), line)
+            assert.is_true(#line <= 80, line)
+            assert.equals(game.Thanks.Clean(line), line)
+            for word in string.gmatch(line, "{(.-)}") do
+                assert.is_true(word == "name" or word == "buff", line)
+            end
+            -- The longest name the game allows, in letters of two bytes, and a long buff.
+            local words = { name = string.rep("\195\164", 12), buff = "Greater Blessing of Sanctuary" }
+            assert.is_true(#string.gsub(line, "{(%a+)}", words) <= 255, line)
+        end
+    end)
+
+    it("do not replace a list of the player's own", function()
+        local game = start({ saved = { thanksMessages = "Mine" } })
+        assert.are.same({ "Mine" }, game.Thanks.Messages())
+    end)
+end)
+
 describe("the page", function()
     local function open(game)
         local item, row = game.row("row:thanksMessages"), game.session.env.CreateFrame("Frame")
         item.build(row)
         item.update(row)
-        return item, game.dui.fake.inputs, function()
+        local edit, words
+        for _, button in ipairs(game.dui.fake.buttons) do
+            edit = button.text:GetText() == "Edit messages" and button or edit
+        end
+        for _, one in ipairs(game.dui.fake.texts) do
+            words = one.size == "small" and one.text:GetParent() == edit:GetParent() and one.text or words
+        end
+        return item, edit, function()
             item.update(row)
+            return words:GetText()
         end
     end
 
-    local function write(game, box, text)
-        game.session:type(box, text)
-        game.session:script(box, "OnEditFocusLost")
-        game.pass(0)
-    end
-
-    it("adds, changes and removes messages, and puts ours back", function()
-        local game = start({ saved = { thanksWhisper = true, thanksMessages = "One\nTwo" } })
-        local item, boxes, update = open(game)
-        assert.equals(3, #boxes)
-        assert.equals("", boxes[3]:GetText())
-        write(game, boxes[3], "  Th|ree ")
-        assert.equals("One\nTwo\nThree", game.ns.Get("thanksMessages"))
-        update()
-        assert.equals(4, #boxes)
-        write(game, boxes[1], "Uno")
-        update()
-        write(game, boxes[2], "")
-        update()
-        assert.equals("Uno\nThree", game.ns.Get("thanksMessages"))
-        assert.is_true(item.changed())
-        game.Thanks.helper.Reset()
-        update()
+    it("says how many messages there are and when they go out", function()
+        local game = start({ saved = { thanksWhisper = true } })
+        local item, _, words = open(game)
+        assert.equals("30 messages. One of them is whispered to each person who buffs you.", words())
         assert.is_false(item.changed())
-        assert.equals(5, #game.Thanks.Messages())
-        assert.equals(0, #game.session:errors())
+        game.set("thanksMessages", "One")
+        assert.truthy(string.find(words(), "1 message, your own list.", 1, true))
+        assert.is_true(item.changed())
+        game.set("thanksWhisper", false)
+        assert.truthy(string.find(words(), 'None goes out while "Whisper by itself" is off.', 1, true))
+        game.Thanks.helper.Reset()
+        assert.equals(30, #game.Thanks.Messages())
     end)
 
-    it("has room for ten", function()
-        local game = start({ saved = { thanksWhisper = true, thanksMessages = string.rep("x\n", 10) } })
-        local _, boxes = open(game)
-        assert.equals(10, #boxes)
+    it("opens the window, and only while the helper is on", function()
+        local game = start()
+        local _, edit, words = open(game)
+        edit:Click()
+        assert.is_true(game.Thanks.Editor.IsShown())
+        game.set("thanks", false)
+        words()
+        assert.is_false(game.Thanks.Editor.IsShown())
+        assert.is_false(edit:IsEnabled())
+        assert.equals(0, #game.session:errors())
     end)
 
     it("stands aside for Manners", function()

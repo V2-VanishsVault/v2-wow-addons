@@ -1,7 +1,7 @@
--- The rows of "Thanks for a buff" on the options page (Thanks.lua). All but the list of messages are DaylightUI's.
--- The list is a row of our own: a box for each message and an empty one below them for a new one. It behaves like
--- DaylightUI's rows (ADR-0196): a light and a tooltip under the mouse, the round arrow while it is changed, and one
--- step in its Undo for each change. A box is saved with Enter or a click elsewhere; Escape leaves it as it was.
+-- The rows of "Thanks for a buff" on the options page (Thanks.lua). All but one are DaylightUI's. Our own says
+-- how many messages there are and when they go out, and opens the window for them (ThanksEditor.lua). It behaves like
+-- DaylightUI's rows (ADR-0196): a light and a tooltip under the mouse, the round arrow while the list is changed, and
+-- one step in its Undo for each change.
 local _, ns = ...
 
 if not ns.Thanks then
@@ -12,35 +12,33 @@ local API, Thanks = ns.API, ns.Thanks
 local helper, rows = Thanks.helper, Thanks.helper.rows
 
 local SAVED = "thanksMessages"
-local MOST, LETTERS = 10, 120
-local PAD, HEAD, LINE, BOX = 14, 34, 32, 26
-local TITLE = "Messages"
-local DESC = "One of them is picked at random, never the same twice in a row. {name} becomes the name of "
-    .. "who buffed you, and {buff} the name of the buff. To take one out, press its X or empty its box."
+local PAD, HIGH = 14, 78
+local TITLE = "Messages for the whisper"
+local DESC = "These are the words for who buffed you. Only the whisper uses them. The emote and your own buff back "
+    .. "send no words. The same message never goes out twice in a row."
 
 local views = setmetatable({}, { __mode = "k" }) -- by row frame: nothing is written onto DaylightUI's
-local resets = 0 -- a box that was open during a reset is not saved after it
+local listRow -- the row, once DaylightUI has made it: its Undo asks for it
 
 local function isChanged()
     return ns.Get(SAVED) ~= helper.defaults[SAVED]
 end
 
 function helper.Reset()
-    resets = resets + 1
     ns.Set(SAVED, helper.defaults[SAVED])
 end
 
--- Runs fn, which saves, as one step of DaylightUI's Undo. That is an internal of DaylightUI (ADR-0196): without it, or
--- after an error in it, fn runs all the same, and once. kind = "button" or "reset".
-local function record(row, kind, fn)
+--- Runs fn, which saves the messages, as one step of DaylightUI's Undo. That is an internal of DaylightUI (ADR-0196):
+--- without it, or after an error in it, fn runs all the same, and once. kind = "button" or "reset".
+function Thanks.Record(kind, fn)
     local options, ran = ns.DUI.Options, false
     local undo = type(options) == "table" and options.Undo
     local function run()
         ran = true
         ns.Try(fn)
     end
-    if type(undo) == "table" and type(undo.Run) == "function" and type(row.page) == "table" then
-        ns.Try(undo.Run, row.page, row.item, kind, run)
+    if type(undo) == "table" and type(undo.Run) == "function" and listRow and type(listRow.page) == "table" then
+        ns.Try(undo.Run, listRow.page, listRow.item, kind, run)
     end
     if not ran then
         run()
@@ -48,89 +46,8 @@ local function record(row, kind, fn)
     ns.RefreshPage()
 end
 
--- One message becomes another. was = "": a new one. new = "": it goes. The place may have moved meanwhile.
-local function change(row, place, was, new)
-    local list = Thanks.Messages()
-    if was == "" then
-        place = #list + 1
-    elseif list[place] ~= was then
-        place = nil
-        for i, line in ipairs(list) do
-            place = place or (line == was and i or nil)
-        end
-    end
-    if not place or new == was or place > MOST then
-        return
-    elseif new == "" then
-        table.remove(list, place)
-    else
-        list[place] = new
-    end
-    record(row, "button", function()
-        ns.Set(SAVED, table.concat(list, "\n"))
-    end)
-end
-
--- Lets every box go. What was typed is saved in the next frame.
-local function letGo(view)
-    for _, line in ipairs(view.lines) do
-        if line.box:HasFocus() then
-            line.box:ClearFocus()
-        end
-    end
-end
-
-local function addLine(row, view, place)
-    local line, cancel = { was = "" }, false
-    local box = API.Input(view.host, { maxLetters = LETTERS, hint = "A new message" })
-    line.box = box
-    box:SetHeight(BOX)
-    local top = -HEAD - (place - 1) * LINE
-    box:SetPoint("TOPLEFT", view.host, "TOPLEFT", PAD, top)
-    box:SetPoint("TOPRIGHT", view.host, "TOPRIGHT", -PAD - 26, top)
-    box:HookScript("OnEditFocusGained", function()
-        cancel = false
-    end)
-    box:SetScript("OnEscapePressed", function()
-        cancel = true
-        box:SetText(line.was)
-        box:ClearFocus()
-    end)
-    box:HookScript("OnEditFocusLost", function()
-        local was, new, before = line.was, Thanks.Clean(box:GetText()), resets
-        if cancel then
-            return
-        end
-        -- The box can lose the focus while DaylightUI draws the page, and saving draws it again.
-        C_Timer.After(
-            0,
-            helper.Guard(function()
-                if before == resets then
-                    change(row, place, was, new)
-                end
-            end)
-        )
-    end)
-    view.follow(box)
-    line.remove = API.IconButton(
-        view.host,
-        "ui-close.png",
-        "Remove",
-        helper.Guard(function()
-            letGo(view)
-            change(row, place, line.was, "")
-        end),
-        16,
-        "Takes this message out of the list."
-    )
-    line.remove:SetPoint("LEFT", box, "RIGHT", 8, 0)
-    view.follow(line.remove, true)
-    view.lines[place] = line
-    return line
-end
-
--- The light and the tooltip of the row. Gives follow(frame, quiet), which keeps the light while the mouse is on a part
--- that takes the mouse itself. quiet = that part has a tooltip of its own.
+-- The light and the tooltip of the row. Gives follow(frame), which keeps the light while the mouse is on a part that
+-- takes the mouse itself.
 local function addFeel(host)
     local light = host:CreateTexture(nil, "BACKGROUND")
     light:SetAllPoints(host)
@@ -141,12 +58,12 @@ local function addFeel(host)
             GameTooltip:Hide()
         end
     end
-    local function follow(frame, quiet)
+    local function follow(frame)
         frame:HookScript(
             "OnEnter",
             helper.Guard(function()
                 API.Light(light, true)
-                if quiet then
+                if frame ~= host then
                     hideTooltip()
                     return
                 end
@@ -179,9 +96,9 @@ end
 local function build(row)
     local host = CreateFrame("Frame", nil, row)
     host:SetAllPoints(row)
-    local view = { host = host, lines = {}, follow = addFeel(host) }
+    local view, follow = { host = host }, addFeel(host)
     view.title = API.Text(host, "body", "LEFT")
-    view.title:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -10)
+    view.title:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -14)
     view.title:SetText(TITLE)
     view.title:SetTextColor(unpack(API.Colors().TEXT))
     view.arrow = API.IconButton(
@@ -189,40 +106,45 @@ local function build(row)
         "ui-reset.png",
         "Reset",
         helper.Guard(function()
-            letGo(view)
-            record(row, "reset", helper.Reset)
+            Thanks.Record("reset", helper.Reset)
         end),
         16,
         "Puts our messages back. Yours go."
     )
     view.arrow:SetPoint("LEFT", view.title, "RIGHT", 10, 0)
-    view.follow(view.arrow, true)
-    views[row] = view
+    follow(view.arrow)
+    view.edit = API.Button(host, "Edit messages", 24)
+    view.edit:SetSize(130, 24)
+    view.edit:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -9)
+    view.edit:SetScript("OnClick", helper.Guard(Thanks.Editor.Open))
+    follow(view.edit)
+    view.words = API.Text(host, "small", "LEFT")
+    view.words:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -40)
+    view.words:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
+    view.words:SetWordWrap(true)
+    view.words:SetTextColor(unpack(API.Colors().LABEL))
+    views[row], listRow = view, row
 end
 
--- Each message and, while there is room, the empty box.
-local function shown()
-    return math.min(MOST, #Thanks.Messages() + 1)
+local function summary()
+    local n = #Thanks.Messages()
+    local words = (n == 1 and "1 message" or n .. " messages") .. (isChanged() and ", your own list. " or ". ")
+    if ns.Get("thanksWhisper") ~= true then
+        return words .. 'None goes out while "Whisper by itself" is off.'
+    elseif n == 0 then
+        return "There is no message in the list."
+    end
+    return words .. "One of them is whispered to each person who buffs you."
 end
 
 local function fill(row)
-    local view, list = views[row], Thanks.Messages()
-    if not view then
-        return
+    local view = views[row]
+    if view then
+        local on = ns.Get(helper.id) == true -- a search shows the row all the same
+        view.words:SetText(summary())
+        view.edit:SetEnabled(on)
+        view.arrow:SetShown(on and isChanged())
     end
-    local on = ns.Get(helper.id) == true and ns.Get("thanksWhisper") == true -- a search shows the row all the same
-    for i = 1, math.max(shown(), #view.lines) do
-        local line, there = view.lines[i] or addLine(row, view, i), i <= shown()
-        line.box:SetShown(there)
-        line.box:EnableMouse(on)
-        line.remove:SetShown(there and list[i] ~= nil)
-        line.remove:SetEnabled(on)
-        if not line.box:HasFocus() then
-            line.was = list[i] or ""
-            line.box:SetText(line.was)
-        end
-    end
-    view.arrow:SetShown(on and isChanged())
 end
 
 -- What a way cannot do, in a line below its switch, while the switch is on.
@@ -290,20 +212,19 @@ add({
     type = "toggle",
     key = "thanksWhisper",
     label = "Whisper by itself",
-    desc = "Whispers one of your messages to who buffed you, one to three seconds later. Not while you are away.",
+    desc = "Whispers one of the messages below to who buffed you, one to three seconds later. Not while you are away.",
     search = "thank message automatic buff",
 })
 add({
     type = "custom",
     key = "row:thanksMessages", -- for the jump from a search. Not the setting's name: DaylightUI would take it for that
     label = TITLE,
-    search = "thank whisper messages list words name buff",
+    search = "thank whisper messages list words name buff edit funny",
     changed = isChanged, -- for the line about changed settings (Page.lua)
-    disabled = without("thanksWhisper"),
     build = helper.Guard(build),
     update = helper.Guard(fill),
     height = function()
-        return HEAD + shown() * LINE + 6
+        return HIGH
     end,
 })
 add(whyRow("whisper", "thanksWhisper", function()
@@ -314,7 +235,7 @@ add({
     key = "thanksBuff",
     label = "Button to buff them back",
     desc = "An icon on the card casts your class's buff on them when you click it. It shows only when you know the "
-        .. "buff and they do not have it. Your target stays as it is.",
+        .. "buff and they do not have it. Your target stays as it is. It sends no message.",
     search = "buff back fortitude intellect mark blessing card",
 })
 add(whyRow("buff", "thanksBuff", function()
@@ -332,9 +253,21 @@ add({
     order = { "everyone", "strangers" },
 })
 add({
+    type = "slider",
+    key = "thanksSize",
+    label = "Size of the card",
+    desc = "A small card has two lines and shows the rest in a tooltip. From 95% on it has three.",
+    search = "thank card size small large scale",
+    min = 0.5,
+    max = 1.25,
+    step = 0.05,
+    unit = "%",
+})
+add({
     type = "button",
     label = "Show an example",
-    desc = "Shows the card with your own face for a few seconds. It sends nothing. To move the card, type /dui unlock.",
+    desc = "Shows the card with your own face, in this size, for a few seconds. It sends nothing. To move the card, "
+        .. "type /dui unlock.",
     search = "thank card test preview move",
     func = helper.Guard(function()
         Thanks.Card.Sample()

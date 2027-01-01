@@ -1,6 +1,6 @@
 -- For scripts/thanks-card-sheet.ts: runs Sundry's real thank-you card on the stubs of the specs, once for each state,
 -- and prints what lies where, from behind to the front, in units from the card's upper left corner, y down.
---   luajit scripts/thanks-card-sheet.lua
+--   luajit scripts/thanks-card-sheet.lua [size]     1 = 100%; without it the card's usual size
 -- card, title, width, height
 -- part, name, left, top, right, foot, red, green, blue, strength, strength at the right, file or -
 -- star, x, y, size, delay, red, green, blue
@@ -106,7 +106,7 @@ local STATES = {
 }
 
 local function start(saved, who)
-    local settings = { thanks = true }
+    local settings = { thanks = true, thanksSize = tonumber(arg[1]) }
     for key, value in pairs(saved) do
         settings[key] = value
     end
@@ -343,9 +343,11 @@ for _, state in ipairs(STATES) do
         part(name)
     end
     for _, text in ipairs({ card.name, card.buff, card.words }) do
-        local x0, y0, x1 = rect(text)
-        local c = text._textColor
-        say("text", x0, y0, x1, text.size, c[1], c[2], c[3], text:GetText())
+        if text:IsShown() then
+            local x0, y0, x1 = rect(text)
+            local c = text._textColor
+            say("text", x0, y0, x1, text.size * (text._textScale or 1), c[1], c[2], c[3], text:GetText())
+        end
     end
     for _, star in ipairs(who.sparkle and card.stars or {}) do
         local x0, y0, x1, y1 = rect(star)

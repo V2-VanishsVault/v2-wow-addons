@@ -2,6 +2,9 @@
 -- buff, a line that says what a click does or what went out, and a short sparkle. One card at a time; up to three wait.
 -- The card itself is not protected, so it may go at any time. The button for the buff back is: it is a frame of its own
 -- that lies over the picture of it here (ThanksBack.lua), and is never fastened to the card.
+-- Its size is a setting. Below FULL the words would be too small to read, so the card then has two lines in place of
+-- three, and a tooltip with all of it. It is never scaled: that is DaylightUI's, for its movers. They keep its middle
+-- (or the corner the player picked) in its place when its width and height change.
 local _, ns = ...
 
 if not ns.Thanks then
@@ -15,10 +18,13 @@ Thanks.Card = Card
 
 local KEY = "thanks"
 local PLACE = { "CENTER", UIParent, "CENTER", 360, 140 }
+-- At 100%. Card.Fit works out the rest.
 local WIDE, HIGH, PAD = 322, 72, 12
 local FACE, RING = 44, 62 -- the ring's hole is 0.72 of its picture
-local ICON, BACK = 15, 34 -- the buff you got, and the one you can give back
-local LEFT = PAD + FACE + 14 -- where the words start
+local ICON, BACK, GAP = 15, 34, 14 -- the buff you got, the one you can give back, and from the face to the words
+local HEAD, BODY, SMALL = 15, 13, 12 -- how large DaylightUI's "head", "body" and "small" are
+local LEAST, MOST, USUAL = 0.5, 1.25, 0.65
+local FULL = 0.94 -- three lines from 95% on. A little less, because the steps of a slider add up to 0.9499...
 local STAYS, AFTER = 8, 3 -- seconds: a card, and what is left of it at least after something went out
 local WAITING = 3
 local MEDIA = "Interface\\AddOns\\" .. ns.ADDON .. "\\Media\\"
@@ -32,9 +38,8 @@ local STARS = {
     { 30, -9, 18, 0.36 },
 }
 
-Card.WIDE, Card.PAD, Card.BACK = WIDE, PAD, BACK
-
 local card -- the frame, made when the helper starts for the first time
+local fit -- the sizes of the parts now: { size, full, wide, high, pad, left, back, gap }
 local now -- the person on the card. leaves = when it goes
 local queue = {}
 local leaving -- a token while the card fades out
@@ -49,14 +54,45 @@ local function speak(over)
     local said = not (over and now.clicks) and now.said or nil
     card.words:SetText(said or now.hint)
     paint(card.words, said and "TEXT" or "LABEL")
+    -- Two lines: the second is the buff, until there is news or a click that does something.
+    local words = fit.full or now.said ~= nil or (over and now.clicks) == true
+    card.words:SetShown(words)
+    card.buff:SetShown(fit.full or not words)
+    card.icon:SetShown(fit.full or not (words or now.back))
+end
+
+-- The small card has no room for long words, so the mouse brings them all.
+local function tell()
+    if fit.full then
+        return
+    end
+    local colors = API.Colors()
+    local function add(text, role)
+        local c = colors[role]
+        GameTooltip:AddLine(text, c[1], c[2], c[3], true)
+    end
+    GameTooltip:SetOwner(card, "ANCHOR_TOP")
+    GameTooltip:SetText(now.name, unpack(colors.TITLE))
+    add(now.buff or "A buff", "VALUE")
+    if now.said then
+        add(now.said, "TEXT")
+    end
+    if now.hint ~= now.said then
+        add(now.hint, "LABEL")
+    end
+    GameTooltip:Show()
+end
+
+local function hush()
+    if GameTooltip:IsOwned(card) then
+        GameTooltip:Hide()
+    end
 end
 
 local function newStar(spec)
     local star = card:CreateTexture(nil, "OVERLAY", nil, 2)
     star:SetTexture(MEDIA .. "thanks-spark.png")
     star:SetBlendMode("ADD")
-    star:SetSize(spec[3], spec[3])
-    star:SetPoint("CENTER", card.face, "CENTER", spec[1], spec[2])
     star:SetAlpha(0)
     local run = star:CreateAnimationGroup()
     run:SetToFinalAlpha(true)
@@ -90,13 +126,73 @@ local function sparkle()
     end
 end
 
+-- The size the player picked, 1 = 100%.
+local function picked()
+    local size = ns.Get("thanksSize")
+    return ns.IsNumber(size) and math.max(LEAST, math.min(MOST, size)) or USUAL
+end
+
+local function between(low, value, high)
+    return math.max(low, math.min(high, value))
+end
+
+--- Gives the card and its parts the size the player picked.
+function Card.Fit()
+    local size = picked()
+    if not card or (fit and fit.size == size) then
+        return
+    end
+    local function px(at100)
+        return math.floor(at100 * size + 0.5)
+    end
+    fit = { size = size, full = size >= FULL, wide = px(WIDE), high = px(HIGH), pad = px(PAD) }
+    fit.left = fit.pad + px(FACE) + px(GAP)
+    fit.gap = math.max(5, px(8))
+    fit.back = fit.full and px(BACK) or math.min(BACK, math.floor(fit.high * 0.56 + 0.5)) -- still easy to hit
+
+    -- How large the letters are, and how far below the top each line starts.
+    local name, line, words = HEAD * size, BODY * size, SMALL * size
+    local first, second, third = 11 * size, 32 * size, 50 * size
+    if not fit.full then
+        name, line = between(12, 20 * size, HEAD), between(11, 18 * size, BODY)
+        words = line
+        first = (fit.high - 1.2 * (name + line) - 1) / 2 -- a line is about 1.2 times as high as its letters
+        second = first + 1.2 * name + 1
+        third = second
+    end
+    card.name:SetTextScale(name / HEAD)
+    card.buff:SetTextScale(line / BODY)
+    card.words:SetTextScale(words / SMALL)
+    fit.lines = { [card.name] = first, [card.buff] = second, [card.words] = third }
+
+    card:SetSize(fit.wide, fit.high)
+    API.Skin(card, { window = true }) -- DaylightUI wants to be asked again after a new size
+    card.face:SetSize(px(FACE), px(FACE))
+    card.face:SetPoint("LEFT", card, "LEFT", fit.pad, 0)
+    card.ring:SetSize(px(RING), px(RING))
+    fit.icon = fit.full and px(ICON) or math.floor(line + 1.5)
+    card.icon:SetSize(fit.icon, fit.icon)
+    card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", fit.left, 1 - second)
+    card.back:SetSize(fit.back, fit.back)
+    card.back:SetPoint("RIGHT", card, "RIGHT", -fit.pad, 0)
+    for i, star in ipairs(card.stars) do
+        local x, y, wide = unpack(STARS[i], 1, 3)
+        star:SetSize(wide * size, wide * size)
+        star:SetPoint("CENTER", card.face, "CENTER", x * size, y * size)
+    end
+end
+
+--- Where the picture of the buff back lies: how far right of the card's middle, and its size. Its height is the card's.
+function Card.BackSpot()
+    return fit.wide / 2 - fit.pad - fit.back / 2, fit.back
+end
+
 local function build()
     card = CreateFrame("Button", nil, UIParent)
-    card:SetSize(WIDE, HIGH)
     card:SetFrameStrata("HIGH")
     card:Hide()
     card:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    API.Skin(card, { window = true })
+    API.Skin(card, { window = true }) -- before the texts: they take the font of a window from it
 
     card.shine = card:CreateTexture(nil, "ARTWORK", nil, -2) -- the class color, from the face into nothing
     card.shine:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -108,8 +204,6 @@ local function build()
     card.light:Hide()
 
     card.face = card:CreateTexture(nil, "ARTWORK")
-    card.face:SetSize(FACE, FACE)
-    card.face:SetPoint("LEFT", card, "LEFT", PAD, 0)
     -- A portrait comes round from the game. The class icon and the question mark are square: their corners would stand
     -- out of the ring.
     local round = card:CreateMaskTexture()
@@ -118,28 +212,20 @@ local function build()
     card.face:AddMaskTexture(round)
     card.ring = card:CreateTexture(nil, "OVERLAY")
     card.ring:SetTexture(MEDIA .. "thanks-ring.png")
-    card.ring:SetSize(RING, RING)
     card.ring:SetPoint("CENTER", card.face, "CENTER", 0, 0)
 
-    card.lines = {} -- text -> how far below the card's top it stands. Card.Fill sets the right end
-    local function line(size, top, left)
+    local function line(size)
         local text = API.Text(card, size, "LEFT")
-        text:SetPoint("TOPLEFT", card, "TOPLEFT", left, top)
         text:SetWordWrap(false)
-        card.lines[text] = top
         return text
     end
-    card.name = line("head", -11, LEFT)
+    card.name = line("head")
     card.icon = card:CreateTexture(nil, "ARTWORK")
-    card.icon:SetSize(ICON, ICON)
-    card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", LEFT, -31)
     card.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    card.buff = line("body", -32, LEFT + ICON + 5)
-    card.words = line("small", -50, LEFT)
+    card.buff = line("body")
+    card.words = line("small")
 
     card.back = card:CreateTexture(nil, "ARTWORK", nil, 1)
-    card.back:SetSize(BACK, BACK)
-    card.back:SetPoint("RIGHT", card, "RIGHT", -PAD, 0)
     card.back:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     card.rim = card:CreateTexture(nil, "ARTWORK") -- a thin line around it, so that it looks like a button
     card.rim:SetPoint("TOPLEFT", card.back, "TOPLEFT", -1, 1)
@@ -153,6 +239,7 @@ local function build()
     for i, spec in ipairs(STARS) do
         card.stars[i] = newStar(spec)
     end
+    Card.Fit() -- before the mover, which takes the card's size
 
     card:SetScript(
         "OnClick",
@@ -172,14 +259,17 @@ local function build()
         API.Light(card.light, true)
         if now then
             speak(true)
+            tell()
         end
     end)
     card:SetScript("OnLeave", function()
         API.Light(card.light, false)
+        hush()
         if now then
             speak(false)
         end
     end)
+    card:SetScript("OnHide", hush)
     local settings = { page = ns.ADDON .. "." .. helper.page, setting = helper.id }
     if me.RegisterMover(card, KEY, helper.name, PLACE, settings) ~= true then
         ns.Report(ns.TITLE .. ": DaylightUI did not take the mover of the thank-you card")
@@ -196,8 +286,9 @@ local function build()
     )
 end
 
---- Writes the words and the colors of the card again.
+--- Writes the words and the colors of the card again, in the size that is picked now.
 function Card.Fill()
+    Card.Fit()
     if not now then
         return
     end
@@ -224,9 +315,13 @@ function Card.Fill()
     card.back:SetTexture(back and back.icon or nil)
     card.rim:SetShown(back ~= nil)
     card.rim:SetColorTexture(r, g, b, 0.9)
-    local right = -PAD - (back and BACK + 8 or 0)
-    for text, top in pairs(card.lines) do
-        text:SetPoint("TOPRIGHT", card, "TOPRIGHT", right, top)
+    now.back = back ~= nil
+    local right = -fit.pad - (back and fit.back + fit.gap or 0)
+    for text, top in pairs(fit.lines) do
+        -- Before the buff stands its icon, but on a small card not beside the one you can give back.
+        local icon = text == card.buff and (fit.full or not back)
+        text:SetPoint("TOPLEFT", card, "TOPLEFT", fit.left + (icon and fit.icon + 5 or 0), -top)
+        text:SetPoint("TOPRIGHT", card, "TOPRIGHT", right, -top)
     end
 
     -- Without the emote a click does nothing, so it goes through to the game. The mouse still keeps the card there.
@@ -236,6 +331,9 @@ function Card.Fill()
     now.clicks = clicks
     now.hint = clicks and Thanks.Emotion()[3] or back and "Click the icon to buff them back" or "Gave you this buff"
     speak(false) -- news first: also when the mouse is on the card
+    if GameTooltip:IsOwned(card) then
+        tell()
+    end
 end
 
 local function face(person)

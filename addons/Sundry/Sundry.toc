@@ -31,6 +31,7 @@ LevelPicture.lua
 Thanks.lua
 ThanksCard.lua
 ThanksBack.lua
+ThanksEditor.lua
 ThanksPage.lua
 Page.lua
 # The window for the welcome, the news and the overlaps (ADR-0198). It stays last.
