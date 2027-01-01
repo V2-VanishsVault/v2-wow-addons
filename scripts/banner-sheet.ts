@@ -1,5 +1,6 @@
 /**
- * The contact sheets of the banner styles, to judge them before they ship: `bun scripts/banner-textures.ts sheet`.
+ * The contact sheets of the banner styles, to judge them before they ship: `bun scripts/banner-textures.ts sheet`,
+ * or `sheet wings crystals` for only those.
  *
  *   dist/sheets/banners.png          every style (three rows each: on snow, on grass, in a cave) for a level, a zone, a
  *                                    reputation and an achievement (left to right), at rest
@@ -9,9 +10,11 @@
  * the game blends them. The words are in one of Lustre's fonts, not in the player's.
  */
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DRAWINGS, type Drawing } from "./banner-textures.ts";
 import { Sheet, write } from "./info-bar-sheet.ts";
+import { decodePng } from "./png.ts";
 import { clamp01, mix } from "./texture-kit.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
@@ -49,15 +52,26 @@ const PLAIN: Drawing = {
   h: 1,
   pixels: () => new Uint8Array([255, 255, 255, 255]),
 };
+/** The parts that tools/banner-art/build.ts cuts are read from the AddOn. */
+const shipped = new Map<string, Drawing>();
 const fileFor = (name = ""): Drawing => {
+  if (name.startsWith("banner-art/")) {
+    const known = shipped.get(name);
+    if (known) return known;
+    const path = join(ROOT, "addons/Lustre/Textures", `${name}.png`);
+    const { width, height, rgba } = decodePng(new Uint8Array(readFileSync(path)));
+    const made = { name, w: width, h: height, pixels: () => rgba };
+    shipped.set(name, made);
+    return made;
+  }
   const file = name === "white" ? PLAIN : DRAWINGS.find((d) => `banners/${d.name}` === name);
   if (!file) throw new Error(`${name} is not drawn by scripts/banner-textures.ts`);
   return file;
 };
 
 /** What the AddOn would draw. The cells of a line: see dump() in banner-sheet.lua. */
-export function cells(): Cell[] {
-  const run = spawnSync("luajit", [join("scripts", "banner-sheet.lua")], {
+export function cells(styles: string[] = []): Cell[] {
+  const run = spawnSync("luajit", [join("scripts", "banner-sheet.lua"), ...styles], {
     cwd: ROOT,
     encoding: "utf8",
     maxBuffer: 1 << 26,
@@ -194,8 +208,8 @@ function layCell(
     else if (part.w > 0) layQuad(s, part, cx, cy, scale, [left, left + w, top, top + h]);
 }
 
-export function sheet(): void {
-  const all = cells();
+export function sheet(styles: string[] = []): void {
+  const all = cells(styles);
   const rest = all.filter((c) => c.name === "rest");
   const scale = 1;
   const widths = [680, 580, 500, 620];

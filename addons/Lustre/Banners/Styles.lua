@@ -1,9 +1,10 @@
 -- The six styles of a banner (docs/plan/lustre.md, "Banners and scenes", ADR-0142), each for a new level, a new zone,
 -- a reputation and an achievement. A style lays its pieces as they rest and says how they come and go; Pieces.lua moves
--- them. Its art is drawn by scripts/banner-textures.ts.
+-- them. Its art is drawn by scripts/banner-textures.ts, or cut from pictures by tools/banner-art/build.ts.
 --
 --   Styles.LIST                    { id, label, desc } in the order of the page
---   Styles.New(parent, kind, id)   a banner, hidden: o.frame is what to place and scale, o.tall how high it is in all
+--   Styles.New(parent, kind, id)   a banner, hidden: o.frame is what to place and scale
+--                                 o.wide, o.tall = its size with all its pieces
 --   Styles.Look(o, look)           look = { color = a saved word, opacity, speed }
 --   Styles.Words(o, words)         see below
 --   Styles.Fill(o, value)          how far a reputation is, 0 to 1. It may be secret: only the bar gets it
@@ -22,24 +23,6 @@ ns.BannerStyles = Styles
 
 --- Width and height of a banner's art. The words of a level need the most room.
 Styles.SIZES = { level = { 600, 172 }, zone = { 500, 124 }, rep = { 440, 116 }, achievement = { 540, 136 } }
-
--- Where the constellation's stars rest, as parts of the width and the height (scripts/banner-textures.ts, SHAPES).
-Styles.STARS = {
-    { -0.46, -0.12 },
-    { -0.37, 0.3 },
-    { -0.25, 0.4 },
-    { -0.12, 0.33 },
-    { 0, 0.44 },
-    { 0.13, 0.34 },
-    { 0.26, 0.41 },
-    { 0.38, 0.27 },
-    { 0.46, -0.1 },
-    { 0.34, -0.38 },
-    { 0.14, -0.43 },
-    { -0.13, -0.43 },
-    { -0.33, -0.37 },
-}
-Styles.FRONT = 0.8 -- how much of the brush's mask is solid
 
 local WHITE, CREAM, INK = { 1, 1, 1 }, { 1, 0.96, 0.87 }, { 0.17, 0.09, 0.04 }
 local ICON, BESIDE, RIM = 46, 12, 1.5 -- an achievement's icon, the room between it and the words, and its edge
@@ -179,94 +162,121 @@ local function buildRibbon(o, w, h)
     end
 end
 
-local function buildBrush(o, w, h)
-    local function stroke(make, file, wide, high, x, y, level, delay, time)
-        local ink = Kit.Lay(o, make(o, file, "ARTWORK", level), wide, high, x, y)
-        -- The solid part of the mask covers the whole stroke once it is painted.
-        local long = wide / Styles.FRONT
-        local mask = Kit.Mask(o, "brush-mask", long, high * 1.1, x + (long - wide) / 2, y, ink:GetParent())
-        ink:AddMaskTexture(mask)
-        Kit.Appear(o, ink, delay, 0.05)
-        Kit.Slide(o, mask, -long, 0, delay, time, "IN_OUT")
-        Kit.Vanish(o, ink, 0.05, 0.35)
-        Kit.Off(o, ink, 18, 0, 0, 0.4)
-        return ink
-    end
-    local ground = stroke(Kit.Piece, "stroke", w * 1.1, h * 1.16, 0, 0, 0, 0, 0.6)
-    local under = stroke(Kit.Silk, "stroke-thin", w * 0.66, h * 0.2, w * 0.03, -h * 0.43, 1, 0.5, 0.4)
-    Kit.Appear(o, o.words, 0.4, 0.3)
-    Kit.Vanish(o, o.words, 0, 0.2)
+-- The three below are cut from photoreal pictures by tools/banner-art/build.ts (ADR-0219).
+
+-- A cloth in the player's colors that rolls down from its pole.
+local function buildStandard(o, w, h)
+    local tall = h * 1.3
+    o.tall = tall * 1.04
+    local cloth = Kit.Lay(o, Kit.Silk(o, "banner-art/cloth", "ARTWORK", 0), w, tall)
+    -- Its file is 1024 x 64 to the cloth's 512, and begins a little higher (tools/banner-art/build.ts).
+    local pole = Kit.Lay(o, Kit.Piece(o, "banner-art/pole", "BORDER", 0), w * 1.012, tall * 0.143, 0, tall * 0.438)
+    local mask = Kit.Mask(o, "half-mask", w * 1.15, tall * 1.15, 0, 0, cloth:GetParent())
+    cloth:AddMaskTexture(mask)
+    Kit.Appear(o, pole, 0, 0.16)
+    Kit.Grow(o, pole, 0.5, 1, 0, 0.26)
+    Kit.Appear(o, cloth, 0.14, 0.06)
+    Kit.Slide(o, mask, 0, tall, 0.16, 0.6, "OUT")
+    Kit.Appear(o, o.words, 0.5, 0.3)
+    Kit.Vanish(o, o.words, 0, 0.14)
+    Kit.Off(o, mask, 0, tall, 0.06, 0.4, "IN")
+    Kit.Vanish(o, cloth, 0.42, 0.05)
+    Kit.Vanish(o, pole, 0.4, 0.14)
     return function(stops)
-        Kit.Tint(ground, Kit.Shade(Kit.At(stops, 0.5), -0.73))
-        Kit.Across(o, under, Kit.Shade(Kit.At(stops, 0), 0.25), Kit.Shade(Kit.At(stops, 1), 0.25))
+        Kit.Across(o, cloth, Kit.At(stops, 0), Kit.At(stops, 1))
     end
 end
 
-local function buildPlate(o, w, h)
-    local plate = Kit.Lay(o, Kit.Piece(o, "plate", "ARTWORK", 0), w, h)
-    local inlay = Kit.Lay(o, Kit.Silk(o, "plate-inlay", "ARTWORK", 1), w, h)
-    local hot = Kit.Lay(o, Kit.Silk(o, "plate-inlay", "ARTWORK", 2, 0, "ADD", 2), w, h)
-    local flash = Kit.Lay(o, Kit.Piece(o, "glow", "BACKGROUND", 0, 0, "ADD"), w * 1.2, h * 1.7)
-    Kit.Appear(o, plate, 0, 0.14)
-    Kit.Grow(o, plate, 1.32, 1.32, 0, 0.24, "IN")
-    Kit.Flash(o, flash, 0.22, 0.06, 0.45, 0.65)
-    Kit.Appear(o, inlay, 0.34, 0.3)
-    Kit.Flash(o, hot, 0.34, 0.2, 0.7, 0.9)
-    sheen(o, "plate", w, h, 0.55, 0.8, 0.5)
-    Kit.Appear(o, o.words, 0.4, 0.3)
-    for _, piece in ipairs({ plate, inlay }) do
-        Kit.Swell(o, piece, 0.9, 0.06, 0.34)
-        Kit.Vanish(o, piece, 0.08, 0.32)
+-- Black stone in a golden frame, and two golden wings that open behind it. The player's color is the light around.
+local function buildWings(o, w, h)
+    o.tall = h * 1.3
+    local wide, high = w * 0.74, h * 1.02
+    local glow = Kit.Lay(o, Kit.Piece(o, "glow", "BACKGROUND", 0, 0.42, "ADD"), w * 1.25, h * 1.9)
+    local flash = Kit.Lay(o, Kit.Piece(o, "glow", "BACKGROUND", 1, 0, "ADD"), w * 1.35, h * 2.1)
+    local plaque = Kit.Lay(o, Kit.Piece(o, "banner-art/plaque", "ARTWORK", 0), wide, high)
+    local shine = Kit.Lay(o, Kit.Piece(o, "glow", "ARTWORK", 1, 0.28, "ADD"), wide * 0.86, high * 0.8)
+    local wingHigh = h * 0.92
+    local wingWide = wingHigh * 1.33
+    o.wide = wide + 1.32 * wingWide
+    for _, side in ipairs({ -1, 1 }) do
+        -- Its shoulder is behind the end of the plaque.
+        local x = side * (wide / 2 + wingWide * 0.16)
+        local wing = Kit.Lay(o, Kit.Piece(o, "banner-art/wing", "BORDER", 0), wingWide, wingHigh, x, h * 0.1)
+        if side == -1 then
+            wing:SetTexCoord(1, 0, 0, 1)
+        end
+        local shoulder = side == 1 and "BOTTOMLEFT" or "BOTTOMRIGHT"
+        Kit.Appear(o, wing, 0.16, 0.12)
+        Kit.Grow(o, wing, 0.25, 0.45, 0.16, 0.5, "OUT", shoulder)
+        Kit.Off(o, wing, -side * wingWide * 0.5, -h * 0.08, 0, 0.3)
+        Kit.Vanish(o, wing, 0.06, 0.26)
     end
+    Kit.Appear(o, plaque, 0, 0.16)
+    Kit.Grow(o, plaque, 0.86, 0.86, 0, 0.28)
+    Kit.Flash(o, flash, 0.22, 0.12, 0.6, 0.6)
+    Kit.Appear(o, glow, 0.3, 0.4)
+    Kit.Appear(o, shine, 0.3, 0.4)
+    sheen(o, "banner-art/plaque", wide, high, 0.6, 0.8, 0.5)
+    Kit.Appear(o, o.words, 0.34, 0.3)
     Kit.Vanish(o, o.words, 0, 0.18)
+    for _, piece in ipairs({ plaque, glow, shine }) do
+        Kit.Vanish(o, piece, 0.12, 0.28)
+    end
     return function(stops)
-        local left, right = Kit.At(stops, 0), Kit.At(stops, 1)
-        Kit.Across(o, inlay, left, right)
-        Kit.Across(o, hot, left, right)
-        Kit.Tint(flash, Kit.Shade(Kit.At(stops, 0.5), 0.3))
+        local color = Kit.At(stops, 0.5)
+        Kit.Tint(glow, color)
+        Kit.Tint(shine, color)
+        Kit.Tint(flash, Kit.Shade(color, 0.3))
     end
 end
 
-local function buildStars(o, w, h)
-    local night = Kit.Lay(o, Kit.Piece(o, "night", "BACKGROUND", 0), w * 1.12, h * 1.25)
-    Kit.Appear(o, night, 0, 0.4)
-    Kit.Vanish(o, night, 0.1, 0.35)
-    local lines, stars = {}, {}
-    local count = #Styles.STARS
-    for i, at in ipairs(Styles.STARS) do
-        local x, y = at[1] * w, at[2] * h
-        local next = Styles.STARS[i % count + 1]
-        local line = o.body:CreateLine(nil, "BORDER")
-        line:SetColorTexture(1, 1, 1, 1)
-        line:SetThickness(1.2)
-        line:SetStartPoint("CENTER", o.body, x, y)
-        line:SetEndPoint("CENTER", o.body, next[1] * w, next[2] * h)
-        o.rest[line] = 0.5
-        Kit.Appear(o, line, 0.62 + 0.03 * i, 0.2)
-        Kit.Vanish(o, line, 0, 0.18)
-        lines[i] = line
-
-        -- Every third star is a large one. They fall in from all around, each from further out on its own side.
-        local size = (i % 3 == 2 and 38 or 22) * (0.8 + 0.2 * (i * 7 % 5) / 4)
-        local star = Kit.Lay(o, Kit.Piece(o, "star", "ARTWORK", 0), size, size, x, y)
-        local far = 60 + 26 * (i * 5 % 4)
-        local outX, outY = at[1] * 2 * far * 1.6, (at[2] > 0 and 1 or -1) * far
-        local delay = 0.03 * (i * 4 % count)
-        Kit.Appear(o, star, delay, 0.25)
-        Kit.Slide(o, star, outX, outY, delay, 0.55)
-        Kit.Glimmer(o, star, 0.35 + 0.1 * (i % 3), 0.7 + 0.17 * (i * 3 % 7))
-        Kit.Vanish(o, star, 0.02 * (i % 4), 0.32)
-        Kit.Off(o, star, outX * 0.4, outY * 0.5, 0, 0.42)
-        stars[i] = star
+-- Crystals in the player's colors that grow out from behind a dark slab. SPARKS: points of them that glint, as parts of
+-- the width and the height.
+local SPARKS = { { -0.42, 0.4 }, { -0.47, -0.01 }, { 0, 0.44 }, { 0.43, 0.39 }, { 0.3, -0.33 }, { -0.28, -0.35 } }
+local function buildCrystals(o, w, h)
+    local wide, tall = w * 1.1, h * 1.42
+    o.wide, o.tall = wide, tall
+    local glow = Kit.Lay(o, Kit.Piece(o, "glow", "BACKGROUND", 0, 0.45, "ADD"), w * 1.35, h * 2)
+    local burst = Kit.Lay(o, Kit.Piece(o, "glow", "BACKGROUND", 1, 0, "ADD"), w * 1.4, h * 2.2)
+    local crystals = Kit.Lay(o, Kit.Silk(o, "banner-art/crystals", "ARTWORK", 0), wide, tall)
+    local slab = Kit.Lay(o, Kit.Silk(o, "banner-art/slab", "ARTWORK", 1, 1, nil, 2), wide, tall)
+    Kit.Appear(o, slab, 0, 0.16)
+    Kit.Grow(o, slab, 0.9, 0.9, 0, 0.24)
+    -- As small as this they are behind the slab.
+    Kit.Appear(o, crystals, 0.12, 0.08)
+    Kit.Grow(o, crystals, 0.62, 0.44, 0.12, 0.5)
+    Kit.Flash(o, burst, 0.3, 0.16, 0.6, 0.7)
+    Kit.Appear(o, glow, 0.35, 0.4)
+    local sparks = {}
+    for i, at in ipairs(SPARKS) do
+        local size = i % 2 == 1 and 34 or 24
+        local spark = Kit.Lay(
+            o,
+            Kit.Piece(o, "star", "OVERLAY", 0, 0.9, "ADD", Kit.Sheet(o, 3)),
+            size,
+            size,
+            at[1] * wide,
+            at[2] * tall
+        )
+        Kit.Appear(o, spark, 0.5 + 0.05 * i, 0.2)
+        Kit.Glimmer(o, spark, 0.05, 0.7 + 0.23 * (i * 3 % 5))
+        Kit.Vanish(o, spark, 0, 0.14)
+        sparks[i] = spark
     end
-    Kit.Appear(o, o.words, 0.5, 0.35)
-    Kit.Vanish(o, o.words, 0, 0.2)
+    Kit.Appear(o, o.words, 0.36, 0.3)
+    Kit.Vanish(o, o.words, 0, 0.16)
+    Kit.Swell(o, crystals, 0.62, 0.04, 0.34)
+    Kit.Vanish(o, crystals, 0.28, 0.1)
+    Kit.Vanish(o, slab, 0.24, 0.16)
+    Kit.Vanish(o, glow, 0.04, 0.3)
     return function(stops)
-        Kit.Tint(night, Kit.Shade(Kit.At(stops, 0.5), -0.55))
-        for i, at in ipairs(Styles.STARS) do
-            local color = Kit.At(stops, at[1] + 0.5)
-            Kit.Tint(stars[i], Kit.Shade(color, 0.35))
-            Kit.Tint(lines[i], Kit.Shade(color, 0.3))
+        local left, middle, right = Kit.At(stops, 0), Kit.At(stops, 0.5), Kit.At(stops, 1)
+        Kit.Across(o, crystals, Kit.Shade(left, 0.25), Kit.Shade(right, 0.25))
+        Kit.Across(o, slab, Kit.Shade(left, 0.45), Kit.Shade(right, 0.45))
+        Kit.Tint(glow, middle)
+        Kit.Tint(burst, Kit.Shade(middle, 0.3))
+        for i, at in ipairs(SPARKS) do
+            Kit.Tint(sparks[i], Kit.Shade(Kit.At(stops, at[1] + 0.5), 0.6))
         end
     end
 end
@@ -294,33 +304,33 @@ Styles.LIST = {
     {
         id = "ribbon",
         label = "Silk ribbon",
-        desc = "A ribbon unfurls, and a light runs over the silk.",
+        desc = "A slightly arched ribbon unfurls, and a light runs over the silk.",
         build = buildRibbon,
-        room = { 0.7, 0.5 },
-        low = -0.04,
+        room = { 0.7, 0.48 },
+        low = -0.088, -- its middle is the top of an arch
         lift = 0.55,
     },
     {
-        id = "brush",
-        label = "Brush stroke",
-        desc = "A wet brush paints the ground for the words.",
-        build = buildBrush,
-        room = { 0.74, 0.66 },
+        id = "standard",
+        label = "War banner",
+        desc = "A cloth in your color rolls down from its pole.",
+        build = buildStandard,
+        room = { 0.68, 0.58 },
+        lift = 0.55,
     },
     {
-        id = "plate",
-        label = "Engraved steel",
-        desc = "A steel plate lands, and its engraving glows up.",
-        build = buildPlate,
-        room = { 0.64, 0.49 },
-        low = -0.015,
+        id = "wings",
+        label = "Golden wings",
+        desc = "Two golden wings open behind black stone.",
+        build = buildWings,
+        room = { 0.58, 0.53 },
     },
     {
-        id = "stars",
-        label = "Constellation",
-        desc = "Stars fall in from all sides and join to a constellation.",
-        build = buildStars,
-        room = { 0.72, 0.62 },
+        id = "crystals",
+        label = "Crystals",
+        desc = "Crystals in your color grow out from behind a dark slab.",
+        build = buildCrystals,
+        room = { 0.62, 0.5 },
     },
 }
 
@@ -512,7 +522,7 @@ function Styles.New(parent, kind, id)
     local size = Styles.SIZES[kind]
     local o = Kit.New(parent, size[1], size[2])
     o.kind, o.style, o.lines = kind, style, {}
-    o.tall = size[2] * 1.12 -- how high it is with all its pieces; a style may say otherwise
+    o.wide, o.tall = size[1], size[2] * 1.12 -- with all its pieces; a style may say otherwise
     for _, line in ipairs(LINES[kind]) do
         if line.key == "bar" then
             local bar = makeBar(o)

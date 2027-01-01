@@ -1,7 +1,7 @@
 -- For scripts/banner-sheet.ts: runs the real Lua of the banner styles on a handful of fake frames, and prints what each
 -- piece would be on the screen, one line each: at rest, and at moments of its animations. So the sheet shows what the
 -- AddOn draws, not a second version of it.
---   luajit scripts/banner-sheet.lua     (from the root of the repository)
+--   luajit scripts/banner-sheet.lua [style...]     (from the root of the repository)
 local all, now = {}, {} -- pieces in the order they were made; what the animations do to each at this moment
 local LAYER = { BACKGROUND = 0, BORDER = 1, ARTWORK = 2, OVERLAY = 3 }
 
@@ -15,6 +15,7 @@ for _, name in ipairs({
     "SetTexelSnappingBias",
     "SetMinMaxValues",
     "SetShadowColor",
+    "SetMaxLines",
 }) do
     Object[name] = nothing
 end
@@ -388,13 +389,25 @@ local function make(kind, style, color)
     Kit.Enter(o, false)
     return o
 end
+local wanted = {}
+for _, id in ipairs(arg) do
+    wanted[id] = true
+end
+local styles = {} -- all, or the ones named
 for i, style in ipairs(Styles.LIST) do
+    if #arg == 0 or wanted[style.id] then
+        styles[#styles + 1] = { i, style }
+    end
+end
+for _, one in ipairs(styles) do
+    local i, style = unpack(one)
     for k, kind in ipairs({ "level", "zone", "rep", "achievement" }) do
         dump("rest", make(kind, style, COLORS[(i + k) % 3 + 1]))
     end
 end
 -- How it comes and goes: seconds since the start, then seconds since it began to leave.
-for i, style in ipairs(Styles.LIST) do
+for _, one in ipairs(styles) do
+    local i, style = unpack(one)
     for _, t in ipairs({ 0.08, 0.2, 0.32, 0.48, 0.7, 1.4 }) do
         local o = make("zone", style, COLORS[i % 3 + 1])
         Kit.Enter(o, true)

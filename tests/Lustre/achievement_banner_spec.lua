@@ -519,7 +519,7 @@ describe("the place and the preview of the achievement banner", function()
 
     -- A letter is 6 wide in the stubs, whatever its size: so what fits is reckoned from the size it got.
     it("draws every style, and a long name over two lines that hold it", function()
-        for _, style in ipairs({ "scroll", "runes", "ribbon", "brush", "plate", "stars" }) do
+        for _, style in ipairs({ "scroll", "runes", "ribbon", "standard", "wings", "crystals" }) do
             local it = boot({ on = true, style = style })
             it.earn(1, false)
             local name = it.last.lines.name
@@ -567,7 +567,7 @@ describe("the page for the achievement banner", function()
         local it, page = open()
         assert.equals("Achievements", page.title())
         assert.equals(6, #page.tiles("Style: achievements"))
-        assert.equals("Engraved steel", page.checked("Style: achievements"))
+        assert.equals("Golden wings", page.checked("Style: achievements"))
         assert.truthy(string.find(page.why(), "This banner is off", 1, true))
         it.ns.Set("banners.achievement.on", true)
         page.refresh()
@@ -586,7 +586,7 @@ describe("the page for the achievement banner", function()
         assert.equals("2 settings on this page are changed", page.rows[1].item.label())
         it.ns.ResetBanners()
         assert.equals(false, it.ns.Get("banners.achievement.on"))
-        assert.equals("plate", it.ns.Get("banners.achievement.style"))
+        assert.equals("wings", it.ns.Get("banners.achievement.style"))
         assert.equals(0, #it.seen)
     end)
 end)

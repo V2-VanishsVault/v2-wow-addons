@@ -21,8 +21,9 @@ ns.BannerKit = Kit
 local QUICK = 0.18 -- seconds to fade when it has to go at once
 local WORDS = 6 -- how many levels the words lie above the pieces: the frames of pieces with a gradient go between
 
+--- name: a file of Textures/banners, or one of another folder with that before it: "banner-art/wing".
 function Kit.File(name)
-    return ns.Texture("banners/" .. name, "png")
+    return ns.Texture(string.find(name, "/", 1, true) and name or "banners/" .. name, "png")
 end
 
 --- A piece. rest = how strong it is once it is there. It is not pulled onto the pixel grid, because it moves.

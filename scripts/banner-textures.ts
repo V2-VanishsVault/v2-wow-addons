@@ -8,7 +8,9 @@
  *
  * They are not in Textures/Manifest.lua: the Lua files in Banners/ name them.
  *
- * Paper, wood and steel have their own colors. The rest is gray with the shape in alpha, and the game colors it: a tint
+ * Three styles are cut from pictures instead: tools/banner-art/build.ts.
+ *
+ * Paper and wood have their own colors. The rest is gray with the shape in alpha, and the game colors it: a tint
  * multiplies, so what is white here takes the color and what is black stays black. Each piece carries its own dark
  * edge or shadow, so it stays in sight on snow.
  */
@@ -27,28 +29,6 @@ import { clamp01, gauss, mix, mod, once, sdSegment, smoothstep, TAU } from "./te
 export const OUT = resolve(import.meta.dir, "../addons/Lustre/Textures/banners");
 /** What all files together may take. */
 export const BUDGET = 512 * 1024;
-
-/** The numbers Banners/Styles.lua shares with the drawings, as parts of a file: banner-textures.test.ts compares them. */
-export const SHAPES = {
-  /** The brush: how much of the file of its mask, from the left, is solid before the ragged front begins. */
-  brushFront: 0.8,
-  /** The points of the constellation, from the middle: parts of the banner's width and height. */
-  stars: [
-    [-0.46, -0.12],
-    [-0.37, 0.3],
-    [-0.25, 0.4],
-    [-0.12, 0.33],
-    [0, 0.44],
-    [0.13, 0.34],
-    [0.26, 0.41],
-    [0.38, 0.27],
-    [0.46, -0.1],
-    [0.34, -0.38],
-    [0.14, -0.43],
-    [-0.13, -0.43],
-    [-0.33, -0.37],
-  ],
-} as const;
 
 export type Drawing = { name: string; w: number; h: number; pixels: () => Uint8Array };
 
@@ -354,15 +334,17 @@ const ribbon = draw(
   "ribbon",
   1024,
   256,
-  (px, py) => {
+  (px, row) => {
     const u = Math.abs(px - 512);
+    // All of it is bent to a low arch: its middle is higher than its ends.
+    const py = row + 13 - 30 * (u / 512) ** 2;
     // The front, a little fuller in its middle.
     const bend = 4 * Math.cos((u / 400) * (Math.PI / 2));
     const front = box(u, py - 118 + bend * 0.4, 400, 78 + bend);
     // The tail behind it, lower, with a notch.
-    const drop = 164 + 6 * Math.sin((u - 350) / 26);
-    const notch = 503 - 44 * (1 - Math.abs(py - drop) / 62);
-    const tail = Math.max(Math.abs(py - drop) - 62, 336 - u, u - notch);
+    const drop = 160 + 6 * Math.sin((u - 350) / 26);
+    const notch = 503 - 44 * (1 - Math.abs(py - drop) / 58);
+    const tail = Math.max(Math.abs(py - drop) - 58, 336 - u, u - notch);
     // Where the front is folded back: a dark three-cornered piece between the two.
     const under = py - 118 - 78;
     const fold = Math.max(under - (u - 336) * 0.47, 336 - u, u - 400, -under - 3);
@@ -396,9 +378,9 @@ const ribbon = draw(
     const d = Math.min(front, tail);
     const low = Math.min(
       box(u, py - 126, 398, 78),
-      Math.max(Math.abs(py - drop - 7) - 60, 340 - u, u - notch),
+      Math.max(Math.abs(py - drop - 7) - 56, 340 - u, u - notch),
     );
-    const edge = smoothstep(0, 12, Math.min(px, 1024 - px, py, 256 - py));
+    const edge = smoothstep(0, 12, Math.min(px, 1024 - px, row, 256 - row));
     return over(
       cover,
       gray,
@@ -409,9 +391,20 @@ const ribbon = draw(
 );
 
 // ---------------------------------------------------------------------------------------------------------------
-// The brush
+// What more than one style and the scenes share
 // ---------------------------------------------------------------------------------------------------------------
 
+const line = (w: number, h: number, x: number, y: number, half: number): Tone => {
+  const u = Math.abs(x - w / 2) / (w / 2);
+  const thin = half * (1 - 0.7 * u);
+  return over(
+    (1 - smoothstep(thin - 0.6, thin + 0.6, Math.abs(y - h / 2))) * (1 - smoothstep(0.55, 0.98, u)),
+    1,
+    0.55 * gauss(y - h / 2, 4) * (1 - smoothstep(0.5, 0.97, u)),
+  );
+};
+
+// Slash of Combat Text (CombatText/Effects.lua) is painted with it.
 /** A stroke from left to right. dry: how early its bristles part. The gray is wet ink: a sheen on near black. */
 const stroke = (
   name: string,
@@ -467,158 +460,13 @@ const stroke = (
     28,
   );
 
-const brushMask = draw("brush-mask", 256, 128, (x, y) => {
-  const s = x / 256;
-  const front = SHAPES.brushFront + 0.17 * (0.6 * noise(y / 9, 1) + 0.4 * noise(y / 3, 2)) + 0.02;
-  return [1, (1 - smoothstep(front - 0.05, front, s)) * smoothstep(0, 0.01, s)];
-});
-
-// ---------------------------------------------------------------------------------------------------------------
-// The metal plate
-// ---------------------------------------------------------------------------------------------------------------
-
-/** The plate's outline: a box whose corners are cut out round. */
-const plateShape = (x: number, y: number, w: number, h: number, bite: number): number =>
-  Math.max(box(x, y, w, h), bite - Math.hypot(Math.abs(x) - w, Math.abs(y) - h));
-/** How far a point is from it outside, for its shadow. */
-const plateAway = (x: number, y: number, w: number, h: number, bite: number): number => {
-  const [u, v] = [Math.abs(x) - w, Math.abs(y) - h];
-  if (u <= -bite || v <= -bite) return box(x, y, w, h);
-  const r = Math.hypot(u, v);
-  return r < bite && u < 0 && v < 0
-    ? bite - r
-    : Math.min(Math.hypot(u + bite, v), Math.hypot(u, v + bite));
-};
-const PLATE = (x: number, y: number) => plateShape(x, y, 494, 106, 30);
-const FIELD = (x: number, y: number) => plateShape(x, y, 458, 78, 26);
-
-const plate = draw(
-  "plate",
-  1024,
-  256,
-  (px, py) => {
-    const [x, y] = [px - 512, py - 124];
-    const d = PLATE(x, y);
-    const f = FIELD(x, y);
-    const slope = (shape: (a: number, b: number) => number) => {
-      const gx = shape(x + 0.7, y) - shape(x - 0.7, y);
-      const gy = shape(x, y + 0.7) - shape(x, y - 0.7);
-      return (-0.45 * gx - gy) / 1.55; // light from above, a little from the left
-    };
-    // Steel, brushed along its length, with a few long scratches and spots of age.
-    const brushed = 0.6 * noise(px / 46, py * 1.1) + 0.4 * noise(px / 13 + 7, py * 0.9 + 31);
-    const age = cloud(px / 60 + 4, py / 44);
-    let g =
-      0.42 + 0.2 * (brushed - 0.5) + 0.13 * gauss(y + 62, 34) - 0.16 * smoothstep(0.55, 0.8, age);
-    if (d > -11) g += 0.5 * slope(PLATE) * smoothstep(-11, -6, d) + 0.05;
-    if (f > -1 && f < 6) g += -0.34 * slope(FIELD) * (1 - smoothstep(4, 6, f));
-    // The field is sunk and dark: the words stand there.
-    const sunk = 1 - smoothstep(-0.8, 0.8, f);
-    const deep =
-      0.13 + 0.075 * (brushed - 0.5) + 0.05 * gauss(y - 40, 40) - 0.09 * gauss(y + 78, 13);
-    g = mix(g, deep, sunk);
-    // Rivets on the rim, at the middle of the short sides and along the long ones.
-    for (const [rx, ry] of [
-      [476, 0],
-      [476, -48],
-      [476, 48],
-      [300, 92],
-      [100, 92],
-    ] as const) {
-      const [ex, ey] = [Math.abs(x) - rx, ry === 92 ? Math.abs(y) - 92 : y - ry];
-      const e = Math.hypot(ex, ey);
-      if (e < 9) {
-        const lit = clamp01(
-          0.5 - 0.09 * (x < 0 ? -ex : ex) - 0.12 * (ry === 92 && y < 0 ? -ey : ey),
-        );
-        g = mix(g, 0.16 + 0.7 * lit, 1 - smoothstep(4.4, 5.6, e));
-        g *= 1 - 0.55 * gauss(e - 6.4, 1.1);
-      }
-    }
-    const scratch = gauss(y + 0.12 * x - 60, 0.7) + gauss(y - 0.2 * x + 88, 0.6);
-    g += 0.12 * scratch * noise(px / 30, 3) * (1 - 0.6 * sunk);
-    const cold = blend([1, 1, 1], [0.84, 0.92, 1.04], 0.7);
-    const cover = 1 - smoothstep(-0.7, 0.7, d);
-    const low = plateAway(x, y - 8, 494, 106, 30);
-    const edge = smoothstep(0, 10, Math.min(px, 1024 - px, py, 256 - py));
-    return over(cover, scale(cold, clamp01(g)), 0.62 * gauss(Math.max(0, low), 6) * edge);
-  },
-  52,
-);
-
-/** What is engraved in the plate and filled with color: a line round the field, and leaves in its ends. */
-const engraving = draw(
-  "plate-inlay",
-  1024,
-  256,
-  (px, py) => {
-    const [x, y] = [px - 512, py - 124];
-    const f = FIELD(x, y);
-    let d = Math.min(Math.abs(f + 7) - 1.5, Math.abs(f + 13) - 0.45);
-    // A stem from the middle of each end, with leaves that curl to both sides.
-    const u = 446 - Math.abs(x);
-    const v = Math.abs(y);
-    if (u > 0 && u < 130 && v < 66) {
-      for (let i = 0; i < 4; i++) {
-        const [cx, cy, r] = [24 + i * 20, 13 + (3 - i) * 9.5, 9 + (3 - i) * 2.6];
-        const [ex, ey] = [u - cx, v - cy];
-        const e = Math.hypot(ex, ey);
-        const spin = mod(Math.atan2(ey, ex) + 2.2, TAU) / TAU;
-        d = Math.min(d, Math.abs(e - r * mix(0.25, 1, spin)) - mix(0.7, 1.9, spin));
-      }
-      d = Math.min(d, sdSegment(u, v, 12, 0, 104, 0) - mix(1.8, 0.4, clamp01(u / 104)));
-      d = Math.min(d, Math.abs(u - 110) + v - 6);
-    }
-    const cover = 1 - smoothstep(-0.6, 0.7, d);
-    // The upper wall of a groove lies in the dark, its lower one catches the light.
-    return over(cover, 0.86 + 0.14 * noise(px / 8, py / 8), 0.75 * gauss(Math.max(0, d), 1.7));
-  },
-  48,
-);
-
-// ---------------------------------------------------------------------------------------------------------------
-// What more than one style and the scenes share
-// ---------------------------------------------------------------------------------------------------------------
-
-const line = (w: number, h: number, x: number, y: number, half: number): Tone => {
-  const u = Math.abs(x - w / 2) / (w / 2);
-  const thin = half * (1 - 0.7 * u);
-  return over(
-    (1 - smoothstep(thin - 0.6, thin + 0.6, Math.abs(y - h / 2))) * (1 - smoothstep(0.55, 0.98, u)),
-    1,
-    0.55 * gauss(y - h / 2, 4) * (1 - smoothstep(0.5, 0.97, u)),
-  );
-};
-
 export const DRAWINGS: readonly Drawing[] = [
   paper,
   roll,
   circle,
   starred,
   ribbon,
-  stroke("stroke", 1024, 256, 0.4, 0.3, 5, 26),
   stroke("stroke-thin", 512, 64, 0.2, 0.5, 12, 0),
-  brushMask,
-  plate,
-  engraving,
-  // A night sky without an edge, for the constellation.
-  draw(
-    "night",
-    512,
-    128,
-    (x, y) => {
-      const [u, v] = [(x - 256) / 256, (y - 64) / 64];
-      const away = Math.hypot(u, v * mix(1, 0.86, 1 - Math.abs(u)));
-      // Two slow layers and a little of a finer one: veils of light, no speckle.
-      const [p, q] = [x / 58 + 0.5 * noise(x / 40, y / 26), y / 30];
-      const c =
-        0.62 * noise(p + 8, q) + 0.28 * noise(2.1 * p, 2.1 * q + 3) + 0.1 * noise(5 * p, 5 * q);
-      const body = 1 - smoothstep(0.42, 0.98, away + 0.34 * (c - 0.45));
-      const glow = 0.16 + 0.62 * smoothstep(0.42, 0.85, c) * (1 - smoothstep(0.35, 0.95, away));
-      return [glow, 0.86 * body * (1 - smoothstep(0.72, 0.99, Math.max(Math.abs(u), Math.abs(v))))];
-    },
-    46,
-  ),
   // A star with four rays, white in its heart.
   draw("star", 64, 64, (x, y) => {
     const [u, v] = [Math.abs(x - 32), Math.abs(y - 32)];
@@ -776,9 +624,9 @@ if (import.meta.main) {
       console.error(`banners: ${problem}; run bun scripts/banner-textures.ts build`);
     if (problems.length > 0) process.exit(1);
     console.log(`banners check: OK (${bytes} bytes)`);
-  } else if (command === "sheet") (await import("./banner-sheet.ts")).sheet();
+  } else if (command === "sheet") (await import("./banner-sheet.ts")).sheet(process.argv.slice(3));
   else {
-    console.error("usage: bun scripts/banner-textures.ts build | check | sheet");
+    console.error("usage: bun scripts/banner-textures.ts build | check | sheet [style...]");
     process.exit(1);
   }
 }

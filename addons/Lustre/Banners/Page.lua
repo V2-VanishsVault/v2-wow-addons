@@ -195,9 +195,8 @@ local function example(stage)
             return TALL, "Pick a style below and it plays here. DaylightUI's own look has no example: press Preview."
         end
         local look = Banners.Look(kind)
-        local size = Styles.SIZES[kind]
         -- As large as it is on the screen, unless that is more than there is room for.
-        local room = math.min((wide - 12) / size[1], (TALL - 8) / o.tall)
+        local room = math.min((wide - 12) / o.wide, (TALL - 8) / o.tall)
         o.frame:SetScale(math.min(look.size, room))
         Styles.Look(o, look)
         say(o, kind, fonts)
@@ -329,7 +328,7 @@ local function styleRow(kind)
     local row = {
         label = label,
         title = label,
-        search = WORDS .. " look style animation scroll runes ribbon brush plate stars",
+        search = WORDS .. " look style animation scroll runes ribbon war cloth golden wings crystals",
         hidden = away(kind),
         width = 168,
         height = 88,
@@ -361,8 +360,7 @@ local function styleRow(kind)
             end
             item.view:SetSize(wide, tall)
             if item.made then
-                local size = Styles.SIZES[kind]
-                item.made.frame:SetScale(math.min(wide / size[1], tall / item.made.tall))
+                item.made.frame:SetScale(math.min(wide / item.made.wide, tall / item.made.tall))
                 Styles.Look(item.made, { color = Banners.Get(kind .. ".color"), opacity = 1, speed = 1 })
                 say(item.made, kind, item.text)
                 Draw.Enter(item.made, false)

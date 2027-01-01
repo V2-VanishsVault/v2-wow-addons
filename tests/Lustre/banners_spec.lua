@@ -6,7 +6,7 @@ local Pages = dofile("tests/stubs/pages.lua")
 
 local PART = { level = "LevelUp", zone = "ZoneTitle", rep = "RepBanner" }
 local NAME = { level = "DaylightUILevelUp", zone = "DaylightUIZoneTitle", rep = "DaylightUIRepBanner" }
-local STYLES = { "scroll", "runes", "ribbon", "brush", "plate", "stars" }
+local STYLES = { "scroll", "runes", "ribbon", "standard", "wings", "crystals" }
 
 -- DaylightUI's Quality of Life with its three banners and its scenes, as far as we follow them.
 local function qualityOfLife(it)
@@ -471,7 +471,7 @@ describe("the banners", function()
 
     it("follow each other in DaylightUI's order: one at a time, and all is given back", function()
         local it = follow(boot({
-            banners = { level = { style = "stars" }, zone = { style = "ribbon" }, rep = { style = "plate" } },
+            banners = { level = { style = "crystals" }, zone = { style = "ribbon" }, rep = { style = "wings" } },
         }))
         -- As DaylightUI does: a level sends the zone away, and when it ends a waiting reputation plays, then another
         -- from within the end of the first.
@@ -622,7 +622,7 @@ local function colors(o)
 end
 
 describe("the colors of the banners", function()
-    local GRADIENTS = { ribbon = 2, brush = 1, plate = 2 }
+    local GRADIENTS = { ribbon = 2, standard = 1, crystals = 2 }
 
     for id, play in pairs(PLAY) do
         for _, style in ipairs(STYLES) do
@@ -1591,9 +1591,27 @@ describe("the Banners and Scenes page", function()
         end
     end)
 
+    it("shows a style whole that is wider than its words: the example clips", function()
+        for id in pairs(PART) do
+            local saved = styled(id, "wings")
+            saved.banners.place = id
+            local made, whole = {}, 0
+            local it, page = open(saved, nil, made)
+            page.reopen()
+            for _, o in ipairs(made) do
+                if o.style.id == "wings" and o.kind == id then
+                    assert.truthy(o.wide > it.ns.BannerStyles.SIZES[id][1])
+                    assert.truthy(o.wide * o.frame:GetScale() <= o.frame:GetParent():GetWidth() + 0.01)
+                    whole = whole + 1
+                end
+            end
+            assert.truthy(whole >= 2, "the example and its tile")
+        end
+    end)
+
     it("keeps the color of the example and of the tiles when it changes and plays again", function()
         for id in pairs(PART) do
-            for _, style in ipairs({ "ribbon", "plate", "brush" }) do
+            for _, style in ipairs({ "ribbon", "crystals", "standard" }) do
                 local saved = styled(id, style, { color = AZURE })
                 saved.banners.place = id
                 local made = {}
@@ -1706,7 +1724,7 @@ describe("the Banners and Scenes page", function()
 
     it("puts all back with Reset page", function()
         local it = open({
-            banners = { place = "rep", rep = { style = "plate", size = 1.4 } },
+            banners = { place = "rep", rep = { style = "wings", size = 1.4 } },
             scenes = { height = "bars", extras = { mist = true } },
         })
         it.ns.ResetBanners()

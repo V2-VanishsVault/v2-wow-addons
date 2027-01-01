@@ -55,7 +55,7 @@ ns.PresetLooks = {
         cursor = { "embers", "sparks" },
         arrows = { "modern", "copper", "ruby" },
         bar = "metal",
-        banner = "plate",
+        banner = "wings",
         motion = "settle",
         glow = "cinders",
         set = {
@@ -76,7 +76,7 @@ ns.PresetLooks = {
         cursor = { "stars", "light" },
         arrows = { "gilded", "silver", "aquamarine" },
         bar = "glass",
-        banner = "brush",
+        banner = "crystals",
         motion = "drift",
         glow = "aurora",
         set = { ["general:shellStyle"] = "Lustre:glass", borderGlow = "soft", ring = "gem", portraitLast = "ring" },
@@ -130,7 +130,7 @@ ns.PresetLooks = {
         cursor = { "orbs", "dust" },
         arrows = { "modern", "brass", "emerald" },
         bar = "druid",
-        banner = "brush",
+        banner = "standard",
         motion = "drift",
         glow = "firefly",
         set = {
@@ -148,7 +148,7 @@ ns.PresetLooks = {
         cursor = { "sonar", "ripples" },
         arrows = { "modern", "silver", "sapphire" },
         bar = "shaman",
-        banner = "brush",
+        banner = "ribbon",
         motion = "slide",
         glow = "satellites",
         set = { ["general:shellStyle"] = "Lustre:double", circle = "class", portraitLast = "circle" },
@@ -160,7 +160,7 @@ ns.PresetLooks = {
         cursor = { "swirl", "smoke" },
         arrows = { "gilded", "iron", "garnet" },
         bar = "warlock",
-        banner = "stars",
+        banner = "crystals",
         motion = "drift",
         glow = "heartbeat",
         set = {
@@ -193,10 +193,10 @@ ns.PresetLooks = {
         finish = "bevel",
         arrows = { "flat", "steel", "sapphire" },
         bar = "metal",
-        banner = "plate",
+        banner = "wings",
         set = { ["general:shellStyle"] = "Lustre:metal", ring = "metal", portraitLast = "ring" },
     }),
     look("plain", "Plain DaylightUI", "DaylightUI as it comes. The way back from every look.", {
-        set = { ["scenes.look"] = "daylight" },
+        set = { ["scenes.look"] = "daylight", ["tooltips.on"] = false },
     }),
 }
