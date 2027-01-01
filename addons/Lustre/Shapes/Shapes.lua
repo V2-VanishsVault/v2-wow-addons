@@ -493,6 +493,24 @@ local function keepHook(handle)
 end
 Shapes.KeepHook = keepHook
 
+-- How many masks a texture can take besides those that cut it at the frame's ends. The client allows three and raises
+-- an error at a fourth. The tip of a heal has one of its own, and still wears that of its leaning edge when a shape has
+-- just been picked: DaylightUI takes it off after it asked for the cut.
+local MOST_MASKS = 3
+local function room(frame, texture)
+    local taken = texture:GetNumMaskTextures()
+    local sl = Style.GetSlant(frame)
+    for _, one in ipairs(type(sl) == "table" and sl.clips or {}) do
+        if one.tex == texture then
+            for _, side in ipairs(ENDS) do
+                taken = taken - (one.masked and one.masked[side] and 1 or 0)
+                taken = taken - (one.stopped and one.stopped[side] and 1 or 0)
+            end
+        end
+    end
+    return MOST_MASKS - taken
+end
+
 local function hook()
     local UF = inside()
     local know = guard(function(f)
@@ -524,16 +542,21 @@ local function hook()
         return original(bar, side, ...)
     end))
     -- A heal that runs past the frame's end would fill the corners that are cut away.
-    local clip = guard(function(f, texture)
-        Style.Clip(f, texture, "inner")
-        Style.LayoutSlant(f)
-    end)
-    keepHook(me.Wrap(UF, "ClipOverheal", function(original, f, texture, ...)
-        if worn[f] and not ns.shapesError then
-            clip(f, texture)
+    local clip = guard(function(f, texture, growLeft)
+        local free = room(f, texture)
+        if free < 1 then
             return
         end
-        return original(f, texture, ...)
+        -- With room for one only, the end that the heal runs toward.
+        Style.Clip(f, texture, "inner", nil, free < 2 and (growLeft and "left" or "right") or nil)
+        Style.LayoutSlant(f)
+    end)
+    keepHook(me.Wrap(UF, "ClipOverheal", function(original, f, texture, growLeft, ...)
+        if worn[f] and not ns.shapesError then
+            clip(f, texture, growLeft)
+            return
+        end
+        return original(f, texture, growLeft, ...)
     end))
     if ns.CastShapes then
         ns.CastShapes.Hook()

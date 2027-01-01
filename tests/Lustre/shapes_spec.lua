@@ -225,12 +225,33 @@ describe("shapes", function()
         t.Style.AngleFill(box.health, "right", 5)
         assert.equals("right", box.health.edge[1])
 
-        local heal = {}
+        local heal = t.frames.player.health:CreateTexture()
         t.UF.ClipOverheal(t.frames.player, heal)
         assert.equals("inner", heal.clip[1])
         assert.equals(nil, heal.clip[2])
         t.UF.ClipOverheal(t.frames.target, heal)
         assert.equals("dui", heal.clip)
+    end)
+
+    it("never put a fourth mask on the tip of a heal", function()
+        local t = boot({ player = { left = "spear", right = "spear" } })
+        local player = t.frames.player
+        local tip, own, edge = player.health:CreateTexture(), player:CreateMaskTexture(), player:CreateMaskTexture()
+        tip:AddMaskTexture(own)
+        tip:AddMaskTexture(edge)
+        t.Style.Clip(player, tip, "inner", nil, "left") -- as DaylightUI had it before the shape was picked
+        t.Style.LayoutSlant(player)
+        assert.equals(3, tip:GetNumMaskTextures())
+
+        t.UF.ClipOverheal(player, tip, false)
+        assert.equals("right", tip.clip[2])
+        assert.equals(3, tip:GetNumMaskTextures())
+        tip:RemoveMaskTexture(edge) -- it does so after that, and lays the frame out again later
+        t.UF.ClipOverheal(player, tip, false)
+        assert.equals(nil, tip.clip[2])
+        assert.equals(3, tip:GetNumMaskTextures())
+        assert.equals(nil, t.ns.shapesError)
+        assert.equals(0, #t.errors)
     end)
 
     it("go from a frame whose ends the player sets in DaylightUI, until one is picked again", function()

@@ -41,9 +41,17 @@ return function(Harness)
         function Style.LayoutSlant(frame)
             local sl = slants[frame]
             for _, clip in ipairs(sl.clips) do
+                -- A texture clipped by Style.Clip wears its masks, an end that no longer cuts it first taken off.
+                local had = clip.masked or {}
+                for _, side in ipairs(clip.tex and ENDS or {}) do
+                    if had[side] and not ((sl.side == side or sl.side == "both") and (clip.only or side) == side) then
+                        clip.tex:RemoveMaskTexture(had[side])
+                        had[side] = nil
+                    end
+                end
                 clip.masked, clip.stopped = {}, {}
                 for _, side in ipairs(ENDS) do
-                    if sl.side == side or sl.side == "both" then
+                    if (sl.side == side or sl.side == "both") and (clip.only or side) == side then
                         local function shared(kind, line)
                             local name = kind .. line .. side
                             sl.masks[name] = sl.masks[name] or frame:CreateMaskTexture()
@@ -53,6 +61,9 @@ return function(Harness)
                             return mask
                         end
                         clip.masked[side] = shared("keep", clip.inset)
+                        if clip.tex and not had[side] then
+                            clip.tex:AddMaskTexture(clip.masked[side])
+                        end
                         local until_ = clip.until_
                         until_ = type(until_) == "function" and until_() or until_
                         clip.stopped[side] = until_ and shared("stop", until_) or nil
@@ -88,8 +99,15 @@ return function(Harness)
         function Style.AngleFill(bar, side, cut)
             bar.edge = side and { side, cut } or nil
         end
-        function Style.Clip(_, texture, inset, _, only)
+        function Style.Clip(frame, texture, inset, _, only)
             texture.clip = { inset, only }
+            for _, clip in ipairs(slants[frame].clips) do
+                if clip.tex == texture then
+                    clip.inset, clip.only = inset, only
+                    return
+                end
+            end
+            table.insert(slants[frame].clips, { tex = texture, inset = inset, only = only })
         end
 
         local function newFrame(spec, parent)

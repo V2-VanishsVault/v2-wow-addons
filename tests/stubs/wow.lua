@@ -448,6 +448,9 @@ Methods.Texture = {
     SetTexelSnappingBias = function() end,
     AddMaskTexture = function(self, mask)
         self._masks = self._masks or {}
+        if #self._masks >= 3 then -- as the client does
+            error("Texture:AddMaskTexture(): Texture already has the maximum number of mask textures (3)", 2)
+        end
         table.insert(self._masks, mask)
     end,
     RemoveMaskTexture = function(self, mask)
