@@ -1,6 +1,6 @@
 # Lustre: Presets
 
-Whole looks with one click. Owner's wish, in the first release ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds.md)). **Steps 1 to 5 are built with specs; nothing was seen in the game yet**, and the three probes are open. Read from source on 2026-12-31: client build 1.60.1.71427, DaylightUI 3.5.3 (plugin API 1.33), Lustre in this tree. Line numbers are from those.
+Whole looks with one click. Owner's wish, in the first release ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds.md)). **Steps 1 to 5 are built with specs; nothing was seen in the game yet**, and the three probes are open. Bar colors in own looks, and Reset page: [ADR-0208](../decisions/ADR-0208-own-looks-keep-the-bar-colors.md). Read from source on 2026-12-31: client build 1.60.1.71427, DaylightUI 3.5.3 (plugin API 1.33), Lustre in this tree. Line numbers are from those.
 
 A preset only picks settings that exist already. It draws nothing of its own in the game.
 
@@ -27,11 +27,13 @@ A preset only picks settings that exist already. It draws nothing of its own in 
 
 A page "Presets" right after the Overview.
 
-1. **Example**, pinned at the top: a window border, a health and a cast bar, a portrait with its ring or circle, an arrow and a color strip, all in the look the player clicked last. Under it its name, one line of words, and three buttons: **Use this look**, **Undo**, **Save my look**.
-2. **Looks**: a tile for each look, with a small border, a bar and the three main colors. A click shows the look in the example. It changes nothing else.
+1. **Example**, pinned at the top: a window border, a health, a power and a cast bar, a portrait with its ring or circle, an arrow and a color strip, all in the look the player clicked last. Under it its name, one line of words, and three buttons: **Use this look**, **Undo**, **Save my look**.
+2. **Looks**: a tile for each look, with a small border, a bar and the three main colors. The bar of the player's own looks has their health color. A click shows the look in the example. It changes nothing else.
 3. **What a look changes**: a switch for each part, see below. A part that is off stays as it is.
 4. **My looks**: tiles of the player's own. Name, Save over, Copy as text, Delete.
 5. **Bring in a look**: a box for a pasted text, and the button Add to my looks.
+
+The three bars have the colors the look would give them. Where it leaves health, power or the cast bar alone (see The parts), the example shows the player's own colors of now, never the accent in their place.
 
 "Use this look" is the only button that changes the interface. The example is not the real interface; see "What is not doable".
 
@@ -47,6 +49,8 @@ A page "Presets" right after the Overview.
 | Undo | "Undo". After it: "Your look is back." Or: "Your look is back. What you changed since then stays: Cursor." |
 | Save | "Saved as My look 1. You can use it on all your characters." |
 | Delete | First click: "Click again to delete." |
+| Reset page | "Your looks were removed. Undo brings them back." After Undo: "Your looks are back." |
+| An old look without bar colors | "This look was saved without the colors of your health and power bars, so those stay as they are. To add the colors you have now, click Save over, under My looks." |
 | List full | "You have 30 looks. Delete one first." |
 | Copy | "Press Ctrl+C to copy" (Command on a Mac), as on the Portraits page |
 | Text brought in | "Added: Storm Night. Click it to see it." With unknown parts: "2 settings in it are not known here and were left out." |
@@ -87,7 +91,7 @@ Ten looks and a way back. Ids are from the lists in the code; a spec checks ever
 
 Every look uses scenes `photo`, except Plain DaylightUI: `daylight`. Window motions and glows are saved as `Lustre:<key>`, arrow colors as `metal:<key>` and `gem:<key>`. All colors of borders, rings, cursor and banners are `accent`, so they follow the gradient.
 
-The cast bars, the experience bar and, if its switch is on, health take the same gradient as the accent. Quiet Steel and Plain DaylightUI put them back to DaylightUI's defaults.
+The cast bars, the experience bar and, with the switch "Lustre's looks color health and power", health and power take the same gradient as the accent. Quiet Steel and Plain DaylightUI put them back to DaylightUI's defaults.
 
 "Class circle" is the first built-in circle of the character's own class (`Circles.OwnClass`, `Circles.StylesFor`). So a look never needs the LustreCircles pack, and never puts a mage's circle on a warrior.
 
@@ -98,8 +102,9 @@ Each part is a whole: with a look, every setting in this table gets a value. Wha
 | Part, switch | Default | Our settings | DaylightUI's |
 | --- | --- | --- | --- |
 | Colors | on | none | the place `accent` of `GradientPlaces.lua`: `accent`, `accentGradient.*` |
-| Cast and experience bars | on | `castBar.iconSize`, `iconShape`, `iconBorder`, `castSchool` | the places `UnitFrames:casts.fill` and `InfoPanel:xp.color` |
-| Health bars | **off** | none | the place `UnitFrames:colors.health`. Off, because it hides the class colors |
+| Cast and experience bars | on | `castBar.iconSize`, `iconShape`, `iconBorder`, `castSchool` | the places `UnitFrames:casts.fill`, `InfoPanel:xp.color` and, in own looks, `Nameplates:castFill` |
+| Health bars | on | none | the places `UnitFrames:colors.health`, each frame's `colorHealth`, `Nameplates:healthColor`, `Nameplates:friendly.healthColor` |
+| Power bars | on | none | the places `UnitFrames:colors.power`, each frame's `colorPower`, `Nameplates:powerColor` |
 | Bar texture | on | `finishStrength`, `finish`, `finishFor.<kind>` | `general.barTexture` |
 | Borders | on | `borderFor.<place>`, all of it, `borderColor`, `borderGems`, `borderMetal`, `borderFinish`, `borderGlow`, `borderShine`, `borderWidth`, and `borderFor.<place>.style` = `same` | `general.shellStyle`, `general.borderColor`, `gradientBorder` off; `heavyBorder` on and `borderPx` 8, only if the band is off or under 3 pixels |
 | Portraits | on | `circles.sparks`, `portraitPop`, `ring`, `ringColor`, `ringMetal`, `studs`, `studsColor`, `portraitLast`, own, elite and rare `Art`, `Color`, `Look`, `Metal`, and for the own class `design` and `gradient` | none |
@@ -107,6 +112,14 @@ Each part is a whole: with a look, every setting in this table gets a value. Wha
 | Arrows and Info Bar | on | `arrows.all`: `set`, `shape`, `metal`, `gem`; `infoBar.bars.<b1..b4>.look` | none |
 | Banners and scenes | on | `banners.<level, zone, rep>`: `style`, `color`; `scenes.look` | none |
 | Windows and buttons | on | none | `general.windowMotion`, `general.buttonGlow` |
+
+### Colors of health, power and cast bars
+
+- **Own looks** always hold them, also when they are DaylightUI's default: the mode word, and the colors that mode uses. For the cast bar also the single colors and the class color switch of both sets, and the second gradient (target, focus, party) when it differs.
+- **Lustre's looks** leave health and power alone. The switch `presets.readyBars`, "Lustre's looks color health and power", off by default, lets them: it hides class colors and power type colors. They never touch a frame's own color or a nameplate.
+- **A switch that is off always wins**, for both kinds of looks.
+- **An own look without these values** is from before they were saved. It leaves those bars alone, and the page says so. Save over adds them.
+- **Not in a look yet:** a bar texture of one frame or nameplate (`<frame>.media.*`, `media.*`), raid frames' own colors, swing timer, combo points, class resources, quest, tooltip and meter bars, DaylightUI's gradient pairs and palette, and the colors of interrupted and locked casts. Each of them can be added to the list later with `keeps`.
 
 Never touched: positions, sizes, fonts, module switches, the Info Bar's on switch and items, Day and Night, weather, festive art, where the cast bar stands and what it tells, tooltips, combat settings, and who has a circle. A font needs a `/reload` for the game's own text (`Options/Registry.lua` 2651), so it is not part of one click.
 
@@ -118,12 +131,16 @@ In `DEFAULTS` of `Core/Plugin.lua`, saved in DaylightUI's profile:
 
 | Key | Default | What |
 | --- | --- | --- |
-| `presets.parts.<part>` | as above | The ten switches: `colors`, `casts`, `health`, `texture`, `borders`, `portraits`, `cursor`, `arrows`, `banners`, `windows` |
+| `presets.parts.<part>` | as above | The eleven switches: `colors`, `casts`, `health`, `power`, `texture`, `borders`, `portraits`, `cursor`, `arrows`, `banners`, `windows` |
+| `presets.readyBars` | `false` | Whether Lustre's looks color health and power |
+| `presets.removed` | `0` | The number of the last Reset page that took own looks away |
 | `presets.used` | `""` | The id of the look in use: `forge`, or `own:3` |
 | `presets.left` | `{}` | What the look in use did not set: keys, and `part:<id>` for a part that was off |
 | `presets.before` | `{}` | The way back, see Undo. Empty by default, because DaylightUI takes default values out of saved tables (`DB.lua` 144) |
 
 The player's own looks are in a saved variable of their own, `LustrePresetsDB = { v = 1, next = 1, list = {} }`, not in the profile. Two reasons: every character and every profile can use them, and a reset of the profile does not delete them. It is checked when it is first read, with the checks for imported text. An entry that does not pass stays saved, but is not shown.
+
+**Reset page** puts the switches back and removes the player's own looks. They go to `LustrePresetsDB.removed`, at most three resets back, and keep their numbers. The page's Undo brings them back, also after a `/reload`; a look used after the reset is taken back first. DaylightUI's Undo only sees settings, so the reset also raises `presets.removed`: when DaylightUI's Undo puts that number back, the looks come back too. Looks saved since the reset stay.
 
 What the page shows at the moment (the clicked tile, the text in the box) is not saved.
 
@@ -147,7 +164,7 @@ What the page shows at the moment (the clicked tile, the text in the box) is not
 
 `Presets/Rules.lua` holds the one list of all keys a look may have. For each: its part, the kind of value, the check, and its words for "Not changed: ...". Using, saving, comparing and importing all read this list. So a key that is not in it can never be written.
 
-A place whose colors are not one of our gradients is saved as DaylightUI's mode word, with two to five colors if that mode has any: `{ mode = "custom", stops = { { r, g, b }, ... } }`. Whether the word exists is asked from DaylightUI's own choices when it is used.
+A place whose colors are not one of our gradients is saved as DaylightUI's mode word, with two to five colors if that mode has any: `{ mode = "customGradient", stops = { { r, g, b }, ... } }`. `stops2` is a second set that differs, `color` a single color, `more = { ["casts.cast"] = { r, g, b } }` the other settings that color that bar; only those its place names in `GradientPlaces.lua` are taken. Whether the word exists is asked from DaylightUI's own choices when it is used.
 
 ## How it works
 
@@ -187,11 +204,11 @@ All calls were checked with `bun run api`; Blizzard packs its own cooldown layou
 
 | Check on a pasted text, in this order | Limit |
 | --- | --- |
-| Spaces and line breaks out, then the length | 8,000 letters |
+| Spaces and line breaks out, then the length | 16,000 letters |
 | The start | `!LUSTRE<number>!`; a higher number gives the words for a newer Lustre |
 | Only letters of Base64 | else a bad text |
-| `DecodeBase64`, `DecompressString`, `DeserializeCBOR`, each in its own `pcall`; nil or nothing also counts as bad | the unpacked text at most 32,000 bytes before it is read as CBOR |
-| Plain tables, strings, numbers, true and false; no secret value | 5 levels, 400 entries, strings of 120 bytes, so that a name of 30 letters fits in every script |
+| `DecodeBase64`, `DecompressString`, `DeserializeCBOR`, each in its own `pcall`; nil or nothing also counts as bad | the unpacked text at most 64,000 bytes before it is read as CBOR |
+| Plain tables, strings, numbers, true and false; no secret value | 5 levels, 1,600 entries, strings of 120 bytes, so that a name of 30 letters fits in every script |
 | Each key is in the rules, each value passes its check | else left out and counted |
 | Numbers | no NaN, inside the slider's range |
 | Colors | a known word, or 2 to 5 stops of three numbers from 0 to 1 |
@@ -199,7 +216,7 @@ All calls were checked with `bun run api`; Blizzard packs its own cooldown layou
 
 A bad text from the player is not an error of ours, so it is not reported to Lightning Bug; the page says what is wrong. An error in our own code after that still goes to `ns.Report`. Nothing in the text is ever run, and nothing is used by itself: it only becomes a tile.
 
-`DecompressString` has no limit for what comes out, and a short text can unpack to a long one. The limit of 8,000 letters keeps that to a few megabytes at the worst (deflate packs at most about 1,000 to 1).
+`DecompressString` has no limit for what comes out, and a short text can unpack to a long one. The limit of 16,000 letters keeps that to some 12 megabytes at the worst (deflate packs at most about 1,000 to 1).
 
 ### Missing packs, other versions
 
@@ -259,7 +276,7 @@ After step 2 of the build, with a look that changes everything. `Places.Apply` n
 
 ### 3. A long text in DaylightUI's box
 
-Copy a look with colors of its own from the page, paste it into the box, and compare. If letters are missing, the box cuts it: then we set `SetMaxLetters(0)` on it, or use a box with more lines. Also watch for a hitch when pasting 8,000 letters.
+Copy a look with colors of its own from the page, paste it into the box, and compare. If letters are missing, the box cuts it: then we set `SetMaxLetters(0)` on it, or use a box with more lines. Also watch for a hitch when pasting 16,000 letters.
 
 ## Files
 

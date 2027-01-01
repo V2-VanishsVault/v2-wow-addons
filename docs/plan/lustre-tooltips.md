@@ -59,9 +59,10 @@ Page "Tooltips" (`Lustre.tooltips`), after Borders. All keys are under `tooltips
 
 ### The example
 
-A real card of DaylightUI's with a made-up player, and nine tiles on the page to pick the class. The pick is kept until a reload and never saved. DaylightUI draws the card with its own code, as [ADR-0169](../decisions/ADR-0169-the-cast-bar-example-is-daylightuis-preview.md) asks for the cast bar. Our own draw function puts the picture on it, so page and game agree.
+A real card of DaylightUI's. Six tiles, "The example shows", pick what it is about: a made-up player, an elite, a rare, a boss, an item or a spell. Nine more pick the class of the player. A change on the page moves the example to what that change is seen on: the dragon to an elite, the large icon to an item, a class to the player. Strength and the main switch move it only away from a card that has no picture. Reset page goes back to the player. The picks are kept until a reload and never saved. DaylightUI draws the card with its own code, as [ADR-0169](../decisions/ADR-0169-the-cast-bar-example-is-daylightuis-preview.md) asks for the cast bar. Our own draw function puts the picture on it, so page and game agree.
 
 - **Calls:** `RichPanel.For(holder)`, `Begin`, `Header`, `Gap`, `Row`, `Bar`, `Finish`. DaylightUI's own sample does the same on a plain frame (`Rich/Sample.lua`, `buildRich`; `Rich/Design.lua`, `Design.SAMPLES.player`).
+- **Only the page draws it.** DaylightUI counts the example among its cards, and runs our painter on it without a unit when a painter starts or stops. That would take the picture off, so the painter leaves cards of the page alone, and the page draws again after each start and stop.
 - **If one is missing, one breaks, or DaylightUI's tooltips are off:** no example, and the line "Point at a player to see it." DaylightUI does not run painters on its own samples, so its Tooltips page never shows our picture.
 
 ### What the page says when we cannot paint

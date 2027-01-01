@@ -30,7 +30,7 @@ Two of them hang on a probe: unwanted buffs and muted sounds. If the game refuse
 
 ## Thanks for a buff (owner, 2026-12-31, built, not tested in the game)
 
-As built: [ADR-0206](../decisions/ADR-0206-thanks-for-a-buff-finds-out-what-the-game-allows.md). The questions under "Probe first" are still open. The card finds the answers out by itself.
+As built: [ADR-0206](../decisions/ADR-0206-thanks-for-a-buff-finds-out-what-the-game-allows.md). The questions under "Probe first" are still open. The card finds the answers out by itself. Its size and the window for the messages: [ADR-0207](../decisions/ADR-0207-a-smaller-thank-you-card-and-a-window-for-its-messages.md).
 
 The owner removed the AddOn Manners and misses its thank-you. The wish: the same, but more fancy. It goes into Sundry, as a small helper that is off at the start.
 
@@ -43,9 +43,9 @@ The owner removed the AddOn Manners and misses its thank-you. The wish: the same
 | Whisper | By itself | A list of messages; one is picked at random |
 | Buff back | On a press of its own button on the card | On or off |
 
-- **The list of messages** starts with a few of ours. The player can change, add and remove them, and put ours back. `{name}` and `{buff}` in a message become the name and the buff. The same message never comes twice in a row. An empty list sends nothing, and the page says so.
+- **The list of messages** starts with 30 of ours. In a window of its own the player can change, add and remove them, and put ours back. Only the whisper uses them. `{name}` and `{buff}` in a message become the name and the buff. The same message never comes twice in a row. An empty list sends nothing, and the page says so.
 - **The card** tells what has gone out, for example "Whispered: Thank you!". With the emote off, a click does nothing and the card shows no hint to click.
-- **More settings:** only strangers, or group members too; where the card stands.
+- **More settings:** only strangers, or group members too; where the card stands; its size, 50% to 125%, at first 65%.
 - **Never a nuisance:** each person is thanked once in ten minutes, and at most three messages go out in a minute, whatever happens. Buffs on the whole group make one card. Nothing in a raid or a battleground.
 - **In a fight** the game hides who cast a buff, and may refuse the emote. The card then does not come.
 - **Probe first:**

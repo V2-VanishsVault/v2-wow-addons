@@ -4,7 +4,7 @@ Owner: "New unit frame shape options (if possible)". They are in the first relea
 
 Then, on 2026-12-31: "what we really want is each of those ends as options for left side and right side." So **left and right end are picked on their own** ([ADR-0193](../decisions/ADR-0193-an-end-for-each-side.md)).
 
-**It is possible.** Six new ends for the frames beside DaylightUI's straight and angled ones, and the same for the cast bars. Build step 1 is done: the outlines and the pictures, which do not ship yet. Nothing here was seen in the game. Facts were read on 2026-12-31 from the installed DaylightUI **3.5.3**; line numbers are of that version. `UF` is `UnitFrames.lua` and `CB` is `CastBar.lua`, both in `DaylightUI_UnitFrames`. `Style` is `DaylightUI/Style.lua`.
+**It is possible.** Six new ends for the frames beside DaylightUI's straight and angled ones, and the same for the cast bars. Build steps 1 to 5 and 7 are done, and the pictures ship. Step 6, Lustre's own borders and lights, is not: see there. **Probe 1 is answered (owner, 2027-01-01): the end became round,** so the game shows a new picture on DaylightUI's masks. The shapes themselves were not seen in the game yet. As built: [ADR-0209](../decisions/ADR-0209-how-the-end-shapes-are-built.md). Facts were read on 2026-12-31 from the installed DaylightUI **3.5.3**; line numbers are of that version. `UF` is `UnitFrames.lua` and `CB` is `CastBar.lua`, both in `DaylightUI_UnitFrames`. `Style` is `DaylightUI/Style.lua`.
 
 ## What DaylightUI has already
 
@@ -70,6 +70,8 @@ Lines that show only when they apply:
 - "This cast bar is inside its frame, so it has the frame's shape."
 - "Glass cannot follow this shape. The frame has DaylightUI's border for now."
 - "Shapes do not work with this version of DaylightUI."
+- "Shapes do not work on the cast bars of this version of DaylightUI."
+- "Lustre's border styles do not follow these shapes yet. They fit DaylightUI's own border, on the Borders page." Goes away with step 6.
 
 ## How it works
 
@@ -140,6 +142,8 @@ A reach is a share of the frame's height in the picture, so the nearest of six i
 
 A corner piece has one flat color, so DaylightUI goes on coloring it, threat red too. DaylightUI sets the picture, size and place of these pieces anew at every layout, so there is nothing for us to put back. The side strip is not used: it fades with a gradient, which would spoil a picture.
 
+Neon's core line has no mask either. After `DUI.ShellGlow.Layout` its upper and lower line are set to end where the shape is at that height.
+
 ### 6. Cast bars
 
 `ns.Internal("UnitFrames", "CastBar")`. Only bars with a border of their own; `h.into` is a bar inside its frame.
@@ -174,7 +178,7 @@ Drawn by code in `scripts/shape-textures.ts`, white on clear.
 - **Masks:** 8 ends, keep and stop, left and right, at 32, 64, 128 and 256 pixels: 128 PNG files. The size nearest to the mask's width in screen pixels is used, so the edge stays about one pixel soft. The shape lies in a quarter of the picture, beside the clear rim; the rest is solid.
 - **Shadows:** 8 ends, six reaches: 48 files of 128 x 128, turned round for the left with `SetTexCoord`. The inside is clear, so no light shows through a see-through background.
 
-All 176 files stay under 0.25 MiB. Until the probes are done, `build` writes them into `dist/shapes/`. Then `OUT` in the script becomes `Textures/shapes`, and the test runs its `check`. They stay out of `Manifest.lua`, as the art of the weather does.
+All 176 files stay under 0.25 MiB. They ship in `Textures/shapes`, and the test runs the script's `check`. They stay out of `Manifest.lua`, as the art of the weather does.
 
 ## Not doable, or not now
 
@@ -184,7 +188,7 @@ All 176 files stay under 0.25 MiB. Until the probes are done, `build` writes the
 | A shape for upper and lower edges, or a circle of health | DaylightUI cuts ends only. This would be frames of our own, which click, move and fade by themselves |
 | The moving edge of a bar in the shape | Possible, but the heals and shields behind it would need our masks too, and some have three already. Not in this version |
 | Raid, arena and boss frames, pets of the party | Raid: up to 40 tiles whose straight ends need no mask now. Each shape would add masked textures on all of them. The others: too many layouts to test at once |
-| Nameplates | Another module with its own drawing (`DaylightUI_Nameplates/Plate.lua`) |
+| Nameplates | Another module with its own drawing (`DaylightUI_Nameplates/Plate.lua`). A normal plate has no border masks to change: it is three filled, leaned boxes, and only the fill has masks. It would take pieces of our own for outline, band, line, background and shadow, masks for all that lies on the bar, and a second way for when Missing health or Border opacity is lowered. 20 to 40 plates can show at once, and little of a shape is seen at a height of 16. Our advice: not now. DaylightUI's own rules: plates of units you cannot attack are always straight, and at first only the right end leans |
 | The power line of Ribbon in the shape | It is a few pixels high; it goes on at a slant |
 | Overheal past a shaped end | It has no outline to follow there |
 
@@ -198,9 +202,11 @@ All 176 files stay under 0.25 MiB. Until the probes are done, `build` writes the
 
 ## Probes
 
-Two; only the first is still needed. Both are typed in the game, out of a fight. `/reload` ends them.
+Two. The first is answered, the second is not needed. Both are typed in the game, out of a fight. `/reload` ends them.
 
 **1. Does a new picture on DaylightUI's masks change the whole end?** The player's frame must have its slanted end.
+
+**Answer (owner, 2027-01-01): yes, the end became round.** That is the first row of the table, so the build stays as planned. The health and power bars looked squeezed. By our reading the test picture did that: it is a whole circle, clear at its sides, while ours are solid there. Test row 1050 checks that the bars keep their full height.
 
 ```text
 /run local n=DaylightUI:GetModule("UnitFrames").ns for _,c in ipairs(DaylightUI.Style.GetSlant(n.frames.player).clips)do local m=(c.masked or{}).right if m then m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")end end
@@ -212,7 +218,7 @@ Two; only the first is still needed. Both are typed in the game, out of a fight.
 | Nothing changes | The client keeps the first picture. Our hook then makes masks of its own and puts them in the place of DaylightUI's, one for one |
 | The end is gone, or a box is drawn | Masks are limited in a way we do not know. Stop, and offer only leaning ends with one click, through the settings in step 1 |
 
-**2. Can a mask be clear at the sides and run on up and down?** No longer needed: the clear rim in our pictures does this with `CLAMP` alone. Only probe 1 must run before build step 2.
+**2. Can a mask be clear at the sides and run on up and down?** No longer needed: the clear rim in our pictures does this with `CLAMP` alone. Only probe 1 was needed.
 
 ```text
 /run LP=CreateFrame("Frame",nil,UIParent)LP:SetSize(200,200)LP:SetPoint("CENTER")local t=LP:CreateTexture()t:SetAllPoints()t:SetColorTexture(1,0,0)
@@ -252,12 +258,12 @@ The first line gives a red square to compare with; the second draws green over i
 ## Build steps
 
 1. Done: `Profiles.lua`, `shape-textures.ts` and their tests. `bun scripts/shape-textures.ts sheet` draws all ends in their border into `dist/sheets/shapes*.png`: `shapes-mixed.png` with each end at the left only, at the right only, and frames with two different ends; the others at the real heights, with four borders, at four depths, and with shadow and glow on three grounds.
-2. `Shapes.lua`, steps 1 to 4, for the player and the target. The owner runs probe 1 before this.
-3. Shadow and glow.
-4. Focus, target of target, pet and party.
-5. Cast bars, with "Bottom" between the frames.
-6. Lustre's borders, weather and festive decorations.
-7. The page, with Undo and the live example.
+2. Done: `Shapes.lua`, steps 1 to 4. It was built before probe 1 was answered. `maskOf` is the one place that says which mask gets our picture.
+3. Done: shadow and glow.
+4. Done: focus, target of target, pet and party.
+5. Done: cast bars, with "Bottom" between the frames.
+6. Lustre's borders, weather and festive decorations, with `ns.Shapes.EndAt`. Until then they follow DaylightUI's straight line.
+7. Done: the page, with Undo and the live example.
 8. ADR, docs, `bun run check`, then the test in the game.
 
 Step 1 needs no probe, and nor do the settings and words of the page.

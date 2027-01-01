@@ -904,7 +904,7 @@ Restart the game first: there are new files. Motion effects must be on in Daylig
 | # | Do | You should see | Source | Result |
 | --- | --- | --- | --- | --- |
 | 862 | Open Lustre, Presets. Click Save my look first: that is your way home, because Undo goes back one look only. Then click every tile under Looks. | The example above changes with each click. Your real interface does not change. No text is cut or lies on other text. | ADR-0187 | |
-| 863 | Click Molten Forge, then Use this look. | For a moment: Changing your look... Then: Using Molten Forge. Borders, bars, portrait, cursor, arrows and accent change. Nothing has moved, and health bars keep their colors. Say if the game hitches. | ADR-0187 | |
+| 863 | Click Molten Forge, then Use this look. | For a moment: Changing your look... Then: Using Molten Forge. Borders, cast bar, portrait, cursor, arrows and accent change. Nothing has moved. Health and power bars keep their colors while Lustre's looks color health and power is off. Say if the game hitches. | ADR-0187 | |
 | 864 | Type /reload, open the page again and click Undo. | Everything is as before, also gradients you had picked yourself. The line says: Your look is back. | ADR-0187 | |
 | 865 | Use Frozen Crown. Pick another look around the cursor on the Cursor page. Go back to Presets and click Undo. Then put your own look around the cursor back. | All goes back but the cursor. The line says that Cursor stays. | ADR-0187 | |
 | 866 | Turn off Borders and Portraits under What a look changes, then use Golden Oath. Click Undo and turn both on again. | Borders and portrait stay as they were. The rest changes. | ADR-0187 | |
@@ -920,7 +920,7 @@ Restart the game first: there are new files. Motion effects must be on in Daylig
 | 871 | Turn on 'Lustre's look on tooltips'. Click all nine classes under 'Class in the example'. Then try the three colors and Strength 10 and 30. | Each class has its own drawing at the right of the card (the circles stand in for now). Color and strength change at once, and all text stays easy to read. | ADR-0188 | |
 | 872 | Point at yourself and at another player. Then move at once to an item in your bag and to a mailbox. | Players have the drawing of their class behind the text, with soft edges. Nothing of it is left on the item or the mailbox. | ADR-0188 | |
 | 873 | Point at an elite, then at a normal creature, and at a rare or a boss if you find one. | A gold dragon on the elite, nothing on the normal creature, silver on a rare, red on a boss. | ADR-0188 | |
-| 874 | Turn on 'Large icon on items and spells'. Point at an item, hold Shift to compare it, then point at a spell. | Each card has its own icon, large and faint, at the right. Names and numbers are easy to read. | ADR-0188 | |
+| 874 | Turn on 'Large icon on items and spells'. Point at an item, hold Shift to compare it, then point at a spell. | The example changes to an item. Each real card has its own icon, large and faint, at the right. Names and numbers are easy to read. | ADR-0188 | |
 | 875 | Fight an easy hostile mob. During the fight point at the mob, at yourself and at a spell. | No error in Lightning Bug. Your own card has its drawing as outside a fight. | ADR-0188 | |
 | 876 | Set DaylightUI's tooltip style to Simple and open Lustre's Tooltips page. Press 'Use Rich', then point at a player. | The page says that the look needs the style Rich. After the click the line is gone and the drawing is back. | ADR-0188 | |
 | 877 | On the Borders page give the frames a thick border and point at a player. Then press Undo there, go back to Tooltips and turn Lustre's look off. | The drawing ends inside the border and the cut corner is clean. After turning it off, the next tooltip is DaylightUI's own. | ADR-0188 | |
@@ -1134,7 +1134,7 @@ Rows 944 to 1049, 106 rows, in the order of [next-test.md](../next-test.md). Tha
 
 | # | Do | You should see | Decision | Result |
 | --- | --- | --- | --- | --- |
-| 1008 | Look at the Tooltips page while the look is still off from step 877. | The rows below are faint, and a bright line above the tiles says that the look is off. | ADR-0196 | |
+| 1008 | Look at the Tooltips page while the look is still off from step 877. | The settings below are faint, and a bright line says that the look is off. The two rows that pick what the example shows still work. | ADR-0196 | |
 
 ##### Guide Tandem
 
@@ -1147,11 +1147,11 @@ Rows 944 to 1049, 106 rows, in the order of [next-test.md](../next-test.md). Tha
 
 | # | Do | You should see | Decision | Result |
 | --- | --- | --- | --- | --- |
-| 1011 | Other players: turn on Thanks for a buff and press Show an example. Then once more with DaylightUI's Motion effects off. | The card slides in with a round portrait, a ring and a sparkle. No text is cut, nothing is sent, and it goes after about 8 seconds. Without motion it comes without sliding or sparkle. | ADR-0206 | |
-| 1012 | Type /dui unlock, drag the card and make it bigger with the mouse wheel, then lock and show the example again. | The card comes at the new place and in the new size. With Thanks for a buff off there is no handle. | ADR-0206 | |
+| 1011 | Other players: turn on Thanks for a buff and press Show an example. Then once more with DaylightUI's Motion effects off. | The small card slides in with a round portrait, a ring and a sparkle. No words lie on each other, and long ones end in three dots. Nothing is sent, and it goes after about 8 seconds. Without motion it comes without sliding or sparkle. | ADR-0206 | |
+| 1012 | Type /dui unlock, drag the card and make it bigger with the mouse wheel, then lock and show the example again. The wheel is DaylightUI's own and comes on top of Size of the card. | The card comes at the new place and in the new size. With Thanks for a buff off there is no handle. | ADR-0206 | |
 | 1013 | **Fight.** Press Show an example while you fight an easy hostile mob. | No card. Chat says: You are in a fight. Show the example again after it. | ADR-0206 | |
-| 1014 | Turn on Thanks for a buff and Whisper by itself. Under Messages change one, add one and remove one. Empty the list. Then click the round arrow. Turn Whisper by itself off again. | Changes stay. With an empty list the page says so. The arrow brings our five back. | ADR-0206 | |
-| 1015 | **Second player.** **Group.** With the emote, the whisper and the button all off, let a friend in your group buff you. | The card says: Gave you this buff. Clicks on it go through to the game. | ADR-0206 | |
+| 1014 | Turn on Thanks for a buff and Whisper by itself. Click Edit messages, change one, take one out and close the window. On the row Messages for the whisper click the round arrow, then press Ctrl+Z, then click the arrow again. Turn Whisper by itself off again. | The row says that it is your own list. The arrow puts our 30 back at once, without a second click. Ctrl+Z brings your list back. | ADR-0206 | |
+| 1015 | **Second player.** **Group.** With the emote, the whisper and the button all off, let a friend in your group buff you. | The card shows the name and the buff. Under the mouse it says: Gave you this buff. Clicks on it go through to the game. | ADR-0206 | |
 | 1016 | **Second player.** Turn on friendly nameplates in the game's options and let a stranger buff you. | Note whether a card comes, or whether the page says that the game did not name somebody. | ADR-0206 | |
 | 1017 | **Second player.** Turn on Whisper by itself and let somebody new buff you. Then type /reload and let the same person buff you again within ten minutes. | One message goes out after 1 to 3 seconds and the card says Whispered. The second time neither card nor whisper. If no whisper goes out, note what the card and the page say. | ADR-0206 | |
 | 1018 | **Second player.** Turn on Emote when I click the card, with Bow. Let somebody new buff you and click the card twice. With the whisper on too, point at the card after the whisper. | One bow, and the second click does nothing. Under the mouse the card says: Click to bow to them. | ADR-0206 | |
@@ -1192,6 +1192,82 @@ Rows 944 to 1049, 106 rows, in the order of [next-test.md](../next-test.md). Tha
 | 1042 | "8 Flight", on the ground: go through Do the pictures move well? with each speed and Busy picture, two sizes. Then Does the gryphon flap? | Press the answer that fits. Put the pictures away and Put it away leave nothing on the screen. | ADR-0192, ADR-0199 | |
 | 1043 | **Flight.** At a flight master, with Lustre's Flight window on DaylightUI's own: press Start at What does the flight map tell?, open his map and close it. Then Start this and the next two, and fly over at least one stop. No reload, no early landing. Stand still for ten seconds after it. | The lines end by themselves and say done. | ADR-0192, ADR-0199 | |
 | 1044 | **Flight.** On a second flight with a stop ahead press Land early now, at the next point. This changes your flight. Press Write down what carries me as well. | You land at the next point, or you do not: press the answer. | ADR-0192, ADR-0199 | |
+
+#### The owner's message of 2027-01-01
+
+Rows 1050 to 1094, 45 rows, grouped by page as in [next-test.md](../next-test.md), which also has the order best to test. Get the new version and start the game again first. Nothing of this was seen in the game, except the answer to probe 1 of the shapes: the end became round.
+
+##### Lustre: Shapes
+
+For now the shapes are best judged with DaylightUI's own border: Lustre's border styles do not follow them yet.
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1050 | On the Borders page pick Daylight Default for Frames. Open Lustre, Shapes, and look at your frames before you click. With All frames under Settings for, click Spearhead and then Rounded under Right end. Look at your health and power bars. | Before the first click your frames look as before. Then **both bars keep their full height**, and only their end is cut into the shape, with border and background. If the bars are squeezed, the end is gone, a box shows or nothing changes, stop here and tell me which. | ADR-0209 | |
+| 1051 | Click every other shape under Right end, then some under Left end. Click Undo the last change. | The example and your real frames change with each click. Undo brings back the shape before. | ADR-0209 | |
+| 1052 | Pick Spearhead left and Rounded right and target something. Turn Mirror on frames that face you off and on. | With it on, the target has the two ends swapped. An end under a portrait stays straight, and the page says so. | ADR-0209 | |
+| 1053 | Move the depth slider of an end from 15% to 60%, then back to 0%. | The end gets shallower and deeper, and 0% is the shape's own depth. Some shapes stop earlier. Name and numbers can be read. | ADR-0209 | |
+| 1054 | In DaylightUI turn the border glow on. Set a thin border, then a thick one. | Border and shadow are as wide at the end as on top, with no gap or step where they meet. | ADR-0209 | |
+| 1055 | Set DaylightUI's border glow to Neon and pick Spearhead, then Rounded. Put your glow and your border back. | The thin bright line ends at the shape, above and below. It does not stick out. | ADR-0209 | |
+| 1056 | Lose some health to an easy hostile mob, then heal to full. | The moving edge of the bar is upright. No color shows outside the shape, and there is no dark corner when the bar is full. | ADR-0209 | |
+| 1057 | Cast with the cast bar under your frame, then between the frames at Top and at Bottom, then on its own. Then pick other ends for Cast bars under Settings for. | The bar has the ends of your frame, then its own. Between the frames it stands beside both and does not lean. | ADR-0209 | |
+| 1058 | **Fight.** Pick another shape while you fight an easy hostile mob. | No message about a blocked action. The page says: Changes show after the fight. The shape comes when the fight ends. | ADR-0209 | |
+| 1059 | Change the ends of the player frame on DaylightUI's own page. Open Shapes again, then type /reload. Then pick the shape again. | Your DaylightUI setting stays, also after the reload, and the page says that you set these ends there. Picking the shape again uses it. | ADR-0209 | |
+| 1060 | With a shape on, pick Bezel for Frames on the Borders page and go back to Shapes. | A line says that Lustre's border styles do not follow these shapes yet. The border looks wrong at the end: that is known. | ADR-0209 | |
+| 1061 | Press Reset page on Shapes. Then put your own border back on the Borders page. | Every frame and cast bar has the ends it had before 1050. | ADR-0209 | |
+
+##### Lustre: Borders, nameplates
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1062 | In DaylightUI open Nameplates, General, Size and look. Set Health bar left end and Health bar right end to Leans /. On Lustre's Borders page pick Nameplates under Settings for. | The example and every style tile lean at both ends, and the border follows. The words say that DaylightUI keeps friendly nameplates straight. | ADR-0107, ADR-0118 | |
+| 1063 | Set the right end to Leans \\, then to Straight, and change the Slant angle. Look at the Borders page each time. Then pick Windows under Settings for. | The example follows each change. For Windows it is straight again. | ADR-0107, ADR-0118 | |
+| 1064 | With both ends leaning, walk up to an easy hostile mob. Try Bezel, Neon tube, Double line, Jeweled, Brushed metal, Glass and Daylight Default. | The border follows the slant left and right, as wide there as on top. No square corner sticks out. If an end is straight here, send me a picture. | ADR-0107, ADR-0118 | |
+| 1065 | Look at the nameplate of a friendly player or a guard of your side. | Both ends are straight in every style. That is DaylightUI's own rule. | ADR-0107, ADR-0118 | |
+| 1066 | Set Health bar height to 16, then to about 30, and look at the hostile mob's nameplate each time. | The border follows both ends at both heights. | ADR-0107, ADR-0118 | |
+| 1067 | Lower Missing health opacity below 80% and look at that nameplate in Bezel and in Glass. Put your nameplate settings back. | The ends still lean with the border on them. Glass may show DaylightUI's own border instead, but never square corners. | ADR-0107, ADR-0118 | |
+
+##### Lustre: Presets, bar colors and Reset page
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1068 | Presets: click Save my look once, as your way home. In DaylightUI set the shared health color to One color, green, power to One color, purple, and Cast bar fill style to One color, red. Give the accent another color. Click Save my look again, then its tile under My looks. | The example has a green health bar, a purple power bar and a red cast bar. Only the thin strip at the bottom has the accent. The bar on the tile is green too. | ADR-0208 | |
+| 1069 | Change health, power and cast bar to class color, power type and Daylight gradient. Click the new look on Presets, then Use this look, and cast a spell. | Health is green, power purple and the cast bar red again. The line says that you use this look, without: with changes of yours. | ADR-0208 | |
+| 1070 | Click Undo on the Presets page. | Class color, power type and Daylight gradient are back. | ADR-0208 | |
+| 1071 | With Lustre's looks color health and power off, click Molten Forge, then Use this look. | Borders, accent and cast bar change. Health and power keep their colors, in the example too. | ADR-0208 | |
+| 1072 | Turn Lustre's looks color health and power on and use Molten Forge again. Then turn Health bars off and use Neon Nights. Put both switches back. | First health and power take the look's gradient. With Health bars off, health stays and power changes. | ADR-0208 | |
+| 1073 | **Only if you have it.** Click a look you saved this morning or earlier. Then click Save over, wait a second and click again. | A line says that it was saved without the colors of your health and power bars. After Save over the line is gone. | ADR-0208 | |
+| 1074 | With two looks of your own, press Reset page on Presets. Type /reload, open Presets and click Undo. | After the reset My looks is empty and your interface has not changed. After Undo both looks are back with their names. | ADR-0208 | |
+| 1075 | Press Reset page on Presets again, then DaylightUI's own Undo in the options window, without closing it. At the end use the look you saved first in 1068. | Your looks come back, and so do the switches. At the end all is as before this part. | ADR-0208 | |
+
+##### Lustre: Tooltips, the example
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1076 | Tooltips page: turn Lustre's look on tooltips on. Click several classes, colors and strengths. | The example changes with every click, while the page stays open. | ADR-0188 | |
+| 1077 | Turn Dragon on elites, rares and bosses on, then Large icon on items and spells. | The example changes to an elite with the dragon, then to an item with its large icon. | ADR-0188 | |
+| 1078 | Click each tile of The example shows: Player, Elite, Rare, Boss, Item, Spell. | The example is that kind of card each time, at its own width, with the picture in the right place. | ADR-0188 | |
+| 1079 | Turn Large icon off, click Item, then a tile under Strength. | The example goes to a card that has a picture, and shows the new strength. | ADR-0188 | |
+| 1080 | **Fight.** With the page open let an easy hostile mob attack you. Turn the look off and on in the fight, then end the fight. | The page says that it waits for the end of the fight. After it the example is there again with its picture. | ADR-0188 | |
+
+##### Sundry: the card and its messages
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1081 | Other players, Thanks for a buff: press Show an example. | The card is about two thirds of its old size. It has two lines you can read: your name, and a buff below it. | ADR-0207 | |
+| 1082 | With the example up, drag Size of the card to 50%, to 125% and back to 65%. | The card changes at once and its middle stays in place. From 95% on it has three lines. Border and portrait fit at every size. | ADR-0207 | |
+| 1083 | Type /dui unlock, drag the card somewhere else and lock. Change the size, type /reload and show the example again. | The card is still where you put it. | ADR-0207 | |
+| 1084 | Show the example at 65% and rest the mouse on it. | A tooltip shows the name, the full name of the buff and what a click does. | ADR-0207 | |
+| 1085 | **Second player.** As a mage, priest, druid or paladin turn on Button to buff them back. Let a friend without your buff buff you and click the icon on the card. Once at 50% and once at 125%, ten minutes apart or with another player. | The whole icon can be clicked at both sizes and lights up under the mouse. Your buff lands on them, and your target stays. | ADR-0207 | |
+| 1086 | Look at the row Messages for the whisper with Whisper by itself off, then on. | 30 messages, if you never changed the list. With the switch off it says that none goes out. With it on, one is whispered to each person who buffs you. | ADR-0207 | |
+| 1087 | Click Edit messages. Scroll with the mouse wheel over the boxes, click a message, change it and press Enter. | The window opens in front of the options and the list scrolls. At the bottom it says: Saved. | ADR-0207 | |
+| 1088 | Write a new message with {name} in it and press Enter. Click the X of another message, then Undo in the window. | The new one stands at the end of the list. The other one goes, and Undo brings it back. | ADR-0207 | |
+| 1089 | Click Show one in my chat a few times. | Only your own chat shows a message, with your name and a buff filled in. Nobody gets a whisper. | ADR-0207 | |
+| 1090 | Click Put our list back once and wait four seconds. Then click it twice, about a second apart. | The first time it asks in amber and goes back to normal. The second time our 30 messages are back. | ADR-0207 | |
+| 1091 | With the window open and no box active, walk with your keys and press Escape. Open it again, click into a box and press Escape twice. | You can walk. Escape closes only this window, not the options. In a box the first Escape leaves the box and the second closes the window. | ADR-0207 | |
+| 1092 | **Fight.** Drag the window by its title, close it and open it again. Then fight an easy hostile mob and close it with the X. | It opens where you left it. In the fight the X closes it, without an error. | ADR-0207 | |
+| 1093 | **Fight.** Type /reload and open the options, but not the window. Attack an easy hostile mob and click Edit messages for the first time now. | The window opens without a message about a blocked action. If one comes, press Ignore and tell me. | ADR-0207 | |
+| 1094 | **Second player.** Turn on Whisper by itself and let a friend buff you. For another try wait ten minutes, or ask somebody else. | One to three seconds later they get one of the messages, and the card says Whispered: and how it begins. | ADR-0207 | |
 
 ## Session 19: Finish
 

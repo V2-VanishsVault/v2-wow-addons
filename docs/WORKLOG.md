@@ -2,6 +2,23 @@
 
 A running record of where the work stands, newest first, so a paused session (human or agent) can pick up without losing anything. Decisions are not recorded here: they live in [`decisions/`](decisions/README.md). Findings live in [`research/`](research/README.md).
 
+## 2027-01-01
+
+### Session 8: the owner's first feedback on the new version
+
+- **Probe 1 of the shapes is answered by the owner:** the end became round, so the game shows a new picture on DaylightUI's masks ([plan](plan/unit-shapes.md)). This is the only thing of this session seen in the game.
+- **Built and reviewed, nothing committed:**
+  - Sundry: a smaller thank-you card with a size slider, 30 messages and a window to edit them ([ADR-0207](decisions/ADR-0207-a-smaller-thank-you-card-and-a-window-for-its-messages.md)).
+  - Presets: own looks keep the health, power and cast bar colors, and Reset page removes own looks ([ADR-0208](decisions/ADR-0208-own-looks-keep-the-bar-colors.md)).
+  - Shapes: a page, unit frames and cast bars, 176 pictures ([ADR-0209](decisions/ADR-0209-how-the-end-shapes-are-built.md)). They were not in the game before, which is why the owner found none.
+  - Tooltips: the example shows six kinds of card and follows the settings.
+  - Borders: the example for Nameplates and its tiles were always drawn straight. They now have the ends set in DaylightUI.
+- **The reviews fixed nine faults in the AddOns** and made one spec stricter. Last runs: Lustre 2282 and Sundry 244 specs passed. `bun run check` as a whole was not run.
+- **Not proven:** why the owner saw straight nameplates. DaylightUI keeps plates of units you cannot attack straight, and at first leans only the right end. We found no fault of ours on enemy plates.
+- **Left:** Lustre's border styles, weather and festive art on shaped ends (step 6); the Color page's example for nameplate health is still straight; the Borders page does not say when a nameplate border is too thin for our styles.
+- New test rows: 1050 to 1094 in `docs/next-test.md`, with a short list at the top.
+- Next: run `bun run check`, commit and push when the owner asks. Then the owner tests "New since this morning" in `docs/next-test.md`, row 1050 first, and answers questions 13 and 14 there. After that, step 6 of the shapes.
+
 ## 2026-12-31
 
 ### Session 7: the parts of the first release

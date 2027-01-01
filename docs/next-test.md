@@ -1,16 +1,39 @@
 # What to test next
 
-Everything since your last test, which was version 009846e: 209 steps, about five hours if you do them all. Each part stands alone, so stop whenever you like. Begin with the short list: it takes ten minutes and tells us the most. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+Everything since version 009846e: 254 steps, about six hours if you do them all. 45 of them are new since this morning and have a list of their own below. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+
+## New since this morning
+
+This comes from your message. Nothing of it was seen in the game yet, except your answer to the probe: the end became round. Get the new version first, see "Before you start". Then test in this order. Each number stands in the full list below, with what you should see.
+
+| Order | What | Numbers |
+| --- | --- | --- |
+| 1 | Your wish: new end shapes. **First look: the bars keep their full height at a shaped end** | 1050, 1051 |
+| 2 | Your wish: the thank-you card is smaller, and you set its size | 1081, 1082 |
+| 3 | Your wish: more messages, and a window to edit them | 1087, 1088, 1089 |
+| 4 | Your wish: your own looks keep the colors of health, power and cast bar | 1068, 1069, 1070 |
+| 5 | Your wish: Reset page on Presets removes your own looks, and Undo brings them back | 1074, 1075 |
+| 6 | The tooltip example follows every click | 1076, 1077, 1078, 1079 |
+| 7 | Leaning ends of nameplates | 1062, 1064, 1065 |
+| 8 | In a fight with an easy hostile mob | 1058, 1080, 1092, 1093 |
+| 9 | The rest of the shapes | 1052 to 1057, 1059, 1060, 1061 |
+| 10 | The rest of Presets, nameplates and the card | 1071, 1072, 1073, 1063, 1066, 1067, 1083, 1084, 1086, 1090, 1091 |
+| 11 | With a second player | 1085, 1094 |
+
+Judge the shapes with DaylightUI's own border for now. Lustre's border styles do not follow them yet.
+
+Older steps that changed with this: 863, 874, 1008, 1011, 1012, 1014 and 1015.
 
 ## What is new
 
+- **Shapes, a new page:** six new ends for unit frames and cast bars, left and right on their own.
 - **Welcome window:** shows what each AddOn can do, and asks who does a job when two AddOns do the same.
 - **All settings pages:** a count of what you changed, a round arrow that puts one setting back, and Ctrl+Z. What deletes asks for a second click.
 - **Cast Bar:** new, quiet decorations for each spell school, and a round spell icon with a border.
 - **Borders:** your style on buffs and debuffs too.
 - **Arrows:** two more layouts, Ring and Pill.
 - **Flights:** pictures of the places you fly over, and a postcard when you land.
-- **Presets:** a whole look with one click. Your own looks can be saved and shared.
+- **Presets:** a whole look with one click. Your own looks can be saved and shared, and keep the colors of your bars.
 - **Tooltips:** class drawings, dragons on elites and large icons.
 - **Combat Text:** icons and animations on what happens to you.
 - **Info Bar:** other AddOns can add items.
@@ -23,7 +46,7 @@ Everything since your last test, which was version 009846e: 209 steps, about fiv
 
 You need to back up nothing. Your settings stay. The FTL drive must be connected.
 
-1. Quit the game fully. There are new files and a new AddOn, so a `/reload` is not enough.
+1. Quit the game fully. There are new files, so a `/reload` is not enough.
 
 2. Get the new version. In fish, one after the other:
 
@@ -43,9 +66,9 @@ You need to back up nothing. Your settings stay. The FTL drive must be connected
    git log -1 --format=%h
    ```
 
-   If the last one prints `009846e`, the new version is not there yet. Stop and tell me.
+   If the last one prints `2c5112e` or `009846e`, the new version is not there yet. Stop and tell me.
 
-3. Link the AddOns into the game, in the same folder. Sundry was never linked, and `--examples` adds the small example for the Info Bar:
+3. If you linked Sundry this morning, skip this step. Otherwise link the AddOns into the game, in the same folder. `--examples` adds the small example for the Info Bar:
 
    ```fish
    bun run dev:link --examples --addons "/Volumes/FTL/Gaming/World of Warcraft/_forever_/Interface/AddOns"
@@ -127,6 +150,31 @@ They hold for Lustre, Guide Tandem and Sundry alike. Turn DaylightUI's sounds on
 | 852 | Try 25% and 75%, other portrait shapes, a ring with studs and a dragon. Target people, beasts and something very large. | The head is over all of them and is not cut off flat. Note each creature that looks wrong. | |
 | 937 | Portraits page, 3D portrait: click Off, then 25% larger. | At Off the normal portrait stands in the ring of the picture. At 25% the head steps out again. | |
 | 853 | **Fight.** With the portrait and a large spell icon on, fight an easy hostile mob. During the fight click Off for the portrait and Normal for the icon. | No error. What cannot change in a fight changes right after it. | |
+| 1062 | In DaylightUI open Nameplates, General, Size and look. Set Health bar left end and Health bar right end to Leans /. On Lustre's Borders page pick Nameplates under Settings for. | The example and every style tile lean at both ends, and the border follows. The words say that DaylightUI keeps friendly nameplates straight. | |
+| 1063 | Set the right end to Leans \\, then to Straight, and change the Slant angle. Look at the Borders page each time. Then pick Windows under Settings for. | The example follows each change. For Windows it is straight again. | |
+| 1064 | With both ends leaning, walk up to an easy hostile mob. Try Bezel, Neon tube, Double line, Jeweled, Brushed metal, Glass and Daylight Default. | The border follows the slant left and right, as wide there as on top. No square corner sticks out. If an end is straight here, send me a picture. | |
+| 1065 | Look at the nameplate of a friendly player or a guard of your side. | Both ends are straight in every style. That is DaylightUI's own rule. | |
+| 1066 | Set Health bar height to 16, then to about 30, and look at the hostile mob's nameplate each time. | The border follows both ends at both heights. | |
+| 1067 | Lower Missing health opacity below 80% and look at that nameplate in Bezel and in Glass. Put your nameplate settings back. | The ends still lean with the border on them. Glass may show DaylightUI's own border instead, but never square corners. | |
+
+### Lustre: Shapes
+
+New ends for your unit frames and cast bars. For now they are best judged with DaylightUI's own border: Lustre's border styles do not follow them yet. Nameplates and raid frames have no shapes.
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1050 | On the Borders page pick Daylight Default for Frames. Open Lustre, Shapes, and look at your frames before you click. With All frames under Settings for, click Spearhead and then Rounded under Right end. Look at your health and power bars. | Before the first click your frames look as before. Then **both bars keep their full height**, and only their end is cut into the shape, with border and background. If the bars are squeezed, the end is gone, a box shows or nothing changes, stop here and tell me which. | |
+| 1051 | Click every other shape under Right end, then some under Left end. Click Undo the last change. | The example and your real frames change with each click. Undo brings back the shape before. | |
+| 1052 | Pick Spearhead left and Rounded right and target something. Turn Mirror on frames that face you off and on. | With it on, the target has the two ends swapped. An end under a portrait stays straight, and the page says so. | |
+| 1053 | Move the depth slider of an end from 15% to 60%, then back to 0%. | The end gets shallower and deeper, and 0% is the shape's own depth. Some shapes stop earlier. Name and numbers can be read. | |
+| 1054 | In DaylightUI turn the border glow on. Set a thin border, then a thick one. | Border and shadow are as wide at the end as on top, with no gap or step where they meet. | |
+| 1055 | Set DaylightUI's border glow to Neon and pick Spearhead, then Rounded. Put your glow and your border back. | The thin bright line ends at the shape, above and below. It does not stick out. | |
+| 1056 | Lose some health to an easy hostile mob, then heal to full. | The moving edge of the bar is upright. No color shows outside the shape, and there is no dark corner when the bar is full. | |
+| 1057 | Cast with the cast bar under your frame, then between the frames at Top and at Bottom, then on its own. Then pick other ends for Cast bars under Settings for. | The bar has the ends of your frame, then its own. Between the frames it stands beside both and does not lean. | |
+| 1058 | **Fight.** Pick another shape while you fight an easy hostile mob. | No message about a blocked action. The page says: Changes show after the fight. The shape comes when the fight ends. | |
+| 1059 | Change the ends of the player frame on DaylightUI's own page. Open Shapes again, then type /reload. Then pick the shape again. | Your DaylightUI setting stays, also after the reload, and the page says that you set these ends there. Picking the shape again uses it. | |
+| 1060 | With a shape on, pick Bezel for Frames on the Borders page and go back to Shapes. | A line says that Lustre's border styles do not follow these shapes yet. The border looks wrong at the end: that is known. | |
+| 1061 | Press Reset page on Shapes. Then put your own border back on the Borders page. | Every frame and cast bar has the ends it had before 1050. | |
 
 ### Lustre: Cast Bar
 
@@ -237,7 +285,7 @@ All of it is off at first, and it is still under review: say what you do not lik
 | # | Do | You should see | Result |
 | --- | --- | --- | --- |
 | 862 | Open Lustre, Presets. Click Save my look first: that is your way home, because Undo goes back one look only. Then click every tile under Looks. | The example above changes with each click. Your real interface does not change. No text is cut or lies on other text. | |
-| 863 | Click Molten Forge, then Use this look. | For a moment: Changing your look... Then: Using Molten Forge. Borders, bars, portrait, cursor, arrows and accent change. Nothing has moved, and health bars keep their colors. Say if the game hitches. | |
+| 863 | Click Molten Forge, then Use this look. | For a moment: Changing your look... Then: Using Molten Forge. Borders, cast bar, portrait, cursor, arrows and accent change. Nothing has moved. Health and power bars keep their colors while Lustre's looks color health and power is off. Say if the game hitches. | |
 | 864 | Type /reload, open the page again and click Undo. | Everything is as before, also gradients you had picked yourself. The line says: Your look is back. | |
 | 865 | Use Frozen Crown. Pick another look around the cursor on the Cursor page. Go back to Presets and click Undo. Then put your own look around the cursor back. | All goes back but the cursor. The line says that Cursor stays. | |
 | 866 | Turn off Borders and Portraits under What a look changes, then use Golden Oath. Click Undo and turn both on again. | Borders and portrait stay as they were. The rest changes. | |
@@ -245,6 +293,14 @@ All of it is off at first, and it is still under review: say what you do not lik
 | 868 | Click the tile of the look you saved and give it a name with an umlaut. Log in with a character of another class and use it. | The look is under My looks with its name. If it has a class circle, the character gets one of its own class. | |
 | 869 | Click Save my look once more, click the tile of this new look, then Show the text, and copy it. Double-click Delete fast and wait 3 seconds. Then click Delete, wait a second and click again. Paste the text under Bring in a look and add it. Then paste it again with the last letters missing. | The fast double click deletes nothing: the words turn amber, Click again to delete, and go back. The two slow clicks delete. Then: Added, and the tile is back. At the end: This is not a look from Lustre, or a part of it is missing. No error. | |
 | 1007 | Cast Bar page: turn on Look by school, give Fire a color, and set the spell icon to 150% and Circle. Save that as your look. Use Molten Forge, click Undo, use Molten Forge again, then your look. At the end use the look from step 862. | Molten Forge puts the cast bar back to normal. Undo, and later your look, bring yours back. At the end all is as before this part. | |
+| 1068 | Presets: click Save my look once, as your way home. In DaylightUI set the shared health color to One color, green, power to One color, purple, and Cast bar fill style to One color, red. Give the accent another color. Click Save my look again, then its tile under My looks. | The example has a green health bar, a purple power bar and a red cast bar. Only the thin strip at the bottom has the accent. The bar on the tile is green too. | |
+| 1069 | Change health, power and cast bar to class color, power type and Daylight gradient. Click the new look on Presets, then Use this look, and cast a spell. | Health is green, power purple and the cast bar red again. The line says that you use this look, without: with changes of yours. | |
+| 1070 | Click Undo on the Presets page. | Class color, power type and Daylight gradient are back. | |
+| 1071 | With Lustre's looks color health and power off, click Molten Forge, then Use this look. | Borders, accent and cast bar change. Health and power keep their colors, in the example too. | |
+| 1072 | Turn Lustre's looks color health and power on and use Molten Forge again. Then turn Health bars off and use Neon Nights. Put both switches back. | First health and power take the look's gradient. With Health bars off, health stays and power changes. | |
+| 1073 | **Only if you have it.** Click a look you saved this morning or earlier. Then click Save over, wait a second and click again. | A line says that it was saved without the colors of your health and power bars. After Save over the line is gone. | |
+| 1074 | With two looks of your own, press Reset page on Presets. Type /reload, open Presets and click Undo. | After the reset My looks is empty and your interface has not changed. After Undo both looks are back with their names. | |
+| 1075 | Press Reset page on Presets again, then DaylightUI's own Undo in the options window, without closing it. At the end use the look you saved first in 1068. | Your looks come back, and so do the switches. At the end all is as before this part. | |
 
 ### Lustre: Tooltips
 
@@ -254,11 +310,16 @@ All of it is off at first, and it is still under review: say what you do not lik
 | 871 | Turn on 'Lustre's look on tooltips'. Click all nine classes under 'Class in the example'. Then try the three colors and Strength 10 and 30. | Each class has its own drawing at the right of the card (the circles stand in for now). Color and strength change at once, and all text stays easy to read. | |
 | 872 | Point at yourself and at another player. Then move at once to an item in your bag and to a mailbox. | Players have the drawing of their class behind the text, with soft edges. Nothing of it is left on the item or the mailbox. | |
 | 873 | Point at an elite, then at a normal creature, and at a rare or a boss if you find one. | A gold dragon on the elite, nothing on the normal creature, silver on a rare, red on a boss. | |
-| 874 | Turn on 'Large icon on items and spells'. Point at an item, hold Shift to compare it, then point at a spell. | Each card has its own icon, large and faint, at the right. Names and numbers are easy to read. | |
+| 874 | Turn on 'Large icon on items and spells'. Point at an item, hold Shift to compare it, then point at a spell. | The example changes to an item. Each real card has its own icon, large and faint, at the right. Names and numbers are easy to read. | |
 | 875 | Fight an easy hostile mob. During the fight point at the mob, at yourself and at a spell. | No error in Lightning Bug. Your own card has its drawing as outside a fight. | |
 | 876 | Set DaylightUI's tooltip style to Simple and open Lustre's Tooltips page. Press 'Use Rich', then point at a player. | The page says that the look needs the style Rich. After the click the line is gone and the drawing is back. | |
 | 877 | On the Borders page give the frames a thick border and point at a player. Then press Undo there, go back to Tooltips and turn Lustre's look off. | The drawing ends inside the border and the cut corner is clean. After turning it off, the next tooltip is DaylightUI's own. | |
-| 1008 | Look at the Tooltips page while the look is still off from step 877. | The rows below are faint, and a bright line above the tiles says that the look is off. | |
+| 1008 | Look at the Tooltips page while the look is still off from step 877. | The settings below are faint, and a bright line says that the look is off. The two rows that pick what the example shows still work. | |
+| 1076 | Tooltips page: turn Lustre's look on tooltips on. Click several classes, colors and strengths. | The example changes with every click, while the page stays open. | |
+| 1077 | Turn Dragon on elites, rares and bosses on, then Large icon on items and spells. | The example changes to an elite with the dragon, then to an item with its large icon. | |
+| 1078 | Click each tile of The example shows: Player, Elite, Rare, Boss, Item, Spell. | The example is that kind of card each time, at its own width, with the picture in the right place. | |
+| 1079 | Turn Large icon off, click Item, then a tile under Strength. | The example goes to a card that has a picture, and shows the new strength. | |
+| 1080 | **Fight.** With the page open let an easy hostile mob attack you. Turn the look off and on in the fight, then end the fight. | The page says that it waits for the end of the fight. After it the example is there again with its picture. | |
 
 ### Lustre: Combat Text
 
@@ -312,11 +373,11 @@ All of Sundry is off at first.
 | 925 | **Second player.** Open a trade, put in some gold, and cancel it. | No new line in the list. | |
 | 926 | Type /reload and look at the list. Press Reset page. Then double-click Clear the list fast and wait four seconds. Then click it, wait a moment, and click again. | The trades are still there after the reload and after the reset. The fast double click only turns the words amber, Click again to clear, and they go back after 3 seconds. Two slow clicks empty the list. | |
 | 927 | Turn all switches on the page off, type /reload, and open Lightning Bug. | Nothing from Sundry in the list. | |
-| 1011 | Other players: turn on Thanks for a buff and press Show an example. Then once more with DaylightUI's Motion effects off. | The card slides in with a round portrait, a ring and a sparkle. No text is cut, nothing is sent, and it goes after about 8 seconds. Without motion it comes without sliding or sparkle. | |
-| 1012 | Type /dui unlock, drag the card and make it bigger with the mouse wheel, then lock and show the example again. | The card comes at the new place and in the new size. With Thanks for a buff off there is no handle. | |
+| 1011 | Other players: turn on Thanks for a buff and press Show an example. Then once more with DaylightUI's Motion effects off. | The small card slides in with a round portrait, a ring and a sparkle. No words lie on each other, and long ones end in three dots. Nothing is sent, and it goes after about 8 seconds. Without motion it comes without sliding or sparkle. | |
+| 1012 | Type /dui unlock, drag the card and make it bigger with the mouse wheel, then lock and show the example again. The wheel is DaylightUI's own and comes on top of Size of the card. | The card comes at the new place and in the new size. With Thanks for a buff off there is no handle. | |
 | 1013 | **Fight.** Press Show an example while you fight an easy hostile mob. | No card. Chat says: You are in a fight. Show the example again after it. | |
-| 1014 | Turn on Thanks for a buff and Whisper by itself. Under Messages change one, add one and remove one. Empty the list. Then click the round arrow. Turn Whisper by itself off again. | Changes stay. With an empty list the page says so. The arrow brings our five back. | |
-| 1015 | **Second player.** **Group.** With the emote, the whisper and the button all off, let a friend in your group buff you. | The card says: Gave you this buff. Clicks on it go through to the game. | |
+| 1014 | Turn on Thanks for a buff and Whisper by itself. Click Edit messages, change one, take one out and close the window. On the row Messages for the whisper click the round arrow, then press Ctrl+Z, then click the arrow again. Turn Whisper by itself off again. | The row says that it is your own list. The arrow puts our 30 back at once, without a second click. Ctrl+Z brings your list back. | |
+| 1015 | **Second player.** **Group.** With the emote, the whisper and the button all off, let a friend in your group buff you. | The card shows the name and the buff. Under the mouse it says: Gave you this buff. Clicks on it go through to the game. | |
 | 1016 | **Second player.** Turn on friendly nameplates in the game's options and let a stranger buff you. | Note whether a card comes, or whether the page says that the game did not name somebody. | |
 | 1017 | **Second player.** Turn on Whisper by itself and let somebody new buff you. Then type /reload and let the same person buff you again within ten minutes. | One message goes out after 1 to 3 seconds and the card says Whispered. The second time neither card nor whisper. If no whisper goes out, note what the card and the page say. | |
 | 1018 | **Second player.** Turn on Emote when I click the card, with Bow. Let somebody new buff you and click the card twice. With the whisper on too, point at the card after the whisper. | One bow, and the second click does nothing. Under the mouse the card says: Click to bow to them. | |
@@ -325,6 +386,20 @@ All of Sundry is off at first.
 | 1021 | **Second player.** Let somebody buff you and walk out of sight while another card shows. | Their card has the picture of their class, cut round inside the ring. | |
 | 1022 | **Second player.** Turn Thanks for a buff off, get a buff and fight an easy hostile mob. | No card, no whisper, no error. | |
 | 1023 | **Only if you have it.** Log in with a class that has no such buff, a warrior for example, and turn on Button to buff them back. | The page says that your class has no buff for this button. | |
+| 1081 | Other players, Thanks for a buff: press Show an example. | The card is about two thirds of its old size. It has two lines you can read: your name, and a buff below it. | |
+| 1082 | With the example up, drag Size of the card to 50%, to 125% and back to 65%. | The card changes at once and its middle stays in place. From 95% on it has three lines. Border and portrait fit at every size. | |
+| 1083 | Type /dui unlock, drag the card somewhere else and lock. Change the size, type /reload and show the example again. | The card is still where you put it. | |
+| 1084 | Show the example at 65% and rest the mouse on it. | A tooltip shows the name, the full name of the buff and what a click does. | |
+| 1085 | **Second player.** As a mage, priest, druid or paladin turn on Button to buff them back. Let a friend without your buff buff you and click the icon on the card. Once at 50% and once at 125%, ten minutes apart or with another player. | The whole icon can be clicked at both sizes and lights up under the mouse. Your buff lands on them, and your target stays. | |
+| 1086 | Look at the row Messages for the whisper with Whisper by itself off, then on. | 30 messages, if you never changed the list. With the switch off it says that none goes out. With it on, one is whispered to each person who buffs you. | |
+| 1087 | Click Edit messages. Scroll with the mouse wheel over the boxes, click a message, change it and press Enter. | The window opens in front of the options and the list scrolls. At the bottom it says: Saved. | |
+| 1088 | Write a new message with {name} in it and press Enter. Click the X of another message, then Undo in the window. | The new one stands at the end of the list. The other one goes, and Undo brings it back. | |
+| 1089 | Click Show one in my chat a few times. | Only your own chat shows a message, with your name and a buff filled in. Nobody gets a whisper. | |
+| 1090 | Click Put our list back once and wait four seconds. Then click it twice, about a second apart. | The first time it asks in amber and goes back to normal. The second time our 30 messages are back. | |
+| 1091 | With the window open and no box active, walk with your keys and press Escape. Open it again, click into a box and press Escape twice. | You can walk. Escape closes only this window, not the options. In a box the first Escape leaves the box and the second closes the window. | |
+| 1092 | **Fight.** Drag the window by its title, close it and open it again. Then fight an easy hostile mob and close it with the X. | It opens where you left it. In the fight the X closes it, without an error. | |
+| 1093 | **Fight.** Type /reload and open the options, but not the window. Attack an easy hostile mob and click Edit messages for the first time now. | The window opens without a message about a blocked action. If one comes, press Ignore and tell me. | |
+| 1094 | **Second player.** Turn on Whisper by itself and let a friend buff you. For another try wait ten minutes, or ask somebody else. | One to three seconds later they get one of the messages, and the card says Whispered: and how it begins. | |
 
 ### Lightning Bug
 
@@ -396,6 +471,8 @@ Short answers are enough, with the number of the question.
 10. Lightning Bug: what does GitHub do with our text when the other author has a form? Which names on Globals are wrongly called odd?
 11. Frame rate: which numbers did you see with Look by school on and off, in a flight, and with the postcard?
 12. Which words on any page did you have to read twice?
+13. Nameplates: where did you see straight ends, on an enemy or on a friendly one? What are Health bar left end and Health bar right end set to in DaylightUI?
+14. Sundry: should the button that casts your buff back also send a message? Now only the whisper by itself sends one.
 
 ## Not in this version
 
@@ -404,12 +481,14 @@ Short answers are enough, with the number of the question.
 - The 27 pictures of the welcome window are missing. The cards show without them, and there is no news yet.
 - Flights is still under review. Most places show a landscape in place of their own picture, only four have a draft, and Hippogryph and Bat have no picture of their own. The separate picture pack does not exist yet.
 - The class drawings on tooltips are not final: the circles stand in.
+- Shapes: Lustre's border styles, weather and festive decorations do not follow the new ends yet. The line of the frame style Ribbon and the swing timers keep a slant or a straight edge.
+- The Color page still draws its example for nameplate health with straight ends. On a very thin nameplate border DaylightUI's own border shows in place of our style, and the page does not say so.
 
 **Not built yet:**
 
 - Lightning Bug telling you who changes a setting of the game or adds a new global. It waits for the probe.
 - Divide and Conquer, which finds the AddOn at fault by turning halves off. It waits for the probe.
-- Shapes for unit frames.
+- Shapes for nameplates and raid frames.
 - Combat text on your target.
 
 **Left from before:** rows 690 to 804 are not in this list any more, to keep it short. They are still open in [the full test run](agents/in-game-test-run.md), and this list touches most of their pages.

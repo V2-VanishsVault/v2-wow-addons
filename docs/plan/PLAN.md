@@ -38,7 +38,7 @@ Owner, 2026-12-31 ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds
 - [ ] Tooltips: our look on DaylightUI's rich card, with a picture for each class ([lustre-tooltips.md](lustre-tooltips.md)). Page built, class circles stand in; the nine pictures are open (ADR-0188).
 - [ ] The cast bar by school, with moving decorations ([cast-schools.md](cast-schools.md)).
 - [ ] Presets: whole looks with one click ([presets.md](presets.md)). Built (ADR-0187).
-- [ ] New shapes for unit frames ([unit-shapes.md](unit-shapes.md)). Pictures drawn; waits for the probe (ADR-0192).
+- [ ] New shapes for unit frames ([unit-shapes.md](unit-shapes.md)). Built for unit frames and cast bars, the probe is answered, not seen in the game (ADR-0209). Left: Lustre's own borders follow them (step 6).
 - [ ] Combat text with spell icons and new animations ([combat-text.md](combat-text.md)). On you: built. On the target: waits for the probe (ADR-0189).
 - [ ] The Info Bar SDK, for items of other AddOns ([info-bar-sdk.md](info-bar-sdk.md)). Built; three questions for the owner (ADR-0190).
 - [ ] The AddOn of small helpers ([helpers-addon.md](helpers-addon.md)). It is Sundry (ADR-0183). Five helpers built (ADR-0194); three wait for the probe.
