@@ -1774,7 +1774,38 @@ function Daylight.install(session, opts)
                 done()
             end
         end
+        -- As the real one: only what belongs to DaylightUI, its modules, or a table up to four levels inside. For
+        -- anything else it writes a line in the chat and returns false.
+        local function hookable(tbl, key)
+            local found, level, seen = false, { DUI }, { [DUI] = true }
+            for _, module in pairs(fake.modules) do
+                level[#level + 1] = type(module) == "table" and module.ns or nil
+            end
+            for depth = 0, 4 do
+                local deeper = {}
+                for _, one in ipairs(level) do
+                    found = found or one == tbl
+                    for _, value in pairs(depth < 4 and one or {}) do
+                        if type(value) == "table" and not seen[value] and not value.GetObjectType then
+                            seen[value] = true
+                            deeper[#deeper + 1] = value
+                        end
+                    end
+                end
+                level = deeper
+            end
+            if not found then
+                fake.chat[#fake.chat + 1] = name
+                    .. ": only Daylight UI's own functions can be hooked, not "
+                    .. tostring(key)
+                    .. "."
+            end
+            return found
+        end
         function me.Hook(tbl, key, after)
+            if not hookable(tbl, key) then
+                return false
+            end
             local original = tbl[key]
             local handle = { tbl = tbl, name = key, fn = after, kind = "after", owner = name }
             fake.hooks[#fake.hooks + 1] = handle
@@ -1788,6 +1819,9 @@ function Daylight.install(session, opts)
             return handle
         end
         function me.Wrap(tbl, key, around)
+            if not hookable(tbl, key) then
+                return false
+            end
             local original = tbl[key]
             local handle = { tbl = tbl, name = key, fn = around, kind = "wrap", owner = name }
             fake.hooks[#fake.hooks + 1] = handle

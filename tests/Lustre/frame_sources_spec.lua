@@ -303,6 +303,10 @@ describe("FrameArt's sources", function()
         GF.ApplyStyle()
         at.settle()
         assert.equals(0, select(2, at.spots()))
+        -- DaylightUI refuses a hook on another AddOn's table with a line in the chat, each time it is asked.
+        at.session:fire("PLAYER_ENTERING_WORLD")
+        at.settle()
+        assert.same({}, at.dui.fake.chat)
         assert.same({}, at.seen)
     end)
 

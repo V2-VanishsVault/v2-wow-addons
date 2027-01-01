@@ -30,6 +30,7 @@ local crowds = setmetatable({}, { __mode = "k" }) -- parent -> how many we offer
 local counted = setmetatable({}, { __mode = "k" }) -- the shells in those numbers: one that comes and goes counts once
 local guides = setmetatable({}, { __mode = "k" }) -- a frame Guide Tandem made -> its shell
 local polestar -- Polestar's window
+local hooked -- Polestar's table with our hook
 
 local on, queued, all = false, false, false
 local fresh = {} -- shells to look at
@@ -41,11 +42,9 @@ local function stop()
         API.Off(handle)
         handles[i] = nil
     end
-    for _, name in ipairs({ "shell", "guide" }) do
-        if handles[name] then
-            me.Unhook(handles[name])
-            handles[name] = nil
-        end
+    if handles.shell then
+        me.Unhook(handles.shell)
+        handles.shell = nil
     end
     if driver then
         driver:UnregisterAllEvents()
@@ -295,13 +294,19 @@ local function findGuide()
         FrameArt.Offer(frame, "guide", guideShape)
     end
     -- Its look may lose or get back its ground while its size stays.
-    local GF = polestar and not handles.guide and guideFrame()
-    if GF and type(GF.ApplyStyle) == "function" then
-        handles.guide = me.Hook(
+    -- DaylightUI hooks only its own functions and says so in the chat, so this is the game's hook on Polestar's table.
+    -- It cannot be taken off: it is set once, and does nothing while there is no art.
+    local GF = polestar and guideFrame()
+    if GF and GF ~= hooked and type(GF.ApplyStyle) == "function" then
+        hooked = GF
+        -- hook-reason: nothing else tells of it. GF is Polestar's own table, no frame and nothing of Blizzard's
+        hooksecurefunc(
             GF,
             "ApplyStyle",
             guard(function()
-                FrameArt.Again(polestar)
+                if on then
+                    FrameArt.Again(polestar)
+                end
             end)
         )
     end
