@@ -41,7 +41,7 @@ Motion effects must be on in DaylightUI, unless a step says otherwise.
 | 845 | Craft something with the profession window open. | The window is in front, the minimap is covered where the picture reaches it. Tell me if the minimap shows through here. | |
 | 846 | Watch a whole cast of fishing, until you catch something. Do it three times. | The float falls in with a splash, rides the waves and is nibbled at. At the catch it goes under, and a trout leaps out and dives in again. Tell me if the game stutters. | |
 | 847 | Recast before the scene has ended. Then fish with Motion effects off. | The float falls in again at once. Without motion it lies still and nothing leaps. | |
-| 848 | Cast Bar page: turn on Spell icon between the frames and click 150% under Spell icon size. Cast two different spells. | The right icon each time, standing out above and below the bar, over its border. The name begins after it. | |
+| 848 | Cast Bar page: click 150% under Spell icon size. Cast two different spells. | The right icon each time, standing out above and below the bar, over its border. The name begins after it. | |
 | 849 | Try 200% and Between the frames on Bottom. Then put the bar above your frame. | The icon keeps clear of your frame between the frames. Above it, it may touch the frame: say whether that looks right. | |
 | 850 | Set your portrait and the target's to 3D in DaylightUI. Portraits page, Settings for 3D portrait: click 50% larger. | Your head rises over the top of the ring, the chest stays inside. No second figure, nothing outside at the bottom. If not, pick Off and send a picture. | |
 | 851 | Look at the middle of the portrait for 20 seconds. | No line or dark band across the figure, and both halves move as one. | |

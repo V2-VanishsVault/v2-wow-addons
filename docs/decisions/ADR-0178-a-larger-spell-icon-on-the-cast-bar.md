@@ -14,6 +14,7 @@ The icon is as tall as the cast bar, which is low. The owner cannot see which sp
 - **"Spell icon size" has Normal, 125, 150, 175 and 200 percent** of the bar's height. Normal is the default and changes nothing.
 - **A larger icon is a badge** with a thin border, over the bar's own border. The fill, the spell name and a centered text begin after it.
 - **DaylightUI's own icon is lent to our frame** and given back, so the picture stays DaylightUI's work and is never read.
+- **A click on a size also turns the icon on,** ours between the frames or DaylightUI's elsewhere, whichever the bar's place needs. Undo takes both back. The owner asked why they had to find the switch (2026-12-31). The switch "Spell icon between the frames" stays, to turn it off.
 - It takes at most half of the bar's width.
 - **Only the player's bar.** The bars of target and focus hang their name on text whose place can be secret.
 

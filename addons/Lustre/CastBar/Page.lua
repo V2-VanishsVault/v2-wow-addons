@@ -57,10 +57,7 @@ local NEEDS = {
     },
     icon = {
         path = "playerCastbar.showIcon",
-        value = true,
-        label = "The spell icon is off in DaylightUI",
-        text = "Turn it on",
-        desc = "The same as Your cast bar spell icon, in DaylightUI under Unit Frames, Player.",
+        value = true, -- set with a click on a size
     },
     flash = {
         path = "casts.flash",
@@ -107,8 +104,8 @@ local function blocked(need)
     end
 end
 
--- Why there is no spell icon to make larger: "switch" = ours between the frames is off, "theirs" = DaylightUI's is off,
--- "place" = there is none under your frame. nil while there is one.
+-- Why there is no spell icon now: "switch" = ours between the frames is off, "theirs" = DaylightUI's is off, "place" =
+-- there is none under your frame. nil while there is one. A click on a size turns on what the bar's place needs.
 local function noIcon()
     local at = theirs("playerCastbar.at")
     if at == "middle" then
@@ -360,14 +357,19 @@ local function add(row)
     items[#items + 1] = row
 end
 
--- usable() = whether its tiles can be clicked; more = fields of the row that differ.
+-- usable() = whether its tiles can be clicked; more = fields of the row that differ: also(steps) adds what else a click
+-- sets, and none() is true while no tile is the one in use.
 local function choice(key, label, search, list, usable, more)
     local tiles = {}
     for i, one in ipairs(list) do
         tiles[i] = {
             name = one.label,
             click = function()
-                save(key, one.id)
+                local steps = { { key = "castBar." .. key, value = one.id } }
+                if more and more.also then
+                    more.also(steps)
+                end
+                page.Save(steps)
             end,
         }
     end
@@ -382,7 +384,7 @@ local function choice(key, label, search, list, usable, more)
         state = function()
             local now = get(key)
             for i, one in ipairs(list) do
-                if one.id == now then
+                if one.id == now and not (more and more.none and more.none()) then
                     return i, usable()
                 end
             end
@@ -463,13 +465,23 @@ choice("iconSize", "Spell icon size", "icon picture large larger bigger big scal
     { id = 1.75, label = "175%" },
     { id = 2, label = "200%" },
 }, function()
-    return not blocked() and noIcon() == nil
-end, { columns = 5, width = 90 })
-needRow(NEEDS.icon, function()
-    return noIcon() == "theirs"
-end)
-text("Turn on Spell icon between the frames first. Then you can make the icon larger.", function()
-    return not blocked() and noIcon() == "switch"
+    return not blocked() and noIcon() ~= "place"
+end, {
+    columns = 5,
+    width = 90,
+    none = function()
+        return noIcon() ~= nil
+    end,
+    also = function(steps)
+        -- Always, so that the icon is also there when the bar goes between the frames later.
+        steps[2] = { key = "castBar.icon", value = true }
+        if noIcon() == "theirs" then
+            steps[3] = { scope = UNITS, path = NEEDS.icon.path, value = NEEDS.icon.value }
+        end
+    end,
+})
+text("Your cast bar shows no spell icon now. Pick a size to turn it on.", function()
+    return not blocked() and (noIcon() == "switch" or noIcon() == "theirs")
 end)
 text(
     "Under your frame the cast bar has no spell icon. It has one between the frames, above your frame and on its own.",

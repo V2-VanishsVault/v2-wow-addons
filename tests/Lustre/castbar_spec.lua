@@ -1282,36 +1282,45 @@ describe("The Cast Bar page", function()
         assert.equals(nil, page.row("Your cast bar is not between the frames"))
     end)
 
-    it("offers the icon's size where there is an icon, and says what is missing elsewhere", function()
+    it("turns the icon on with a click on a size, wherever the bar is", function()
         local page, at = open()
+        local OFF = "Your cast bar shows no spell icon now. Pick a size to turn it on."
         local function usable()
             return page.tile("Spell icon size", "150%"):IsEnabled()
         end
-        assert.equals("Normal", page.checked("Spell icon size"))
-        assert.equals(false, usable())
-        assert.truthy(page.row("Turn on Spell icon between the frames first. Then you can make the icon larger."))
-        page.click("Spell icon between the frames")
+        assert.equals(nil, page.checked("Spell icon size"))
         assert.equals(true, usable())
+        assert.truthy(page.row(OFF))
         local tall = page.stage:GetHeight()
         page.click("Spell icon size", "150%")
         assert.equals(1.5, at.ns.Get("castBar.iconSize"))
+        assert.equals(true, at.ns.Get("castBar.icon"))
+        assert.truthy(at.db.playerCastbar.showIcon ~= true) -- not needed there, so left alone
+        assert.equals("150%", page.checked("Spell icon size"))
+        assert.equals(nil, page.row(OFF))
         page.refresh()
         assert.truthy(page.stage:GetHeight() > tall) -- the plain drawing makes room too
-        page.click("Undo the last change")
+        page.click("Undo the last change") -- one click, both back
         assert.equals(1, at.ns.Get("castBar.iconSize"))
+        assert.equals(false, at.ns.Get("castBar.icon"))
         page.refresh()
         assert.equals(tall, page.stage:GetHeight())
 
+        -- Above your frame the icon is DaylightUI's.
         at.db.playerCastbar.at = "above"
         page.refresh()
-        assert.equals(false, usable())
-        page.click("The spell icon is off in DaylightUI")
+        assert.equals(nil, page.checked("Spell icon size"))
+        page.click("Spell icon size", "200%")
         assert.equals(true, at.db.playerCastbar.showIcon)
-        assert.equals(true, usable())
-        at.db.playerCastbar.at = "below"
+        assert.equals("200%", page.checked("Spell icon size"))
+        at.db.playerCastbar.at = "middle" -- it is there too when the bar moves
+        page.refresh()
+        assert.equals("200%", page.checked("Spell icon size"))
+
+        at.db.playerCastbar.at = "below" -- no icon is possible there
         page.refresh()
         assert.equals(false, usable())
-        assert.equals(nil, page.row("The spell icon is off in DaylightUI"))
+        assert.equals(nil, page.row(OFF))
         assert.same({}, at.seen)
     end)
 
