@@ -1228,7 +1228,7 @@ Rows 1050 to 1094, 44 rows (1060 was taken out: our border styles follow the sha
 
 | # | Do | You should see | Decision | Result |
 | --- | --- | --- | --- | --- |
-| 1068 | Presets: click Save my look once, as your way home. In DaylightUI set the shared health color to One color, green, power to One color, purple, and Cast bar fill style to One color, red. Give the accent another color. Click Save my look again, then its tile under My looks. | The example has a green health bar, a purple power bar and a red cast bar. Only the thin strip at the bottom has the accent. The bar on the tile is green too. | ADR-0208 | |
+| 1068 | Presets: click Save my look once, as your way home. In DaylightUI set the shared health color to One color, green, power to One color, purple, and Cast bar fill style to One color, red. Give the accent another color. Click Save my look again, then its tile under My looks. | The example has a green health bar, a purple power bar and a red cast bar. The accent shows only in what is not a bar, and in the three colors on the tile. The bar on the tile is green too. | ADR-0208 | |
 | 1069 | Change health, power and cast bar to class color, power type and Daylight gradient. Click the new look on Presets, then Use this look, and cast a spell. | Health is green, power purple and the cast bar red again. The line says that you use this look, without: with changes of yours. | ADR-0208 | |
 | 1070 | Click Undo on the Presets page. | Class color, power type and Daylight gradient are back. | ADR-0208 | |
 | 1071 | With Lustre's looks color health and power off, click Molten Forge, then Use this look. | Borders, accent and cast bar change. Health and power keep their colors, in the example too. | ADR-0208 | |
@@ -1343,6 +1343,101 @@ Rows 1137 to 1141, 5 rows, of 2027-01-01. Nothing of this was seen in the game.
 | 1139 | Open the options and look at the pages of Lustre, then of Sundry. | Overview is first. All others follow from A to Z. | ADR-0213 | |
 | 1140 | Click the dot beside Tooltips in DaylightUI's sidebar, say yes and reload. Open Lustre, Tooltips and press Turn them on. Say yes and reload again. | The page says that DaylightUI's tooltips are switched off. The button asks first and then offers the reload. After it the line is gone. | ADR-0153 | |
 | 1141 | Turn on Lustre's look on tooltips and point at a player outside a fight. Then set Strength to 30% and point again. | The class drawing stands behind the words, and is easier to see at 30%. | ADR-0153 | |
+
+#### A banner for achievements
+
+Rows 1142 to 1151, 10 rows, of 2027-01-01. Nothing of this was seen in the game.
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1142 | In Lustre, Banners and Scenes, set Settings for to Achievements. Press Preview at Achievements on the screen. | The page says that the banner is off and has a button to turn it on. The example plays all the same, at the top in the middle, for about six seconds. | ADR-0214 | |
+| 1143 | Press Preview at Five at once on the screen. | Three banners, one after another. The third says "and 2 more". | ADR-0214 | |
+| 1144 | Pick each of the six styles and preview it. Rune circle also at Size 1.5. | The icon, the name and the points can be read on each, and nothing is cut off by the edge of the screen. | ADR-0214 | |
+| 1145 | Turn the banner on. Unlock the frames, click the handle of Achievement banner and press Options. Pick another style and change Size. | The banner that stands on the screen changes with each click. Move it, lock, and preview: it plays at the new place. | ADR-0214 | |
+| 1146 | Complete a challenge of the Legacy window, if possible one for exploring a zone. | Our banner shows its icon, name and Legacy Points. The game's pop-up at the bottom does not show. Note the exact words of the small line. | ADR-0214 | |
+| 1147 | **Mouse.** Hold the mouse where the game's pop-ups appear while you complete a challenge. Wait for our banner to end, move the mouse away, and complete another one with the banner off. | The game's pop-up for the second one shows as always, at its usual height and not above a gap. | ADR-0214 | |
+| 1148 | Complete several challenges at once, if you can. | One banner after another, and the third counts the rest. The game's pop-ups for those that wait may show meanwhile. | ADR-0214 | |
+| 1149 | Preview the achievement banner, then at once preview Level up. | The achievement banner goes quickly and the level banner plays alone. | ADR-0214 | |
+| 1150 | **Fight.** Attack an easy hostile mob and preview the banner. | It plays, clicks go through it, and Lightning Bug stays quiet. | ADR-0214 | |
+| 1151 | Move the banner and save a Full preset. Turn the banner off, reset its place, type /reload, use the preset, and turn the banner on. | It stands where it was when you saved. The preset did not say that a frame is not there. | ADR-0214, ADR-0210 | |
+
+#### The example on Presets
+
+Rows 1152 to 1164, 13 rows, of 2027-01-01. Nothing of this was seen in the game.
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1152 | Open Lustre, Presets. Click your Full preset under My looks and compare the example with your player frame. | The same border round both bars. Health and power have their own textures and touch each other. The portrait is in the same ring at the left end, the circle goes round it as wide as on your frame, and the head steps out at the top. The cast bar is below, the arrow at the right. There is no strip of colors. | ADR-0215 | |
+| 1153 | Read the line under the example while the old preset is picked. | If a frame has a texture of its own: the look was saved without the bar textures of single frames, and to add them you use this look first, then click Save over. | ADR-0215 | |
+| 1154 | Click Use this look. Then click Save over under My looks, twice, as a Full preset. Pick that look again. | The line about what is missing is gone. At the top it says that you use this look, without "with changes of yours". | ADR-0215 | |
+| 1155 | In DaylightUI give your player health bar another texture. Go back to Presets, pick your look and click Use this look. | Your health and power bars have the saved textures again. | ADR-0215 | |
+| 1156 | Use Molten Forge, then click Undo. | With Molten Forge all bars have its ember texture, also those that had their own. Undo brings back each bar's own texture. | ADR-0215 | |
+| 1157 | Click every tile under Looks, twice round. Then make the options window as narrow as it goes. | The example changes with each click, the frame in it keeps its size, and your interface does not change. Nothing is cut or lies over other text. | ADR-0215 | |
+| 1158 | On the Portraits page change how far the 3D portrait steps out, and switch the circles between full and narrow. Save a new look and look at the example. | The head in the example steps out as far as on your frame, and the circle ends where it does there. | ADR-0215 | |
+| 1159 | On the Textures page give health, power and cast a different 3D look. Save a new look and pick its tile. | Each of the three bars in the example has its own 3D look. The bar on the tile has the texture of your health bar. | ADR-0215 | |
+| 1160 | Set the circle's color to the accent and save a look. Then pick another accent on the Color page and click the tile of the saved look. | The circle in the example has the accent the look was saved with, not the new one. | ADR-0215 | |
+| 1161 | Click the tile Plain DaylightUI and compare it with your frame after Use this look. Then click Undo. | Border and bars in the example look as they do on the frame after the click, with DaylightUI's own shaded bar. | ADR-0215 | |
+| 1162 | In DaylightUI pick "Lustre Ember (Tube)" as the health texture of the target frame only. Save a look on the Presets page. | The page says that a 3D look that is part of the name of one frame's texture could not be kept for that frame alone. | ADR-0215 | |
+| 1163 | Give your player health bar its own texture and use Frozen Crown. Switch DaylightUI's Unit Frames off and click Undo. Switch them on again and click Undo once more. | The first Undo says that the bar texture is not back yet. After the second one your health bar has its own texture again. | ADR-0215 | |
+| 1164 | On the Portraits page pick a ring and a circle, turn Stack looks on and save a look. Turn Stack looks off, then use that look. | Ring and circle show together again, in the example and on your frame. Undo turns Stack looks off again. | ADR-0215 | |
+
+#### The chat line about ApplyStyle
+
+Row 1165, 1 row, of 2027-01-01.
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1165 | With weather or festive decorations on and Polestar loaded, log in and play for five minutes. Then change the style of Polestar's guide window in Polestar's own options. | No line "only Daylight UI's own functions can be hooked" in the chat. Snow or garland on that window stays on its edge, and goes when the window has no background. | ADR-0117 | |
+
+#### The new tooltips
+
+Rows 1166 to 1208, 43 rows, of 2027-01-01. Nothing of this was seen in the game.
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1166 | Quit and start the game. Open Lustre, Tooltips. | The look is off. The example shows DaylightUI's own card. No error in Lightning Bug. | ADR-0216 | |
+| 1167 | Turn on "Lustre's look on tooltips". | The example changes: no line along the top, round corners, a picture behind the text. | ADR-0216 | |
+| 1168 | Click through all twelve tiles of "The example shows". | Each draws its own card. Nothing overlaps or is cut. | ADR-0216 | |
+| 1169 | Click the nine classes. | Each has its own picture, and all text is easy to read. | ADR-0216 | |
+| 1170 | Move "Strength" from 0 to 100%. | The picture behind the text goes from nothing to full strength. | ADR-0216 | |
+| 1171 | Press DaylightUI's Undo button. | Strength goes back one step. The look stays on. | ADR-0216 | |
+| 1172 | Click the name, a label, a value, the corner picture, the bar and the right half of the card in the example. | The page jumps to the rows of that part each time. | ADR-0216 | |
+| 1173 | Point at yourself, a friendly player, a creature, an item and a spell. | No colored line along the top. Four round corners without a gap or a square edge. | ADR-0216 | |
+| 1174 | Point at a player, and at once at an item in your bag, then at a mailbox. | No picture or portrait of the player is left. | ADR-0216 | |
+| 1175 | Move "Rounded corners" to 0, then to 24, and point at a small and a tall tooltip each time. | At 0 DaylightUI's cut corner is back. At 24 it is as round as the border allows, on small and tall cards. | ADR-0216 | |
+| 1176 | On the Borders page give the frames a thick border, then point at a player. | The picture ends at the border, and the corners are still clean. | ADR-0216 | |
+| 1177 | Turn "Colored line along the top" on, then off again. | The line comes back and ends where the corners begin, then goes. | ADR-0216 | |
+| 1178 | On DaylightUI's Tooltips page switch its cut corner on, then open Lustre's Tooltips page. | The cut corner stays. Our page says that DaylightUI's own switch decides. "Use Lustre's" brings the round corners back. | ADR-0216 | |
+| 1179 | Point at your own character and compare with your Player frame. | Health and power have the same texture, colors and empty part. | ADR-0216 | |
+| 1180 | Set the Player frame's health color to Daylight gradient, then to Accent color, and point at yourself each time. | The tooltip follows both times. | ADR-0216 | |
+| 1181 | Target one creature and point at another. Do it once with the Target frame on Class gradient. | The bar looks like the Target frame, in the color of the creature under the mouse. There is no power bar. | ADR-0216 | |
+| 1182 | Fight an easy hostile mob and keep the mouse on it. | The health bar goes down smoothly. No error. The corner picture may be missing in the fight, as in DaylightUI. | ADR-0216 | |
+| 1183 | Point at the dead mob. | The bar has the color of the dead. | ADR-0216 | |
+| 1184 | Point at a creature you need for a quest. | The quest's progress bar is DaylightUI's own, at its usual height. | ADR-0216 | |
+| 1185 | Set "Height of health and power" to 3x and point at a player. | Both bars are higher, cover no text, and there is only one bar at each place. | ADR-0216 | |
+| 1186 | Set "Corner picture of players" to "3D portrait" and point at a player nearby. | First the flat portrait, a moment later the 3D one. | ADR-0216 | |
+| 1187 | Look away, then point at the same player again. | The 3D portrait comes again. This is the most important step: nobody knows yet whether the game does it. | ADR-0216 | |
+| 1188 | Point at a player far away. | A flat picture. No empty or white square. | ADR-0216 | |
+| 1189 | Set "Corner picture of creatures" to "3D portrait" and move the mouse quickly over several creatures. | Never the face of the creature before. | ADR-0216 | |
+| 1190 | Turn on "Fade out world tooltips" in DaylightUI and look away from a player. | Picture, 3D portrait and round corners fade together with the card. | ADR-0216 | |
+| 1191 | Set "Size of the corner picture" to 2x and point at a player with a long name. | The picture is larger and the name moves aside. | ADR-0216 | |
+| 1192 | Point at an elite, and at a rare if you find one. | Its own portrait behind the text at the right, with a soft edge. The dragon on the top right corner, gold or silver. Tell us if the portrait is too blurry. | ADR-0216 | |
+| 1193 | Set "Size of the dragon" to 1.5 and point at an elite with a long name. | The tail is not over the words. The jaw may touch the end of the name. | ADR-0216 | |
+| 1194 | Point at an elite near the right edge of the screen. | Tell us if the wing is cut off and if that bothers you. | ADR-0216 | |
+| 1195 | Point at an ordinary creature. | No picture behind the text and no dragon. | ADR-0216 | |
+| 1196 | Set "Portrait behind creatures" to "Every creature" and point at an ordinary creature. | Its portrait behind the text, still without a dragon. | ADR-0216 | |
+| 1197 | Set "Which picture" to "Their portrait" and point at a player nearby. | The player's portrait behind the text. | ADR-0216 | |
+| 1198 | Turn on "Large icon on items and spells". Point at an item, hold Shift to compare, then point at a spell. | The thing's own icon, large, behind the text of each card. | ADR-0216 | |
+| 1199 | Point at a macro on your action bar that casts a spell. | Behind the text the same icon as in the corner of the card, or none. Never another one. | ADR-0216 | |
+| 1200 | Set "Color of the name" to "Your own color", pick one, and point at a player with two names. | Both words have your color. | ADR-0216 | |
+| 1201 | Turn on "Name in capitals" and point at a player and an item. | The player's name is in capitals. The item's name keeps its letters and its quality color. | ADR-0216 | |
+| 1202 | Pick your own color for labels, values and small text. | Each part changes on its own. Each reset arrow puts its part back. | ADR-0216 | |
+| 1203 | Turn Portraits off on DaylightUI's Tooltips page and open Lustre, Tooltips. | A line says so. "Turn on" brings them back. | ADR-0216 | |
+| 1204 | Set DaylightUI's tooltip style to Simple and move "Size of the corner picture" on our page. | The page says the look needs Rich. The example still shows the new size. | ADR-0216 | |
+| 1205 | Press "Use Rich". | The look is back on real tooltips. | ADR-0216 | |
+| 1206 | Press "Reset page". | All rows of the page are back at the start, and the look is off. | ADR-0216 | |
+| 1207 | Turn the look on. In a dungeon, point at your group, an elite and a boss. | Pictures as outside, or none. No error. Note what the boss shows. | ADR-0216 | |
+| 1208 | Turn the look off and point at a player. | DaylightUI's own tooltip at once: its line, its cut corner, its bars and colors. | ADR-0216 | |
 
 ## Session 19: Finish
 

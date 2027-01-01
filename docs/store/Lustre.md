@@ -44,7 +44,7 @@ Ten presets change colors, bars, borders and portraits together. Each one can be
 
 ## Tooltips with a picture
 
-The tooltip of a player shows the class. An elite gets a dragon.
+Portraits, also in 3D, bars like your unit frames and round corners. An elite gets a dragon.
 
 ## A cast bar for each school
 

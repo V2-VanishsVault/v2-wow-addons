@@ -301,6 +301,14 @@ Both are features of DaylightUI (owner, 2026-12-29). The owner wants new styles 
 - **How:** DaylightUI keeps deciding when a banner or scene plays, in what order, and where it sits. We change the art and the motion: our own frame on the same place, with DaylightUI's pieces hidden while ours play. Each banner and scene has its own style choice, and its preview.
 - **Decided:** the Announcer is this part of Lustre, not an AddOn of its own ([ADR-0142](../decisions/ADR-0142-the-announcer-is-lustres-banners.md)).
 
+**Achievements, built on 2027-01-01, not yet tried in the game** ([ADR-0214](../decisions/ADR-0214-a-banner-of-our-own-for-achievements.md)). Asked for by the owner: banners for achievements too, such as fully exploring a zone. On Forever they are the challenges of the Legacy window. DaylightUI has no banner for them, so this one is ours alone (`Banners/Achievements.lua`), off until it is turned on.
+
+- **It says** the game's own word for it with the name of the challenge's group, its name, its icon and its Legacy Points.
+- **Exploring:** the game's code names no kind of challenge for it. If there is one, it gets the banner like any other, and the group's name says so. We do not count areas ourselves.
+- **Several at once** come one after another. The third says "and 2 more" for the rest. It waits for every other banner, a flight's welcome, a film and the AFK screen. It plays in fights, like the others.
+- **The game's pop-up** is see-through only while ours shows the same challenge. Those that wait or are only counted keep theirs.
+- **Left out:** guild achievements, those another character has earned (the game shows none either, unless the achievement asks for it), and a click that opens the Legacy window, because opening it from an AddOn can block its buttons.
+
 ### Combat text with icons and new animations
 
 Asked for by the owner on 2026-12-29: an icon at each number for what caused it, and new animations, above all for critical hits. DaylightUI offers little here. The example is Mik's Scrolling Battle Text, read only as a source of ideas. Facts: [research 36](../research/36-combat-text.md).

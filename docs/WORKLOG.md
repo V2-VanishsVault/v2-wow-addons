@@ -4,13 +4,26 @@ A running record of where the work stands, newest first, so a paused session (hu
 
 ## 2027-01-01
 
+### Session 11: a banner for achievements, a true example on Presets
+
+- **Built, off at first:** a banner for each challenge the player completes, on the Banners and Scenes page ([ADR-0214](decisions/ADR-0214-a-banner-of-our-own-for-achievements.md), [the plan](plan/lustre.md)). Nothing of it was seen in the game.
+- **Read again by two agents:** eight findings, all real and fixed. The worst: a pop-up of the game's that came up under the mouse would have stayed there unseen until the next `/reload`.
+- **Not known:** whether Forever has challenges for exploring a whole zone, and what the game calls their group.
+- **Built: the example on Presets is the player's own unit frame with the look** ([ADR-0215](decisions/ADR-0215-the-presets-example-is-the-players-own-frame.md)). Looks now also hold the bar textures of single frames and Stack looks. Two reviews: 15 faults, 14 fixed. One in part: a 3D look in the name of one frame's texture is lost, and the page says so.
+- The owner has to use the old preset once and click Save over, so that it holds the new settings.
+- **Fixed: a line in the owner's chat, again and again: "only Daylight UI's own functions can be hooked, not ApplyStyle".** For snow and garlands on Polestar's window, `FrameArt/Sources.lua` asked DaylightUI for a hook on Polestar's table. DaylightUI refuses tables that are not its own, and we asked again each time. It is now a post-hook of the game's own kind, set once. The test stub refuses such tables too, and no other hook of ours is refused.
+- **Built: the new tooltips** ([ADR-0216](decisions/ADR-0216-the-tooltip-look-in-pieces.md), [the plan](plan/lustre-tooltips.md)). Read again by two agents: six findings, five confirmed and fixed. The sixth, a 3D portrait that may stay away on a second hover, is guarded against and needs the game. Sheet: `bun scripts/tooltip-card-sheet.ts`.
+- Open: on pages that mix DaylightUI's rows with "Undo the last change", that row may take back an older click than the last change. Found on the Tooltips page, where it is gone. Not checked on the other pages.
+- Open for the owner: whether presets should hold the tooltip settings too.
+- New test rows: 1142 to 1208.
+- Next: the owner tests rows 1142 to 1208.
+
 ### Session 10: three fixes from the owner's test
 
 - **Fixed: an error when a shape is picked, and again at each login.** The tip of an incoming heal has a mask of its own and still wears that of its leaning edge when DaylightUI asks for the cut. Our cut at both ends made four masks, and the client allows three. `Shapes.lua` now counts first, and with room for one cuts only the end the heal runs toward. The test stub raises the client's error at a fourth mask.
 - The sidebar lists the Overview first, then our pages by name, in Lustre and Sundry ([ADR-0213](decisions/ADR-0213-the-sidebar-lists-our-pages-by-name.md)).
 - The owner saw no change on tooltips because DaylightUI's Tooltips module was off. The Tooltips page now says so and has a button that calls DaylightUI's own switch.
 - The dot in DaylightUI's sidebar is the switch of a module, not a mark for changed settings. Our pages get none ([ADR-0196](decisions/ADR-0196-our-plugins-follow-daylightuis-conventions.md)).
-- Still being built, not in this version: a Presets example that looks like the real unit frame, and bar textures of single frames in saved looks.
 - New test rows: 1137 to 1141.
 - Next: the owner gets the new version, restarts the game and tests rows 1137 to 1141.
 

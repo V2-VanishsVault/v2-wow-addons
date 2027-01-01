@@ -49,8 +49,8 @@ Built with specs on 2027-01-01; nothing was seen in the game yet. An own preset 
 
 A page "Presets" right after the Overview.
 
-1. **Example**, pinned at the top: a window border, a health, a power and a cast bar, a portrait with its ring or circle, an arrow and a color strip, all in the look the player clicked last. Under it its name, one line of words, and three buttons: **Use this look**, **Undo**, **Save my look**.
-2. **Looks**: a tile for each look, with a small border, a bar and the three main colors. The bar of the player's own looks has their health color. A click shows the look in the example. It changes nothing else.
+1. **Example**, pinned at the top: the player's own unit frame in the look clicked last, with the cast bar under it and an arrow at the right. See [The example](#the-example). Under it its name, one line of words, and three buttons: **Use this look**, **Undo**, **Save my look**.
+2. **Looks**: a tile for each look, with a small border, a bar and the three main colors. The bar of the player's own looks has their health color and the texture of their health bar. A click shows the look in the example. It changes nothing else.
 3. **What a look changes**: a switch for each part, see below. A part that is off stays as it is.
 4. **My looks**: tiles of the player's own in two groups, Look only and Full presets. Name, Save over with the kind, Copy as text. Delete is at the top.
 5. **Bring in a look**: a box for a pasted text, and the button Add to my looks.
@@ -58,6 +58,23 @@ A page "Presets" right after the Overview.
 The three bars have the colors the look would give them. Where it leaves health, power or the cast bar alone (see The parts), the example shows the player's own colors of now, never the accent in their place.
 
 "Use this look" is the only button that changes the interface. The example is not the real interface; see "What is not doable".
+
+### The example
+
+It shows the real frame, from `Presets/Picture.lua` and the examples of the other pages:
+
+- The border of the look (style, metal, finish, color, gems, width) goes round the health and the power bar. They touch and fill it. Each bar has its own texture and 3D look, at the strength of the look.
+- DaylightUI's own border, its thickness and its bar textures are as they are once the look is in use (`Presets.General`). A power bar that is off or on its own is left out.
+- All that follows the accent has the accent of the look. With the part Colors off it is that of now.
+- The portrait stands over the left end, in a ring of the same border. Behind it is the circle, in it our ring or DaylightUI's thin line, and the player's own image. With `stackLooks` all of them show, else the one picked last.
+- With a 3D portrait it is the player's figure, which steps out as far as `portraitPop` says. Without one from the game it is the flat face.
+- The cast bar is a bar of its own, with its border and its texture, without a school.
+- What a look does not hold is that of the player's frame now: its size, its slant or its ends from the Shapes page, the portrait's kind and size, the width of the ring, and `stackLooks` in a look without it.
+- There is no strip with the accent's colors. It looked like one more bar. The tiles have the colors.
+
+Not drawn: the curve where the ring meets the bars, square and angled portraits (drawn round), the level badge, the name tab, the shadow, and texts.
+
+Nothing of it runs on each frame but the circle and the figure's fade, and both rest while the page is hidden. `bun scripts/presets-example-sheet.ts` draws it with the real Lua into `dist/sheets/presets-example.png`, with a stand-in for the figure.
 
 ### Words on the page
 
@@ -72,7 +89,7 @@ The three bars have the colors the look would give them. Where it leaves health,
 | Save | "Saved as My look 1. You can use it on all your characters." |
 | Delete | First click: "Click again to delete." |
 | Reset page | "Your looks were removed. Undo brings them back." After Undo: "Your looks are back." |
-| An old look without bar colors | "This look was saved without the colors of your health and power bars, so those stay as they are. To add the colors you have now, click Save over, under My looks." |
+| An old look without bar colors | "This look was saved without the colors of your health and power bars, so those stay as they are. To add them, use this look first, then click Save over under My looks." |
 | List full | "You have 30 looks. Delete one first." |
 | Copy | "Press Ctrl+C to copy" (Command on a Mac), as on the Portraits page |
 | Text brought in | "Added: Storm Night. Click it to see it." With unknown parts: "2 settings in it are not known here and were left out." |
@@ -127,7 +144,7 @@ Each part is a whole: with a look, every setting in this table gets a value. Wha
 | Cast and experience bars | on | `castBar.iconSize`, `iconShape`, `iconBorder`, `castSchool` | the places `UnitFrames:casts.fill`, `InfoPanel:xp.color` and, in own looks, `Nameplates:castFill` |
 | Health bars | on | none | the places `UnitFrames:colors.health`, each frame's `colorHealth`, `Nameplates:healthColor`, `Nameplates:friendly.healthColor` |
 | Power bars | on | none | the places `UnitFrames:colors.power`, each frame's `colorPower`, `Nameplates:powerColor` |
-| Bar texture | on | `finishStrength`, `finish`, `finishFor.<kind>` | `general.barTexture` |
+| Bar texture | on | `finishStrength`, `finish`, `finishFor.<kind>` | `general.barTexture`, and the textures of single frames: `<frame>.media.health` and `.power` (player, personal, target, targettarget, focus, pet, party, partyPet, raid), `<player, target, focus, party>Castbar.media.bar` |
 | Borders | on | `borderFor.<place>`, all of it, `borderColor`, `borderGems`, `borderMetal`, `borderFinish`, `borderGlow`, `borderShine`, `borderWidth`, and `borderFor.<place>.style` = `same` | `general.shellStyle`, `general.borderColor`, `gradientBorder` off; `heavyBorder` on and `borderPx` 8, only if the band is off or under 3 pixels |
 | Portraits | on | `circles.sparks`, `portraitPop`, `ring`, `ringColor`, `ringMetal`, `studs`, `studsColor`, `portraitLast`, own, elite and rare `Art`, `Color`, `Look`, `Metal`, and for the own class `design` and `gradient` | none |
 | Cursor | on | `cursor.around`: `on`, `look`, `color`; `cursor.trail`: `on`, `look`, `color` | none |
@@ -140,12 +157,23 @@ Each part is a whole: with a look, every setting in this table gets a value. Wha
 - **Own looks** always hold them, also when they are DaylightUI's default: the mode word, and the colors that mode uses. For the cast bar also the single colors and the class color switch of both sets, and the second gradient (target, focus, party) when it differs.
 - **Lustre's looks** leave health and power alone. The switch `presets.readyBars`, "Lustre's looks color health and power", off by default, lets them: it hides class colors and power type colors. They never touch a frame's own color or a nameplate.
 - **A switch that is off always wins**, for both kinds of looks.
-- **An own look without these values** is from before they were saved. It leaves those bars alone, and the page says so. Save over adds them.
-- **Not in a look yet:** a bar texture of one frame or nameplate (`<frame>.media.*`, `media.*`), raid frames' own colors, swing timer, combo points, class resources, quest, tooltip and meter bars, DaylightUI's gradient pairs and palette, and the colors of interrupted and locked casts. Each of them can be added to the list later with `keeps`.
+- **An own look without these values** is from before they were saved. It leaves those bars alone, and the page says so. Save over writes over the whole look, so the page says to use the look first.
+- **Not in a look yet:** the background textures of bars (`general.barBack`, `<frame>.media.*Back`), the bar textures of nameplates, raid frames' own colors, swing timer, combo points, class resources, quest, tooltip and meter bars, DaylightUI's gradient pairs and palette, and the colors of interrupted and locked casts. Each of them can be added to the list later with `keeps`.
+
+### Textures of single frames
+
+A frame's own texture hides `general.barTexture`.
+
+- **Own looks** save every one of them, also "general" (the texture of all bars). A 3D look in the name, "Lustre Ember (Tube)", goes into `finishFor.<kind>`, but only from the player's own frame, its cast bar and the party, and only while that kind is on "same". DaylightUI takes only the plain name from a plugin, and Lustre has 3D looks for kinds of bars, not for frames. So for other frames it is lost when a look is used, also after Undo. The page says so after Save and Undo.
+- **Lustre's looks** put all of them back to "general". Else the look's texture would stay hidden. Undo brings them back.
+- **An own look without them** is from before they were saved. It leaves them alone, and the page says so while a frame has one. Use the look, then Save over adds them.
+- **Save over while Unit Frames is off** keeps what the look had for everything that cannot be read, and the page says so. Undo of such a texture waits for another click.
+
+Seen on the real frame and not in a look, so taken from the player's settings: `portraitPopOn.*`, the circle's speed, brightness and width, `portraitRingWidth`, the color of DaylightUI's ring, `portraitLook`, `portraitShape`, `portrait`, `portraitScale`, the level badge, the border of a single frame (`<frame>.shell.*`), the name tab, and the shapes.
 
 Never touched by a look: positions, sizes, fonts, module switches, the Info Bar's on switch and items, Day and Night, weather, festive art, where the cast bar stands and what it tells, tooltips, combat settings, and who has a circle. A font needs a `/reload` for the game's own text (`Options/Registry.lua` 2651), so it is not part of one click.
 
-`stackLooks` also stays. While it is off, a ring and a circle cannot both show, so each look names one and sets `portraitLast` with it.
+`stackLooks` is saved with each own look, so a ring and a circle that showed together do so again. Lustre's ready looks and own looks from before it was saved leave it alone: each names a ring or a circle and sets `portraitLast` with it, so it is right with both.
 
 ## Settings
 
@@ -317,6 +345,8 @@ Copy a look with colors of its own from the page, paste it into the box, and com
 | `tests/stubs/wow.lua`, **shared** | A stub of `C_EncodingUtil` that gives back what went in, and can fail in each of the three ways |
 | `tests/stubs/presets.lua`, new | DaylightUI with every setting a look can change |
 | `tests/Lustre/presets_spec.lua`, `presets_text_spec.lua`, `presets_page_spec.lua`, new | See below |
+| `tests/Lustre/presets_single_spec.lua`, `presets_picture_spec.lua` | The textures of single frames; the example |
+| `scripts/presets-example-sheet.lua`, `.ts` | Draw the example as a picture |
 | `tests/Lustre/*_spec.lua` that find pages by number, **shared** | The new page moves the others by one |
 | `docs/plan/lustre.md`, `docs/next-test.md`, `docs/decisions/`, `store/`, `docs/WORKLOG.md`, **shared** | Fields, test rows, an ADR, the overview text |
 

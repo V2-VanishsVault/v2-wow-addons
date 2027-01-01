@@ -1,10 +1,113 @@
 # What to test next
 
-Everything since version 009846e: 300 steps, about seven hours if you do them all. The newest 5 stand right below. The 42 before them and the 44 from this morning have a list each after that. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+Everything since version 009846e: 354 steps, about eight hours if you do them all. The newest 67 stand right below. Those before them have a list each after that. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
 
-## Newest: the shape error, the sidebar, tooltips
+## Newest: tooltips, achievements, the Presets example, the chat line
 
-Ten minutes. Nothing of it was seen in the game yet. Quit the game fully and get the new version first, see "Before you start". You need not link again.
+Nothing of it was seen in the game yet. Quit the game fully and get the new version first, see "Before you start". You need not link again. Go in this order.
+
+| Order | What | Numbers |
+| --- | --- | --- |
+| 1 | The red chat line about ApplyStyle is gone | 1165 |
+| 2 | Your wish: the example on Presets looks like your frame. **Use your Full preset, then click Save over** | 1152, 1153, 1154 |
+| 3 | Your wish: the new tooltips, on the page | 1166 to 1172 |
+| 4 | The new tooltips, in the world. **Most important: the 3D portrait comes a second time** | 1173, 1174, 1179, 1181, 1186, 1187, 1192 |
+| 5 | Your wish: a banner for achievements | 1142, 1143, 1144, 1145 |
+| 6 | The tooltips in a fight | 1182, 1183 |
+| 7 | The rest, when you have time | all others |
+
+### The chat line
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1165 | With weather or festive decorations on and Polestar loaded, log in and play for five minutes. Then change the style of Polestar's guide window in Polestar's own options. | No line "only Daylight UI's own functions can be hooked" in the chat. Snow or garland on that window stays on its edge, and goes when the window has no background. | |
+
+### The example on Presets
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1152 | Open Lustre, Presets. Click your Full preset under My looks and compare the example with your player frame. | The same border round both bars. Health and power have their own textures and touch each other. The portrait is in the same ring at the left end, the circle goes round it as wide as on your frame, and the head steps out at the top. The cast bar is below, the arrow at the right. There is no strip of colors. | |
+| 1153 | Read the line under the example while the old preset is picked. | If a frame has a texture of its own: the look was saved without the bar textures of single frames, and to add them you use this look first, then click Save over. | |
+| 1154 | Click Use this look. Then click Save over under My looks, twice, as a Full preset. Pick that look again. | The line about what is missing is gone. At the top it says that you use this look, without "with changes of yours". | |
+| 1155 | In DaylightUI give your player health bar another texture. Go back to Presets, pick your look and click Use this look. | Your health and power bars have the saved textures again. | |
+| 1156 | Use Molten Forge, then click Undo. | With Molten Forge all bars have its ember texture, also those that had their own. Undo brings back each bar's own texture. | |
+| 1157 | Click every tile under Looks, twice round. Then make the options window as narrow as it goes. | The example changes with each click, the frame in it keeps its size, and your interface does not change. Nothing is cut or lies over other text. | |
+| 1158 | On the Portraits page change how far the 3D portrait steps out, and switch the circles between full and narrow. Save a new look and look at the example. | The head in the example steps out as far as on your frame, and the circle ends where it does there. | |
+| 1159 | On the Textures page give health, power and cast a different 3D look. Save a new look and pick its tile. | Each of the three bars in the example has its own 3D look. The bar on the tile has the texture of your health bar. | |
+| 1160 | Set the circle's color to the accent and save a look. Then pick another accent on the Color page and click the tile of the saved look. | The circle in the example has the accent the look was saved with, not the new one. | |
+| 1161 | Click the tile Plain DaylightUI and compare it with your frame after Use this look. Then click Undo. | Border and bars in the example look as they do on the frame after the click, with DaylightUI's own shaded bar. | |
+| 1162 | In DaylightUI pick "Lustre Ember (Tube)" as the health texture of the target frame only. Save a look on the Presets page. | The page says that a 3D look that is part of the name of one frame's texture could not be kept for that frame alone. | |
+| 1163 | Give your player health bar its own texture and use Frozen Crown. Switch DaylightUI's Unit Frames off and click Undo. Switch them on again and click Undo once more. | The first Undo says that the bar texture is not back yet. After the second one your health bar has its own texture again. | |
+| 1164 | On the Portraits page pick a ring and a circle, turn Stack looks on and save a look. Turn Stack looks off, then use that look. | Ring and circle show together again, in the example and on your frame. Undo turns Stack looks off again. | |
+
+### The new tooltips
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1166 | Quit and start the game. Open Lustre, Tooltips. | The look is off. The example shows DaylightUI's own card. No error in Lightning Bug. | |
+| 1167 | Turn on "Lustre's look on tooltips". | The example changes: no line along the top, round corners, a picture behind the text. | |
+| 1168 | Click through all twelve tiles of "The example shows". | Each draws its own card. Nothing overlaps or is cut. | |
+| 1169 | Click the nine classes. | Each has its own picture, and all text is easy to read. | |
+| 1170 | Move "Strength" from 0 to 100%. | The picture behind the text goes from nothing to full strength. | |
+| 1171 | Press DaylightUI's Undo button. | Strength goes back one step. The look stays on. | |
+| 1172 | Click the name, a label, a value, the corner picture, the bar and the right half of the card in the example. | The page jumps to the rows of that part each time. | |
+| 1173 | Point at yourself, a friendly player, a creature, an item and a spell. | No colored line along the top. Four round corners without a gap or a square edge. | |
+| 1174 | Point at a player, and at once at an item in your bag, then at a mailbox. | No picture or portrait of the player is left. | |
+| 1175 | Move "Rounded corners" to 0, then to 24, and point at a small and a tall tooltip each time. | At 0 DaylightUI's cut corner is back. At 24 it is as round as the border allows, on small and tall cards. | |
+| 1176 | On the Borders page give the frames a thick border, then point at a player. | The picture ends at the border, and the corners are still clean. | |
+| 1177 | Turn "Colored line along the top" on, then off again. | The line comes back and ends where the corners begin, then goes. | |
+| 1178 | On DaylightUI's Tooltips page switch its cut corner on, then open Lustre's Tooltips page. | The cut corner stays. Our page says that DaylightUI's own switch decides. "Use Lustre's" brings the round corners back. | |
+| 1179 | Point at your own character and compare with your Player frame. | Health and power have the same texture, colors and empty part. | |
+| 1180 | Set the Player frame's health color to Daylight gradient, then to Accent color, and point at yourself each time. | The tooltip follows both times. | |
+| 1181 | Target one creature and point at another. Do it once with the Target frame on Class gradient. | The bar looks like the Target frame, in the color of the creature under the mouse. There is no power bar. | |
+| 1182 | Fight an easy hostile mob and keep the mouse on it. | The health bar goes down smoothly. No error. The corner picture may be missing in the fight, as in DaylightUI. | |
+| 1183 | Point at the dead mob. | The bar has the color of the dead. | |
+| 1184 | Point at a creature you need for a quest. | The quest's progress bar is DaylightUI's own, at its usual height. | |
+| 1185 | Set "Height of health and power" to 3x and point at a player. | Both bars are higher, cover no text, and there is only one bar at each place. | |
+| 1186 | Set "Corner picture of players" to "3D portrait" and point at a player nearby. | First the flat portrait, a moment later the 3D one. | |
+| 1187 | Look away, then point at the same player again. | The 3D portrait comes again. This is the most important step: nobody knows yet whether the game does it. | |
+| 1188 | Point at a player far away. | A flat picture. No empty or white square. | |
+| 1189 | Set "Corner picture of creatures" to "3D portrait" and move the mouse quickly over several creatures. | Never the face of the creature before. | |
+| 1190 | Turn on "Fade out world tooltips" in DaylightUI and look away from a player. | Picture, 3D portrait and round corners fade together with the card. | |
+| 1191 | Set "Size of the corner picture" to 2x and point at a player with a long name. | The picture is larger and the name moves aside. | |
+| 1192 | Point at an elite, and at a rare if you find one. | Its own portrait behind the text at the right, with a soft edge. The dragon on the top right corner, gold or silver. Tell us if the portrait is too blurry. | |
+| 1193 | Set "Size of the dragon" to 1.5 and point at an elite with a long name. | The tail is not over the words. The jaw may touch the end of the name. | |
+| 1194 | Point at an elite near the right edge of the screen. | Tell us if the wing is cut off and if that bothers you. | |
+| 1195 | Point at an ordinary creature. | No picture behind the text and no dragon. | |
+| 1196 | Set "Portrait behind creatures" to "Every creature" and point at an ordinary creature. | Its portrait behind the text, still without a dragon. | |
+| 1197 | Set "Which picture" to "Their portrait" and point at a player nearby. | The player's portrait behind the text. | |
+| 1198 | Turn on "Large icon on items and spells". Point at an item, hold Shift to compare, then point at a spell. | The thing's own icon, large, behind the text of each card. | |
+| 1199 | Point at a macro on your action bar that casts a spell. | Behind the text the same icon as in the corner of the card, or none. Never another one. | |
+| 1200 | Set "Color of the name" to "Your own color", pick one, and point at a player with two names. | Both words have your color. | |
+| 1201 | Turn on "Name in capitals" and point at a player and an item. | The player's name is in capitals. The item's name keeps its letters and its quality color. | |
+| 1202 | Pick your own color for labels, values and small text. | Each part changes on its own. Each reset arrow puts its part back. | |
+| 1203 | Turn Portraits off on DaylightUI's Tooltips page and open Lustre, Tooltips. | A line says so. "Turn on" brings them back. | |
+| 1204 | Set DaylightUI's tooltip style to Simple and move "Size of the corner picture" on our page. | The page says the look needs Rich. The example still shows the new size. | |
+| 1205 | Press "Use Rich". | The look is back on real tooltips. | |
+| 1206 | Press "Reset page". | All rows of the page are back at the start, and the look is off. | |
+| 1207 | Turn the look on. In a dungeon, point at your group, an elite and a boss. | Pictures as outside, or none. No error. Note what the boss shows. | |
+| 1208 | Turn the look off and point at a player. | DaylightUI's own tooltip at once: its line, its cut corner, its bars and colors. | |
+
+### A banner for achievements
+
+Forever's achievements are the challenges of the Legacy window. Steps 1146 to 1148 need a real one, so they can wait until you complete one.
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1142 | In Lustre, Banners and Scenes, set Settings for to Achievements. Press Preview at Achievements on the screen. | The page says that the banner is off and has a button to turn it on. The example plays all the same, at the top in the middle, for about six seconds. | |
+| 1143 | Press Preview at Five at once on the screen. | Three banners, one after another. The third says "and 2 more". | |
+| 1144 | Pick each of the six styles and preview it. Rune circle also at Size 1.5. | The icon, the name and the points can be read on each, and nothing is cut off by the edge of the screen. | |
+| 1145 | Turn the banner on. Unlock the frames, click the handle of Achievement banner and press Options. Pick another style and change Size. | The banner that stands on the screen changes with each click. Move it, lock, and preview: it plays at the new place. | |
+| 1146 | Complete a challenge of the Legacy window, if possible one for exploring a zone. | Our banner shows its icon, name and Legacy Points. The game's pop-up at the bottom does not show. Note the exact words of the small line. | |
+| 1147 | **Mouse.** Hold the mouse where the game's pop-ups appear while you complete a challenge. Wait for our banner to end, move the mouse away, and complete another one with the banner off. | The game's pop-up for the second one shows as always, at its usual height and not above a gap. | |
+| 1148 | Complete several challenges at once, if you can. | One banner after another, and the third counts the rest. The game's pop-ups for those that wait may show meanwhile. | |
+| 1149 | Preview the achievement banner, then at once preview Level up. | The achievement banner goes quickly and the level banner plays alone. | |
+| 1150 | **Fight.** Attack an easy hostile mob and preview the banner. | It plays, clicks go through it, and Lightning Bug stays quiet. | |
+| 1151 | Move the banner and save a Full preset. Turn the banner off, reset its place, type /reload, use the preset, and turn the banner on. | It stands where it was when you saved. The preset did not say that a frame is not there. | |
+
+## Before that: the shape error and the sidebar
+
+Ten minutes. Nothing of it was seen in the game yet.
 
 | # | Do | You should see | Result |
 | --- | --- | --- | --- |
@@ -12,7 +115,6 @@ Ten minutes. Nothing of it was seen in the game yet. Quit the game fully and get
 | 1138 | **Second player.** With shaped ends on your frame, let a friend heal you while your health is nearly full. | The part of the heal that runs past your health ends inside the shape. No error. | |
 | 1139 | Open the options and look at the pages of Lustre, then of Sundry. | Overview is first. All others follow from A to Z. | |
 | 1140 | Click the dot beside Tooltips in DaylightUI's sidebar, say yes and reload. Open Lustre, Tooltips and press Turn them on. Say yes and reload again. | The page says that DaylightUI's tooltips are switched off. The button asks first and then offers the reload. After it the line is gone. | |
-| 1141 | Turn on Lustre's look on tooltips and point at a player outside a fight. Then set Strength to 30% and point again. | The class drawing stands behind the words, and is easier to see at 30%. | |
 
 ## Before that: presets with your layout, borders on the shapes, flight pictures
 
@@ -44,14 +146,13 @@ This comes from your message. Nothing of it was seen in the game yet, except you
 | 3 | Your wish: more messages, and a window to edit them | 1087, 1088, 1089 |
 | 4 | Your wish: your own looks keep the colors of health, power and cast bar | 1068, 1069, 1070 |
 | 5 | Your wish: Reset page on Presets removes your own looks, and Undo brings them back | 1074, 1075 |
-| 6 | The tooltip example follows every click | 1076, 1077, 1078, 1079 |
 | 7 | Leaning ends of nameplates | 1062, 1064, 1065 |
 | 8 | In a fight with an easy hostile mob | 1058, 1080, 1092, 1093 |
 | 9 | The rest of the shapes | 1052 to 1057, 1059, 1061 |
 | 10 | The rest of Presets, nameplates and the card | 1071, 1072, 1073, 1063, 1066, 1067, 1083, 1084, 1086, 1090, 1091 |
 | 11 | With a second player | 1085, 1094 |
 
-Older steps that changed with this: 863, 874, 1008, 1011, 1012, 1014 and 1015.
+Older steps that changed with this: 863, 1011, 1012, 1014 and 1015.
 
 ## What is new
 
@@ -63,7 +164,8 @@ Older steps that changed with this: 863, 874, 1008, 1011, 1012, 1014 and 1015.
 - **Arrows:** two more layouts, Ring and Pill.
 - **Flights:** paintings of 54 places you fly over, in an AddOn of their own, and a postcard when you land.
 - **Presets:** a whole look with one click. Your own can be saved as Look only or as a Full preset with your layout, named and shared.
-- **Tooltips:** class drawings, dragons on elites and large icons.
+- **Tooltips:** pictures and portraits, also in 3D, a dragon on the corner for elites, round corners, bars like your unit frames, and colors.
+- **Banners:** one for achievements too.
 - **Combat Text:** icons and animations on what happens to you.
 - **Info Bar:** other AddOns can add items.
 - **3D portraits:** the lower half of a figure that steps out of its frame is there again.
@@ -344,7 +446,7 @@ All of it is off at first, and it is still under review: say what you do not lik
 | 868 | Click the tile of the look you saved and give it a name with an umlaut. Log in with a character of another class and use it. | The look is under My looks with its name. If it has a class circle, the character gets one of its own class. | |
 | 869 | Click Save my look once more, click the tile of this new look, then Show the text, and copy it. Double-click Delete fast and wait 3 seconds. Then click Delete, wait a second and click again. Paste the text under Bring in a look and add it. Then paste it again with the last letters missing. | The fast double click deletes nothing: the words turn amber, Click again to delete, and go back. The two slow clicks delete. Then: Added, and the tile is back. At the end: This is not a look from Lustre, or a part of it is missing. No error. | |
 | 1007 | Cast Bar page: turn on Look by school, give Fire a color, and set the spell icon to 150% and Circle. Save that as your look. Use Molten Forge, click Undo, use Molten Forge again, then your look. At the end use the look from step 862. | Molten Forge puts the cast bar back to normal. Undo, and later your look, bring yours back. At the end all is as before this part. | |
-| 1068 | Presets: click Save my look once, as your way home. In DaylightUI set the shared health color to One color, green, power to One color, purple, and Cast bar fill style to One color, red. Give the accent another color. Click Save my look again, then its tile under My looks. | The example has a green health bar, a purple power bar and a red cast bar. Only the thin strip at the bottom has the accent. The bar on the tile is green too. | |
+| 1068 | Presets: click Save my look once, as your way home. In DaylightUI set the shared health color to One color, green, power to One color, purple, and Cast bar fill style to One color, red. Give the accent another color. Click Save my look again, then its tile under My looks. | The example has a green health bar, a purple power bar and a red cast bar. The accent shows only in what is not a bar, and in the three colors on the tile. The bar on the tile is green too. | |
 | 1069 | Change health, power and cast bar to class color, power type and Daylight gradient. Click the new look on Presets, then Use this look, and cast a spell. | Health is green, power purple and the cast bar red again. The line says that you use this look, without: with changes of yours. | |
 | 1070 | Click Undo on the Presets page. | Class color, power type and Daylight gradient are back. | |
 | 1071 | With Lustre's looks color health and power off, click Molten Forge, then Use this look. | Borders, accent and cast bar change. Health and power keep their colors, in the example too. | |
@@ -374,21 +476,10 @@ All of it is off at first, and it is still under review: say what you do not lik
 
 ### Lustre: Tooltips
 
+Steps 1166 to 1208 at the top take the place of the older steps about tooltips. This one stays.
+
 | # | Do | You should see | Result |
 | --- | --- | --- | --- |
-| 870 | Quit and start the game. Open Lustre, Tooltips. Change nothing yet and point at a player. | Everything on the page is off. The example is DaylightUI's card without a picture, and the real tooltip looks as before. | |
-| 871 | Turn on 'Lustre's look on tooltips'. Click all nine classes under 'Class in the example'. Then try the three colors and Strength 10 and 30. | Each class has its own drawing at the right of the card (the circles stand in for now). Color and strength change at once, and all text stays easy to read. | |
-| 872 | Point at yourself and at another player. Then move at once to an item in your bag and to a mailbox. | Players have the drawing of their class behind the text, with soft edges. Nothing of it is left on the item or the mailbox. | |
-| 873 | Point at an elite, then at a normal creature, and at a rare or a boss if you find one. | A gold dragon on the elite, nothing on the normal creature, silver on a rare, red on a boss. | |
-| 874 | Turn on 'Large icon on items and spells'. Point at an item, hold Shift to compare it, then point at a spell. | The example changes to an item. Each real card has its own icon, large and faint, at the right. Names and numbers are easy to read. | |
-| 875 | Fight an easy hostile mob. During the fight point at the mob, at yourself and at a spell. | No error in Lightning Bug. Your own card has its drawing as outside a fight. | |
-| 876 | Set DaylightUI's tooltip style to Simple and open Lustre's Tooltips page. Press 'Use Rich', then point at a player. | The page says that the look needs the style Rich. After the click the line is gone and the drawing is back. | |
-| 877 | On the Borders page give the frames a thick border and point at a player. Then press Undo there, go back to Tooltips and turn Lustre's look off. | The drawing ends inside the border and the cut corner is clean. After turning it off, the next tooltip is DaylightUI's own. | |
-| 1008 | Look at the Tooltips page while the look is still off from step 877. | The settings below are faint, and a bright line says that the look is off. The two rows that pick what the example shows still work. | |
-| 1076 | Tooltips page: turn Lustre's look on tooltips on. Click several classes, colors and strengths. | The example changes with every click, while the page stays open. | |
-| 1077 | Turn Dragon on elites, rares and bosses on, then Large icon on items and spells. | The example changes to an elite with the dragon, then to an item with its large icon. | |
-| 1078 | Click each tile of The example shows: Player, Elite, Rare, Boss, Item, Spell. | The example is that kind of card each time, at its own width, with the picture in the right place. | |
-| 1079 | Turn Large icon off, click Item, then a tile under Strength. | The example goes to a card that has a picture, and shows the new strength. | |
 | 1080 | **Fight.** With the page open let an easy hostile mob attack you. Turn the look off and on in the fight, then end the fight. | The page says that it waits for the end of the fight. After it the example is there again with its picture. | |
 
 ### Lustre: Combat Text
