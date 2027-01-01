@@ -522,9 +522,13 @@ Methods.FontString = {
     SetJustifyV = function(self, j)
         self._justifyV = j
     end,
-    SetWordWrap = function() end,
+    SetWordWrap = function(self, on)
+        self._oneLine = on == false
+    end,
     SetNonSpaceWrap = function() end,
-    SetMaxLines = function() end,
+    SetMaxLines = function(self, lines)
+        self._maxLines = lines
+    end,
     SetSpacing = function(self, spacing)
         self._spacing = spacing
     end,
@@ -549,13 +553,26 @@ Methods.FontString = {
         if Stubs.isSecret(self._text) then
             error("secret value: measuring a FontString that shows a secret is not allowed", 2)
         end
+        -- No wider than the width it was given, as in the game.
+        local width, room = #(tostring(self._text or "")) * 6, self._width or 0
+        return room > 0 and math.min(width, room) or width
+    end,
+    GetUnboundedStringWidth = function(self)
+        if Stubs.isSecret(self._text) then
+            error("secret value: measuring a FontString that shows a secret is not allowed", 2)
+        end
         return #(tostring(self._text or "")) * 6
     end,
     GetStringHeight = function(self)
         if Stubs.isSecret(self._text) then
             error("secret value: measuring a FontString that shows a secret is not allowed", 2)
         end
-        return 12
+        -- 12 a line. Lines are counted only for a text that was given a width and a most of lines.
+        local room, most = self._width or 0, self._maxLines or 0
+        if self._oneLine or room <= 0 or most <= 0 then
+            return 12
+        end
+        return 12 * math.max(1, math.min(most, math.ceil(#(tostring(self._text or "")) * 6 / room)))
     end,
     IsAnchoringSecret = function(self)
         return Stubs.isSecret(self._text)

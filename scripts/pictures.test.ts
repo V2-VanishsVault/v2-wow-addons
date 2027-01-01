@@ -2,7 +2,8 @@
  * Tests for Lustre's pictures: scripts/border-textures.ts, glass-textures.ts, metal-textures.ts,
  * ring-textures.ts, stud-textures.ts, ornament-textures.ts, and the pinned files (pinned-textures.ts).
  * Which ones ship, what each kind may hold, and that nothing is cut off or drawn over the portrait.
- * The bar textures have tests of their own (bar-textures.test.ts).
+ * The bar textures have tests of their own (bar-textures.test.ts), and so has the Info Bar's art
+ * (info-bar-art.test.ts).
  */
 import { describe, expect, test } from "bun:test";
 import { names as arrowNames } from "../tools/lustre-arrows/build.ts";
@@ -58,7 +59,7 @@ describe("the list", () => {
   test("is in file-name order, no name twice", () => {
     const names = PICTURES.map((p) => p.name);
     expect(names).toEqual([...new Set(names)].sort());
-    expect(names.length).toBe(76 + 3 + 11 + 72 + 129 + 14 + 4 + 4 + 6);
+    expect(names.length).toBe(76 + 3 + 11 + 72 + 129 + 14 + 4 + 4 + 6 + 166 + 2);
   });
 
   test("the names the Lua builds exist", () => {

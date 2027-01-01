@@ -1,11 +1,12 @@
 ## Interface: 16001
 ## Title: Lustre (DaylightUI Plugin)
-## Notes: Textures, fonts, animations, V2 Color Palette swatches, V2 gradients, borders, portrait art and arrows for DaylightUI.
+## Notes: Textures, fonts, animations, V2 Color Palette swatches, V2 gradients, borders, portrait art, arrows and info bars for DaylightUI.
 ## Author: DreamScape Visionery, LLC
 ## Category: DaylightUI Plugins
 ## Group: Lustre
 ## IconTexture: Interface\AddOns\Lustre\Media\icon.png
 ## Dependencies: DaylightUI
+## SavedVariables: LustreLedgerDB
 # x-release-please-start-version
 ## Version: 0.0.0
 # x-release-please-end
@@ -54,6 +55,37 @@ NavArrows.lua
 ArrowPage.lua
 ExampleColors.lua
 TexturePage.lua
+# The Info Bar (docs/plan/info-bar.md): what it stands on, one file for each item, then its page.
+InfoBar\Helpers.lua
+InfoBar\Prices.lua
+InfoBar\Characters.lua
+InfoBar\Settings.lua
+InfoBar\Layout.lua
+InfoBar\Icons.lua
+InfoBar\Looks.lua
+InfoBar\Tip.lua
+InfoBar\Items.lua
+InfoBar\View.lua
+InfoBar\Bars.lua
+InfoBar\Drag.lua
+InfoBar\Recipes.lua
+InfoBar\Ledger.lua
+InfoBar\Items\Currency.lua
+InfoBar\Items\Durability.lua
+InfoBar\Items\Professions.lua
+InfoBar\Items\Skills.lua
+InfoBar\Items\Performance.lua
+InfoBar\Items\Stats.lua
+InfoBar\Items\Social.lua
+InfoBar\Items\Loot.lua
+InfoBar\Items\Location.lua
+InfoBar\Items\Bags.lua
+InfoBar\Items\Speed.lua
+InfoBar\Items\Hearthstone.lua
+InfoBar\Items\Mail.lua
+InfoBar\Items\Clock.lua
+InfoBar\Items\LightningBug.lua
+InfoBar\Page.lua
 Animations\BarMotions.lua
 Animations\WindowMotions.lua
 Animations\Glows.lua

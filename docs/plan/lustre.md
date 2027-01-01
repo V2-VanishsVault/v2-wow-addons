@@ -215,8 +215,61 @@ The panel shows the 30 families, white and black, five shades of the chosen fami
 
 | Plugin | Idea | State |
 | --- | --- | --- |
-| Announcer | Notices for level up, a new zone and reputation. DaylightUI's QoL module has its own, and DaylightAurora's Presence also replaces them, so the player needs one clear choice of who shows them | Not started |
+| Banner styles | New looks and animations for DaylightUI's notices of a level, a new zone and reputation. Once planned as the Announcer, an AddOn of its own ([ADR-0142](../decisions/ADR-0142-the-announcer-is-lustres-banners.md)). DaylightAurora's Presence also replaces them, so the player needs one clear choice of who shows them. See "Banners and scenes" below | Not started |
 
 ## Lightning Bug
 
 With DaylightUI 1.18 or later loaded, the window uses `DaylightUI.API` (skin, text, buttons, close, scroll, colors, accent). Otherwise, or when any call fails while the window is built, it is the plain window. DaylightUI is not named in the `.toc`: it is looked up when the window first opens, so Lightning Bug still loads first (ADR-0105). Error capture never touches it. Behavior (Copy, Escape, Report, the BugGrabber notice, the list) does not change.
+
+## Next: realistic bar textures (owner, 2026-12-29)
+
+The owner wants the realistic approach of the Info Bar's looks for the bar textures too, as far as DaylightUI allows. Not started; it comes after the Info Bar.
+
+- **What DaylightUI does:** it takes one picture for a bar, stretches it over the whole bar and never repeats it, then tints it with the bar's color (ADR-0110). So repeats are no problem there, and the picture has to be gray: its light and dark parts show, the color stays the bar's (class, health, power).
+- **What we make:** gray versions from the pictures in `tools/info-bar-art/`, such as stone, brushed metal, wood, leather, scales, fur, marble and silk, at no further cost. Wider than today's 512 x 64, because a large unit frame stretches them. Light enough that the bar's color stays clear.
+- **What does not work:** full color, like green smoke on a health bar. The tint would discolor it, and a picture in its own colors would hide what the bar's color says.
+- **To decide with the owner after seeing them:** which of today's drawn textures the realistic ones replace, and which stay beside them. Names follow the rule: no "Daylight", "Vault" or "Bar".
+
+## Later: weather, festive decorations, banners and scenes (owner, 2026-12-29)
+
+Three ideas, none started, no order decided. Each gets its own plan and ADR.
+
+### Weather on the frames
+
+The weather of the zone touches the frames: snow settles on them, rain runs down, frost, sand and fog. The owner's example is Skycoat ([CurseForge](https://www.curseforge.com/wow/addons/skycoat)), read only as a source of ideas. By its listing it covers the game's own frames and some of another AddOn, not DaylightUI's.
+
+- **What the owner likes** (a picture of Skycoat, 2026-12-29): snow lies on the top edge and follows the frame's outline, also round the portrait, with soft uneven heaps; frost along the rim; icicles of different lengths under the bottom edge; flakes drift past in front. Names and bars stay readable. We draw our own art for this, never Skycoat's.
+- **What the video shows** ([Skycoat, one minute](https://www.youtube.com/watch?v=-lB8CHbzl98), seen 2026-12-29):
+  - Snow lies on the player's frame, on the action bars with every button and both end caps, on the round minimap, on the quest list's headings, and on the left and right of upright bars. Icicles hang under them.
+  - Rain has short streaks on and in front of the minimap and the quest list's headings, with drops hanging from their lower edges. The sheen makes them look wet.
+  - Indoors, by a fire, the snow melts off within seconds. Back outside it settles again.
+  - Its settings have a switch for each kind of frame (player, target, action bars, experience bar, minimap, quest list, chat), a page for the weather effects, and a page of demos.
+- **What we want beyond it:** every kind of frame of DaylightUI, our Info Bar, and Lustre's own rings and dragons, each with a snow cap that fits.
+- **What that asks of us:** edge pieces for straight sides that vary, so they do not repeat, and round pieces for each portrait shape and ring size Lustre and DaylightUI offer. Snow grows with time and intensity, and melts indoors.
+- **The game tells us:** `C_Weather.GetCurrentWeather()` gives `type` (`Clear`, `Rain`, `Snow`, `Sandstorm`, `Miscellaneous`) and `intensity`, with the event `WEATHER_CHANGED`. `IsIndoors()` tells when to let it melt or dry. In Blizzard's API documentation for build 71427; not tried in the game.
+- **It does not tell:** fog, wind, heat or cold. Those would be our guess from the zone. How `intensity` is scaled is unknown: a probe in the game comes first.
+- **Which frames:** "any frame on the screen" means every kind DaylightUI hands out through `API.On("FrameMade")` and `API.Attach`: unit, party and raid frames, nameplates, cast bars, action buttons, chat, tooltips, windows, bags and more, plus our Info Bar. Frames of the game or other AddOns only where drawing on them is safe (`IsForbidden`, no taint).
+- **Rules:** moving parts run as the game's own animations, not as code each frame. Each kind of frame has its switch, and there is one for less in combat. Text stays readable. A preview button shows each weather. It respects the motion settings.
+
+### Festive decorations
+
+Lights and holly for Winter Veil, and the like for the other holidays of the year.
+
+- **The game's calendar** lists the holidays (`C_Calendar.GetDayEvent`, `calendarType` and the start and end times). Titles are translated, so we match by event id; the ids on Forever have to be collected. In dungeons and raids the answers can be secret: read at login and once a day, and keep the result.
+- **Choices:** by itself during the holiday, always, or never; which holidays; which frames. A preview for each holiday, so that it can be seen and tested all year.
+- Art of our own, in the realistic manner of the Info Bar's looks. Lights that twinkle use the same animation rules as the weather.
+
+### Banners and scenes
+
+Both are features of DaylightUI (owner, 2026-12-29). The owner wants new styles and animations for them, and the scenes raised, because they show behind everything. Read in DaylightUI 3.5's Quality of Life module; nothing tried in the game.
+
+- **Banners** are the texts that pop up at the top: level up (`LevelUp.lua`), a new zone (`ZoneTitle.lua`) and reputation (`RepBanner.lua`). Each is a frame of its own with a line, a glow and texts, at the `HIGH` strata.
+- **Scenes** are the pictures along the bottom: fishing, forge, brewing, workshop and sewing (one frame, `DaylightUIFishScene`), and the campfire (`DaylightUICampfire`). Last light, the shade at death, is built the same way.
+- **Raising the scenes: possible.** They are plain, full-screen frames that take no clicks, put at the `BACKGROUND` strata (the game's word for a layer, like `z-index`) on level 0. We set a higher strata after DaylightUI makes the frame. A choice: behind everything (as now), above the bars, above all but windows. Text and buttons under a raised scene get harder to read, so a strength slider goes with it. Last light stays low: raised, it would darken the whole interface.
+- **New styles: possible, with a risk.** DaylightUI promises no calls for these two (no kind in `me.Paint`). We would use `me.Hook` and `me.Wrap` on the module's own tables, which its guide allows but which can break with any update. So: check that each piece is there, fall back to DaylightUI's look, and test after each of its updates. Ask its author for a promised call.
+- **How:** DaylightUI keeps deciding when a banner or scene plays, in what order, and where it sits. We change the art and the motion: our own frame on the same place, with DaylightUI's pieces hidden while ours play. Each banner and scene has its own style choice, and its preview.
+- **Decided:** the Announcer is this part of Lustre, not an AddOn of its own ([ADR-0142](../decisions/ADR-0142-the-announcer-is-lustres-banners.md)).
+
+### What weather and festive decorations share
+
+One layer that hangs art on frames (edges, top, corners, behind), knows each frame's size and shape, and takes it off again. Build that first, once, then both are art and rules on top of it. Banners and scenes do not need it, so they can come before or after. The realistic pictures are made as those of the Info Bar were (`tools/info-bar-art/`).

@@ -1,0 +1,88 @@
+{
+  "warlock": {
+    "prompt": "Photorealistic extreme macro photograph, an evenly lit surface filling the whole frame edge to edge: dark charcoal reptile skin with fine irregular overlapping scales, wisps of glowing acid green smoke and deep violet smoke drifting low across it, some areas thick with smoke and some bare scales. Dark and moody overall, low brightness, rich detail. Organic variation from left to right, nothing repeats, no focal point, no vignette, no text, no frame, no border, flat straight-on view."
+  },
+  "mage": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: ancient deep midnight blue polished stone with subtle mineral grain and faint silver dust, carved with flowing invented lunar script, thin curling crescent-like glyphs of an unknown made-up alphabet, engraved lines glowing softly in pale moonlight blue, glyphs of different sizes scattered loosely and partly worn away. Dark overall, low brightness. Organic variation from left to right, nothing repeats, no real letters, no focal point, no vignette, no frame, no border."
+  },
+  "hunter": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: rough dark gray stone with thick furry animal hides laid over it, brown bear fur and gray wolf fur with soft long hairs and ragged leather edges, bare rough stone showing between the hides in several places. Dark, warm, low brightness, soft side light. Organic variation from left to right, nothing repeats, no animal heads, no claws, no focal point, no vignette, no text, no frame, no border."
+  },
+  "druid": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: one continuous piece of dark weathered old wood with long flowing horizontal grain and knots, patches of lush green moss and tiny ferns and small leaves growing over it, a few thin roots. Dark forest shade, low brightness, damp. Organic variation from left to right, nothing repeats, no planks, no joints, no vertical lines, no focal point, no vignette, no text, no frame, no border."
+  },
+  "paladin": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: very dark brown and black marble with natural flowing veins of real aged gold leaf, some thick and cracked, some hair thin, warm candle light glowing softly on the gold. Dark overall, low brightness. Organic variation from left to right, nothing repeats, no tiles, no joints, no focal point, no vignette, no text, no frame, no border."
+  },
+  "shaman": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: wet storm-dark slate stone with natural cracks, electric blue lightning glowing inside some of the cracks and branching finely, rain water film and droplets on the stone. Dark overall, low brightness. Organic variation from left to right, nothing repeats, no tiles, no focal point, no vignette, no text, no frame, no border."
+  },
+  "rock": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: natural rough gray rock face, layered granite with small fissures, mineral flecks and a little lichen, soft side light. Dark, low brightness. Organic variation from left to right, nothing repeats, no tiles, no bricks, no focal point, no vignette, no text, no frame, no border."
+  },
+  "metal": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: one continuous sheet of dark gunmetal, brushed horizontally, with subtle patina, faint heat tint in blue and bronze, fine scratches and soft reflections. Dark, low brightness. Organic variation from left to right, nothing repeats, no rivets, no seams, no panels, no focal point, no vignette, no text, no frame, no border."
+  },
+  "wood": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: one continuous piece of rich dark walnut wood, oiled, with long flowing figured horizontal grain, burl swirls and a few knots, soft satin sheen. Dark, warm, low brightness. Organic variation from left to right, nothing repeats, no planks, no joints, no vertical lines, no focal point, no vignette, no text, no frame, no border."
+  },
+  "glass": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view filling the whole frame edge to edge: thick dark smoked glass with a slight blue green tint, gentle hand-made ripples, tiny trapped air bubbles, soft broad blurred reflections and faint caustic light flowing through it. Dark, low brightness. Organic variation from left to right, nothing repeats, no panes, no joints, no hard diagonal stripes, no focal point, no vignette, no text, no frame, no border."
+  },
+  "warrior2": {
+    "prompt": "Photorealistic photograph, flat straight-on view of a surface filling the whole frame edge to edge: one continuous sheet of battered dark steel from a warrior's shield, bright silver sword gouges and long deep scratches catching the light, hammered dents, and bold broad brush strokes of deep crimson war paint, chipped and worn. Strong contrast between steel, silver cuts and crimson, dark overall. Organic variation from left to right, nothing repeats, no rivets, no seams, no panels, no focal point, no vignette, no text, no symbols, no frame, no border."
+  },
+  "rogue2": {
+    "prompt": "Photorealistic photograph, flat straight-on view of a surface filling the whole frame edge to edge: worn black and dark plum leather with strong visible grain, long clean dagger slashes showing lighter raw leather inside, a thin film of glossy toxic green poison running and beading in some of the cuts and creases, soft wisps of dark shadow smoke curling over the leather, cold light from the side. Dark overall with clear contrast. Organic variation from left to right, nothing repeats, no stitches, no studs, no seams, no focal point, no vignette, no text, no frame, no border."
+  },
+  "priest2": {
+    "prompt": "Photorealistic photograph, flat straight-on view filling the whole frame edge to edge: many fine flowing folds of silver gray silk running mostly horizontally, passing back and forth between warm golden holy light shining through the cloth and deep violet shadow with thin dark mist, tiny glowing motes of light. Medium dark overall, never bright white, elegant. Organic variation from left to right, nothing repeats, no embroidery, no focal point, no vignette, no text, no frame, no border."
+  },
+  "mage2": {
+    "reference": "mage",
+    "prompt": "Another stretch of the very same surface as the reference photograph, as if the camera moved further along it: same midnight blue stone, same engraving width, same lighting and darkness, but entirely different invented lunar glyphs, none copied from the reference, glowing slightly brighter in pale moonlight blue. No real letters or numbers. Photorealistic, flat straight-on view, fills the frame edge to edge, no border, no vignette."
+  },
+  "hunter2": {
+    "reference": "hunter",
+    "prompt": "Another stretch of the very same surface as the reference photograph, as if the camera moved further along it: same dark stone, same brown bear fur and gray wolf fur hides, same scale, lighting and darkness, but a completely different arrangement of hides, with a little more bare stone. Photorealistic, flat straight-on view, fills the frame edge to edge, no animal heads, no text, no border, no vignette."
+  },
+  "druid2": {
+    "reference": "druid",
+    "prompt": "Another stretch of the very same surface as the reference photograph, as if the camera moved further along it: same weathered wood with horizontal grain, same moss, ferns and thin roots, same scale, lighting and darkness, but a completely different arrangement. Photorealistic, flat straight-on view, fills the frame edge to edge, no text, no border, no vignette."
+  },
+  "wood2": {
+    "reference": "wood",
+    "prompt": "Another stretch of the very same walnut board as the reference photograph, as if the camera moved further along it: same rich dark wood, same scale, lighting and darkness, but a completely different flow of the grain and different knots. Photorealistic, flat straight-on view, fills the frame edge to edge, no joints, no text, no border, no vignette."
+  },
+  "mage3": {
+    "reference": "mage2",
+    "prompt": "Another stretch of the very same surface as the reference photograph, as if the camera moved further along it: same midnight blue stone, same lighting, two loose rows of small engraved invented lunar glyphs of similar size, but entirely different glyphs, none copied from the reference, glowing clearly in pale moonlight blue with a soft halo. No real letters or numbers. Photorealistic, flat straight-on view, fills the frame edge to edge, no border, no vignette."
+  },
+  "rock3": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: natural rough gray rock face, weathered granite with one long wandering crack, crumbled ledges, coarse mineral grains and small patches of pale lichen, soft side light from the upper left. Dark, low brightness. Organic variation from left to right, nothing repeats, no tiles, no bricks, no focal point, no vignette, no text, no frame, no border."
+  },
+  "metal3": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: one continuous sheet of dark gunmetal, brushed horizontally, crossed by a few long curved scratches, small dark patina clouds, a faint violet and straw colored heat tint near one side, soft reflections. Dark, low brightness. Organic variation from left to right, nothing repeats, no rivets, no seams, no panels, no focal point, no vignette, no text, no frame, no border."
+  },
+  "glass3": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view filling the whole frame edge to edge: thick dark smoked glass with a slight blue green tint, long flowing swirls and folds left by the glass maker, streams of tiny trapped air bubbles, thin crisp highlights along the ripples and faint caustic light. Dark, low brightness. Organic variation from left to right, nothing repeats, no panes, no joints, no hard diagonal stripes, no focal point, no vignette, no text, no frame, no border."
+  },
+  "warrior4": {
+    "prompt": "Photorealistic photograph, flat straight-on view of a surface filling the whole frame edge to edge: one continuous sheet of battered dark steel from a warrior's shield, long crossing silver sword cuts, small deep dents, darkened soot stains, and deep crimson war paint smeared in long horizontal finger strokes and splashes, chipped and worn. Strong contrast between steel, silver cuts and crimson, dark overall. Organic variation from left to right, nothing repeats, no rivets, no seams, no panels, no focal point, no vignette, no text, no symbols, no frame, no border."
+  },
+  "paladin3": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: very dark brown and black marble crossed by long thin branching veins of real aged gold leaf that run mostly horizontally, a few broad flaked patches of cracked gold, warm candle light glowing softly on the gold. Dark overall, low brightness. Organic variation from left to right, nothing repeats, no tiles, no joints, no focal point, no vignette, no text, no frame, no border."
+  },
+  "priest4": {
+    "prompt": "Photorealistic photograph, flat straight-on view filling the whole frame edge to edge: silver gray silk in long slow diagonal waves and a few tight gathered pleats, deep violet shadow in the hollows, warm golden holy light glowing through the cloth in narrow streaks, thin dark mist, a few tiny motes of light. Medium dark overall, never bright white, elegant. Organic variation from left to right, nothing repeats, no embroidery, no focal point, no vignette, no text, no frame, no border."
+  },
+  "shaman3": {
+    "prompt": "Photorealistic macro photograph, flat straight-on view of a surface filling the whole frame edge to edge: wet storm-dark slate stone in thin broken layers, a few electric blue lightning bolts creeping horizontally through the cracks with fine side branches, long calm stretches of bare wet stone between them, rain droplets. Dark overall, low brightness. Organic variation from left to right, nothing repeats, no tiles, no focal point, no vignette, no text, no frame, no border."
+  },
+  "rogue4": {
+    "prompt": "Photorealistic photograph, flat straight-on view of a surface filling the whole frame edge to edge: worn black and dark plum leather with strong visible grain, long natural creases and scuffs, a few dagger slashes at different angles showing lighter raw leather inside, small beads and thin runs of glossy toxic green poison, wide soft veils of dark shadow smoke, cold light from the side. Dark overall with clear contrast. Organic variation from left to right, nothing repeats, no stitches, no studs, no seams, no focal point, no vignette, no text, no frame, no border."
+  },
+  "warlock3": {
+    "prompt": "Photorealistic extreme macro photograph, an evenly lit surface filling the whole frame edge to edge: dark charcoal reptile skin with larger worn scales, a few long folds in the hide, thin ribbons of deep violet smoke curling across it and small pockets of glowing acid green smoke in the folds, long bare stretches of scales between them. Dark and moody overall, low brightness, rich detail. Organic variation from left to right, nothing repeats, no focal point, no vignette, no text, no frame, no border, flat straight-on view."
+  }
+}

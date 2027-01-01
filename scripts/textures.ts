@@ -17,7 +17,8 @@
  *     metal-textures.ts), portrait rings (ring-textures.ts, stud-textures.ts) and portrait images
  *     (ornament-textures.ts), the newer bar textures (bar-textures.ts, sharp-textures.ts, wisps.ts,
  *     futhark-runes.ts, arcane-circle.ts and moonscript-strip.ts, ADR-0110) and the light of the 3D looks
- *     (bar-lights.ts, ADR-0116). Most hold more than one shape in alpha, so they make their own pixels, and
+ *     (bar-lights.ts, ADR-0116), and the icons, sky and frame of the Info Bar (info-bar-icons.ts,
+ *     info-bar-looks.ts, ADR-0139). Most hold more than one shape in alpha, so they make their own pixels, and
  *     they ship as PNG, a fifth of the TGA's size or less. DaylightUI, which Lustre needs, draws its own
  *     frames from PNG files on this client.
  *   - Pinned pictures are not drawn here: the file in Textures/ is the source, and pinned-textures.json
@@ -59,6 +60,8 @@ import { BAR_H, BAR_W, LIGHTS, STRIP_PICTURES } from "./bar-textures.ts";
 import { BORDER_PICTURES } from "./border-textures.ts";
 import { RUNES_PICTURE } from "./futhark-runes.ts";
 import { GLASS_PICTURES } from "./glass-textures.ts";
+import { ICON_PICTURES } from "./info-bar-icons.ts";
+import { LOOK_PICTURES } from "./info-bar-looks.ts";
 import { METAL_PICTURES, metalTexts } from "./metal-textures.ts";
 import { MOONSCRIPT_PICTURE } from "./moonscript-strip.ts";
 import { ORNAMENT_PICTURES } from "./ornament-textures.ts";
@@ -84,13 +87,15 @@ export const OUT_DIR = resolve(import.meta.dir, "..", "addons", "Lustre", "Textu
 export const MANIFEST_FILE = "Manifest.lua";
 
 /**
- * The budget in MiB: the 5.96 the files take, and a little room. It was 1.125, then 2 with the first
+ * The budget in MiB: the 6.14 the files take, and a little room. It was 1.125, then 2 with the first
  * borders, portrait rings and portrait images, then 5.7 with the circles of all nine classes, and 6.85 while
  * the 3D looks were 177 copies of the bar textures. Six pictures of light do that now (ADR-0116),
  * which made it 5.95 until the five soft bar textures came back (three of them are TGA files and take most of
- * the room). The game loads a file only when it is shown.
+ * the room): 5.98. The Info Bar's icons, its sky and its frame took it to 6.2 (ADR-0141);
+ * its realistic looks are BLP files with a budget of their own (info-bar-art.test.ts). The game loads a file only
+ * when it is shown.
  */
-const BUDGET_MIB = 5.98;
+const BUDGET_MIB = 6.2;
 /** The budget in bytes. */
 export const BUDGET = Math.floor(BUDGET_MIB * 1024 * 1024);
 
@@ -1003,6 +1008,8 @@ export const PICTURES: readonly Picture[] = [
   RUNES_PICTURE,
   WISPS_PICTURE,
   ...LIGHT_PICTURES,
+  ...ICON_PICTURES,
+  ...LOOK_PICTURES,
 ].sort(byName);
 
 /** The TGA size of a texture before drawing: 18 + 4 x w x h. */

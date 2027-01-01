@@ -47,11 +47,11 @@ describe("Core/Plugin.lua", function()
     end)
 
     it(
-        "has an Overview and five more pages; the first of those, Color: a toggle for a setting that exists, then labeled text rows",
+        "has an Overview and six more pages; the first of those, Color: a toggle for a setting that exists, then labeled text rows",
         function()
             local _, dui = boot()
             local def = dui.fake.modules.Lustre
-            assert.equals(6, #def.options.pages)
+            assert.equals(7, #def.options.pages)
             assert.equals("overview", def.options.pages[1].id)
             assert.equals("main", def.options.pages[2].id)
             assert.equals("Color", def.options.pages[2].label)
@@ -63,6 +63,8 @@ describe("Core/Plugin.lua", function()
             assert.equals("Portraits", def.options.pages[5].label)
             assert.equals("arrows", def.options.pages[6].id)
             assert.equals("Arrows", def.options.pages[6].label)
+            assert.equals("infobar", def.options.pages[7].id)
+            assert.equals("Info Bar", def.options.pages[7].label)
             assert.equals("Color picker", def.options.pages[2].groups[1].label)
             local toggles, texts = 0, 0
             for _, group in ipairs(def.options.pages[2].groups) do
@@ -85,7 +87,7 @@ describe("Core/Plugin.lua", function()
 
     it("gives every page a card, without which DaylightUI refuses it, seen only when nothing works", function()
         local ns, dui = boot()
-        for i = 3, 6 do
+        for i = 3, 7 do
             local groups = dui.fake.modules.Lustre.options.pages[i].groups
             assert.equals(1, #groups)
             assert.equals(2, #groups[1].items) -- the second is for an error of ours
@@ -121,7 +123,10 @@ describe("Core/Plugin.lua", function()
         assert.equals("", line(3))
         ns.ResetTextures = nil
         assert.equals("2", line(3))
-        for i = 3, 6 do
+        assert.equals("", line(7))
+        ns.infoBarError = "x"
+        assert.equals("2", line(7))
+        for i = 3, 7 do
             local ours = pages[i].groups[1].items[2].label
             assert.truthy(ours:find("error in Lustre", 1, true) and ours:find("/lbug", 1, true))
         end
@@ -142,6 +147,9 @@ describe("Core/Plugin.lua", function()
             assert.equals(nil, pages[1].sample)
             for i = 2, #pages do
                 local page = pages[i]
+                if page.id == "infobar" and not ns.Samples.infobar then
+                    break -- its page may come later than its bars
+                end
                 local sample = page.sample(session.env.UIParent)
                 assert.equals("table", type(sample.frame))
                 assert.truthy(type(sample.hint) == "string") -- DaylightUI's own hint speaks of parts to click
