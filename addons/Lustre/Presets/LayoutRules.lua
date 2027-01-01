@@ -135,7 +135,7 @@ for _, id in ipairs({ "all", "minimap", "map", "quest", "polestar", "restedxp", 
     add("arrows." .. id .. ".size", between(0.2, 5))
     add("arrows." .. id .. ".layout", among("arrow", "ring", "pill"))
 end
-for _, id in ipairs({ "level", "zone", "rep", "arrival" }) do
+for _, id in ipairs({ "level", "zone", "rep", "achievement", "arrival" }) do
     add("banners." .. id .. ".size", between(0.2, 5))
 end
 add("flights.size", between(0.2, 5))
@@ -344,6 +344,9 @@ LayoutRules.MINE = { ["plugin.Lustre.dayarc"] = "dayArc.newSpot" }
 for i, bar in ipairs(IB.BARS) do
     LayoutRules.MINE["plugin.Lustre.infobar" .. i] = "infoBar.bars." .. bar .. ".newSpot"
 end
+
+-- Others of ours that DaylightUI only knows once they were shown, and that have no such wish: { key = the name }.
+LayoutRules.LATE = { ["plugin.Lustre.achievement"] = "Achievement banner" }
 
 --- DaylightUI's frames and ours. What another plugin puts there is its own.
 function LayoutRules.TakesSpot(key)

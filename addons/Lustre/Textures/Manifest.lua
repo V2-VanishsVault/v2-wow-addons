@@ -723,6 +723,8 @@ ns.TextureManifest = {
     ["ornament-drake-angled"] = { width = 256, height = 256, kind = "tinted", ext = "png" },
     ["ornament-drake-angled-real"] = { width = 256, height = 256, kind = "art", ext = "png" },
     ["ornament-drake-angled-shine"] = { width = 256, height = 256, kind = "highlight", ext = "png" },
+    ["ornament-drake-corner"] = { width = 256, height = 256, kind = "tinted", ext = "png" },
+    ["ornament-drake-corner-shine"] = { width = 256, height = 256, kind = "highlight", ext = "png" },
     ["ornament-drake-round"] = { width = 256, height = 256, kind = "tinted", ext = "png" },
     ["ornament-drake-round-real"] = { width = 256, height = 256, kind = "art", ext = "png" },
     ["ornament-drake-round-shine"] = { width = 256, height = 256, kind = "highlight", ext = "png" },

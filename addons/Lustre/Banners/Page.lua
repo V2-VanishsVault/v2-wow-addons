@@ -1,23 +1,28 @@
 -- The Banners and Scenes page (docs/plan/lustre.md, "Banners and scenes", ADR-0142): for each of DaylightUI's three
--- banners a style, its size, speed, strength and color, with the banner playing above; and the scenes along the bottom
--- of the screen. Core/Plugin.lua declares the page.
+-- banners and for ours of an achievement a style, its size, speed, strength and color, with the banner playing above;
+-- and the scenes along the bottom of the screen. Core/Plugin.lua declares the page.
 local _, ns = ...
 if not ns.me or type(ns.me.AddOptionsGroup) ~= "function" then
     return
 end
 
 local API, Kit, Banners, Scenes = ns.API, ns.PageKit, ns.Banners, ns.Scenes
-local Draw, Styles = ns.BannerKit, ns.BannerStyles
+local Draw, Styles, Achievements = ns.BannerKit, ns.BannerStyles, ns.Achievements
 local PAGE, QOL = "Lustre.banners", "QoL"
 local WORDS = "banner scene notice toast"
 local EXAMPLE, TALL = 460, 160 -- the most the example is wide, and its height
 local GROUNDS = { { 0.9, 0.93, 0.97 }, { 0.38, 0.43, 0.28 }, { 0.07, 0.07, 0.09 } }
 local HOLD, PAUSE = 2.6, 0.5 -- seconds the example stays, and is away
 local OWN = "daylight" -- DaylightUI's own look
+local EARNED = Achievements.KIND
 
 local page = ns.LookEdits.New(false)
-local PARTS = {} -- id -> the part of Banners.PARTS
+local LIST, PARTS = {}, {} -- the banners: those of Banners.PARTS, then ours; and by id
 for _, part in ipairs(Banners.PARTS) do
+    LIST[#LIST + 1] = part
+end
+LIST[#LIST + 1] = { id = EARNED, label = "Achievements" }
+for _, part in ipairs(LIST) do
     PARTS[part.id] = part
 end
 
@@ -49,13 +54,16 @@ local function save(key, value)
 end
 
 local function styleOf(id)
+    if id == EARNED then
+        return Achievements.Style() -- DaylightUI has no such banner, so there is always one of ours
+    end
     return Styles.Find(Banners.Get(id .. ".style"))
 end
 
 -- The words of an example, in the player's font.
 local function say(o, kind, fonts)
     local words = {}
-    for key, value in pairs(SAMPLES[kind]) do
+    for key, value in pairs(kind == EARNED and Achievements.Sample() or SAMPLES[kind]) do
         words[key] = value
     end
     local font, _, flags = fonts:GetFont()
@@ -82,8 +90,28 @@ local function motionOff()
     }
 end
 
+-- Ours asks nothing of DaylightUI's Quality of Life.
+local function earnedReason()
+    if ns.achievementsError then
+        return { text = ns.ErrorWords("The game shows its own pop-up") }
+    elseif Banners.Get(EARNED .. ".on") ~= true then
+        return {
+            text = "This banner is off.",
+            button = "Turn it on",
+            fix = function()
+                save("banners." .. EARNED .. ".on", true)
+            end,
+        }
+    elseif not API.MotionOn() then
+        return motionOff()
+    end
+end
+
 local function bannerReason()
     local id = place()
+    if id == EARNED then
+        return earnedReason()
+    end
     local held = Banners.HeldBy(id)
     if ns.bannersError then
         return { text = ns.ErrorWords("DaylightUI shows its own banners") }
@@ -251,14 +279,14 @@ add(Kit.ChangedRow(PAGE))
 add(page.UndoRow)
 add({ type = "text", label = "The postcard on landing has its rows on the Flights page." })
 local PLACES = {}
-for i, part in ipairs(Banners.PARTS) do
+for i, part in ipairs(LIST) do
     PLACES[i] = { id = part.id, label = part.label }
 end
 PLACES[#PLACES + 1] = { id = "scenes", label = "Scenes: fishing, crafting, campfire" }
 -- What the page is about, no setting: so it has no arrow and is no change.
 add(Kit.MenuRow({
     label = "Settings for",
-    search = WORDS .. " level up new zone reputation " .. named(PLACES),
+    search = WORDS .. " level up new zone reputation achievement challenge exploration " .. named(PLACES),
     desc = "The banner the example and the rows below are about, or the scenes.",
     choices = function()
         return PLACES
@@ -278,15 +306,16 @@ add(Kit.MenuRow({
 
 -- Tiles with each style at rest, in the color the player has now.
 local function styleRow(kind)
-    local tiles = {
-        {
+    local tiles = {}
+    if kind ~= EARNED then
+        tiles[1] = {
             name = "DaylightUI's own",
             id = OWN,
             click = function()
                 save("banners." .. kind .. ".style", OWN)
             end,
-        },
-    }
+        }
+    end
     for _, style in ipairs(Styles.LIST) do
         tiles[#tiles + 1] = {
             name = style.label,
@@ -343,11 +372,11 @@ local function styleRow(kind)
     add(Kit.TileRow(page.Resets(row, "banners." .. kind .. ".style")))
 end
 
-local function previewRow(label, hidden, play)
+local function previewRow(label, hidden, play, desc)
     add({
         type = "button",
         label = label,
-        desc = "Plays once at its place on the screen.",
+        desc = desc or "Plays once at its place on the screen.",
         text = "Preview",
         func = function()
             play()
@@ -356,8 +385,17 @@ local function previewRow(label, hidden, play)
     })
 end
 
-for _, part in ipairs(Banners.PARTS) do
+add(Kit.Toggle({
+    key = "banners." .. EARNED .. ".on",
+    label = "Banner for achievements",
+    desc = "For each challenge you complete, such as exploring a whole zone where the game has one for it. While a "
+        .. "banner shows, the game's own pop-up for the same challenge is hidden. Of several at once, the third "
+        .. "banner counts the rest.",
+    hidden = away(EARNED),
+}))
+for _, part in ipairs(LIST) do
     local kind = part.id
+    local ours = kind == EARNED
     local function own()
         return styleOf(kind) == nil
     end
@@ -366,11 +404,19 @@ for _, part in ipairs(Banners.PARTS) do
     previewRow(
         part.label .. " on the screen",
         away(kind, function()
+            if ours then
+                return ns.achievementsError ~= nil
+            end
             return not Banners.Works(kind)
         end),
         function()
-            Banners.Preview(kind)
-        end
+            if ours then
+                Achievements.Preview()
+            else
+                Banners.Preview(kind)
+            end
+        end,
+        ours and "Plays once at its place on the screen, also while the banner is off." or nil
     )
     slider(
         key .. "speed",
@@ -378,7 +424,9 @@ for _, part in ipairs(Banners.PARTS) do
         0.5,
         2,
         0.05,
-        "How fast it comes and goes. DaylightUI decides how long it stays; a short one hurries, so you can read it.",
+        ours and "How fast it comes and goes. With all of that it takes 5.6 seconds, as long as the game's pop-up."
+            or "How fast it comes and goes. DaylightUI decides how long it stays; a short one hurries, so you can "
+                .. "read it.",
         away(kind, own),
         "x"
     )
@@ -421,11 +469,21 @@ for _, part in ipairs(Banners.PARTS) do
         add(row)
     end
 end
+previewRow(
+    "Five at once on the screen",
+    away(EARNED, function()
+        return ns.achievementsError ~= nil
+    end),
+    function()
+        Achievements.Preview(5)
+    end,
+    "The first two have a banner each, and the third counts the rest."
+)
 add({
     type = "text",
     label = "A standing and a zone's PvP line keep DaylightUI's colors, because those say something.",
     hidden = function()
-        return place() == "scenes" or place() == "level" or styleOf(place()) == nil
+        return place() ~= "zone" and place() ~= "rep" or styleOf(place()) == nil
     end,
 })
 

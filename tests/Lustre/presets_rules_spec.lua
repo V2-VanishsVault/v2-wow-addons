@@ -34,7 +34,6 @@ local LEFT = {
     { "borderPlace", PAGE },
     { "borderGlowKept", NOTE },
     { "portraitPlace", PAGE },
-    { "stackLooks", "each look names a ring or a circle, so it is right with both" },
     { "portraitPopOn.*", SWITCH },
     { "circles.target", SWITCH },
     { "circles.focus", SWITCH },
@@ -111,6 +110,7 @@ local LEFT = {
     { "banners.*.size", SIZE },
     { "banners.*.opacity", TASTE },
     { "banners.arrival.full", SWITCH },
+    { "banners.achievement.on", SWITCH },
     { "scenes.height", SIZE },
     { "scenes.strength", TASTE },
     { "scenes.extras.*", SWITCH },
@@ -406,6 +406,29 @@ describe("The later settings of a look", function()
         assert.equals(false, t.ns.Get("castSchool.on"))
         assert.equals(1, t.ns.Get("castBar.iconSize"))
         assert.equals(true, t.ns.Get("castBar.icon")) -- whether there is an icon is not the look's
+    end)
+
+    it("ask each banner's own guard: ours of an achievement has another than DaylightUI's three", function()
+        local function picked(field)
+            local t = P.boot(Harness)
+            t.ns[field] = "x"
+            t.use("neon")
+            local notes = #t.ns.Presets.result.notes
+            return t.ns.Get("banners.level.style"), t.ns.Get("banners.achievement.style"), notes
+        end
+        local wanted = P.boot(Harness)
+        wanted.use("neon")
+        local level, ours = wanted.ns.Get("banners.level.style"), wanted.ns.Get("banners.achievement.style")
+        assert.falsy(level == wanted.ns.Default("banners.level.style"))
+        assert.falsy(ours == wanted.ns.Default("banners.achievement.style"))
+        local one, two, notes = picked("bannersError")
+        assert.equals(wanted.ns.Default("banners.level.style"), one)
+        assert.equals(ours, two)
+        assert.equals(1, notes)
+        one, two, notes = picked("achievementsError")
+        assert.equals(level, one)
+        assert.equals(wanted.ns.Default("banners.achievement.style"), two)
+        assert.equals(1, notes)
     end)
 
     it("leave room in the limits of a text for a look that sets everything", function()

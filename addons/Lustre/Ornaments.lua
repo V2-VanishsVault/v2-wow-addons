@@ -122,7 +122,7 @@ end
 -- The color DaylightUI gives a rank's dragon. The page and the game both ask here, so they agree. The player's
 -- own is gold, silver, the accent or the class colors, as set in DaylightUI ("class" is its default). Like all our
 -- lists the first color is on top; DaylightUI paints its pairs the other way, their first at the bottom.
-local function daylightStops(rank)
+local function daylightStops(rank, accent)
     if rank ~= "own" then
         return { metal(rank == "elite" and "gold" or "silver") }
     end
@@ -130,7 +130,7 @@ local function daylightStops(rank)
     if pick == "gold" or pick == "silver" then
         return { metal(pick) }
     elseif pick == "accent" then
-        return Tints.Reversed(Tints.Accent())
+        return Tints.Reversed(accent or Tints.Accent())
     end
     local class = Tints.ClassPair()
     return class and Tints.Reversed(class) or { metal("silver") }

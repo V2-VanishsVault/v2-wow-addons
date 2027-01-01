@@ -90,8 +90,9 @@ end
 function Object:SetTexture(file)
     self.file = file
 end
-function Object:SetColorTexture()
+function Object:SetColorTexture(r, g, b)
     self.file = "white"
+    self:SetVertexColor(r, g, b)
 end
 function Object:SetThickness(t)
     self.thick = t
@@ -282,6 +283,13 @@ local WORDS = {
         pvpColor = { 1, 0.7, 0 },
     },
     rep = { standing = "Honored", standingColor = { 0.35, 0.8, 0.45 }, faction = "Timbermaw Hold" },
+    achievement = {
+        icon = "white",
+        label = "Challenge complete  ·  Exploration",
+        name = "Explore Elwynn Forest",
+        points = "+10 Legacy Points",
+        more = "and 2 more",
+    },
 }
 
 local function center(it)
@@ -381,7 +389,7 @@ local function make(kind, style, color)
     return o
 end
 for i, style in ipairs(Styles.LIST) do
-    for k, kind in ipairs({ "level", "zone", "rep" }) do
+    for k, kind in ipairs({ "level", "zone", "rep", "achievement" }) do
         dump("rest", make(kind, style, COLORS[(i + k) % 3 + 1]))
     end
 end

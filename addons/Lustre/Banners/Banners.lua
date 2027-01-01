@@ -15,6 +15,7 @@
 --                               each, or nil. One that is under way goes on unseen. The flag works with no style picked
 --   ns.Banners.Quieted(id)      what was given there
 --   ns.Banners.Hushed(id)       whether a banner plays unseen now
+--   ns.Banners.Showing()       whether a banner of ours is on the screen, also one that is fading
 --   ns.Banners.Unsaid(id)       the last zone that want = true kept unseen, once, or nil
 --
 -- All of this leans on tables and frames DaylightUI keeps for itself. Each function, frame and text is looked at before
@@ -494,6 +495,15 @@ end
 
 function Banners.Hushed(id)
     return hushed[id] ~= nil
+end
+
+function Banners.Showing()
+    for _, o in pairs(made) do
+        if o.frame:IsShown() then
+            return true
+        end
+    end
+    return false
 end
 
 function Banners.Unsaid(id)

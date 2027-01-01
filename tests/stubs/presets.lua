@@ -101,8 +101,10 @@ local function units()
             colorPower = "global",
             colorPowerCustom = { 0.3, 0.3, 0.9 },
             colorPowerGradient = stops(),
+            media = { health = "general", power = "general" }, -- a texture of its own, or that of all bars
         }
     end
+    out.playerCastbar = { media = { bar = "general" } }
     return out
 end
 local function plates()
@@ -179,6 +181,18 @@ function P.boot(Harness, opts)
     row("borderPx", "slider", 8, { min = 1, max = 16 })
     row("borderColor", "dropdown", "shell", { choices = { "shell", "class", "custom" } })
     local texture = row("barTexture", "dropdown", "daylight", { choices = { "daylight" } })
+    local singles = {}
+    for _, path in ipairs({
+        "player.media.health",
+        "player.media.power",
+        "target.media.health",
+        "target.media.power",
+        "playerCastbar.media.bar",
+    }) do
+        singles[#singles + 1] =
+            { path = path, type = "dropdown", default = "general", choices = { "general", "daylight" } }
+        dui.fake.addRow("UnitFrames", singles[#singles])
+    end
     local shell = row("shellStyle", "dropdown", "daylight", { choices = { "daylight" } })
     local motion = row("windowMotion", "dropdown", "glide", { choices = { "glide" }, disabled = still })
     local glow = row("buttonGlow", "dropdown", "circle", { choices = { "circle", "off" }, disabled = still })
@@ -240,6 +254,9 @@ function P.boot(Harness, opts)
     end
     for _, name in ipairs(env.LibStub("LibSharedMedia-3.0"):List("statusbar")) do
         table.insert(texture.choices, "lsm:" .. name)
+        for _, one in ipairs(singles) do
+            table.insert(one.choices, "lsm:" .. name)
+        end
     end
     dui.fake.login()
 

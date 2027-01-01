@@ -2,10 +2,11 @@
 -- style Rich, the example on a card of DaylightUI's, its rows, Undo and "Reset page".
 local Daylight = dofile("tests/stubs/daylightui.lua")
 local Pages = dofile("tests/stubs/pages.lua")
+local Card = dofile("tests/stubs/tooltipcard.lua")
 
 local PICTURE, EDGE = "circles\\", "Turn on Lustre's look"
 
--- opts: style = DaylightUI's answer; panel = false: without its card.
+-- opts: style = DaylightUI's answer; panel = false: without its card; items = true: a card with items and parts.
 local function boot(saved, opts)
     opts = opts or {}
     local session = Harness.new({ skipFiles = { "/Animations/", "/Swatches%.lua$", "/InfoBar/", "/DayArc/" } })
@@ -19,7 +20,10 @@ local function boot(saved, opts)
     local dui = Daylight.install(session, { saved = { Lustre = { tooltips = saved } } })
     it.dui, it.fake = dui, dui.fake
     dui.fake.tooltipStyle = opts.style
+    dui.Style.Upper = string.upper
     dui.fake.addScope("Tooltip", { style = opts.style or "rich" })
+    dui.fake.modules.Tooltip.options = { pages = { { id = "tooltip" } } }
+    dui.fake.addRow("Tooltip", { path = "portraits", type = "toggle" })
     dui.fake.addRow("Tooltip", { path = "style", type = "dropdown", choices = { "rich", "simple", "verysimple" } })
     -- DaylightUI's card, as far as the example calls it.
     local Panel = {}
@@ -45,8 +49,15 @@ local function boot(saved, opts)
     end
     it.Panel = Panel
     dui.fake.modules.Tooltip.ns = { RichPanel = opts.panel ~= false and Panel or nil }
+    if opts.items then
+        it.Panel = Card.install(env, dui)
+    end
     it.ns = session:load("Lustre")
     dui.fake.login()
+    -- A row of DaylightUI's, changed as the player does it.
+    function it.set(label, value)
+        it.dui.Options.Set(it.fake.openPage("Lustre.tooltips"), assert(it.page.row(label), label).item, value)
+    end
     it.page = Pages.open(session, dui, "Lustre.tooltips")
     function it.pictures()
         it.page.refresh()
@@ -98,14 +109,15 @@ describe("The Tooltips page", function()
         assert.equals(0, #it.seen)
     end)
 
-    it("picks DaylightUI's style Rich from the click alone, and Undo takes it back", function()
+    it("picks DaylightUI's style Rich from the click alone, and DaylightUI's Undo takes it back", function()
         local it = boot(nil, { style = "simple" })
         it.page.refresh()
+        it.fake.openPage("Lustre.tooltips")
         assert.equals(0, #it.fake.writes)
         it.page.fix()
         assert.equals(1, #it.fake.writes)
         assert.equals("Tooltip.style=rich", it.fake.writes[1].scope .. ".style=" .. it.fake.writes[1].value)
-        it.page.click("Undo the last change")
+        assert.truthy(it.dui.Options.Undo.Back())
         assert.equals("simple", it.dui.API.GetSetting("Tooltip", "style"))
     end)
 
@@ -151,69 +163,68 @@ describe("The Tooltips page", function()
         end
         assert.equals(9, count)
         assert.equals(0, #it.fake.writes)
-        assert.is_true(it.page.row("Undo the last change").item.disabled())
         local before = it.page.colors(it.page.stage, PICTURE)
-        it.page.click("Color of the picture", "Accent")
+        it.set("Color of the class picture", "accent")
         assert.equals("accent", it.ns.Get("tooltips.color"))
+        it.page.refresh()
         assert.is_true(before ~= it.page.colors(it.page.stage, PICTURE))
     end)
 
-    it("shows the card a change is seen on: a creature for the dragon, an item for the icon", function()
-        local it = boot({ on = true })
-        local function tags()
-            return it.drawn[1][2].tags[1][1]
-        end
-        assert.equals("Player", it.page.checked("The example shows"))
-        assert.equals("A player's tooltip", it.page.title())
+    it(
+        "shows the card a change is seen on: a creature for its portrait and the dragon, an item for the icon",
+        function()
+            local it = boot({ on = true })
+            local function tags()
+                return it.drawn[1][2].tags[1][1]
+            end
+            assert.equals("Player", it.page.checked("The example shows"))
+            assert.equals("A player's tooltip", it.page.title())
 
-        local shown = it.fake.openPage("Lustre.tooltips")
-        local function flip(label, value)
-            it.dui.Options.Set(shown, it.page.row(label).item, value)
-        end
-        flip("Dragon on elites, rares and bosses", false)
-        assert.equals("Elite", it.page.checked("The example shows"))
-        assert.equals(nil, it.pictures():find("ornament-drake", 1, true))
-        assert.truthy(it.page.now():find("The dragon is off", 1, true))
-        flip("Dragon on elites, rares and bosses", true)
-        assert.truthy(it.pictures():find("ornament-drake", 1, true))
-        assert.equals("An elite's tooltip", it.page.title())
+            local shown = it.fake.openPage("Lustre.tooltips")
+            local function flip(label, value)
+                it.dui.Options.Set(shown, it.page.row(label).item, value)
+            end
+            flip("Dragon on elites, rares and bosses", false)
+            assert.equals("Elite", it.page.checked("The example shows"))
+            assert.equals("An elite's tooltip", it.page.title())
+            assert.equals(nil, it.pictures():find("drake-corner", 1, true))
+            for _, name in ipairs({ "Elite", "Rare", "Boss" }) do
+                it.page.click("The example shows", name)
+                assert.equals(name, tags())
+                assert.truthy(it.pictures():find("Head_Dragon", 1, true))
+            end
+            it.ns.Set("tooltips.dragon", true)
+            assert.truthy(it.pictures():find("drake-corner", 1, true))
+            it.ns.Set("tooltips.creaturePicture", "none")
+            assert.equals(nil, it.pictures():find("Head_Dragon", 1, true))
+            assert.truthy(it.page.now():find("no portrait behind this creature", 1, true))
+            it.ns.Set("tooltips.creaturePicture", "ranks")
 
-        local colors = {}
-        for _, name in ipairs({ "Elite", "Rare", "Boss" }) do
-            it.page.click("The example shows", name)
-            assert.equals(name, tags())
-            colors[it.page.colors(it.page.stage, "ornament-drake")] = true
-        end
-        local count = 0
-        for _ in pairs(colors) do
-            count = count + 1
-        end
-        assert.equals(3, count)
+            local function icons()
+                local _, found = it.pictures():gsub("Lantern", "")
+                return found
+            end
+            flip("Large icon on items and spells", true)
+            assert.equals("Item", it.page.checked("The example shows"))
+            assert.equals(1, icons()) -- the stub's card draws no icon of its own
+            flip("Large icon on items and spells", false)
+            assert.equals(0, icons())
+            flip("Large icon on items and spells", true)
+            it.page.click("The example shows", "Spell")
+            assert.truthy(it.pictures():find("FlameBolt", 1, true))
 
-        local function icons()
-            local _, found = it.pictures():gsub("Lantern", "")
-            return found
+            it.page.click("Class in the example", "Mage")
+            assert.equals("Player", it.page.checked("The example shows"))
+            assert.equals("Mage", tags())
+            it.page.click("The example shows", "Item")
+            it.set("Color of the class picture", "accent")
+            assert.equals("Player", it.page.checked("The example shows"))
+            it.page.click("The example shows", "Item")
+            it.ns.ResetTooltips()
+            assert.equals("Player", it.page.checked("The example shows"))
+            assert.equals(0, #it.seen)
         end
-        flip("Large icon on items and spells", true)
-        assert.equals("Item", it.page.checked("The example shows"))
-        assert.equals(1, icons()) -- the stub's card draws no icon of its own
-        flip("Large icon on items and spells", false)
-        assert.equals(0, icons())
-        flip("Large icon on items and spells", true)
-        it.page.click("The example shows", "Spell")
-        assert.truthy(it.pictures():find("FlameBolt", 1, true))
-
-        it.page.click("Class in the example", "Mage")
-        assert.equals("Player", it.page.checked("The example shows"))
-        assert.equals("Mage", tags())
-        it.page.click("The example shows", "Item")
-        it.page.click("Color of the picture", "Accent")
-        assert.equals("Player", it.page.checked("The example shows"))
-        it.page.click("The example shows", "Item")
-        it.ns.ResetTooltips()
-        assert.equals("Player", it.page.checked("The example shows"))
-        assert.equals(0, #it.seen)
-    end)
+    )
 
     it("shows each step of the strength at once", function()
         local it = boot({ on = true })
@@ -225,20 +236,24 @@ describe("The Tooltips page", function()
                 end
             end
         end
-        for _, percent in ipairs({ 10, 30, 15 }) do
-            it.page.click("Strength", percent .. "%")
-            assert.equals(percent / 100, alpha())
+        local shown, row = it.fake.openPage("Lustre.tooltips"), it.page.row("Strength").item
+        assert.equals("slider 0 1 %", string.format("%s %s %s %s", row.type, row.min, row.max, row.unit))
+        for _, strength in ipairs({ 0.1, 1, 0.35 }) do
+            it.dui.Options.Set(shown, row, strength)
+            assert.equals(strength, alpha())
         end
+        it.dui.Options.Set(shown, row, 0)
+        assert.equals(nil, alpha())
     end)
 
     it("leaves a card without a picture when the strength or the look changes", function()
         local it = boot({ on = true, icon = false })
         it.page.click("The example shows", "Item")
-        it.page.click("Strength", "30%")
+        it.ns.Set("tooltips.opacity", 0.3)
         assert.equals("Player", it.page.checked("The example shows"))
         assert.truthy(it.pictures():find("warrior-swords", 1, true))
         it.page.click("The example shows", "Boss")
-        it.page.click("Strength", "10%")
+        it.ns.Set("tooltips.opacity", 0.1)
         assert.equals("Boss", it.page.checked("The example shows"))
         it.ns.Set("tooltips.on", false)
         it.page.click("The example shows", "Spell")
@@ -283,66 +298,78 @@ describe("The Tooltips page", function()
 
     it("grays out what waits for another switch", function()
         local it = boot()
-        local function usable(label, tile)
+        local function usable(label)
             it.page.refresh()
             local row = it.page.row(label)
-            if row.item.type == "toggle" then
+            if row.item.type ~= "custom" then
                 return not row.item.disabled()
             end
-            return (tile and it.page.tile(label, tile) or row.control):IsEnabled()
+            return row.control:IsEnabled()
         end
         assert.is_true(usable("Lustre's look on tooltips"))
-        assert.is_false(usable("Class pictures on players"))
+        assert.is_false(usable("Picture behind players"))
         assert.is_false(usable("Dragon on elites, rares and bosses"))
-        assert.is_false(usable("Strength", "20%"))
+        assert.is_false(usable("Strength"))
         it.ns.Set("tooltips.on", true)
-        assert.is_true(usable("Strength", "20%"))
-        assert.is_true(usable("Color of the picture", "Accent"))
+        assert.is_true(usable("Strength"))
+        assert.is_true(usable("Color of the class picture"))
         it.ns.Set("tooltips.picture", false)
-        assert.is_false(usable("Color of the picture", "Accent"))
+        assert.is_false(usable("Color of the class picture"))
+        assert.is_false(usable("Which picture"))
         assert.is_true(usable("Large icon on items and spells"))
+        it.ns.Set("tooltips.picture", true)
+        it.ns.Set("tooltips.playerPicture", "face")
+        assert.is_false(usable("Color of the class picture"))
+        it.ns.Set("tooltips.dragon", false)
+        assert.is_false(usable("Size of the dragon"))
     end)
 
-    it("takes a click back, and Reset page puts all of it back", function()
-        local it = boot({ on = true })
-        assert.equals("20%", it.page.checked("Strength"))
-        it.page.click("Strength", "30%")
-        assert.equals(30, it.ns.Get("tooltips.strength"))
-        it.page.click("Undo the last change")
-        assert.equals(20, it.ns.Get("tooltips.strength"))
-        it.ns.Set("tooltips.icon", true)
-        it.page.click("Color of the picture", "Its own colors")
-        it.ns.ResetTooltips()
-        for key, value in pairs(it.ns.Default("tooltips")) do
-            assert.equals(value, it.ns.Get("tooltips." .. key))
-        end
+    it("takes back the last change, whichever row it was, and never the look for it", function()
+        local it = boot()
+        local shown = it.fake.openPage("Lustre.tooltips")
+        it.page.click("Lustre's look on tooltips")
+        it.dui.Options.Set(shown, it.page.row("Strength").item, 0.8)
+        assert.equals(nil, it.page.row("Undo the last change")) -- it would switch the look off here
+        assert.truthy(it.dui.Options.Undo.Back())
+        assert.equals(0.5, it.ns.Get("tooltips.opacity"))
+        assert.equals(true, it.ns.Get("tooltips.on"))
+        assert.truthy(it.dui.Options.Undo.Back())
         assert.equals(false, it.ns.Get("tooltips.on"))
     end)
 
-    it("says over the tiles why they cannot be used", function()
-        local it = boot()
-        local function why(label)
-            it.page.refresh()
-            for _, text in ipairs(it.page.row(label).host.testTexts) do
-                local words = text:IsShown() and text:GetText() or ""
-                if string.find(words, " off.", 1, true) or string.find(words, " are off.", 1, true) then
-                    return words
-                end
-            end
+    it("shows the size of the corner and the capitals also while the look cannot run", function()
+        local it = boot({ on = true, cornerSize = 2, nameCaps = true }, { items = true, style = "simple" })
+        local Panel, head = it.ns.Internal("Tooltip", "RichPanel"), nil
+        local header = Panel.Header
+        Panel.Header = function(card, spec)
+            head = spec
+            return header(card, spec)
         end
-        assert.equals("Lustre's look on tooltips is off.", why("Strength"))
-        assert.equals("Lustre's look on tooltips is off.", why("Color of the picture"))
-        it.ns.Set("tooltips.on", true)
-        it.ns.Set("tooltips.picture", false)
-        assert.equals(nil, why("Strength"))
-        assert.equals("Class pictures on players are off.", why("Color of the picture"))
+        it.page.click("The example shows", "Elite")
+        assert.is_false(it.ns.Tooltips.Running())
+        assert.equals(76, head.iconSize)
+        assert.equals("OLD CINDERMAW", head.title)
+        assert.equals(0, #it.seen)
+    end)
+
+    it("puts all of it back with Reset page", function()
+        local it = boot({ on = true })
+        it.ns.Set("tooltips.opacity", 1)
+        it.ns.Set("tooltips.nameTint", { 0.2, 0.4, 0.6 })
+        it.ns.Set("tooltips.icon", true)
+        it.set("Color of the class picture", "own")
+        it.ns.ResetTooltips()
+        for key, value in pairs(it.ns.Default("tooltips")) do
+            assert.are.same(value, it.ns.Get("tooltips." .. key))
+        end
+        assert.equals(false, it.ns.Get("tooltips.on"))
     end)
 
     it("has DaylightUI's switches for plain settings, and arrows on the rows of ours", function()
         local it = boot({ on = true })
         local shown, first = it.fake.openPage("Lustre.tooltips"), it.page.rows[1].item
         for label, name in pairs({
-            ["Class pictures on players"] = "picture",
+            ["Picture behind players"] = "picture",
             ["Dragon on elites, rares and bosses"] = "dragon",
             ["Large icon on items and spells"] = "icon",
         }) do
@@ -353,16 +380,20 @@ describe("The Tooltips page", function()
             assert.truthy(it.dui.Options.Undo.Back())
             assert.equals(was, it.ns.Get("tooltips." .. name))
         end
-        it.page.click("Strength", "30%")
-        it.page.click("Color of the picture", "Accent")
+        it.dui.Options.Set(shown, it.page.row("Strength").item, 0.3)
+        it.ns.Set("tooltips.corners", 3)
+        it.ns.Set("tooltips.nameTint", { 0.2, 0.4, 0.6 })
         assert.equals("3 settings on this page are changed", first.label()) -- the look itself is one
+        it.dui.Options.Set(shown, it.page.row("Strength").item, 0.5) -- DaylightUI's own rows have their own arrow
+        it.ns.Set("tooltips.corners", 12)
+        it.ns.Set("tooltips.nameTint", { 1, 1, 1 })
         for _, one in ipairs(it.fake.iconButtons) do
             if one.file == "ui-reset.png" then
                 it.session:script(one.button, "OnClick")
             end
         end
         for key, value in pairs(it.ns.Default("tooltips")) do
-            assert.equals(value, it.ns.Get("tooltips." .. key), key)
+            assert.are.same(value, it.ns.Get("tooltips." .. key))
         end
         assert.is_true(first.hidden())
         assert.equals(0, #it.seen)
@@ -375,6 +406,158 @@ describe("The Tooltips page", function()
         assert.truthy(it.page.why():find("waits for the end of the fight", 1, true))
         it.session:setCombat(false)
         assert.equals(nil, it.page.why())
+    end)
+
+    it("saves each row under its own key, and has no row twice", function()
+        local it = boot({ on = true })
+        for _, part in ipairs({ "name", "label", "value", "small" }) do
+            it.ns.Set("tooltips." .. part .. "Color", "own")
+        end
+        it.page.refresh()
+        local open, names = it.page.shown(), {}
+        for _, name in ipairs(open) do
+            assert.equals(nil, names[name], name)
+            names[name] = true
+        end
+        local found = {}
+        for _, row in ipairs(it.page.rows) do
+            local item, key = row.item, row.item.key
+            if item.type ~= "custom" and key then
+                found[key] = true
+                local now = it.ns.Get(key)
+                local other = item.type == "toggle" and not now
+                    or item.type == "slider" and (now == item.min and item.max or item.min)
+                    or item.type == "color" and { 0.1, 0.2, 0.3 }
+                if item.type == "dropdown" then
+                    for _, id in ipairs(item.order) do
+                        other = id ~= now and id or other
+                    end
+                end
+                it.dui.Options.Set(it.fake.openPage("Lustre.tooltips"), item, other)
+                assert.are.same(other, it.ns.Get(key))
+            end
+        end
+        for name in pairs(it.ns.Default("tooltips")) do
+            assert.truthy(name == "on" or found["tooltips." .. name], name .. " has no row")
+        end
+        assert.equals(0, #it.seen)
+    end)
+
+    it("shows every kind of card, and moves only when a change is not seen on the one it has", function()
+        local it = boot({ on = true }, { items = true })
+        for _, name in ipairs(it.page.tiles("The example shows")) do
+            it.page.click("The example shows", name)
+            assert.equals(name, it.page.checked("The example shows"))
+            assert.truthy(it.page.now() ~= "Point at a player to see it.", name)
+        end
+        assert.equals("Quest", it.page.checked("The example shows"))
+        local function after(key, value)
+            it.ns.Set("tooltips." .. key, value)
+            return it.page.checked("The example shows")
+        end
+        assert.equals("Quest", after("corners", 4))
+        assert.equals("Quest", after("labelColor", "accent"))
+        assert.equals("Player", after("nameColor", "accent"))
+        it.page.click("The example shows", "Enemy player")
+        assert.equals("Enemy player", after("playerCorner", "model"))
+        assert.equals("Elite", after("creatureCorner", "model"))
+        assert.equals("Creature", after("creaturePicture", "all"))
+        assert.equals("Creature", after("barSize", 2))
+        assert.equals("Elite", after("dragonSize", 1.5))
+        assert.equals("Item", after("icon", true))
+        it.page.click("The example shows", "Buff")
+        assert.equals("Buff", after("icon", false))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("leads from each part of the example to rows that are there", function()
+        local it = boot({ on = true }, { items = true })
+        local rows = {}
+        for _, row in ipairs(it.page.rows) do
+            rows[row.item.key or ""] = true
+        end
+        local function labels()
+            it.page.refresh()
+            local out = {}
+            for _, part in ipairs(it.page.sample.Parts()) do
+                out[part.label] = part
+                assert.truthy(part.region:IsShown() and part.scale > 0)
+                for _, key in ipairs(part.keys) do
+                    assert.truthy(rows[key], key)
+                end
+            end
+            return out
+        end
+        local player = labels()
+        for _, name in ipairs({ "The card", "Picture behind the text", "Name", "Labels", "Values", "Health and power" }) do
+            assert.truthy(player[name], name)
+        end
+        assert.equals(nil, player.Dragon)
+        it.page.click("The example shows", "Boss")
+        local boss = labels()
+        assert.truthy(boss.Dragon and boss["Corner picture"] and boss["Small text"])
+        assert.equals("tooltips.creatureCorner", boss["Corner picture"].keys[1])
+        it.page.click("The example shows", "Object")
+        assert.equals(nil, labels()["Health and power"]) -- that bar stays DaylightUI's
+        -- A card that tells nothing of its items.
+        it = boot({ on = true })
+        assert.equals(2, #it.page.sample.Parts())
+        it = boot(nil, { style = false })
+        assert.equals(0, #it.page.sample.Parts())
+        assert.equals(0, #it.seen)
+    end)
+
+    it("says what keeps a row from doing its work, with a button where there is one", function()
+        local it = boot({ on = true }, { items = true })
+        local function says(words)
+            it.page.refresh()
+            for _, row in ipairs(it.page.rows) do
+                local item = row.item
+                if item.type == "text" and not (item.hidden and item.hidden()) then
+                    local label = type(item.label) == "function" and item.label() or item.label
+                    if label:find(words, 1, true) then
+                        return true
+                    end
+                end
+            end
+            return false
+        end
+        assert.equals(false, says("Portraits are off"))
+        it.fake.playerSets("Tooltip", "portraits", false)
+        assert.equals(true, says("Portraits are off"))
+        it.page.click("Portraits are switched off")
+        assert.equals(true, it.dui.API.GetSetting("Tooltip", "portraits"))
+        assert.equals(false, says("Portraits are off"))
+
+        local by, back = nil, nil
+        it.ns.Tooltips.Overruled = function(key)
+            return key == "corners" and by or nil
+        end
+        it.ns.Tooltips.TakeBack = function(key)
+            back, by = key, nil
+        end
+        assert.equals(false, says("decides about the corners"))
+        by = "player"
+        assert.equals(true, says("DaylightUI's own switch decides about the corners until the next reload."))
+        assert.equals(false, says("decides about the line"))
+        it.page.click("Lustre decides about the corners")
+        assert.equals("corners", back)
+        assert.equals(false, says("decides about the corners"))
+
+        local missing
+        it.ns.Tooltips.BarsMissing = function()
+            return missing
+        end
+        assert.equals(false, it.page.row("Health and power like your unit frames").item.disabled())
+        missing = "off"
+        assert.equals(true, says("unit frames are off"))
+        assert.equals(true, it.page.row("Height of health and power").item.disabled())
+    end)
+
+    it("opens DaylightUI's page for fonts and sizes", function()
+        local it = boot()
+        it.page.click("Fonts and sizes of tooltips")
+        assert.equals("Tooltip.tooltip", it.fake.opened.page)
     end)
 
     it("opens the Borders page", function()

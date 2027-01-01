@@ -18,7 +18,10 @@
 --   Presets.result                    what the last click came to, for the page's line: see finish and Undo
 --   Presets.Save(o)                   the look as it is now. o = { name, id = the one it goes over, full = with the
 --                                     layout }, or just an id: that one keeps its kind. Its look, or nil and why:
---                                     "busy", "full" (too many), "big", "spots" (could not be read)
+--                                     "busy", "full" (too many), "big", "spots" (could not be read). Third, for the
+--                                     page: { stayed = true when parts of the look it went over stayed, because they
+--                                     could not be read now, lost = true when a 3D look was only in the name of a
+--                                     frame's texture and is not in the look }
 --   Presets.Add(name, set, o)         one from a text. o = { layout, full }
 --   Presets.Rename(id, name)          false when another of the player's has that name
 --   Presets.Suggest(), Presets.FreeName(name), Presets.ByName(name)
@@ -255,23 +258,82 @@ function Presets.FreeName(name)
     return numbered(ns.InfoBar.CleanText(name, Presets.NAME_LETTERS - 4), 2)
 end
 
--- All parts as they are now, also those that are switched off. What is the default is not named, but for the colors of
--- bars: a look without those was saved before they were in looks.
-local function current()
-    local set = {}
-    for _, rule in ipairs(Rules.LIST) do
-        local value = Rules.Now(rule)
-        if value ~= nil then
-            set[rule.key] = Rules.Check(rule, value)
-        end
+local SAME = "same" -- finishFor.<kind>: as all bars
+
+-- The 3D look a kind of bar gets from those settings. of(key) = the value of one of them.
+local function litAs(kind, of)
+    local id = of("finishFor." .. kind)
+    return (id == nil or id == SAME) and (of("finish") or "none") or id
+end
+
+-- "Lustre Fire (Tube)" is a texture and a 3D look in one. DaylightUI takes only the texture from a plugin, so a look
+-- has the two apart. But we have 3D looks for kinds of bars, not for frames: the one in the name of a frame's texture
+-- goes to its kind only from the player's own frame and the party, and only while that kind has none of its own. True
+-- when one could not be kept.
+local function splitNames(set)
+    if not ns.Media then
+        return false
     end
-    -- "Lustre Fire (Tube)" is a texture and a 3D look in one. DaylightUI takes only the texture from a plugin.
     local texture = set["general:barTexture"]
-    local light = ns.Media and ns.Media.LookOf(texture)
+    local light = ns.Media.LookOf(texture)
     if light then
         set["general:barTexture"], set.finish = ns.Media.Flat(texture), light.id
     end
-    return set
+    local lights = {}
+    for _, rule in ipairs(Rules.SINGLE) do
+        light = ns.Media.LookOf(set[rule.key])
+        set[rule.key] = ns.Media.Flat(set[rule.key])
+        if light then
+            lights[#lights + 1] = { kind = rule.bar, id = light.id }
+            if rule.light and (set[rule.light] or SAME) == SAME then
+                set[rule.light] = light.id
+            end
+        end
+    end
+    local lost = false
+    for _, one in ipairs(lights) do
+        lost = lost or litAs(one.kind, function(key)
+            return set[key]
+        end) ~= one.id
+    end
+    return lost
+end
+
+-- All parts as they are now, also those that are switched off. What is the default is not named, but for the colors of
+-- bars: a look without those was saved before they were in looks. What cannot be read now stays as it was in old, the
+-- look this one goes over. Also gives the keys that stayed, and whether a 3D look could not be kept.
+local function current(old)
+    local set, stayed = {}, {}
+    for _, rule in ipairs(Rules.LIST) do
+        if Rules.Hidden(rule) then
+            if old and old[rule.key] ~= nil then
+                set[rule.key] = Rules.Check(rule, old[rule.key])
+                stayed[#stayed + 1] = rule.key
+            end
+        else
+            local value = Rules.Now(rule)
+            if value ~= nil then
+                set[rule.key] = Rules.Check(rule, value)
+            end
+        end
+    end
+    return set, stayed, splitNames(set)
+end
+
+-- Whether the textures and 3D looks are as a look has them, whichever way they were picked: "Lustre Fire (Tube)" is
+-- the same as Lustre Fire with the 3D look Tube. rule = the one that is not as the look says by itself.
+local function sameTexture(rule, look)
+    if rule.part ~= "texture" then
+        return false
+    end
+    local set = {}
+    for _, one in ipairs(Rules.LIST) do
+        if one.part == "texture" then
+            set[one.key] = Rules.Now(one)
+        end
+    end
+    splitNames(set)
+    return Rules.Same(rule, set[rule.key], look.set[rule.key])
 end
 
 local working = false -- a look or its layout is being written, or waits for the end of a fight
@@ -292,12 +354,15 @@ function Presets.Save(o)
         full = Presets.Find(o.id).layout ~= nil
     end
     local couldMove = full and Layout.CanMove()
-    local set, layout = current(), full and Layout.Now() or nil
+    local set, stayed, lost = current(known and Presets.Find(o.id).set)
+    local layout = full and Layout.Now() or nil
+    local told = { stayed = stayed[1] ~= nil, lost = lost }
     if couldMove and not Layout.CanMove() then
         return nil, "spots" -- it failed while they were read: a Full preset without them would be half of one
     end
     if not known then
-        return put(Presets.FreeName(o.name or Presets.Suggest()), set, { layout = layout })
+        local look, why = put(Presets.FreeName(o.name or Presets.Suggest()), set, { layout = layout })
+        return look, why, told
     end
     local entry = { n = known.entry.n, name = known.entry.name, set = set, layout = layout }
     if o.name and cleanName(o.name) ~= "" then
@@ -309,9 +374,9 @@ function Presets.Save(o)
     db().list[known.at] = entry
     Presets.Forget()
     if ns.Get("presets.used") == o.id then
-        ns.Set("presets.left", {}) -- now all of it is as the look says
+        ns.Set("presets.left", stayed) -- now all else is as the look says
     end
-    return Presets.Find(o.id)
+    return Presets.Find(o.id), nil, told
 end
 
 --- Keeps a look from elsewhere. set and o.layout must be clean (Rules.Clean, LayoutRules.Clean).
@@ -500,8 +565,8 @@ local function isOn(part)
 end
 Presets.PartIsOn = isOn
 
-local function theirStep(path, value, soft)
-    return { place = {}, scope = "general", path = path, value = value, soft = soft }
+local function theirStep(path, value, soft, scope)
+    return { place = {}, scope = scope or "general", path = path, value = value, soft = soft }
 end
 
 -- What to write for a look: what Places.Apply takes, what is left out, and why.
@@ -544,7 +609,7 @@ local function plan(look)
                 else
                     -- The texture before the colors, the border style last: so it is drawn once, and right.
                     local list = rule.part == "texture" and o.first or o.last
-                    list[#list + 1] = theirStep(rule.path, wanted)
+                    list[#list + 1] = theirStep(rule.path, wanted, nil, rule.scope)
                 end
             else
                 local at = Rules.Setting(rule)
@@ -572,6 +637,30 @@ local function plan(look)
     return o, left, notes
 end
 
+--- DaylightUI's settings for its borders as they are once that look is in use, for the example: borderPx, heavyBorder,
+--- gradientBorder, borderColor, and the accent it was called with. What plan() above writes, without writing.
+function Presets.General(look, accent)
+    local function now(path, other)
+        local value = API.GetSetting("general", path)
+        return type(value) == type(other) and value or other
+    end
+    local out = { accent = accent }
+    out.borderPx, out.heavyBorder = now("borderPx", 8), API.GetSetting("general", "heavyBorder") ~= false
+    out.gradientBorder, out.borderColor = now(SWEEP, false), now("borderColor", "shell")
+    if isOn("borders") then
+        out.gradientBorder = false
+        out.borderColor = look.set["general:borderColor"] or Rules.Normal(Rules.Find("general:borderColor"))
+        if (look.set["general:shellStyle"] or "daylight") ~= "daylight" then
+            for _, need in ipairs(NEEDS) do
+                if not need.fine(out[need.path]) then
+                    out[need.path] = need.value
+                end
+            end
+        end
+    end
+    return out
+end
+
 -- A table of ours in the profile: a copy, and never nil.
 local function saved(key)
     local value = ns.Get(key)
@@ -585,7 +674,7 @@ end
 -- Presets.result: { undone = true after Undo, notes = what was not changed, stays = what the player changed since,
 -- refused = why nothing was changed, back = whether all could be put back then, stopped = another profile came in
 -- between, halfway = an error stopped it and not all could be put back, layout = true when the layout was written
--- too }.
+-- too, lost = true when a 3D look in the name of a frame's texture could not come back }.
 local function finish(result, done)
     working = false
     Presets.result = result
@@ -874,7 +963,10 @@ end
 -- What to write to go back: what Places.Apply takes, what the player changed since, and what cannot go back now, as
 -- notes and as steps that are kept for another try.
 local function planBack(before)
-    local o, wait = { first = {}, restore = {} }, { steps = {}, places = {}, ours = {} }
+    -- stays: our settings the player changed since; lights, named: the 3D looks that were in the name of the texture
+    -- of all bars, and of single frames.
+    local o = { first = {}, restore = {}, stays = {}, lights = {}, named = {} }
+    local wait = { steps = {}, places = {}, ours = {} }
     local stays, stay = newNotes()
     local notes, note = newNotes()
     -- A gradient is one thing: all of it goes back, or none. Whether it is as the look left it can only be told while
@@ -907,12 +999,18 @@ local function planBack(before)
         else
             now = API.GetSetting(step.scope, step.path)
         end
-        if now == nil then
+        local why = not step.key and refusal(step.scope, step.path, nil) or nil
+        if why and now == nil then
+            -- Its module is off: nobody can tell what it is now, so it waits. (As the places above.)
+            note(words, why)
+            table.insert(wait.steps, 1, step)
+            return
+        elseif now == nil then
             now = absent
         end
         if not near(now, step.new) then
             stay(words)
-            o.keepsFinish = o.keepsFinish or step.key == "finish"
+            o.stays[step.key or ""] = true
         elseif step.key then
             local old = Rules.Check(rule, step.old)
             -- A way back holds the circle itself, never the word for the class. A color may well be "class".
@@ -923,11 +1021,10 @@ local function planBack(before)
                 { place = {}, scope = "Lustre", path = step.key, key = step.key, value = old, absent = absent }
         else
             local value, light = step.old, nil
-            if step.path == "barTexture" and ns.Media then
+            if rule and rule.part == "texture" and ns.Media then
                 -- A texture with a 3D look in its name: DaylightUI takes only the texture from us.
                 light, value = ns.Media.LookOf(value), ns.Media.Flat(value)
             end
-            local why = refusal(step.scope, step.path, nil)
             if why and step.path ~= SWEEP then
                 note(words, why)
                 table.insert(wait.steps, 1, step)
@@ -935,9 +1032,11 @@ local function planBack(before)
             elseif refusal(step.scope, step.path, value) then
                 value = nil -- a choice that is gone since
             end
-            o.first[#o.first + 1] = theirStep(step.path, value, step.path == SWEEP)
-            if light then
-                o.light = light.id
+            o.first[#o.first + 1] = theirStep(step.path, value, step.path == SWEEP, step.scope)
+            if light and rule.bar then
+                o.named[#o.named + 1] = { rule = rule, id = light.id }
+            elseif light then
+                o.lights.finish = light.id
             end
         end
     end
@@ -957,17 +1056,40 @@ local function planBack(before)
                 { place = place, scope = step.scope, path = step.path, value = old, soft = isMore(place, step.path) }
         end
     end
-    if o.light and not o.keepsFinish then
-        o.first[#o.first + 1] = {
-            place = {},
-            scope = "Lustre",
-            path = "finish",
-            key = "finish",
-            value = o.light,
-            absent = ns.Default("finish"),
-        }
+    -- One of our settings as it is after all of this.
+    local function of(key)
+        for i = #o.first, 1, -1 do
+            if o.first[i].key == key then
+                return o.first[i].value
+            end
+        end
+        return ns.Get(key)
     end
-    return o, wait, stays, notes
+    -- As in splitNames: what the player picked for a kind of bar is never written over.
+    for _, one in ipairs(o.named) do
+        local key = one.rule.light
+        if key and not o.lights[key] and (of(key) or SAME) == SAME then
+            o.lights[key] = one.id
+        end
+    end
+    for _, rule in ipairs(Rules.LIST) do
+        local key = rule.key
+        if o.lights[key] and not o.stays[key] then
+            o.first[#o.first + 1] = {
+                place = {},
+                scope = "Lustre",
+                path = key,
+                key = key,
+                value = o.lights[key],
+                absent = ns.Default(key),
+            }
+        end
+    end
+    local lost = false
+    for _, one in ipairs(o.named) do
+        lost = lost or litAs(one.rule.bar, of) ~= one.id
+    end
+    return o, wait, stays, notes, lost
 end
 
 local function emptyLayout()
@@ -1122,7 +1244,7 @@ function Presets.Undo(done)
         return false
     end
     Presets.result = nil
-    local o, wait, stays, notes = planBack(before)
+    local o, wait, stays, notes, lost = planBack(before)
     local profile = Layout.Profile()
     wait.name, wait.used, wait.left = before.name, before.used, before.left
     wait.resets = saved("presets.before").resets
@@ -1130,7 +1252,7 @@ function Presets.Undo(done)
         ns.Set("presets.before", (wait.steps[1] or wait.layout) and wait or {})
         ns.Set("presets.left", before.left)
         ns.Set("presets.used", before.used)
-        finish({ undone = true, notes = notes, stays = stays, layout = before.layout ~= nil }, done)
+        finish({ undone = true, notes = notes, stays = stays, lost = lost, layout = before.layout ~= nil }, done)
     end
     working = true
     local started = Places.Apply(
@@ -1234,7 +1356,7 @@ function Presets.State()
     end
     for _, rule in ipairs(Rules.LIST) do
         local skipped = left[rule.key] or left["part:" .. rule.part] or Rules.Leaves(rule, look)
-        if not skipped and not Rules.Holds(rule, look.set[rule.key]) then
+        if not skipped and not Rules.Holds(rule, look.set[rule.key]) and not sameTexture(rule, look) then
             return { look = look, changed = true, lookOnly = left.layout }
         end
     end

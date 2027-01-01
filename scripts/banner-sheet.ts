@@ -1,8 +1,8 @@
 /**
  * The contact sheets of the banner styles, to judge them before they ship: `bun scripts/banner-textures.ts sheet`.
  *
- *   dist/sheets/banners.png          every style (three rows each: on snow, on grass, in a cave) for a level, a zone and
- *                                    a reputation (left to right), at rest
+ *   dist/sheets/banners.png          every style (three rows each: on snow, on grass, in a cave) for a level, a zone, a
+ *                                    reputation and an achievement (left to right), at rest
  *   dist/sheets/banners-motion.png   every style on grass at moments of coming (six) and going (two)
  *
  * scripts/banner-sheet.lua runs the AddOn's own Lua and says where each piece lies; here they are only laid down, as
@@ -198,14 +198,14 @@ export function sheet(): void {
   const all = cells();
   const rest = all.filter((c) => c.name === "rest");
   const scale = 1;
-  const widths = [680, 580, 500];
+  const widths = [680, 580, 500, 620];
   const [tall, wide] = [290, widths.reduce((a, b) => a + b)];
-  const still = new Sheet(wide, (rest.length / 3) * GROUNDS.length * tall);
+  const still = new Sheet(wide, (rest.length / widths.length) * GROUNDS.length * tall);
   rest.forEach((cell, i) => {
-    const k = i % 3;
+    const k = i % widths.length;
     const left = widths.slice(0, k).reduce((a, b) => a + b, 0);
     GROUNDS.forEach((ground, g) => {
-      const top = (Math.floor(i / 3) * GROUNDS.length + g) * tall;
+      const top = (Math.floor(i / widths.length) * GROUNDS.length + g) * tall;
       layCell(still, cell, ground, left, top, widths[k] ?? 0, tall, scale);
     });
   });

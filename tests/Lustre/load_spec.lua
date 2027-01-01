@@ -274,7 +274,7 @@ describe("Core/Plugin.lua", function()
                     if type(default) == "function" then
                         default = default()
                     end
-                    assert.equals(ns.Get(item.key), default)
+                    assert.are.same(ns.Get(item.key), default)
                 end
             end
         end
@@ -285,7 +285,7 @@ describe("Core/Plugin.lua", function()
             (#ns.PresetRules.PARTS + 1) -- Presets: and whether our looks color health and power
                 + 2 -- Textures: the strength, and 3D versions in the menus
                 + (1 + #ns.BorderLooks.PLACES)
-                + 3 -- Tooltips
+                + 25 -- Tooltips
                 + 8 -- Portraits: six switches of the circles, their speed and brightness
                 + 17 -- Shapes: a depth for each end of each place, and the mirror
                 + 4 -- Cast Bar
@@ -293,7 +293,7 @@ describe("Core/Plugin.lua", function()
                 + 16 -- Day and Night
                 + 12 -- Flights
                 + 30 -- Cursor
-                + (3 * #ns.Banners.PARTS + 3 + #ns.Scenes.EXTRAS)
+                + (3 * #ns.Banners.PARTS + 4 + 3 + #ns.Scenes.EXTRAS) -- 4: achievements and their switch
                 + (7 + KINDS) -- Weather
                 + (5 + KINDS) -- Festive
                 + 11, -- Combat Text

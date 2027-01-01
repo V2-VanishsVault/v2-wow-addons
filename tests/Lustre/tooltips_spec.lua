@@ -1,6 +1,7 @@
--- The pictures on DaylightUI's tooltips (Tooltips/Tooltips.lua, ADR-0153): that nothing of ours runs while they are off,
+-- What Lustre adds to DaylightUI's tooltips (Tooltips/Tooltips.lua, ADR-0153): that nothing of ours runs while they are off,
 -- what each card gets, that an old picture never stays on a card, secret answers, who draws, and an error. Cards are
 -- plain frames here; how it looks is judged in the game.
+local Card = dofile("tests/stubs/tooltipcard.lua")
 local Daylight = dofile("tests/stubs/daylightui.lua")
 
 local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
@@ -20,13 +21,6 @@ local function boot(saved, opts)
     env.C_Item = {
         GetItemIconByID = function(link)
             return link == "item:1" and 111 or nil
-        end,
-    }
-    env.C_Spell = {
-        GetSpellTexture = function(spell)
-            if spell == 7 then
-                return 222, 222
-            end
         end,
     }
     world.classBase, world.classifications = {}, {}
@@ -59,10 +53,17 @@ local function boot(saved, opts)
         return card
     end
     -- DaylightUI builds a card and lets its painters at it. Without info it is a card that is only a frame.
-    function it.build(card, info)
+    -- icon: of its header.
+    function it.build(card, info, icon)
         it.Panel.Begin(card, "unit")
         if info then
-            dui.fake.paint("tooltip", card, { panel = card }, info)
+            local art = icon and env.CreateFrame("Frame"):CreateTexture()
+            if art then
+                art.GetTexture = function()
+                    return icon
+                end
+            end
+            dui.fake.paint("tooltip", card, { panel = card, icon = art }, info)
         end
     end
     function it.shown(card)
@@ -192,17 +193,32 @@ describe("Lustre's pictures on tooltips", function()
                 card.art:GetAlpha()
             )
         end
-        assert.equals("true 0.20 0.40 0.60 0.20", look())
-        it.ns.Set("tooltips.strength", 30)
+        assert.equals("true 0.20 0.40 0.60 0.50", look())
+        it.ns.Set("tooltips.opacity", 1)
         it.ns.Set("tooltips.color", "accent")
-        assert.equals("true 0.90 0.60 0.30 0.30", look())
+        assert.equals("true 0.90 0.60 0.30 1.00", look())
         it.ns.Set("tooltips.color", "own")
-        assert.equals("false 1.00 1.00 1.00 0.30", look())
-        it.ns.Set("tooltips.strength", 400) -- damaged settings never cover the words
-        assert.equals("false 1.00 1.00 1.00 0.30", look())
+        assert.equals("false 1.00 1.00 1.00 1.00", look())
+        for damaged, alpha in pairs({ [400] = "1.00", much = "0.50" }) do
+            it.ns.Set("tooltips.opacity", damaged)
+            assert.equals("false 1.00 1.00 1.00 " .. alpha, look())
+        end
+        it.ns.Set("tooltips.opacity", 0)
+        it.build(card, UNIT)
+        assert.is_false(it.shown(card))
+        it.ns.Set("tooltips.opacity", 0.5)
         it.ns.Set("tooltips.picture", false)
         it.build(card, UNIT)
         assert.is_false(it.shown(card))
+    end)
+
+    it("do not read the strength of older versions", function()
+        local it = boot({ on = true, strength = 30 })
+        it.world.classBase.mouseover = "MAGE"
+        local card = it.card()
+        it.build(card, UNIT)
+        assert.equals(0.5, card.art:GetAlpha())
+        assert.equals(0, #it.seen)
     end)
 
     it("use one color of an accent with a gradient, its middle", function()
@@ -228,6 +244,31 @@ describe("Lustre's pictures on tooltips", function()
         end
     end)
 
+    it("stay as they are when a card is painted again after its unit has left", function()
+        local it = boot({ on = true })
+        it.world.classBase.mouseover, it.world.guids = "MAGE", { mouseover = "Player-1" }
+        local card = it.card()
+        it.build(card, UNIT)
+        local file = card.art:GetTexture()
+        for _, leave in ipairs({
+            function()
+                it.world.gone = { mouseover = true }
+            end,
+            function()
+                it.world.gone = nil
+                it.world.guids.mouseover, it.world.classBase.mouseover = "Creature-2", nil
+            end,
+        }) do
+            leave()
+            it.fake.paint("tooltip", card, { panel = card }, UNIT)
+            assert.is_true(it.shown(card))
+            assert.equals(file, card.art:GetTexture())
+        end
+        it.build(card, UNIT) -- a new card of whoever is there now
+        assert.is_false(it.shown(card))
+        assert.equals(0, #it.seen)
+    end)
+
     it("skip the cards there are when they start, and a paint without info", function()
         local it
         it = boot({ on = true }, {
@@ -248,8 +289,8 @@ describe("Lustre's pictures on tooltips", function()
             local it = boot({ on = true, icon = true })
             it.world.secretTypes = secretTypes
             local card = it.card()
-            local function none(why, info)
-                it.build(card, info or UNIT)
+            local function none(why, info, icon)
+                it.build(card, info or UNIT, icon)
                 assert.is_false(it.shown(card), why)
                 assert.equals("", table.concat(it.seen, "\n"))
             end
@@ -270,12 +311,8 @@ describe("Lustre's pictures on tooltips", function()
             none("secret player")
             none("no unit", { kind = "unit" })
             none("no link", { kind = "item" })
-            none("no spell", { kind = "spell" })
-            none("unknown spell", { kind = "spell", spellID = 8 })
-            it.env.C_Spell.GetSpellTexture = function()
-                return Harness.secret(222)
-            end
-            none("secret icon", { kind = "spell", spellID = 7 })
+            none("no icon", { kind = "spell", spellID = 7 })
+            none("secret icon", { kind = "spell", spellID = 7 }, Harness.secret(222))
         end
     end)
 
@@ -304,28 +341,57 @@ describe("Lustre's pictures on tooltips", function()
         assert.equals(-1, (select(4, card.art:GetPoint(1))))
     end)
 
-    it("are a dragon in the color of the rank, on no normal creature", function()
+    it("are the portrait of an elite, a rare and a boss, and of other creatures only if wanted", function()
         local it = boot({ on = true })
-        local seen = {}
-        for _, rank in ipairs({ "elite", "worldboss", "rare", "rareelite", "normal", "trivial", "minus" }) do
+        local function seen(rank)
             it.world.classifications.mouseover = rank
             local card = it.card()
             it.build(card, UNIT)
-            if it.shown(card) then
-                assert.truthy(card.art:GetTexture():find("ornament-drake-round.png", 1, true))
-                seen[rank] = string.format("%.1f %.1f %.1f", card.art:GetVertexColor())
-            end
+            return it.shown(card) and card.art._portrait or nil, card
         end
-        assert.equals("1.0 0.9 0.1", seen.elite)
-        assert.equals("0.9 0.2 0.2", string.gsub(seen.worldboss, "0%.3", "0.2"))
-        assert.equals("0.8 0.8 0.9", seen.rare)
-        assert.equals(seen.rare, seen.rareelite)
-        assert.equals(nil, seen.normal or seen.trivial or seen.minus)
-        it.ns.Set("tooltips.dragon", false)
-        it.world.classifications.mouseover = "elite"
-        local card = it.card()
+        for _, rank in ipairs({ "elite", "worldboss", "rare", "rareelite" }) do
+            local unit, card = seen(rank)
+            assert.equals("mouseover", unit)
+            assert.equals(nil, card.art:GetTexture()) -- no dragon behind the text
+            assert.is_true(card.art._square)
+            assert.is_false(card.art._desaturated)
+        end
+        for _, rank in ipairs({ "normal", "trivial", "minus" }) do
+            assert.equals(nil, (seen(rank)))
+        end
+        it.ns.Set("tooltips.creaturePicture", "all")
+        assert.equals("mouseover", (seen("normal")))
+        it.ns.Set("tooltips.creaturePicture", "none")
+        assert.equals(nil, (seen("elite")))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("are the portrait of a player who wants it, and the class of one too far away", function()
+        local it = boot({ on = true, playerPicture = "face" })
+        it.world.classBase.mouseover = "MAGE"
+        local card = it.card(300)
+        it.build(card, UNIT)
+        assert.equals("mouseover", card.art._portrait)
+        -- The mask is clear in its left third: it starts to show where the portrait begins.
+        assert.equals(225, math.floor(card.art:GetMaskTexture(1):GetWidth() + 0.5))
+        it.world.unseen = { mouseover = true }
+        it.build(card, UNIT)
+        assert.equals(nil, card.art._portrait)
+        assert.truthy(card.art:GetTexture():find("circles", 1, true))
+        it.ns.Set("tooltips.picture", false)
         it.build(card, UNIT)
         assert.is_false(it.shown(card))
+    end)
+
+    it("are as large as picked", function()
+        local it = boot({ on = true, pictureSize = 0.6 })
+        it.world.classBase.mouseover = "MAGE"
+        local card = it.card(300)
+        it.build(card, UNIT)
+        assert.equals(90, card.art:GetHeight())
+        it.ns.Set("tooltips.pictureSize", 9)
+        it.build(card, UNIT)
+        assert.equals(210, math.floor(card.art:GetHeight() + 0.5))
     end)
 
     it("are the icon of an item or a spell in its own colors, only when that is switched on", function()
@@ -339,7 +405,7 @@ describe("Lustre's pictures on tooltips", function()
         assert.equals(111, card.art:GetTexture())
         assert.is_false(card.art._desaturated)
         assert.equals(0.08, card.art._texCoord[1])
-        it.build(card, spell)
+        it.build(card, spell, 222) -- the one on the card: a macro's spellID is the number of the macro
         assert.equals(222, card.art:GetTexture())
         it.world.classBase.mouseover = "MAGE" -- and the whole picture again after an icon
         it.build(card, UNIT)
@@ -400,7 +466,7 @@ describe("Lustre's pictures on tooltips", function()
         assert.equals("off", status(false, { "DaylightAurora" }))
     end)
 
-    it("stop after an error of ours, with one report", function()
+    it("stop alone after an error of theirs, with one report", function()
         local it = boot({ on = true })
         it.world.classBase.mouseover = "MAGE"
         local good, bad = it.card(), it.card()
@@ -413,8 +479,9 @@ describe("Lustre's pictures on tooltips", function()
         assert.equals(1, #it.seen)
         assert.truthy(it.seen[1]:find("a broken color", 1, true))
         assert.is_false(it.shown(good) or it.shown(bad))
-        assert.equals(0, it.painters() + it.hooks())
-        assert.equals("error", it.ns.Tooltips.Status())
+        assert.equals(2, it.painters() + it.hooks()) -- the other pieces go on
+        assert.equals("rich", it.ns.Tooltips.Status())
+        assert.equals("the picture behind the text", table.concat(it.ns.Tooltips.Broken(), ", "))
     end)
 
     it("show in a fight too", function()
@@ -424,6 +491,282 @@ describe("Lustre's pictures on tooltips", function()
         local card = it.card()
         it.build(card, UNIT)
         assert.is_true(it.shown(card))
+        assert.equals(0, #it.seen)
+    end)
+end)
+
+describe("A portrait that comes late", function()
+    local function rare(opts)
+        local it = boot({ on = true }, opts)
+        it.session:flush(1) -- the card takes its holds a frame later
+        it.world.classifications.mouseover = "rare"
+        it.world.guids = { mouseover = "Creature-1" }
+        it.unitCard = it.card()
+        it.build(it.unitCard, UNIT)
+        return it, it.unitCard.art
+    end
+
+    it("is asked for a few times more, by one timer at a time, and then no more", function()
+        local it, art = rare()
+        assert.equals(1, art._portraits)
+        it.build(it.unitCard, UNIT) -- a second build while the timer waits
+        assert.equals(1, #it.world.timers)
+        for i = 1, 5 do -- that timer, and the four of the second build
+            it.session:flush(1)
+            assert.equals(2 + i, art._portraits)
+        end
+        assert.equals(0, #it.world.timers)
+        assert.equals(0, #it.seen)
+    end)
+
+    it("is left alone once the card shows something else, the unit is gone or is another", function()
+        for _, change in ipairs({
+            function(it)
+                it.build(it.unitCard, { kind = "item", link = "item:1" })
+            end,
+            function(it)
+                it.build(it.unitCard) -- only a frame
+            end,
+            function(it)
+                it.world.gone = { mouseover = true }
+            end,
+            function(it)
+                it.world.guids.mouseover = "Creature-2"
+            end,
+            function(it)
+                it.unitCard:Hide()
+            end,
+            function(it)
+                it.ns.Set("tooltips.on", false)
+            end,
+        }) do
+            local it, art = rare()
+            change(it)
+            for _ = 1, 5 do
+                it.session:flush(1)
+            end
+            assert.equals(1, art._portraits)
+            assert.equals(0, #it.seen)
+        end
+    end)
+
+    it("comes with DaylightUI's own, but not with those of other units", function()
+        local it, art = rare({
+            before = function(new)
+                new.Panel.RedrawPortrait = function() end
+            end,
+        })
+        local function redraw(only)
+            local was = art._portraits
+            it.Panel.RedrawPortrait(it.unitCard, only)
+            return art._portraits - was
+        end
+        assert.equals(1, redraw())
+        assert.equals(1, redraw("mouseover"))
+        assert.equals(0, redraw("nameplate3"))
+        it.world.same = { nameplate3 = "mouseover" }
+        assert.equals(1, redraw("nameplate3"))
+        it.world.same = { nameplate3 = Harness.secret(true) } -- cannot be told: better once too often
+        assert.equals(1, redraw("nameplate3"))
+        it.Panel.RedrawPortrait(nil)
+        assert.equals(0, #it.seen)
+    end)
+end)
+
+describe("The pieces of Lustre's tooltips", function()
+    -- One piece that writes down what it is told. broken = the function with an error.
+    local function probe(broken, opts)
+        opts = opts or {}
+        local told, kept = {}, {}
+        local it = boot(opts.saved or { on = true }, {
+            before = function(new)
+                local piece = { field = "probeError", label = "the probe" }
+                for _, name in ipairs({ "Start", "Stop", "Begin", "Paint", "Example" }) do
+                    piece[name] = function(...)
+                        told[#told + 1] = name
+                        kept[name] = { ... }
+                        if name == broken then
+                            error("a broken " .. name)
+                        end
+                    end
+                end
+                new.guard = new.ns.Tooltips.Add(piece)
+            end,
+        })
+        it.told, it.kept = told, kept
+        function it.words()
+            local words = table.concat(told, " ")
+            for i = #told, 1, -1 do
+                told[i] = nil
+            end
+            return words
+        end
+        return it
+    end
+
+    it("start, begin, paint and stop in order", function()
+        local it = probe()
+        assert.equals("Start", it.words())
+        assert.equals(it.Panel, it.kept.Start[1])
+        local card = it.card()
+        it.build(card, UNIT)
+        assert.equals("Begin Paint", it.words())
+        it.fake.paint("tooltip", card, { panel = card }, UNIT) -- once more on the same card
+        assert.equals("Begin Paint", it.words())
+        it.fake.paint("tooltip", card, { panel = card })
+        assert.equals("Begin", it.words())
+        it.build(card)
+        assert.equals("Begin", it.words())
+        it.ns.Set("tooltips.on", false)
+        assert.equals("Stop", it.words())
+        it.build(card, UNIT)
+        assert.equals("", it.words())
+    end)
+
+    it("are not asked anything while the look is off", function()
+        local it = probe(nil, { saved = { on = false } })
+        it.build(it.card(), UNIT)
+        assert.equals("", it.words())
+        assert.is_false(it.ns.Tooltips.Running())
+    end)
+
+    it("stop alone after an error, in each of their functions", function()
+        for _, name in ipairs({ "Start", "Begin", "Paint" }) do
+            local it = probe(name)
+            it.world.classBase.mouseover = "MAGE"
+            local card = it.card()
+            it.build(card, UNIT)
+            it.build(card, UNIT)
+            assert.equals(1, #it.seen)
+            assert.truthy(it.seen[1]:find("a broken " .. name, 1, true))
+            assert.is_true(it.shown(card)) -- the picture goes on
+            assert.equals("the probe", table.concat(it.ns.Tooltips.Broken(), ", "))
+            assert.truthy(it.words():find("Stop$"))
+        end
+    end)
+
+    it("are told who the card is about", function()
+        local it = probe()
+        local world = it.world
+        local function who(change)
+            world.classBase, world.classifications, world.friends, world.bosses, world.same = {}, {}, {}, {}, {}
+            change()
+            it.build(it.card(), UNIT)
+            return it.kept.Paint[4]
+        end
+        local function words(w)
+            local out = {}
+            for _, key in ipairs({ "player", "self", "friend", "look", "class", "rank" }) do
+                out[#out + 1] = tostring(w[key])
+            end
+            return table.concat(out, " ")
+        end
+        assert.equals(
+            "true true true player MAGE nil",
+            words(who(function()
+                world.classBase.mouseover, world.same.mouseover = "MAGE", "player"
+            end))
+        )
+        assert.equals(
+            "true false true player MAGE nil",
+            words(who(function()
+                world.classBase.mouseover, world.friends.mouseover = "MAGE", true
+            end))
+        )
+        assert.equals(
+            "true false false target MAGE nil",
+            words(who(function()
+                world.classBase.mouseover = "MAGE"
+            end))
+        )
+        assert.equals(
+            "false false true target nil nil",
+            words(who(function()
+                world.friends.mouseover = true -- a friendly creature
+            end))
+        )
+        for rank, word in pairs({ worldboss = "boss", rare = "rare", rareelite = "rare", elite = "elite" }) do
+            assert.equals(
+                word,
+                who(function()
+                    world.classifications.mouseover = rank
+                end).rank
+            )
+        end
+        assert.equals(
+            "boss", -- a boss of a dungeon reads as an elite
+            who(function()
+                world.classifications.mouseover, world.bosses.mouseover = "elite", true
+            end).rank
+        )
+        assert.equals(
+            "elite",
+            who(function()
+                world.classifications.mouseover, world.bosses.mouseover = "elite", Harness.secret(true)
+            end).rank
+        )
+        assert.equals(
+            "true nil nil target nil nil",
+            words(who(function()
+                world.classBase.mouseover = Harness.secret("MAGE")
+                world.friends.mouseover = Harness.secret(true)
+                world.same.mouseover = Harness.secret(true)
+            end))
+        )
+        assert.equals(0, #it.seen)
+    end)
+
+    it("can tell a late answer that came too late", function()
+        local it = probe()
+        local Tooltips, card = it.ns.Tooltips, it.card()
+        it.build(card, UNIT)
+        local serial = Tooltips.Serial(card)
+        assert.is_true(Tooltips.Same(card, serial))
+        it.build(card, UNIT)
+        assert.is_false(Tooltips.Same(card, serial))
+        serial = Tooltips.Serial(card)
+        card:Hide()
+        assert.is_false(Tooltips.Same(card, serial))
+    end)
+
+    it("draw the card of the page with its own who, also while the look is off", function()
+        local it = probe(nil, { saved = { on = false } })
+        local Tooltips, card = it.ns.Tooltips, it.card()
+        local made = { kind = "unit", player = true, class = "MAGE" }
+        assert.equals(nil, Tooltips.Place(card))
+        Tooltips.Own(card, made)
+        assert.equals("page", Tooltips.Place(card))
+        assert.equals(made, Tooltips.Made(card))
+        Tooltips.Example(card)
+        assert.equals("Begin Example", it.words())
+        assert.equals(card, it.kept.Example[2].panel)
+        assert.equals(made, it.kept.Example[3])
+        assert.is_true(it.shown(card))
+        Tooltips.Own(card)
+        Tooltips.Example(card)
+        assert.equals("Begin", it.words())
+        assert.is_false(it.shown(card))
+        assert.equals("page", Tooltips.Place(card))
+    end)
+
+    it("work on a card built as DaylightUI builds it", function()
+        local it = probe()
+        it.ns.Set("tooltips.on", false)
+        local Panel = Card.install(it.env, it.dui)
+        it.ns.Set("tooltips.on", true)
+        it.words()
+        it.world.classBase.mouseover = "MAGE"
+        local tip = Card.tip(it.env)
+        local function fill(card)
+            Panel.Header(card, { icon = 1, title = "Wren" })
+            Panel.Bar(card, { value = 1, max = 2 })
+        end
+        local card = Card.build(it.dui, Panel, tip, UNIT, fill)
+        assert.equals("Begin Begin Paint", it.words())
+        assert.equals("game", it.ns.Tooltips.Place(card))
+        assert.equals(card.items[1].icon.art, it.kept.Paint[2].icon)
+        Card.build(it.dui, Panel, tip)
+        assert.equals("Begin", it.words())
         assert.equals(0, #it.seen)
     end)
 end)

@@ -273,8 +273,11 @@ function Circles.PickGradient(class, word)
 end
 
 --- The gradient a word stands for, the first color on top: { name, stops, line or nil }. An unknown word gives
---- the design's own. A word may end in ":invert" (Tints.lua), also "design:invert".
+--- the design's own. A word may end in ":invert" (Tints.lua), also "design:invert". A list of colors stands for itself.
 function Circles.Gradient(word, design)
+    if type(word) == "table" then
+        return { name = "", stops = #word > 1 and word or { word[1], word[1] } }
+    end
     local base, inverted = Tints.Split(word)
     if inverted then
         local gradient = Circles.Gradient(base, design)
@@ -1362,8 +1365,9 @@ end
 
 --- A picture for the page: a circle `size` wide, turning round the player's own face while it is seen.
 --- picture.Set(style, word, live, covered): one of STYLES or nil for none, and a gradient's word (nil = the design's
---- own). live = true: at the picked speed, brightness and direction, with the sparks. covered = true: stepped back,
---- as behind an image.
+--- own) or a list of colors, the first on top. live = true: at the picked speed, brightness and direction, with the
+--- sparks. covered = true: stepped back, as behind an image. picture.NoFace(): without the face, for a portrait that
+--- is drawn over it.
 --- picture.Size(size): another size, seen from the next Set on.
 function Circles.Picture(parent, size)
     local frame = CreateFrame("Frame", nil, parent)
@@ -1374,6 +1378,9 @@ function Circles.Picture(parent, size)
     function frame.Size(new)
         size = new
         frame:SetSize(new, new)
+    end
+    function frame.NoFace()
+        head:Hide()
     end
     local gradient, from, word -- kept, so that painting the page again does not work the colors out again
     frame.Set = guard(function(style, newWord, live, covered)

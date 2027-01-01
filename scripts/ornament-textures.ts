@@ -46,68 +46,152 @@ const scales =
     return 1 - depth + depth * 1.5 * smoothstep(0, 0.55, f) * (1 - smoothstep(0.85, 1, f) * 0.9);
   };
 
+/** The drake's wing, which lies behind its body. */
+function drakeWing(c: Canvas): void {
+  // Wing behind the body.
+  const wing: Pt[] = [
+    [0.75, 1.0, 1],
+    [1.02, 1.5],
+    [1.38, 1.98, 1],
+    [1.7, 1.84],
+    [2.08, 1.5, 1],
+    [1.88, 1.22],
+    [2.08, 0.72, 1],
+    [1.78, 0.62],
+    [1.86, 0.06, 1],
+    [1.5, 0.2],
+    [1.2, 0.35, 1],
+  ];
+  c.part(wing, {
+    tone: 0.8,
+    bevel: 0.3,
+    shine: 0.25,
+    grain: (x, y) => 0.8 + 0.25 * smoothstep(0.9, 2.2, x + y * 0.3),
+  });
+  const bone = (pts: Pt[], w: number) =>
+    c.ribbon(pts, (u) => mix(w, 0.012, u), { tone: 0.95, ink: 0.014 });
+  bone(
+    [
+      [1.36, 1.92],
+      [1.5, 1.45],
+      [1.5, 0.9],
+      [1.84, 0.1],
+    ].map((p) => p as Pt),
+    0.05,
+  );
+  bone(
+    [
+      [1.36, 1.92],
+      [1.66, 1.5],
+      [1.86, 1.12],
+      [2.06, 0.74],
+    ],
+    0.05,
+  );
+  bone(
+    [
+      [1.36, 1.92],
+      [1.66, 1.84],
+      [1.9, 1.7],
+      [2.06, 1.51],
+    ],
+    0.05,
+  );
+  c.ribbon(
+    [
+      [0.85, 0.95],
+      [1.04, 1.44],
+      [1.38, 1.95],
+    ],
+    (u) => mix(0.11, 0.055, u),
+    { tone: 0.95 },
+  );
+  c.part(blade([1.35, 1.88], 20, 0.24, 0.05, 25), { tone: 1, form: "chisel", ink: 0.014 });
+}
+
+/** The drake's head, over the end of its body. */
+function drakeHead(c: Canvas): void {
+  // Horns and cheek spikes.
+  c.part(blade([-0.16, 1.42], 62, 0.8, 0.1, -46, 0.25), { tone: 0.86, form: "chisel" });
+  c.part(blade([-0.3, 1.46], 50, 0.8, 0.11, -44, 0.25), { tone: 1, form: "chisel" });
+  c.part(blade([-0.1, 1.24], 84, 0.42, 0.09, -20, 0.25), { tone: 0.85, form: "chisel" });
+  // Lower jaw, teeth, head.
+  c.part(
+    [
+      [-0.4, 1.0],
+      [-0.72, 0.99],
+      [-0.98, 0.86],
+      [-1.2, 0.76],
+      [-1.36, 0.8, 1],
+      [-1.3, 0.6],
+      [-1.12, 0.52],
+      [-0.85, 0.6],
+      [-0.5, 0.86],
+    ],
+    { tone: 0.78, bevel: 0.1 },
+  );
+  for (const [x, y, l] of [
+    [-1.31, 1.02, 0.24],
+    [-1.13, 1.05, 0.16],
+    [-0.98, 1.06, 0.15],
+    [-0.84, 1.07, 0.12],
+  ] as const)
+    c.part(blade([x, y], 188, l, 0.05, 0, 0.1), { tone: 1.1, form: "chisel", ink: 0.012 });
+  c.part(
+    [
+      [-1.44, 0.94, 1],
+      [-1.52, 1.1],
+      [-1.46, 1.28],
+      [-1.3, 1.36],
+      [-1.14, 1.31],
+      [-0.94, 1.36],
+      [-0.74, 1.5],
+      [-0.5, 1.64],
+      [-0.26, 1.64],
+      [0.0, 1.52],
+      [0.14, 1.3],
+      [0.04, 1.08],
+      [-0.2, 1.02],
+      [-0.42, 0.98],
+      [-0.62, 1.08],
+      [-0.88, 1.09],
+      [-1.12, 1.05],
+      [-1.3, 1.04],
+    ],
+    { tone: 0.95, bevel: 0.24 },
+  );
+  // Cheek plate and the heavy brow over the eye.
+  c.part(
+    [
+      [-0.2, 1.3, 1],
+      [-0.42, 1.12],
+      [-0.3, 1.04],
+      [-0.06, 1.06],
+      [0.3, 1.2, 1],
+      [0.04, 1.36],
+    ],
+    { tone: 1, form: "chisel", bevel: 0.09 },
+  );
+  c.eye([EYE[0], EYE[1] - 0.005], 0.135, 0.34);
+  c.part(
+    [
+      [-1.02, 1.3, 1],
+      [-0.74, 1.3],
+      [-0.5, 1.4],
+      [-0.16, 1.44, 1],
+      [-0.22, 1.62],
+      [-0.5, 1.72],
+      [-0.78, 1.52],
+    ],
+    { tone: 1.05, form: "chisel", bevel: 0.1 },
+  );
+  c.gem([-1.36, 1.2], 0.045, { tone: 0.1 });
+}
+
 const drake: Ornament = {
   id: "drake",
   draw(c) {
-    // Wing behind the body.
-    const wing: Pt[] = [
-      [0.75, 1.0, 1],
-      [1.02, 1.5],
-      [1.38, 1.98, 1],
-      [1.7, 1.84],
-      [2.08, 1.5, 1],
-      [1.88, 1.22],
-      [2.08, 0.72, 1],
-      [1.78, 0.62],
-      [1.86, 0.06, 1],
-      [1.5, 0.2],
-      [1.2, 0.35, 1],
-    ];
-    c.part(wing, {
-      tone: 0.8,
-      bevel: 0.3,
-      shine: 0.25,
-      grain: (x, y) => 0.8 + 0.25 * smoothstep(0.9, 2.2, x + y * 0.3),
-    });
-    const bone = (pts: Pt[], w: number) =>
-      c.ribbon(pts, (u) => mix(w, 0.012, u), { tone: 0.95, ink: 0.014 });
-    bone(
-      [
-        [1.36, 1.92],
-        [1.5, 1.45],
-        [1.5, 0.9],
-        [1.84, 0.1],
-      ].map((p) => p as Pt),
-      0.05,
-    );
-    bone(
-      [
-        [1.36, 1.92],
-        [1.66, 1.5],
-        [1.86, 1.12],
-        [2.06, 0.74],
-      ],
-      0.05,
-    );
-    bone(
-      [
-        [1.36, 1.92],
-        [1.66, 1.84],
-        [1.9, 1.7],
-        [2.06, 1.51],
-      ],
-      0.05,
-    );
-    c.ribbon(
-      [
-        [0.85, 0.95],
-        [1.04, 1.44],
-        [1.38, 1.95],
-      ],
-      (u) => mix(0.11, 0.055, u),
-      { tone: 0.95 },
-    );
-    c.part(blade([1.35, 1.88], 20, 0.24, 0.05, 25), { tone: 1, form: "chisel", ink: 0.014 });
+    drakeWing(c);
     // Tail spade, then the spine fins, then the body over both.
     c.part(
       [
@@ -140,81 +224,63 @@ const drake: Ornament = {
       tone: 0.92,
       grain: (u, v) => scales(30)(u, v) * (v < -0.42 ? 1.12 : 1),
     });
-    // Horns and cheek spikes.
-    c.part(blade([-0.16, 1.42], 62, 0.8, 0.1, -46, 0.25), { tone: 0.86, form: "chisel" });
-    c.part(blade([-0.3, 1.46], 50, 0.8, 0.11, -44, 0.25), { tone: 1, form: "chisel" });
-    c.part(blade([-0.1, 1.24], 84, 0.42, 0.09, -20, 0.25), { tone: 0.85, form: "chisel" });
-    // Lower jaw, teeth, head.
+    drakeHead(c);
+  },
+};
+
+/**
+ * The same drake for the top right corner of a card (Lustre's tooltips): its body comes down the card's right edge and
+ * its tail hangs outside, so nothing crosses the words and bars. The bend's middle is at 0.747 across and 0.25 down;
+ * Tooltips/Portraits.lua (BEND_X, BEND_Y) puts that point on the card's corner.
+ */
+const drakeCorner: Ornament = {
+  id: "drake",
+  draw(c) {
+    drakeWing(c);
     c.part(
       [
-        [-0.4, 1.0],
-        [-0.72, 0.99],
-        [-0.98, 0.86],
-        [-1.2, 0.76],
-        [-1.36, 0.8, 1],
-        [-1.3, 0.6],
-        [-1.12, 0.52],
-        [-0.85, 0.6],
-        [-0.5, 0.86],
+        [1.5, -1.5, 1],
+        [1.42, -1.72],
+        [1.5, -2.0, 1],
+        [1.72, -1.86],
+        [2.06, -1.84, 1],
+        [1.86, -1.6],
+        [1.86, -1.28, 1],
+        [1.66, -1.4],
       ],
-      { tone: 0.78, bevel: 0.1 },
+      { tone: 0.95, form: "chisel", bevel: 0.2 },
     );
-    for (const [x, y, l] of [
-      [-1.31, 1.02, 0.24],
-      [-1.13, 1.05, 0.16],
-      [-0.98, 1.06, 0.15],
-      [-0.84, 1.07, 0.12],
-    ] as const)
-      c.part(blade([x, y], 188, l, 0.05, 0, 0.1), { tone: 1.1, form: "chisel", ink: 0.012 });
-    c.part(
-      [
-        [-1.44, 0.94, 1],
-        [-1.52, 1.1],
-        [-1.46, 1.28],
-        [-1.3, 1.36],
-        [-1.14, 1.31],
-        [-0.94, 1.36],
-        [-0.74, 1.5],
-        [-0.5, 1.64],
-        [-0.26, 1.64],
-        [0.0, 1.52],
-        [0.14, 1.3],
-        [0.04, 1.08],
-        [-0.2, 1.02],
-        [-0.42, 0.98],
-        [-0.62, 1.08],
-        [-0.88, 1.09],
-        [-1.12, 1.05],
-        [-1.3, 1.04],
-      ],
-      { tone: 0.95, bevel: 0.24 },
-    );
-    // Cheek plate and the heavy brow over the eye.
-    c.part(
-      [
-        [-0.2, 1.3, 1],
-        [-0.42, 1.12],
-        [-0.3, 1.04],
-        [-0.06, 1.06],
-        [0.3, 1.2, 1],
-        [0.04, 1.36],
-      ],
-      { tone: 1, form: "chisel", bevel: 0.09 },
-    );
-    c.eye([EYE[0], EYE[1] - 0.005], 0.135, 0.34);
-    c.part(
-      [
-        [-1.02, 1.3, 1],
-        [-0.74, 1.3],
-        [-0.5, 1.4],
-        [-0.16, 1.44, 1],
-        [-0.22, 1.62],
-        [-0.5, 1.72],
-        [-0.78, 1.52],
-      ],
-      { tone: 1.05, form: "chisel", bevel: 0.1 },
-    );
-    c.gem([-1.36, 1.2], 0.045, { tone: 0.1 });
+    for (let i = 0; i < 7; i++) {
+      const t = i / 6;
+      c.part(
+        blade(
+          [1.22, mix(0.35, -0.85, t)],
+          mix(112, 128, t),
+          mix(0.42, 0.2, t),
+          mix(0.13, 0.07, t),
+          26,
+          0.15,
+        ),
+        {
+          tone: 0.9,
+          form: "chisel",
+          ink: 0.016,
+        },
+      );
+    }
+    const body = [
+      ...arc(-6, 90, (t) => mix(1.24, 1.2, t), 10),
+      [1.17, -0.35] as Pt,
+      [1.13, -0.8] as Pt,
+      [1.16, -1.16] as Pt,
+      [1.32, -1.45] as Pt,
+      [1.58, -1.6] as Pt,
+    ];
+    c.ribbon(body, (u) => mix(0.25, 0.045, u ** 1.1), {
+      tone: 0.92,
+      grain: (u, v) => scales(24)(u, v) * (v < -0.42 ? 1.12 : 1),
+    });
+    drakeHead(c);
   },
 };
 
@@ -754,19 +820,23 @@ export const ORNAMENTS: readonly Ornament[] = [drake, phoenix, serpent, briar, c
 const SHAPES: readonly ShapeName[] = ["round", "square", "angled"];
 const SIZE = 256;
 
-export const ORNAMENT_PICTURES: readonly Picture[] = ORNAMENTS.flatMap((ornament) =>
-  SHAPES.flatMap((shape): Picture[] => {
-    // One drawing makes both layers.
-    const layers = once(() => {
-      const canvas = new Canvas(shape, SIZE);
-      ornament.draw(canvas);
-      return canvas.finish();
-    });
-    const name = `ornament-${ornament.id}-${shape}`;
-    const size = { width: SIZE, height: SIZE };
-    return [
-      { name, ...size, kind: "tinted", pixels: () => layers().base },
-      { name: `${name}-shine`, ...size, kind: "highlight", pixels: () => layers().shine },
-    ];
-  }),
-);
+/** Both layers of one drawing. */
+function pictures(ornament: Ornament, shape: ShapeName, name: string): Picture[] {
+  const layers = once(() => {
+    const canvas = new Canvas(shape, SIZE);
+    ornament.draw(canvas);
+    return canvas.finish();
+  });
+  const size = { width: SIZE, height: SIZE };
+  return [
+    { name, ...size, kind: "tinted", pixels: () => layers().base },
+    { name: `${name}-shine`, ...size, kind: "highlight", pixels: () => layers().shine },
+  ];
+}
+
+export const ORNAMENT_PICTURES: readonly Picture[] = [
+  ...ORNAMENTS.flatMap((ornament) =>
+    SHAPES.flatMap((shape) => pictures(ornament, shape, `ornament-${ornament.id}-${shape}`)),
+  ),
+  ...pictures(drakeCorner, "square", "ornament-drake-corner"),
+];

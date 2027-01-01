@@ -255,7 +255,8 @@ describe("The Presets page", function()
         local drawn
         local blend = t.ns.Tints.Blend
         t.ns.Tints.Blend = function(canvas, stops, left, top, width, height, more)
-            if more and more.texture == nil and not more.under or more and more.texture then
+            -- Not what lies behind a bar, and not the 3D look on it.
+            if more and not more.under and not string.find(tostring(more.texture), "light%-") then
                 drawn[#drawn + 1] = table.concat(stops[1], ",")
             end
             return blend(canvas, stops, left, top, width, height, more)
@@ -292,6 +293,21 @@ describe("The Presets page", function()
         local t = open({ db = { v = 1, next = 2, list = { { n = 1, name = "Old", set = { ring = "gem" } } } } })
         t.page.click("Look only", "Old")
         assert.truthy(t.page.why():find("without the colors of your health and power bars", 1, true))
+        t.page.click(SHOWS)
+        t.wait()
+        t.page.click(SHOWS)
+        assert.is_nil(t.page.why())
+    end)
+
+    it("says so about the textures of single frames too, only while a frame has one, until it is saved over", function()
+        local t = open({ db = { v = 1, next = 2, list = { { n = 1, name = "Old", set = { ring = "gem" } } } } })
+        t.page.click("Look only", "Old")
+        assert.is_nil(t.page.why():find("single frames", 1, true))
+        t.dui.fake.playerSets("UnitFrames", "player.media.health", "daylight")
+        t.page.refresh()
+        assert.truthy(t.page.why():find("and without the bar textures of single frames", 1, true))
+        -- Save over writes over all of the look, so it has to be in use first.
+        assert.truthy(t.page.why():find("use this look first, then click Save over", 1, true))
         t.page.click(SHOWS)
         t.wait()
         t.page.click(SHOWS)

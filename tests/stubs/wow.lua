@@ -258,6 +258,10 @@ Methods.Region = {
     GetAlpha = function(self)
         return self._alpha or 1
     end,
+    GetEffectiveAlpha = function(self)
+        return self:GetAlpha()
+            * (self._parent and self._parent.GetEffectiveAlpha and self._parent:GetEffectiveAlpha() or 1)
+    end,
     -- Kept in self._ignoreParentAlpha.
     SetIgnoreParentAlpha = function(self, on)
         self._ignoreParentAlpha = on
@@ -348,6 +352,7 @@ Methods.Texture = {
     -- path, as a solid color replaces the file.
     SetTexture = function(self, texture, wrapH, wrapV)
         self._texture = texture
+        self._portrait = nil
         self._atlas = nil
         self._wrap = { wrapH, wrapV }
         self._color = nil
@@ -677,6 +682,13 @@ Methods.Frame = {
     end,
     SetMouseClickEnabled = function(self, on)
         self._mouseClicks = on
+    end,
+    -- What EnableMouse said, until one of the two was set by itself.
+    IsMouseMotionEnabled = function(self)
+        return (self._mouseMotion == nil and self._mouse or self._mouseMotion) == true
+    end,
+    IsMouseClickEnabled = function(self)
+        return (self._mouseClicks == nil and self._mouse or self._mouseClicks) == true
     end,
     -- ScriptRegion:IsMouseOver: true when a spec set frame._mouseOver (the stubs have no pointer).
     IsMouseOver = function(self)
@@ -1011,10 +1023,15 @@ Methods.ScrollFrame = {
     end,
 }
 
--- PlayerModel: what it was told is recorded. SetUnit answers true unless world.noModel[unit] is set.
+-- PlayerModel: what it was told is recorded. SetUnit answers true unless world.noModel[unit] is set, and is an error for
+-- a unit in world.restricted. A spec says when the model is there: session:script(model, "OnModelLoaded").
 Methods.PlayerModel = {
     SetUnit = function(self, unit)
+        if (self._world.restricted or {})[unit] then
+            error("SetUnit: the identity of this unit is restricted", 2)
+        end
         self._unit = unit
+        self._units = (self._units or 0) + 1
         return not (self._world.noModel and self._world.noModel[unit])
     end,
     ClearModel = function(self)
@@ -1025,6 +1042,9 @@ Methods.PlayerModel = {
     end,
     SetCamDistanceScale = function(self, scale)
         self._camera = scale
+    end,
+    SetKeepModelOnHide = function(self, keep)
+        self._keeps = keep
     end,
     SetFacing = function(self, facing)
         self._facing = facing
@@ -1746,7 +1766,7 @@ function Stubs.install(env, world)
         return world.playerName or "Tester"
     end
     env.UnitGUID = function(unit)
-        return unit == "player" and "Player-1-00000001" or nil
+        return (world.guids or {})[unit] or unit == "player" and "Player-1-00000001" or nil
     end
     env.UnitClass = function()
         return "Warrior", "WARRIOR", 1
@@ -1764,8 +1784,36 @@ function Stubs.install(env, world)
     env.GetPhysicalScreenSize = function()
         return 2560, 1440
     end
-    env.SetPortraitTexture = function(texture, unit)
-        texture._portrait = unit
+    -- texture._portrait: whose it shows; _square: without the round cut; _portraits: how often it was asked for.
+    env.SetPortraitTexture = function(texture, unit, square)
+        assert(type(unit) == "string", "stub SetPortraitTexture: a unit token, please")
+        texture._portrait, texture._square = unit, square == true
+        texture._portraits = (texture._portraits or 0) + 1
+    end
+    -- Who a unit is, for Lustre's tooltips. A spec may put a test secret in each of these:
+    --   world.bosses = { mouseover = true }; world.unseen = { mouseover = true }: too far away for a model;
+    --   world.friends = { mouseover = true }, missing = an enemy; world.same = { mouseover = "player" }: the same one;
+    --   world.restricted = { mouseover = true }: its identity is secret, and a model refuses it with an error.
+    --   world.gone = { mouseover = true }: nobody there; world.guids = { mouseover = "Creature-1" }.
+    env.UnitExists = function(unit)
+        return not (world.gone or {})[unit]
+    end
+    env.UnitIsBossMob = function(unit)
+        return (world.bosses or {})[unit] or false
+    end
+    env.UnitIsVisible = function(unit)
+        return not (world.unseen or {})[unit]
+    end
+    env.UnitIsFriend = function(one, other)
+        return one == other or (world.friends or {})[other] or false
+    end
+    env.UnitIsUnit = function(one, other)
+        local same = world.same or {}
+        return Stubs.isSecret(same[one]) and same[one] or (same[one] or one) == (same[other] or other)
+    end
+    env.C_Secrets = env.C_Secrets or {}
+    env.C_Secrets.ShouldUnitIdentityBeSecret = function(unit)
+        return (world.restricted or {})[unit] or false
     end
     -- world.classifications = { target = "elite" } sets them; a spec may put a test secret there.
     env.UnitClassification = function(unit)

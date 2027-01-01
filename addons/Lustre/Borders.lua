@@ -2221,15 +2221,24 @@ function Borders.GradientsOff()
 end
 
 -- DaylightUI's own border as its settings have it: whether it has a band, how many pixels it is thick, and the
--- colors of its outline and band, left to right.
-local function ownBorder()
+-- colors of its outline and band, left to right. o = { heavyBorder, borderPx, borderColor, gradientBorder, accent = its
+-- colors }: as they are with a look that is not in use.
+local function ownBorder(o)
     local function general(path)
+        if o then
+            return o[path]
+        end
         return API.GetSetting("general", path)
     end
+    local accent = o and o.accent or ns.Tints.Accent()
     local px = general("borderPx")
     px = type(px) == "number" and px or SAMPLE_BORDER
     local heavy = general("heavyBorder") ~= false and px >= (Style.HEAVY_MIN_PX or 3)
-    local line, band = Style.RestColorsOf(nil, heavy)
+    local line, band = Style.RestColorsOf(o and {
+        borderColor = o.borderColor,
+        borderCustom = API.GetSetting("general", "borderCustom"),
+        accentPair = { accent[1], accent[#accent] },
+    } or nil, heavy)
     local ours = band == ALL.rest
     for _, look in pairs(Looks.own) do
         ours = ours or band == look.rest
@@ -2238,7 +2247,6 @@ local function ownBorder()
         band = Style.BAND -- a style of ours is on, and has its color there
     end
     local lines, bands = { line }, { band }
-    local accent = ns.Tints.Accent()
     if #accent > 1 and not Borders.GradientsOff() then
         if general("borderColor") == "accent" then
             lines = accent
@@ -2306,13 +2314,121 @@ function Borders.Round(place)
     return out
 end
 
+-- The metal of a picture's border, its colors when it has none of its own, and the colors of the band under it.
+function Looks.SampleFace(style, stops, options)
+    local face = style and style.metal and Metal.Known(options.face or ns.Get("borderMetal"))
+    if face then
+        return face, nil, { Metal.Mean(face) }
+    elseif style and style.finish and Metal.ready then
+        face = Metal.FinishFace(options.finish)
+        return face, face and stops, stops
+    end
+    return nil, nil, stops
+end
+
+--- The ring a border makes round a portrait that is set into its frame, as shadeJoin above has it on the real one.
+--- ring.Set(style, stops, half, options): as for Borders.Picture, half = how far it reaches from its middle. The colors
+--- run outward from the frame, which is at its right. What lies inside is dark. ring.Inside() = the radius of that.
+function Borders.RingPicture(parent)
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetSize(1, 1)
+    local top = CreateFrame("Frame", nil, frame)
+    top:SetAllPoints(frame)
+    local canvas = ns.Tints.Canvas(frame)
+    local DISC = 62 / 64 -- how much of its picture the disc takes
+    local inner = top:CreateTexture(nil, "BACKGROUND", nil, -5)
+    inner:SetTexture(ns.Texture("metal-disc"))
+    inner:SetVertexColor(0.02, 0.02, 0.02, 1)
+    inner:SetPoint("CENTER", top, "CENTER", 0, 0)
+    local collar, pane
+    local shade = {}
+    for _, side in ipairs({ "LEFT", "RIGHT" }) do
+        shade[side] = top:CreateTexture(nil, "BACKGROUND", nil, -2)
+        shade[side]:SetPoint(side == "LEFT" and "RIGHT" or "LEFT", top, "CENTER", 0, 0)
+    end
+    local inside = 0
+    function frame.Inside()
+        return inside
+    end
+    -- A disc in colors from left to right: upright pieces of the same picture.
+    local function disc(radius, stops, under)
+        local side, pieces = 2 * radius / DISC, ns.Tints.Pieces(stops)
+        for i, piece in ipairs(pieces) do
+            local tex = canvas.Take(ns.Texture("metal-disc"), under)
+            local from, to = (i - 1) / #pieces, i / #pieces
+            tex:SetTexCoord(from, to, 0, 1)
+            tex:SetPoint("LEFT", frame, "CENTER", side * (from - 0.5), 0)
+            tex:SetSize(side * (to - from), side)
+            local a, b = piece[1], piece[2]
+            tex:SetGradient("HORIZONTAL", CreateColor(a[1], a[2], a[3], 1), CreateColor(b[1], b[2], b[3], 1))
+        end
+    end
+    function frame.Set(style, stops, half, options)
+        options = options or {}
+        local one = onePixel(frame)
+        local T = (options.px or SAMPLE_BORDER) * one
+        frame:SetSize(2 * half, 2 * half)
+        top:SetFrameLevel(frame:GetFrameLevel() + 1)
+        inside = half - T + one
+        inner:SetSize(2 * inside / DISC, 2 * inside / DISC)
+        Metal.HideCollar(collar)
+        hideRing(shade)
+        local glass = style and style.glass
+        if glass and not pane then
+            pane = Glass.NewRingSample(top)
+        end
+        if pane then
+            pane.Set(glass and ns.Tints.Reversed(stops) or nil, half, T, (options.glow or "off") ~= "off")
+        end
+        if glass then
+            return canvas.Done()
+        elseif not style then
+            local heavy, _, lines, bands = ownBorder(options.own)
+            disc(half, ns.Tints.Reversed(lines), true)
+            if heavy then
+                disc(half - one, ns.Tints.Reversed(bands))
+            end
+            return canvas.Done()
+        end
+        local face, tint
+        face, tint, stops = Looks.SampleFace(style, stops, options)
+        disc(half, { { 0, 0, 0 } }, true)
+        disc(half - one, ns.Tints.Reversed(stops))
+        canvas.Done()
+        local r, t = half - one, T - 2 * one
+        if t < SHADE_MIN * one * 0.99 then
+            return
+        end
+        if face then
+            collar = Metal.Collar(collar, top, -4, top, r, t, one, face, tint and ns.Tints.Reversed(tint))
+            Metal.PaintCollar(collar, true, 1, nil, 1)
+        end
+        local fine = t < FINE * one
+        local cell = fine and 4 or nearest(RING_RATIOS, r / t)
+        local size = (r - t / 2) / (1 - 0.5 / (fine and RING_SMALL or RING_RATIOS[cell]))
+        for side, tex in pairs(shade) do
+            local u0, u1 = (cell - 1 + 0.5 / 32) / 4, (cell - 0.5 / 32) / 4
+            if side == "RIGHT" then
+                u0, u1 = u1, u0
+            end
+            tex:SetTexture(ns.Texture(style.art .. "-ring"), "CLAMP", "CLAMP")
+            tex:SetTexCoord(u0, u1, 0, 1)
+            tex:SetSize(size * 31 / 30.5, 2 * size * 32 / 31) -- the art has a clear texel round it
+            tex:Show()
+        end
+    end
+    return frame
+end
+
 --- A picture, width by height. picture.Set(style, stops, options): one of STYLES in these colors, or nil for
---- DaylightUI's own border as its settings have it now. options: { glow = "off", "soft" or "neon" } for Glass,
---- { face = a metal face's key } for Brushed metal, { finish = as saved } for a style with a color, { gems = their
+--- DaylightUI's own border as its settings have it now. options: { glow = "off", "soft" or "neon" } for Glass, {
+--- face = a metal face's key } for Brushed metal, { finish = as saved } for a style with a color, { gems = their
 --- colors }, { shine = the id of one of Shine.Choices() }, { px = how many pixels wide it is }, { ends = { left,
---- right } }, how far each end leans as a share of the height: 0 is straight, below 0 the lower corner sticks out, and
---- without it both are straight. Without a glow or a face it shows the one picked for all borders, without the others
---- none. Glass is clear: what lies behind the picture shows through its edge.
+--- right } }, how far each end leans as a share of the height: 0 is straight, below 0 the lower corner sticks out,
+--- and without it both are straight. An end can also be a drawing of ShapeProfiles, { shape, cut } (not with
+--- Glass), { own = DaylightUI's settings for its own border, as ownBorder takes them, in place of those of now }.
+--- Without a glow or a face it shows the one picked for all borders, without the others none. Glass is clear: what
+--- lies behind the picture shows through its edge.
 function Borders.Picture(parent, width, height)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetSize(width, height)
@@ -2322,10 +2438,38 @@ function Borders.Picture(parent, width, height)
     -- Where the corners of a piece that lies d in on all sides have to go, as offsets() takes them.
     local function lean(d)
         local low = height - d
-        return inAt(g.l, d, d, height) - d,
-            inAt(g.l, low, d, height) - d,
-            d - inAt(g.r, d, d, height),
-            d - inAt(g.r, low, d, height)
+        local function off(e, y)
+            return e.shape and 0 or inAt(e, y, d, height) - d -- (a shape is cut by a mask instead)
+        end
+        return off(g.l, d), off(g.l, low), -off(g.r, d), -off(g.r, low)
+    end
+    -- Cuts a layer of the picture that begins d in to the ends that are no straight line. on: its frame.
+    local cuts = {}
+    local function shaped(on, textures, d)
+        for side, e in pairs({ LEFT = g.l, RIGHT = g.r }) do
+            local key = tostring(on) .. side
+            local mask = cuts[key]
+            if e.shape and not mask then
+                mask = { tex = on:CreateMaskTexture(), worn = {} }
+                cuts[key] = mask
+            end
+            if e.shape then
+                local P = ns.ShapeProfiles
+                local x, up, down, wide = P.Mask(e.shape, false, height, e.own, d)
+                local file = "shapes/" .. P.Picture(e.shape, false, side:lower(), wide)
+                mask.tex:SetTexture(ns.Texture(file, "png"), "CLAMP", "CLAMP")
+                mask.tex:ClearAllPoints()
+                mask.tex:SetPoint("TOP" .. side, frame, "TOP" .. side, side == "LEFT" and x or -x, -up)
+                mask.tex:SetPoint("BOTTOM" .. side, frame, "BOTTOM" .. side, side == "LEFT" and x or -x, down)
+                mask.tex:SetWidth(wide)
+            end
+            for _, tex in ipairs(mask and textures or {}) do
+                if (mask.worn[tex] == true) ~= (e.shape ~= nil) then
+                    mask.worn[tex] = e.shape ~= nil
+                    tex[e.shape and "AddMaskTexture" or "RemoveMaskTexture"](tex, mask.tex)
+                end
+            end
+        end
     end
     -- A box of color d in, from left to right through its pieces, with its two ends along the picture's.
     local function newFill(d, level)
@@ -2334,14 +2478,15 @@ function Borders.Picture(parent, width, height)
         fill:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -d, d)
         fill:SetFrameLevel(frame:GetFrameLevel() + level)
         local canvas, W = ns.Tints.Canvas(fill), width - 2 * d
-        local take, first, last = canvas.Take, nil, nil
+        local take, first, last, all = canvas.Take, nil, nil, {}
         function canvas.Take(...)
             last = take(...)
             first = first or last
+            all[#all + 1] = last
             return last
         end
         function fill.Set(pieces)
-            first = nil
+            first, all = nil, {}
             for i, piece in ipairs(pieces) do
                 local left, right = math.floor(W * (i - 1) / #pieces), math.floor(W * i / #pieces)
                 ns.Tints.Blend(canvas, piece, left, 0, right - left, height - 2 * d)
@@ -2352,6 +2497,7 @@ function Borders.Picture(parent, width, height)
             first:SetVertexOffset(2, ll, 0)
             last:SetVertexOffset(3, ur, 0)
             last:SetVertexOffset(4, lr, 0)
+            shaped(fill, all, d)
         end
         return fill
     end
@@ -2367,6 +2513,7 @@ function Borders.Picture(parent, width, height)
         inner:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -thick, thick)
         local ul, ll, ur, lr = lean(thick)
         offsets(inner, ul, 0, ll, 0, ur, 0, lr, 0)
+        shaped(top, { inner }, thick)
     end
     setMiddle(T - one)
     -- line, bandColors: the outline's and the band's colors, left to right; no band without them.
@@ -2379,7 +2526,11 @@ function Borders.Picture(parent, width, height)
         setMiddle(thick)
     end
     local ring, gems = newRing(top, top, 2), newGems(top)
-    local function endAt(share)
+    local function endAt(share, glass)
+        if type(share) == "table" then
+            return not glass and { angled = true, top = 0, bottom = 0, shape = share.shape, own = share.cut }
+                or FLAT_END
+        end
         local cut = math.floor((share or 0) * height / one + 0.5) * one
         if cut == 0 then
             return FLAT_END
@@ -2414,15 +2565,10 @@ function Borders.Picture(parent, width, height)
         T = (options.px or SAMPLE_BORDER) * one
         g.T = T
         local ends = options.ends or {}
-        g.l, g.r = endAt(ends.left), endAt(ends.right)
-        local face = style and style.metal and Metal.Known(options.face or ns.Get("borderMetal"))
-        local tint
-        if face then
-            stops = { Metal.Mean(face) }
-        elseif style and style.finish and Metal.ready then
-            face = Metal.FinishFace(options.finish)
-            tint = face and stops
-        end
+        local glass = style and style.glass
+        g.l, g.r = endAt(ends.left, glass), endAt(ends.right, glass)
+        local face, tint
+        face, tint, stops = Looks.SampleFace(style, stops, options)
         if style and options.shine then
             Shine.Draw(top, top, g, options.shine, { ns.Tints.At(stops, 0.5) })
         else
@@ -2433,7 +2579,7 @@ function Borders.Picture(parent, width, height)
             hideRing(ring)
             hideRing(gems)
             if not style then
-                local heavy, px, lines, bands = ownBorder()
+                local heavy, px, lines, bands = ownBorder(options.own)
                 setBase(lines, heavy and bands or nil, heavy and T - one or math.min(px, SAMPLE_BORDER) * one)
             end
             return

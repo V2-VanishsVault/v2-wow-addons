@@ -566,6 +566,71 @@ end)
 -- The page's picture
 -- ---------------------------------------------------------------------------------------------
 
+--- The player's figure alone, for a picture. Its middle is that of the portrait it steps out of.
+---   figure.Set(step, side, reach)   step: one of SIZES; side: how large the model's own box is, as DaylightUI's;
+---                                   reach: how far the upper half goes to each side
+---   figure.Hide()                   no figure. It is not drawn again before the next Set
+---   figure.told = fn(there)         called after each try: false when the game has no figure to give
+--- Its two models take the levels from 1 to 4 above its own, as on a portrait: what goes round it is at 3.
+function Pop.Figure(parent)
+    local figure = CreateFrame("Frame", nil, parent)
+    figure:SetSize(1, 1)
+    local layer, last
+    local hide = figure.Hide
+
+    local draw = guard(function()
+        if not last or not figure:IsVisible() then
+            return -- drawn when it is seen
+        end
+        local UF = unitFrames()
+        local there = false
+        if UF and type(UF.SetModel) == "function" and type(UF.FollowModels) == "function" then
+            setModel, follow = setModel or UF.SetModel, follow or UF.FollowModels
+            layer = layer or newLayer(figure)
+            lay(layer, figure, last.side, last.side, 0, 0, last.step.times, last.reach)
+            setLevels(layer, figure:GetFrameLevel())
+            layer.root:Show()
+            there = load(layer, "player", true)
+            if there then
+                fade(layer)
+            else
+                layer.root:Hide()
+            end
+        end
+        if figure.told then
+            figure.told(there)
+        end
+    end)
+    -- The page fades in after it is drawn, and a model ignores the alpha of what it is on. Runs only while it is seen.
+    figure:SetScript(
+        "OnUpdate",
+        guard(function()
+            if layer and layer.root:IsShown() then
+                fade(layer)
+            end
+        end)
+    )
+    figure:SetScript("OnShow", draw)
+    figure:SetScript("OnHide", function()
+        if layer then
+            layer.unit = nil -- a hidden model loses its figure, and it shows what you wear when it is seen again
+        end
+    end)
+    function figure.Set(step, side, reach)
+        last = { step = step, side = side, reach = reach }
+        if figure:IsShown() then
+            draw()
+        else
+            figure:Show() -- its OnShow draws
+        end
+    end
+    function figure.Hide()
+        last = nil
+        hide(figure)
+    end
+    return figure
+end
+
 --- The player's figure in a ring, as it steps out. picture.Set(size, style, stops): one of SIZES, and a ring as
 --- PortraitRings.lua draws it. The ring stands low in the picture, to leave room for the head.
 ---
@@ -586,58 +651,18 @@ function Pop.Picture(parent, size)
     disc:SetVertexColor(0.02, 0.02, 0.02, 1)
     disc:SetSize(across * DISC, across * DISC)
     disc:SetPoint("CENTER", middle, "CENTER", 0, 0)
-    local side = across / math.sqrt(2) * 0.94
-    local layer, last
-
-    local draw = guard(function(step)
-        last = step
-        if not frame:IsVisible() then
-            return -- drawn when it is seen
-        end
-        local UF = unitFrames()
-        if not (UF and type(UF.SetModel) == "function" and type(UF.FollowModels) == "function") then
-            return
-        end
-        setModel, follow = setModel or UF.SetModel, follow or UF.FollowModels
-        layer = layer or newLayer(middle)
-        lay(layer, middle, side, side, 0, 0, step.times, REACH * across / 2)
+    local figure = Pop.Figure(middle)
+    figure:SetPoint("CENTER", middle, "CENTER", 0, 0)
+    frame.figure = figure
+    function frame.Set(step, style, stops)
         local level = frame:GetFrameLevel()
         middle:SetFrameLevel(level)
-        setLevels(layer, level)
+        figure:SetFrameLevel(level)
         if ring then
             ring:SetFrameLevel(level + 3)
-        end
-        layer.root:Show()
-        if load(layer, "player", true) then
-            fade(layer)
-        else
-            layer.root:Hide()
-        end
-    end)
-    -- The page fades in after it is drawn, and a model ignores the alpha of what it is on. Runs only while it is seen.
-    frame:SetScript(
-        "OnUpdate",
-        guard(function()
-            if layer and layer.root:IsShown() then
-                fade(layer)
-            end
-        end)
-    )
-    frame:SetScript("OnShow", function()
-        if last then
-            draw(last)
-        end
-    end)
-    frame:SetScript("OnHide", function()
-        if layer then
-            layer.unit = nil -- a hidden model loses its figure, and it shows what you wear when it is seen again
-        end
-    end)
-    function frame.Set(step, style, stops)
-        if ring then
             ring.Set(style, stops)
         end
-        draw(step)
+        figure.Set(step, across / math.sqrt(2) * 0.94, REACH * across / 2)
     end
     return frame
 end

@@ -608,15 +608,15 @@ end
 
 -- The colors DaylightUI gives the ring of the player's portrait (its setting "Ring color"), the first on top, and
 -- which of its files it paints then: "RING_LIT_FILE" for an accent of one color, else "RING_FILE". DaylightUI
--- paints its pairs the other way, their first at the bottom.
-local function ownRing()
+-- paints its pairs the other way, their first at the bottom. accent: other colors for the accent than those of now.
+local function ownRing(accent)
     local Style, mode = DUI.Style, API.GetSetting("UnitFrames", "player.portraitRing")
     Style = type(Style) == "table" and Style or {}
     local pair
     if mode == "class" then
         pair = Tints.ClassPair()
     elseif mode == "accent" then
-        pair = Tints.Accent()
+        pair = accent or Tints.Accent()
     elseif mode == "daylight" then
         pair = Style.GRADIENT_SHAPE
     elseif mode == "dark" and type(Style.BAND) == "table" and type(Style.BAND_LIT) == "table" then
@@ -630,12 +630,15 @@ local function ownRing()
     return { UF and type(UF.RING_COLOR) == "table" and UF.RING_COLOR or PLAIN }, "RING_FILE"
 end
 
+Rings.OwnColors = ownRing
+
 --- How much of a picture its ring takes: there is a little room round it.
 Rings.PICTURE_SHARE = 0.96
 
 --- A picture for the page. picture.Set(style, stops, options): one of STYLES in these colors, the first on top, or
 --- nil for DaylightUI's own ring in the colors it has now, shown from its own file, never copied. options: { studs = a
---- material, studsColor = { r, g, b }, face = a metal's face }; without it the studs and the metal are as picked.
+--- material, studsColor = { r, g, b }, face = a metal's face, width = "thin", "normal" or "thick", shape = "round" or
+--- "square" }; without it the studs and the metal are as picked, and it is a round one of the normal width.
 --- picture.Size(size): another size.
 function Rings.Picture(parent, size)
     local frame = CreateFrame("Frame", nil, parent)
@@ -659,7 +662,13 @@ function Rings.Picture(parent, size)
                     metal, tint = options.studs, options.studsColor or tint or { Tints.At(stops, 0.5) }
                 end
             end
-            draw(ring, newLook(style, stops, metal, tint, face), "round", "normal")
+            local width, square = options and options.width, options and options.shape == "square"
+            draw(
+                ring,
+                newLook(style, stops, metal, tint, face),
+                square and "square" or "round",
+                WIDTHS[width] and width or "normal"
+            )
             return
         end
         hideSlices(ring)

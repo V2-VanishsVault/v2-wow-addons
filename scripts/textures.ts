@@ -97,9 +97,9 @@ export const MANIFEST_FILE = "Manifest.lua";
  * the room): 5.98. The Info Bar's icons and its frame took it to 6.2 (ADR-0141); the shapes of
  * Day and Night fit in (ADR-0143), and the narrow circles took it to 7.07 (ADR-0148). The 14 realistic bar
  * textures take 0.74, which made it 7.73; the bent borders of Day and Night and the cut gems of the arrows made it
- * 7.82. The realistic looks of the Info Bar and the scenes of Day and Night have budgets of their own (info-bar-art.test.ts, day-arc.test.ts). The game loads a file only when it is shown.
+ * 7.82; the drake for the corner of a tooltip made it 7.84. The realistic looks of the Info Bar and the scenes of Day and Night have budgets of their own (info-bar-art.test.ts, day-arc.test.ts). The game loads a file only when it is shown.
  */
-const BUDGET_MIB = 7.82;
+const BUDGET_MIB = 7.84;
 /** The budget in bytes. */
 export const BUDGET = Math.floor(BUDGET_MIB * 1024 * 1024);
 

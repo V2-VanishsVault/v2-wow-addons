@@ -8,6 +8,7 @@
 --     fault                   the field of ns that is set when what draws it stopped after an error
 --     always                  saved with its value also when that is the default
 --     keeps                   a look without it leaves it alone: "own" = only a look of the player's, "all" = ours too
+--     bar                     for a texture of a single frame: its kind of bar, finishFor.<bar>
 --     bars                    the color of health or power: one of our looks sets it only with presets.readyBars
 --   Rules.Find(key)
 --   Rules.Setting(rule)       { key, absent } or { scope, path }: where it is saved. nil for a place, and for a circle
@@ -15,6 +16,7 @@
 --   Rules.Place(rule)         its entry of GradientPlaces.lua, or nil
 --   Rules.Wanted(rule, value) what is saved for a value of a look; nil stands for the default
 --   Rules.Holds(rule, value)  whether it is so now
+--   Rules.Same(rule, a, b)    whether two values mean the same, and Rules.Hidden(rule) whether it cannot be read now
 --   Rules.Leaves(rule, look)  whether this look leaves it as it is
 --   Rules.Now(rule)           its value now as a look has it, or nil for the default (but see always)
 --   Rules.Normal(rule)        DaylightUI's default of one of its settings
@@ -357,6 +359,8 @@ add(
     { fault = "popError" }
 )
 add("portraits", "portraitLast", "Portrait", among(function() end, "", "ring", "own", "circle"))
+-- Ring, image and circle together. Only the player's own looks name it: ours are right with both.
+add("portraits", "stackLooks", "Stack looks", flag, { always = true, keeps = "all" })
 
 local CURSOR = { fault = "cursorError" }
 for _, one in ipairs({ { "around", "CursorAround" }, { "trail", "CursorTrail" } }) do
@@ -375,12 +379,14 @@ for i = 1, 4 do
 end
 
 local BANNER, FLIGHT = { fault = "bannersError" }, { fault = "flightsError" }
-for _, kind in ipairs({ "level", "zone", "rep" }) do
+local EARNED = { fault = "achievementsError" } -- wholly ours, with a guard of its own
+for _, kind in ipairs({ "level", "zone", "rep", "achievement" }) do
+    local o = kind == "achievement" and EARNED or BANNER
     local function banners()
         return ns.BannerStyles and ns.BannerStyles.LIST or {}
     end
-    add("banners", "banners." .. kind .. ".style", "Banners", among(banners, "daylight"), BANNER)
-    add("banners", "banners." .. kind .. ".color", "Banners", color("class"), BANNER)
+    add("banners", "banners." .. kind .. ".style", "Banners", among(banners, "daylight"), o)
+    add("banners", "banners." .. kind .. ".color", "Banners", color("class"), o)
 end
 add("banners", "scenes.look", "Scenes", looks(ours("Scenes")), { fault = "scenesError" })
 add("banners", "flights.look", "Flights", among(function() end, "daylight", "standard", "large", "small"), FLIGHT)
@@ -415,6 +421,33 @@ local function theirs(part, path, words, normal, check)
     add(part, "general:" .. path, words, check or word, { scope = "general", path = path, normal = normal })
 end
 theirs("texture", "barTexture", "Bar texture", "daylight")
+-- A bar of a single frame can have a texture of its own, which goes before the one above. Only the fill: what lies
+-- behind it is not in a look, for all bars neither. The ready looks put each back to "general", or theirs would not be
+-- seen; a look of the player's from before these were saved leaves them alone. speaks: the 3D look in the name of this
+-- texture stands for its kind of bar, while that kind has none of its own.
+Rules.SINGLE = {}
+local function single(path, kind, speaks)
+    local key = "UnitFrames:" .. path
+    add("texture", key, "Bar texture of single frames", word, {
+        scope = "UnitFrames",
+        path = path,
+        normal = "general",
+        always = true,
+        keeps = "own",
+        bar = kind,
+        light = speaks and "finishFor." .. kind or nil,
+    })
+    Rules.SINGLE[#Rules.SINGLE + 1] = byKey[key]
+end
+local BARS = { "player", "personal", "target", "targettarget", "focus", "pet", "party", "partyPet", "raid" }
+for _, frame in ipairs(BARS) do
+    local group = frame == "party"
+    single(frame .. ".media.health", group and "group" or "health", group or frame == "player")
+    single(frame .. ".media.power", "power", frame == "player")
+end
+for _, frame in ipairs({ "player", "target", "focus", "party" }) do
+    single(frame .. "Castbar.media.bar", "cast", frame == "player")
+end
 -- The places of bars are fixed, so each is looked up once.
 local function placeOf(rule)
     rule.entry = rule.entry or Places.Find(rule.place)
@@ -541,6 +574,24 @@ local function equal(a, b)
     return a == b
 end
 
+--- Whether its setting cannot be read: that part of DaylightUI is off, or it has no such frame.
+function Rules.Hidden(rule)
+    local entry = Rules.Place(rule)
+    local scope, path = rule.scope or entry and entry.scope, rule.path or entry and entry.mode
+    return scope ~= nil and API.GetSetting(scope, path) == nil
+end
+
+--- Whether two values of a look mean the same. Not for a place.
+function Rules.Same(rule, a, b)
+    local function meant(value)
+        if value == nil and rule.scope then
+            return normal(rule)
+        end
+        return Rules.Wanted(rule, value)
+    end
+    return equal(meant(a), meant(b))
+end
+
 function Rules.Holds(rule, value)
     local entry = Rules.Place(rule)
     if entry then
@@ -549,6 +600,8 @@ function Rules.Holds(rule, value)
     local at = Rules.Setting(rule)
     if not at then
         return true
+    elseif rule.normal == "general" and read(at) == nil then
+        return value == nil or value == rule.normal -- there is no such frame now, so it has no texture of its own
     elseif at.scope and value == nil then
         return equal(read(at), normal(rule))
     end

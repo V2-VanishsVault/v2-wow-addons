@@ -175,6 +175,18 @@ read_globals = {
     "GameRulesUtil",
     "GameTimeFrame",
     "GetAchievementInfo",
+    -- Lustre's banner for achievements (Banners/Achievements.lua)
+    "ACHIEVEMENT_FLAGS_TOAST_ON_REPEAT_COMPLETION",
+    "ACHIEVEMENT_UNLOCKED",
+    "AchievementAlertSystem",
+    "AlertFrame_ShowNewAlert",
+    "bit",
+    "EventToastManagerFrame",
+    "GetAchievementCategory",
+    "GetCategoryInfo",
+    "InCinematic",
+    "IsInCinematicScene",
+    "MovieFrame",
     "GetAddOnMemoryUsage",
     "GetBindLocation",
     "GetFramerate",
@@ -329,6 +341,19 @@ files["addons/Lustre/Presets/Text.lua"] = { read_globals = { "C_EncodingUtil" } 
 -- Writes a number the short way, a secret one too (docs/plan/combat-text.md).
 files["addons/Lustre/CombatText/Lines.lua"] = { read_globals = { "AbbreviateNumbers" } }
 files["addons/Lustre/CombatText/Guess.lua"] = { read_globals = { "UnitExists" } } -- a hit may be the pet's
+
+-- Lustre's tooltips: who the card is about, and whether the game keeps it secret (docs/plan/lustre-tooltips.md).
+files["addons/Lustre/Tooltips/*.lua"] = {
+    read_globals = {
+        "C_Secrets",
+        "UnitExists",
+        "UnitIsBossMob",
+        "UnitIsFriend",
+        "UnitIsUnit",
+        "UnitIsVisible",
+        "UnitReaction",
+    },
+}
 
 -- What each AddOn costs, from the game's own profiler.
 files["addons/!LightningBug/Profile.lua"] = { read_globals = { "C_AddOnProfiler" } }

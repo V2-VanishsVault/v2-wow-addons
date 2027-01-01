@@ -182,12 +182,12 @@ describe("PNG", () => {
 });
 
 describe("the planning check (ADR-0048)", () => {
-  test("15 bar textures and what the animations draw with, 1,144,420 bytes of TGA in 7.82 MiB", () => {
+  test("15 bar textures and what the animations draw with, 1,144,420 bytes of TGA in 7.84 MiB", () => {
     const named = (bars: boolean) =>
       TEXTURES.filter((t) => (t.kind === "bar") === bars).map((t) => t.name);
     expect(named(true)).toEqual(BARS);
     expect(named(false)).toEqual(EFFECTS);
-    expect(BUDGET).toBe(8_199_864);
+    expect(BUDGET).toBe(8_220_835);
     expect(plan()).toEqual({ bytes: 1_144_420, problems: [] });
   });
 

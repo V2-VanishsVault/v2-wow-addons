@@ -86,6 +86,14 @@ local function listed(notes)
     return table.concat(out, ", ")
 end
 
+-- After Undo, and after a look was saved: what could not be kept, and why.
+local LOST = " A 3D look that is part of the name of one frame's texture could not be kept for that frame alone."
+local STAYED = " What DaylightUI does not show now stayed in it as it was."
+
+local function told(what)
+    return (what and what.stayed and STAYED or "") .. (what and what.lost and LOST or "")
+end
+
 local WAITS = {
     fight = "The positions follow after the fight.",
     unlock = "The positions follow when you lock your frames.",
@@ -101,7 +109,7 @@ local function status()
         return "Stopped, because DaylightUI went to another profile. Nothing was changed in this one."
     elseif result.undone and not result.refused and not result.halfway then
         local stays = result.stays[1] and " What you changed since then stays: " .. listed(result.stays) .. "." or ""
-        return (result.layout and "Your look and layout are back." or "Your look is back.") .. stays
+        return (result.layout and "Your look and layout are back." or "Your look is back.") .. stays .. told(result)
     elseif not state.look then
         return "You use no look from here now."
     elseif state.changed then
@@ -124,18 +132,32 @@ local function missingCircle(now)
     return true
 end
 
--- A look of the player's from before the colors of health and power were saved: the words for what it lacks, or nil.
-local function missingBars(now)
-    local out = {}
+-- What a look of the player's from before it was saved lacks, for the sentence below, or nil. The textures of single
+-- frames count only while one has its own: without, nothing is different.
+local function missing(now)
+    local Rules, bars, out = ns.PresetRules, {}, {}
+    if not now.own then
+        return nil
+    end
     for _, one in ipairs({ { "health", ns.Places.SHARED_HEALTH }, { "power", ns.Places.SHARED_POWER } }) do
-        local rule = ns.PresetRules.Find("place:" .. one[2])
-        local place = ns.PresetRules.Place(rule)
+        local rule = Rules.Find("place:" .. one[2])
+        local place = Rules.Place(rule)
         local there = place and API.GetSetting(place.scope, place.mode) ~= nil -- else Save over would not add it
-        if there and now.own and now.set[rule.key] == nil and Presets.PartIsOn(one[1]) then
-            out[#out + 1] = one[1]
+        if there and now.set[rule.key] == nil and Presets.PartIsOn(one[1]) then
+            bars[#bars + 1] = one[1]
         end
     end
-    return out[1] and table.concat(out, " and ") or nil
+    if bars[1] then
+        out[1] = "the colors of your " .. table.concat(bars, " and ") .. " bars"
+    end
+    for _, rule in ipairs(Presets.PartIsOn("texture") and Rules.SINGLE or {}) do
+        local texture = API.GetSetting(rule.scope, rule.path)
+        if now.set[rule.key] == nil and texture ~= nil and texture ~= rule.normal then
+            out[#out + 1] = "the bar textures of single frames"
+            break
+        end
+    end
+    return out[1] and table.concat(out, " and without ") or nil
 end
 
 local function reason()
@@ -162,12 +184,13 @@ local function reason()
     elseif missingCircle(look()) then
         return { text = "This look uses a circle from " .. ns.Packs.About("circles").title .. "." }
     end
-    local missing = missingBars(look())
-    if missing then
+    local lacks = missing(look())
+    if lacks then
         return {
-            text = "This look was saved without the colors of your "
-                .. missing
-                .. " bars, so those stay as they are. To add the colors you have now, click Save over, under My looks.",
+            text = "This look was saved without "
+                .. lacks
+                .. ", so those stay as they are. To add them, use this look first, "
+                .. "then click Save over under My looks.",
         }
     end
 end
@@ -279,12 +302,13 @@ local function nameStep(stage)
         fresh()
     end
     local function keep(over)
-        local new, why = Presets.Save({ name = words(), full = naming.full, id = over and over.id or nil })
+        local new, why, what = Presets.Save({ name = words(), full = naming.full, id = over and over.id or nil })
         close()
         if new then
             shown = new.id
             message = over and new.name .. " is saved over."
                 or "Saved as " .. new.name .. ". You can use it on all your characters."
+            message = message .. told(what)
         else
             message = NOT_SAVED[why] or NOT_SAVED.busy
         end
@@ -715,11 +739,13 @@ local overRow = Kit.Row(
         button:SetScript("OnClick", function()
             twice("over", function()
                 local now = own()
-                local new, why = Presets.Save({ id = now.id, full = kind(now) })
+                local new, why, what = Presets.Save({ id = now.id, full = kind(now) })
                 overKind = nil
-                message = new and now.name .. " is now as your look is" .. (new.layout and ", with the layout." or ".")
-                    or NOT_SAVED[why]
-                    or NOT_SAVED.busy
+                message = NOT_SAVED[why] or NOT_SAVED.busy
+                if new then
+                    local words = new.layout and ", with the layout." or "."
+                    message = now.name .. " is now as your look is" .. words .. told(what)
+                end
             end)
         end)
         function view.Draw(width)

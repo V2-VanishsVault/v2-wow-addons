@@ -39,7 +39,7 @@ local function look(id, name, line, o)
     for i = 1, 4 do
         set["infoBar.bars.b" .. i .. ".look"] = o.bar
     end
-    for _, kind in ipairs({ "level", "zone", "rep" }) do
+    for _, kind in ipairs({ "level", "zone", "rep", "achievement" }) do
         set["banners." .. kind .. ".style"] = o.banner
     end
     set["general:windowMotion"] = o.motion and "Lustre:" .. o.motion or nil

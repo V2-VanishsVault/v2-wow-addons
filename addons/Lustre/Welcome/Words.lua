@@ -47,7 +47,7 @@ ns.WelcomeWords = {
                 {
                     id = "tooltips",
                     title = "Tooltip pictures",
-                    text = "The tooltip of a player shows the class, and that of an elite shows a dragon.",
+                    text = "Tooltips get portraits, round corners and bars like your unit frames, and a dragon for elites.",
                     page = "Lustre.tooltips",
                     switch = { key = "tooltips.on", on = true, off = false },
                     note = "Point at a player or an elite to see it.",

@@ -50,7 +50,7 @@ local Overview = {
         },
         {
             title = "Tooltips with a picture",
-            text = "The tooltip of a player shows the class. An elite gets a dragon.",
+            text = "Portraits, also in 3D, bars like your unit frames and round corners. An elite gets a dragon.",
         },
         {
             title = "A cast bar for each school",

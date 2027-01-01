@@ -199,12 +199,15 @@ local function bannersDefaults()
     end
     local arrival = banner() -- the postcard on landing (Flights/Arrival.lua): "postcard", "runes"
     arrival.full = "daily" -- the large one: "always", once a day for each place, or "never"
+    local achievement = banner() -- ours alone (Banners/Achievements.lua), so it has a switch
+    achievement.on, achievement.style = false, "plate"
     return {
-        place = "level", -- what the page is about: "level", "zone", "rep" or "scenes"
+        place = "level", -- what the page is about: "level", "zone", "rep", "achievement" or "scenes"
         arrival = arrival,
         level = banner(),
         zone = banner(),
         rep = banner(),
+        achievement = achievement,
     }
 end
 
@@ -398,15 +401,39 @@ local function castSchoolDefaults()
     return defaults
 end
 
--- Tooltips (docs/plan/lustre-tooltips.md, ADR-0153): pictures on DaylightUI's tooltip card.
+-- Tooltips (docs/plan/lustre-tooltips.md, ADR-0153): what we add to DaylightUI's tooltip card. "daylight" = its own.
 local function tooltipsDefaults()
     return {
         on = false,
-        picture = true, -- the class of a player
-        color = "class", -- "accent", "own"
-        strength = 20, -- percent
-        dragon = true, -- on elites, rares and bosses
+        -- Behind the text.
+        opacity = 0.5, -- 0 to 1. Older versions saved "strength", 10 to 30: nothing reads it now
+        pictureSize = 1, -- 0.6 to 1.4
+        picture = true, -- on players
+        playerPicture = "class", -- "face"
+        color = "class", -- of the class picture: "accent", "own"
+        creaturePicture = "ranks", -- a portrait behind elites, rares and bosses. "all", "none"
         icon = false, -- the large icon of an item or a spell
+        -- In the corners.
+        playerCorner = "face", -- "icon": the class icon of DaylightUI, "model": in 3D
+        creatureCorner = "face", -- "model"
+        cornerSize = 1.2, -- 1 to 2
+        dragon = true, -- at the top right, on elites, rares and bosses
+        dragonSize = 1, -- 0.6 to 1.5
+        -- The card.
+        bars = true, -- like the unit frames
+        barSize = 1.5, -- 1 to 3
+        corners = 12, -- pixels, 0 to 24. 0: DaylightUI's cut corner
+        topLine = false, -- its colored line along the top
+        -- The words. "accent", "own" = the tint beside it; for the name also "class" = class or reaction.
+        nameColor = "daylight",
+        nameTint = { 1, 1, 1 },
+        nameCaps = false,
+        labelColor = "daylight",
+        labelTint = { 1, 1, 1 },
+        valueColor = "daylight",
+        valueTint = { 1, 1, 1 },
+        smallColor = "daylight",
+        smallTint = { 1, 1, 1 },
     }
 end
 
@@ -692,7 +719,7 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetTooltips()
                     end
                 end,
-                desc = "Class pictures on tooltips, and a dragon on elites, rares and bosses. All off at first.",
+                desc = "Portraits, bars like your unit frames and round corners on tooltips. All off at first.",
                 sample = sampleOf("tooltips"),
                 groups = {
                     noneYet("The Tooltips page does not work with this version of DaylightUI.", function()
@@ -822,8 +849,8 @@ DUI:RegisterModule(MODULE, {
                         ns.ResetBanners()
                     end
                 end,
-                desc = "New banners for levels, zones and reputation, and scenes while you fish, craft or rest. "
-                    .. "Each can be DaylightUI's own again.",
+                desc = "Banners for levels, zones, reputation and achievements, and scenes while you rest. "
+                    .. "DaylightUI's own look is a choice too.",
                 sample = sampleOf("banners"),
                 groups = {
                     noneYet("Banners and Scenes does not work with this version of DaylightUI.", function()

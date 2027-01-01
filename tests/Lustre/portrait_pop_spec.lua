@@ -302,12 +302,12 @@ describe("3D portraits that step out of the frame", function()
         end
         game.UF.alpha = 0 -- as DaylightUI's window opens
         local picture = game.ns.PortraitPop.Picture(game.session.env.UIParent, 96)
-        game.session:script(picture, "OnUpdate", 0.01) -- before anything is drawn in it
+        game.session:script(picture.figure, "OnUpdate", 0.01) -- before anything is drawn in it
         picture.Set(game.ns.PortraitPop.SIZES[3])
         assert.equals(2, #game.models)
         assert.equals(0, game.models[1]:GetAlpha())
         game.UF.alpha = 1
-        game.session:script(picture, "OnUpdate", 0.01)
+        game.session:script(picture.figure, "OnUpdate", 0.01)
         assert.equals(1, game.models[1]:GetAlpha())
         assert.equals(1, game.models[2]:GetAlpha())
         assert.equals(nil, game.ns.popError)
@@ -538,7 +538,8 @@ describe("3D portraits that step out of the frame", function()
         assert.truthy(disc and disc:IsVisible())
         assert.equals(1, select(4, disc:GetVertexColor()))
         local root = game.models[1]:GetParent():GetParent()
-        assert.equals(root:GetParent(), disc:GetParent())
+        assert.equals(root:GetParent(), picture.figure)
+        assert.equals(picture.figure:GetParent(), disc:GetParent())
         assert.equals(disc:GetParent():GetFrameLevel() + 1, game.models[1]:GetParent():GetFrameLevel())
     end)
 

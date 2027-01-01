@@ -1,6 +1,6 @@
--- The six styles of a banner (docs/plan/lustre.md, "Banners and scenes", ADR-0142), each for a new level, a new zone
--- and a reputation. A style lays its pieces as they rest and says how they come and go; Pieces.lua moves them. Its art
--- is drawn by scripts/banner-textures.ts.
+-- The six styles of a banner (docs/plan/lustre.md, "Banners and scenes", ADR-0142), each for a new level, a new zone,
+-- a reputation and an achievement. A style lays its pieces as they rest and says how they come and go; Pieces.lua moves
+-- them. Its art is drawn by scripts/banner-textures.ts.
 --
 --   Styles.LIST                    { id, label, desc } in the order of the page
 --   Styles.New(parent, kind, id)   a banner, hidden: o.frame is what to place and scale, o.tall how high it is in all
@@ -9,8 +9,8 @@
 --   Styles.Fill(o, value)          how far a reputation is, 0 to 1. It may be secret: only the bar gets it
 --
 -- words = { font, flags, label, number, gains, talents } for a level, { font, flags, name, sub, pvp, pvpColor } for a
--- zone, { font, flags, standing, standingColor, faction } for a reputation. Any text may be secret: it goes to its
--- setter, and is only looked at when it is not.
+-- zone, { font, flags, standing, standingColor, faction } for a reputation, { font, flags, icon, label, name, points,
+-- more } for an achievement. Any text may be secret: it goes to its setter, and is only looked at when it is not.
 local _, ns = ...
 if not ns.me then
     return
@@ -21,7 +21,7 @@ local Styles = {}
 ns.BannerStyles = Styles
 
 --- Width and height of a banner's art. The words of a level need the most room.
-Styles.SIZES = { level = { 600, 172 }, zone = { 500, 124 }, rep = { 440, 116 } }
+Styles.SIZES = { level = { 600, 172 }, zone = { 500, 124 }, rep = { 440, 116 }, achievement = { 540, 136 } }
 
 -- Where the constellation's stars rest, as parts of the width and the height (scripts/banner-textures.ts, SHAPES).
 Styles.STARS = {
@@ -42,7 +42,9 @@ Styles.STARS = {
 Styles.FRONT = 0.8 -- how much of the brush's mask is solid
 
 local WHITE, CREAM, INK = { 1, 1, 1 }, { 1, 0.96, 0.87 }, { 0.17, 0.09, 0.04 }
+local ICON, BESIDE, RIM = 46, 12, 1.5 -- an achievement's icon, the room between it and the words, and its edge
 local MIN = 0.6 -- the smallest a line gets to fit, as a part of its size
+local TWO = 1.8 -- what two rows hold, in widths: the first one breaks between words, so it is never quite full
 
 -- A picture in two halves, each behind a mask of its own, so both ends move out from the middle. Answers the function
 -- that lets them come. file: the picture; w, h: its size; reach: how far out from the middle the mask's end rests.
@@ -355,6 +357,12 @@ local LINES = {
         { key = "faction", size = 14, gap = 7, ink = "main" },
         { key = "bar", size = 8, gap = 0 },
     },
+    achievement = {
+        { key = "label", size = 12, gap = 3, ink = "color" },
+        { key = "name", size = 22, gap = 3, ink = "main", wrap = true },
+        { key = "points", size = 13, gap = 2, ink = "color" },
+        { key = "more", size = 12, gap = 0, ink = "main" },
+    },
 }
 
 local function plain(text)
@@ -378,12 +386,28 @@ local function makeBar(o)
     return bar
 end
 
+-- An icon left of the words, cut to its picture, with a thin edge in the player's color.
+local function makeIcon(o)
+    local icon = o.words:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(ICON, ICON)
+    icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    icon.edge = o.words:CreateTexture(nil, "BACKGROUND")
+    icon.edge:SetSize(ICON + 2 * RIM, ICON + 2 * RIM)
+    icon.edge:SetPoint("CENTER", icon, "CENTER", 0, 0)
+    return icon
+end
+
 local function paintWords(o)
     local style, words = o.style, o.said
     if not words then
         return
     end
     local color = Kit.At(o.stops, 0.5)
+    if o.icon then
+        local edge = Kit.Readable(color, style.paper)
+        edge = style.lift and Kit.Shade(edge, style.lift) or edge
+        o.icon.edge:SetColorTexture(edge[1], edge[2], edge[3], 1)
+    end
     for _, line in ipairs(LINES[o.kind]) do
         local text = o.lines[line.key]
         if line.key == "bar" then
@@ -401,11 +425,13 @@ local function paintWords(o)
     end
 end
 
---- Sets the words and stacks them round the middle. A line without words takes no room.
+--- Sets the words and stacks them round the middle. A line without words takes no room. An icon stands beside them, and
+--- both together are in the middle.
 function Styles.Words(o, words)
     o.said = words
     local style, lines = o.style, LINES[o.kind]
-    local wide, high = o.w * style.room[1], 0
+    local beside = o.icon and ICON + BESIDE or 0
+    local wide, high, longest = o.w * style.room[1] - beside, 0, 0
     local shown = {}
     for _, line in ipairs(lines) do
         local text = o.lines[line.key]
@@ -421,6 +447,7 @@ function Styles.Words(o, words)
             text:SetShadowColor(0, 0, 0, style.paper and 0 or 0.9)
             text:SetWidth(0)
             text:SetWordWrap(false)
+            text:SetMaxLines(0)
             local there = issecretvalue(value) or plain(value) and value ~= ""
             if there then
                 text:SetText(value)
@@ -430,15 +457,19 @@ function Styles.Words(o, words)
                 -- A secret is not measured.
                 local rows, long = 1, not issecretvalue(value) and text:GetStringWidth() or nil
                 if type(long) == "number" and not issecretvalue(long) and long > wide then
-                    if line.wrap and long < 1.9 * wide then
-                        rows = 2
+                    local room = wide
+                    if line.wrap then
+                        rows, room = 2, TWO * wide
                         text:SetWordWrap(true)
-                    else
-                        size = size * math.max(MIN, wide / long)
+                        text:SetMaxLines(2) -- a longer one ends in dots, not over the next line
+                    end
+                    if long > room then
+                        size = size * math.max(MIN, room / long)
                         text:SetFont(words.font, size, style.paper and "" or words.flags or "OUTLINE")
                     end
                 end
                 text:SetWidth(wide)
+                longest = math.max(longest, type(long) == "number" and not issecretvalue(long) and long or wide)
                 shown[#shown + 1] = { it = text, h = rows * size * 1.12, gap = line.gap }
             end
         end
@@ -447,13 +478,19 @@ function Styles.Words(o, words)
         high = high + one.h + (i < #shown and one.gap or 0)
     end
     -- More than fits becomes smaller as a whole, such as a level with two lines of gains and talents.
-    local scale = math.min(1, o.h * style.room[2] / math.max(1, high))
+    local scale = math.min(1, o.h * style.room[2] / math.max(1, high, o.icon and ICON or 0))
     scale = math.max(MIN, scale)
     o.words:SetScale(scale)
-    local y = high / 2 - (style.low or 0) * o.h / scale
+    local middle = -(style.low or 0) * o.h / scale
+    local x, y = beside / 2, high / 2 + middle
+    if o.icon then
+        o.icon:SetTexture(words.icon)
+        o.icon:ClearAllPoints()
+        o.icon:SetPoint("CENTER", o.words, "CENTER", x - math.min(longest, wide) / 2 - BESIDE - ICON / 2, middle)
+    end
     for _, one in ipairs(shown) do
         one.it:ClearAllPoints()
-        one.it:SetPoint("TOP", o.words, "CENTER", 0, y)
+        one.it:SetPoint("TOP", o.words, "CENTER", x, y)
         y = y - one.h - one.gap
     end
     paintWords(o)
@@ -486,6 +523,9 @@ function Styles.New(parent, kind, id)
         else
             o.lines[line.key] = ns.API.Text(o.words, "body", "CENTER")
         end
+    end
+    if kind == "achievement" then
+        o.icon = makeIcon(o)
     end
     o.paint = style.build(o, size[1], size[2])
     Kit.Speed(o, 1)

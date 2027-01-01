@@ -254,8 +254,10 @@ function Layout.Now()
                     found[key] = spotOf(key)
                 end
             end
-            for key in pairs(Rules.MINE) do
-                found[key] = spotOf(key)
+            for _, ours in ipairs({ Rules.MINE, Rules.LATE }) do
+                for key in pairs(ours) do
+                    found[key] = spotOf(key)
+                end
             end
             return found
         end)
@@ -417,7 +419,7 @@ local function labelOf(key)
     elseif Rules.MINE[key] then
         return key == "plugin.Lustre.dayarc" and "Day and Night" or "Info Bar"
     end
-    return "A frame that is not there now"
+    return Rules.LATE[key] or "A frame that is not there now"
 end
 
 local function noteLocked(one, key)
@@ -555,7 +557,7 @@ local function writeSpots(one, next)
     overFrames(one, keys, function(key)
         local spot = one.want.spots[key]
         local entry = M.Get(key)
-        if entry and entry.proxy or not entry and not Rules.MINE[key] then
+        if entry and entry.proxy or not entry and not (Rules.MINE[key] or Rules.LATE[key]) then
             one.left.spots[key], gone = true, gone + 1
         elseif M.Locked(key) then
             one.left.spots[key] = true
@@ -676,7 +678,7 @@ local function holds(layout, left)
     end
     if Layout.CanMove() then
         for key, spot in pairs(layout.spots) do
-            local frame = Rules.MINE[key] or ns.DUI.Movers.Get(key)
+            local frame = Rules.MINE[key] or Rules.LATE[key] or ns.DUI.Movers.Get(key)
             if frame and not left["spots:" .. key] and not Rules.SameSpot(spotOf(key), spot) then
                 return false
             end

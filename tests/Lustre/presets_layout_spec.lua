@@ -158,6 +158,33 @@ describe("A Full preset", function()
         assert.equals("", t.errors())
     end)
 
+    it("places the achievement banner also while it is off and was not shown yet", function()
+        local KEY = "plugin.Lustre.achievement"
+        local t = arranged()
+        t.ours("banners.achievement.on", true)
+        t.move(KEY, 120, -90)
+        local look = t.full("Mine")
+        assert.equals(120, look.layout.spots[KEY].x)
+        t.ours("banners.achievement.on", false)
+        t = t.again()
+        t.positions[KEY] = nil
+        local second = t.state()
+        assert.is_nil(t.dui.fake.movers[KEY])
+        assert.truthy(string.find(t.ns.Layout.Words("spots", KEY), "Achievement banner", 1, true))
+        t.use("own:1", true)
+        assert.equals("", words(t.ns.Presets.result.notes))
+        assert.equals(120, t.positions[KEY][1])
+        assert.equals(-90, t.positions[KEY][2])
+        assert.equals(false, t.ns.Presets.State().changed)
+        assert.is_nil(t.dui.fake.movers[KEY]) -- it stays off
+        t.undo()
+        same(second, t.state())
+        -- One that is off is saved with its spot too.
+        t.positions[KEY] = { 5, 6 }
+        assert.equals(5, t.full("Other").layout.spots[KEY].x)
+        assert.equals("", t.errors())
+    end)
+
     it("waits for the end of a fight that starts in the middle", function()
         local t = arranged()
         local first = t.state()

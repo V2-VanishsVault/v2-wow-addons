@@ -133,6 +133,7 @@ Cursor\Page.lua
 Banners\Pieces.lua
 Banners\Styles.lua
 Banners\Banners.lua
+Banners\Achievements.lua
 Banners\SceneArt.lua
 Banners\Scenes.lua
 Banners\Page.lua
@@ -155,8 +156,11 @@ CastBar\Schools.lua
 CastBar\SchoolArt.lua
 CastBar\SchoolLook.lua
 CastBar\Page.lua
-# Pictures on DaylightUI's tooltips (docs/plan/lustre-tooltips.md).
+# What Lustre adds to DaylightUI's tooltips (docs/plan/lustre-tooltips.md).
 Tooltips\Tooltips.lua
+Tooltips\Card.lua
+Tooltips\Bars.lua
+Tooltips\Portraits.lua
 Tooltips\Page.lua
 # Art on the frames (docs/plan/lustre.md): the layer that hangs it, then the weather and the holidays on it.
 FrameArt\FrameArt.lua

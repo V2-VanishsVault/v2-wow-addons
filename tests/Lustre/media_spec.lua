@@ -56,6 +56,8 @@ local function composed(ns)
         names[(string.match(ns.Finishes.File(finish.id), "(light%-%a+)%.png$"))] = true
     end
     names["arrows/clear"] = true
+    -- The dragon at the corner of a tooltip (Tooltips/Portraits.lua).
+    names["ornament-drake-corner"], names["ornament-drake-corner-shine"] = true, true
     for _, art in ipairs({ "strip", "corner", "band" }) do
         names["shine-" .. art] = true
     end
@@ -106,7 +108,7 @@ end
 describe("the texture manifest", function()
     it("lists files that exist", function()
         local ns = boot()
-        assert.equals(930, count(ns.TextureManifest))
+        assert.equals(932, count(ns.TextureManifest))
         for name, texture in pairs(ns.TextureManifest) do
             local file = io.open("addons/Lustre/Textures/" .. name .. "." .. texture.ext, "rb")
             assert.truthy(file, name)

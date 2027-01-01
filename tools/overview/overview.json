@@ -56,7 +56,7 @@
       },
       {
         "title": "Tooltips with a picture",
-        "text": "The tooltip of a player shows the class. An elite gets a dragon.",
+        "text": "Portraits, also in 3D, bars like your unit frames and round corners. An elite gets a dragon.",
         "picture": "lustre-tooltips"
       },
       {
@@ -139,7 +139,7 @@
             {
               "id": "tooltips",
               "title": "Tooltip pictures",
-              "text": "The tooltip of a player shows the class, and that of an elite shows a dragon.",
+              "text": "Tooltips get portraits, round corners and bars like your unit frames, and a dragon for elites.",
               "picture": "lustre-tooltips",
               "page": "Lustre.tooltips",
               "switch": {

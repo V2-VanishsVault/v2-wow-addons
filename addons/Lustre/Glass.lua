@@ -1250,6 +1250,41 @@ function Glass.NewSample(frame)
     return newPane(frame, frame)
 end
 
+--- The ring of glass round a portrait, for a picture: ring.Set(stops, half, T, lit). No stops: nothing shows.
+function Glass.NewRingSample(parent)
+    local ring, body = {}, {}
+    local light = parent:CreateTexture(nil, "BACKGROUND", nil, -2)
+    light:SetTexture(file("ring"), "CLAMP", "CLAMP")
+    light:SetPoint("CENTER", parent, "CENTER", 0, 0)
+    for _, side in ipairs({ "LEFT", "RIGHT" }) do
+        body[side] = parent:CreateTexture(nil, "BACKGROUND", nil, -3)
+        body[side]:SetTexture(file("ringbody"), "CLAMP", "CLAMP")
+        body[side]:SetPoint(side == "LEFT" and "RIGHT" or "LEFT", parent, "CENTER", 0, 0)
+    end
+    function ring.Set(stops, half, T, lit)
+        light:SetShown(stops ~= nil)
+        for _, tex in pairs(body) do
+            tex:SetShown(stops ~= nil)
+        end
+        if not stops then
+            return
+        end
+        local cell, size, a = nearest(RINGS, half / T), half / RING_PAD, lit and TINT_LIT or TINT
+        light:SetTexCoord((cell - 1 + 0.5 / 128) / 4, (cell - 0.5 / 128) / 4, 0, 1)
+        light:SetSize(2 * size * 63.5 / 63, 2 * size * 64 / 63)
+        for side, tex in pairs(body) do
+            local left = side == "LEFT"
+            local u0, u1 = (cell - 1 + 0.5 / 64) / 4, (cell - 0.5 / 64) / 4
+            tex:SetTexCoord(left and u0 or u1, left and u1 or u0, 0, 1)
+            tex:SetSize(size, 2 * size * 64 / 63)
+            local r1, g1, b1 = Tints.At(stops, left and 0 or 0.5)
+            local r2, g2, b2 = Tints.At(stops, left and 0.5 or 1)
+            tex:SetGradient("HORIZONTAL", CreateColor(r1, g1, b1, a), CreateColor(r2, g2, b2, a))
+        end
+    end
+    return ring
+end
+
 --- g: T, R, one, W, H, l, r, as for a shell. lit: a border glow is on. No stops: nothing shows.
 function Glass.PaintSample(p, g, stops, lit)
     if not stops then

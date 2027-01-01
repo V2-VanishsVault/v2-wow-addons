@@ -44,7 +44,7 @@ describe("the list", () => {
     // Three files a border and the gem that makes Bezel Jeweled.
     expect(BORDER_PICTURES.length).toBe(3 * 3 + 3 + 1);
     expect(RING_PICTURES.length).toBe(4 * 3 * 3);
-    expect(ORNAMENT_PICTURES.length).toBe(5 * 3 * 2);
+    expect(ORNAMENT_PICTURES.length).toBe(5 * 3 * 2 + 2);
     expect(GLASS_PICTURES.length).toBe(11);
     // 23 materials in three finishes, and the brushing and two masks they share.
     expect(METAL_FACES.length).toBe(23 * 3);
@@ -59,7 +59,7 @@ describe("the list", () => {
   test("is in file-name order, no name twice", () => {
     const names = PICTURES.map((p) => p.name);
     expect(names).toEqual([...new Set(names)].sort());
-    expect(names.length).toBe(76 + 3 + 11 + 72 + 129 + 14 + 4 + 4 + 6 + 170 + 1 + 11);
+    expect(names.length).toBe(76 + 3 + 11 + 72 + 129 + 14 + 4 + 4 + 6 + 170 + 1 + 11 + 2);
   });
 
   test("the names the Lua builds exist", () => {
@@ -71,6 +71,8 @@ describe("the list", () => {
     for (const { id } of ORNAMENTS)
       for (const shape of RING_SHAPES)
         for (const layer of ["", "-shine"]) find(`ornament-${id}-${shape}${layer}`);
+    // The drake at the corner of a tooltip.
+    for (const layer of ["", "-shine"]) find(`ornament-drake-corner${layer}`);
     for (const width of Object.keys(RING_WIDTHS)) {
       for (const shape of RING_SHAPES) find(`ring-studbed-${shape}-${width}`);
       for (const shape of STUD_SHAPES)

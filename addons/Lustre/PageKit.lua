@@ -529,6 +529,9 @@ local BROKEN =
 ---   reason()            { text, button, fix } or nil
 ---   hidden()            true while the page has no example
 ---   onHide()            the example is out of sight
+---   parts(stage)        optional: what in the picture jumps to its rows when it is clicked, asked after each drawing:
+---                       { { label, keys = { "tooltips.bars" }, region, scale = the scale of the text it is }, ... }.
+---                       The later ones lie on top
 function Kit.Sample(o)
     return function(parent)
         local host = CreateFrame("Frame", nil, parent)
@@ -602,7 +605,11 @@ function Kit.Sample(o)
             host:SetSize(width, height)
             return height
         end
-        return { frame = host, Refresh = refresh, hint = HINT }
+        local function parts()
+            local ok, list = ns.Try(o.parts, stage)
+            return ok and type(list) == "table" and list or {}
+        end
+        return { frame = host, Refresh = refresh, hint = HINT, Parts = o.parts and parts or nil }
     end
 end
 
@@ -746,6 +753,13 @@ end
 --- A switch of DaylightUI's. o = { key, label, desc, search, disabled(get), hidden(get) }.
 function Kit.Toggle(o)
     return native("toggle", o)
+end
+
+--- A color of DaylightUI's, saved as { r, g, b }. o as for Toggle. The default is a copy, never our own table.
+function Kit.Color(o)
+    local row = native("color", o)
+    row.default = { unpack(row.default or { 1, 1, 1 }) }
+    return row
 end
 
 --- A slider of DaylightUI's. o as for Toggle, and min, max, step, unit.
