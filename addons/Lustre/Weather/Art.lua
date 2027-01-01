@@ -379,6 +379,9 @@ local function drops(spot, pool, each, most)
     for _, run in ipairs(runs or {}) do
         long = long + run[2] - run[1]
     end
+    if not spot.r and long <= 0 then
+        return -- a bar lies right below all of it
+    end
     local n = spot.r and 3 or clamp(ceil(long / each), 1, spot.snug and 2 or most)
     for i = 1, n do
         local texture = mover(spot, pool, "OVERLAY", "drops", dripping)

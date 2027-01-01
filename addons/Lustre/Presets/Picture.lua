@@ -516,6 +516,8 @@ local function newPortrait(parent, level)
         tex:SetPoint("CENTER", box, "CENTER", 0, 0)
         return tex
     end
+    -- This level has the dark disc. As on the real portrait, the figure's lower half is 1 above it, an image 2, the
+    -- ring 3, the figure's upper half 4. At the disc's own level a model that is cut off is not seen.
     -- DaylightUI's thin line is a disc in its colors with a dark one on it.
     local back = layer(2)
     local dark, line, hole = disc(back, -3), disc(back, -2), disc(back, -1)
@@ -550,14 +552,19 @@ local function newPortrait(parent, level)
         local Rings, Circles, Ornaments, Pop = ns.PortraitRings, ns.Circles, ns.Ornaments, ns.PortraitPop
         local image = shows("own") and Ornaments and Ornaments.ready and find(Ornaments.STYLES, value(look, "ownArt"))
         local dragon = image or Ornaments and Ornaments.ready and theirs("player.portraitDragon", false)
-        local circle = shows("circle") and Circles and Circles.ready and find(Circles.STYLES, value(look, "circle"))
+        local circle, word, missing
+        if shows("circle") and Circles and Circles.ready then
+            circle, word, missing = Circles.Would(value(look, "circle"), value(look, "circleGradient"))
+            if missing and ns.AskForPack then
+                ns.AskForPack("circles") -- the page is drawn again once it is there, or is known not to come
+            end
+        end
         if circle then
             -- By the portrait, as Circles.lua does. One that is set into the frame has the border in its size.
             local size = (o.set and o.half or o.R) * circle.size
             local one = part("circle", -9, Circles.Picture, size)
             one.NoFace()
             one.Size(size)
-            local word = value(look, "circleGradient")
             one.Set(
                 circle,
                 Tints.Split(word) == "accent" and colors(word, accent) or word,
@@ -584,7 +591,7 @@ local function newPortrait(parent, level)
         line:SetShown(not ring and not none and not o.bare)
         hole:SetShown(line:IsShown())
         if ring then
-            part("ring", 4, Rings.Picture, 2 * o.outer / Rings.PICTURE_SHARE).Size(2 * o.outer / Rings.PICTURE_SHARE)
+            part("ring", 5, Rings.Picture, 2 * o.outer / Rings.PICTURE_SHARE).Size(2 * o.outer / Rings.PICTURE_SHARE)
             parts.ring.Set(ring, colors(value(look, "ringColor"), accent), {
                 studs = value(look, "studs"),
                 studsColor = { Tints.At(colors(value(look, "studsColor"), accent), 0.5) },
@@ -599,12 +606,12 @@ local function newPortrait(parent, level)
             line:SetGradient("VERTICAL", CreateColor(a[1], a[2], a[3], 1), CreateColor(b[1], b[2], b[3], 1))
         end
         if dragon then
-            local word = image and value(look, "ownColor") or "daylight"
+            local paint = image and value(look, "ownColor") or "daylight"
             local size = 2 * o.outer / Ornaments.RING_SHARE
-            local one = part("image", 3, Ornaments.Picture, size)
+            local one = part("image", 4, Ornaments.Picture, size)
             one:SetSize(size, size)
             local plain = Ornaments.DaylightStops("own", accent)
-            local stops = word == "daylight" and plain or colors(word, accent)
+            local stops = paint == "daylight" and plain or colors(paint, accent)
             one.Set(image or nil, stops, value(look, "ownLook"), true, value(look, "ownMetal"))
         end
         local function face()
@@ -621,7 +628,7 @@ local function newPortrait(parent, level)
         head:Hide()
         if o.mode == "3d" and Pop and Pop.ready and not ns.popError then
             local out = ns.Get("portraitPopOn.player") ~= false
-            local figure = part("figure", 1, Pop.Figure)
+            local figure = part("figure", 2, Pop.Figure)
             function figure.told(there)
                 if there then
                     head:Hide()

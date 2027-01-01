@@ -374,6 +374,13 @@ local function tellPage(bar)
     end
 end
 
+local watchers = {} -- fn -> true: who wants to hear of the bars (FrameArt/FrameArt.lua)
+local function tellWatchers()
+    for fn in pairs(watchers) do
+        fn()
+    end
+end
+
 -- Gives every item its place and the bar its length.
 local function lay(bar)
     local spec = bar.spec
@@ -394,6 +401,7 @@ local function lay(bar)
     if bar.width ~= width or bar.tall ~= height then
         bar.width, bar.tall, bar.dressed = width, height, nil
         bar.frame:SetSize(width, height)
+        tellWatchers()
         if bar.mover then
             local before = ours
             ours = true
@@ -411,9 +419,7 @@ local function lay(bar)
     tellPage(bar)
 end
 
-local watchers = {} -- fn -> true: who wants to hear of a bar that comes (FrameArt/FrameArt.lua)
-
---- Calls fn() after a bar came onto the screen. Returns a function that ends that.
+--- Calls fn() after a bar came onto the screen, left it, or got another size. Returns a function that ends that.
 function IB.OnChange(fn)
     watchers[fn] = true
     return function()
@@ -434,9 +440,7 @@ local function show(id, spec)
     if bar.fresh then
         bar.frame:SetAlpha(1)
         bar.frame:Show()
-        for fn in pairs(watchers) do
-            fn()
-        end
+        tellWatchers()
     end
 end
 
@@ -573,6 +577,7 @@ local function hide(bar)
             end
         end
         tellPage(bar)
+        tellWatchers()
     end
 end
 

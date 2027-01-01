@@ -177,11 +177,13 @@ local function boot(saved, opts)
             CB.Middle(h, cfg, 1, cfg.height)
         elseif cfg.showIcon and cfg.at ~= "below" then
             h:SetHeight(cfg.height)
+            h.lead = it.ring or 0
+            local lead = h.lead + (it.lean or 0) -- past a portrait's ring and a leaning end
             h.icon:ClearAllPoints()
-            h.icon:SetPoint("TOPLEFT", h, "TOPLEFT", 1, -1)
+            h.icon:SetPoint("TOPLEFT", h, "TOPLEFT", 1 + lead, -1)
             h.icon:SetSize(cfg.height - 2, cfg.height - 2)
             h.icon:Show()
-            h.fillLead = cfg.height - 2
+            h.fillLead = lead + cfg.height - 2
         end
         h.bar:ClearAllPoints()
         h.bar:SetPoint("TOPLEFT", h, "TOPLEFT", 1 + h.fillLead, -1)
@@ -1064,7 +1066,7 @@ describe("Shape and border of the spell icon", function()
 
     it("cuts the icon round at Normal, where and as large as it was", function()
         local plain, at = boot({ icon = true }), boot({ icon = true, iconShape = "round" })
-        near(offset(plain.bar.icon, 1), offset(at.bar.icon, 1))
+        assert.truthy(offset(at.bar.icon, 1) < offset(plain.bar.icon, 1)) -- but nearer to the leaning end
         assert.equals(select(5, plain.bar.icon:GetPoint(1)), (select(5, at.bar.icon:GetPoint(1))))
         assert.equals(25, at.bar.icon:GetWidth())
         assert.equals(1, masks(at))
@@ -1075,6 +1077,89 @@ describe("Shape and border of the spell icon", function()
         near(offset(at.bar.icon, 1) + 25, offset(at.bar.bar, 1)) -- the fill starts past it
         at.CB.Layout(at.bar, at.db.playerCastbar)
         assert.equals(1, masks(at))
+        assert.same({}, at.seen)
+    end)
+
+    -- The end goes from the lower left corner to `cut` at the top. How far is the circle from that line?
+    local function gap(at, cut, border)
+        local tall, icon = at.bar:GetHeight(), at.bar.icon
+        local r = icon:GetWidth() / 2 + border
+        local x = offset(icon, 1) - border + r
+        return (x * tall - cut * tall / 2) / math.sqrt(cut * cut + tall * tall) - r
+    end
+
+    it("sits against the border of a leaning end when it is round, at both ends and every size", function()
+        for _, size in ipairs({ 1, 1.5, 2 }) do
+            for _, border in ipairs({ "on", "off" }) do
+                local saved = { icon = true, iconSize = size, iconShape = "round", iconBorder = border }
+                local at = boot(saved)
+                local wide = border == "on" and 2 or 0
+                near(1, gap(at, 0.21 * 27, wide)) -- the bar's border is 1 wide
+                near(offset(at.bar.icon, 1) + at.bar.icon:GetWidth() + wide, offset(at.bar.bar, 1))
+                local x = offset(at.bar.icon, 1)
+                at.timeLeft = true
+                at.CB.Layout(at.bar, at.db.playerCastbar)
+                near(-x, offset(at.bar.icon, 1))
+                assert.same({}, at.seen)
+            end
+        end
+    end)
+
+    it("does so where DaylightUI shows the icon too, and the fill follows", function()
+        for _, size in ipairs({ 1, 1.5 }) do
+            local at = boot({ iconSize = size, iconShape = "round" }, { at = "free", showIcon = true })
+            local wide = size > 1 and 2 or 0
+            at.lean = 12
+            at.CB.Layout(at.bar, at.db.playerCastbar)
+            near(1, gap(at, 12, wide))
+            near(offset(at.bar.icon, 1) + at.bar.icon:GetWidth() + wide, offset(at.bar.bar, 1))
+            at.ring = 30 -- a portrait covers the end
+            at.CB.Layout(at.bar, at.db.playerCastbar)
+            near(1 + 30 + 12 + wide, offset(at.bar.icon, 1))
+        end
+    end)
+
+    it("goes by the end it stands at, not by the deeper one of the two", function()
+        local at = boot({ icon = true, iconShape = "round", iconBorder = "off" })
+        local ends = { left = { shape = "upper", cut = 4 }, right = { shape = "upper", cut = 16 } }
+        at.ns.Shapes.EndAt = function(_, side)
+            return ends[side]
+        end
+        at.ns.CastShapes.CutOf = function()
+            return 16
+        end
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        near(1, gap(at, 4, 0))
+        -- A flat end, and the other leans: right at the border.
+        ends.left = nil
+        at.ns.Shapes.Of = function()
+            return { left = { drawing = "flat" }, right = { drawing = "upper" } }
+        end
+        at.CB.Layout(at.bar, at.db.playerCastbar)
+        near(1, offset(at.bar.icon, 1))
+        assert.same({}, at.seen)
+    end)
+
+    it("touches a curved or a pointed end, and crosses none", function()
+        local at = boot({ icon = true, iconSize = 1.5, iconShape = "round", iconBorder = "off" })
+        local Profiles = at.ns.ShapeProfiles
+        local tall, cut = 27, 12
+        for _, id in ipairs({ "round", "spear", "cut", "notch", "saber", "saberup", "lower" }) do
+            at.ns.Shapes.EndAt = function()
+                return { shape = id, cut = cut }
+            end
+            at.ns.CastShapes.CutOf = function()
+                return cut
+            end
+            at.CB.Layout(at.bar, at.db.playerCastbar)
+            local r = at.bar.icon:GetWidth() / 2
+            local x, least = offset(at.bar.icon, 1) + r, math.huge
+            for i = 0, 200 do
+                local y = (i / 200 - 0.5) * tall
+                least = math.min(least, math.sqrt((x - cut * Profiles.At(id, i / 200)) ^ 2 + y * y))
+            end
+            assert.truthy(least > r + 0.9 and least < r + 1.2, id .. " " .. (least - r))
+        end
         assert.same({}, at.seen)
     end)
 

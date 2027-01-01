@@ -402,6 +402,33 @@ function CastBar.Reach(bar, cut)
     return wantsBadge(bar, cut) and CastBar.Over(bar:GetHeight(), bar:GetWidth()) or 0
 end
 
+-- How far a round icon stands in from a leaning end. A square keeps its upper corner clear of the end; a circle has no
+-- corner, so it goes on until it touches the end's border. far = from its middle to the outline it touches: half of
+-- the icon, and the border's width. cut = how far the end reaches in.
+local STEPS = 48
+local function seat(bar, side, tall, cut, far)
+    local own = ns.Shapes and ns.Shapes.EndAt(bar, side)
+    local worn = not own and ns.Shapes and ns.Shapes.Of(bar)
+    if worn and worn[side] and worn[side].drawing == "flat" then
+        return 0
+    end
+    local drawing = own and own.shape or "upper"
+    cut = own and own.cut or cut -- both ends can have a depth of their own, and cut is that of the deeper
+    if drawing == "upper" or drawing == "lower" then
+        -- A straight line, which both lean the same way for a circle at the middle of the bar.
+        return cut / 2 + far * (math.sqrt(1 + (cut / tall) ^ 2) - 1)
+    end
+    local most = far
+    for i = 0, STEPS do
+        local y = (i / STEPS - 0.5) * tall
+        if math.abs(y) < far then
+            local at = cut * ns.ShapeProfiles.At(drawing, i / STEPS)
+            most = math.max(most, at + math.sqrt(far * far - y * y))
+        end
+    end
+    return most - far
+end
+
 -- The spell icon, just after CB.Layout. Between the frames it is only there when our switch is on.
 local function layIcon(bar, cut, timeAtLeft)
     local badge = wantsBadge(bar, cut) and lend(bar)
@@ -425,6 +452,11 @@ local function layIcon(bar, cut, timeAtLeft)
     -- Between the frames it goes on along the leaning end, so its upper corner comes no nearer to the frame.
     local lead = cut and cut + cut / tall * math.max(0, out) or math.max(0, bar.fillLead - (tall - 2 * edge))
     local atRight = cut ~= nil and timeAtLeft
+    local given = lead
+    local ring = not cut and plainNumber(bar.lead) or 0 -- a portrait's ring over that end: DaylightUI starts past it
+    if round and ring == 0 and lead > 0 then
+        lead = math.min(lead, seat(bar, atRight and "right" or "left", tall, cut or lead, whole / 2 + edge))
+    end
     local side = atRight and "TOPRIGHT" or "TOPLEFT"
     bar.icon:ClearAllPoints()
     bar.icon:SetPoint(side, bar, side, (atRight and -1 or 1) * (edge + lead + border), out - border)
@@ -439,7 +471,7 @@ local function layIcon(bar, cut, timeAtLeft)
         badge[i]:SetPoint("BOTTOMRIGHT", bar.icon, "BOTTOMRIGHT", past, -past)
         CastBar.Round(badge.masks, badge.frame, badge[i], round and whole - 2 * border + 2 * past or nil)
     end
-    if not larger and not cut then
+    if not larger and not cut and lead == given then
         return -- DaylightUI has made room for an icon of this size
     end
     makeRoom(bar, atRight, edge, lead + whole, cut and 0 or bar.fillLead, cut or 0)

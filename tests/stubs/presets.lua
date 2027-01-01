@@ -275,6 +275,9 @@ function P.boot(Harness, opts)
                 if out[at.key] == nil then
                     out[at.key] = at.absent
                 end
+                if type(out[at.key]) == "table" then -- a color, as the others below
+                    out[at.key] = table.concat(out[at.key], ",")
+                end
             else
                 local function keep(path)
                     local value = it.get(place.scope, path)

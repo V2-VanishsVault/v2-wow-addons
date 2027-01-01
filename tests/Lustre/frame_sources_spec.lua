@@ -361,3 +361,94 @@ describe("FrameArt's sources", function()
         assert.equals(nil, next(at.session.world.events.ADDON_LOADED or {}))
     end)
 end)
+
+describe("An Info Bar right below a frame", function()
+    local function low(at, frame)
+        local spot = at.spots()[frame]
+        return spot:Runs("bottom"), spot.pools.swags and spot.pools.swags.used or 0
+    end
+    -- bars: what the Info Bar says is on the screen. tell() = something about it changed.
+    local function withBars()
+        local at, bars, heard = boot(), {}, {}
+        at.ns.InfoBar = {
+            Shown = function()
+                return bars
+            end,
+            OnChange = function(fn)
+                heard[fn] = true
+                return function()
+                    heard[fn] = nil
+                end
+            end,
+        }
+        at.ns.Set("festive.mode", "never")
+        at.ns.Set("festive.mode", "winterveil") -- it listens from now on
+        at.settle()
+        function at.tell()
+            for fn in pairs(heard) do
+                fn()
+            end
+            at.settle()
+        end
+        function at.bar(x, y, w, h)
+            local frame = at.env.CreateFrame("Frame", nil, at.env.UIParent)
+            frame:SetSize(w, h)
+            frame:SetPoint("BOTTOMLEFT", at.env.UIParent, "BOTTOMLEFT", x, y)
+            bars[#bars + 1] = { id = "b1", frame = frame }
+            at.tell()
+            return frame
+        end
+        at.bars = bars
+        return at
+    end
+    local function xp(at)
+        local frame = at.frame("DaylightUI", 400, 30, nil, false) -- at 100, 100
+        at.made("xpbar", frame)
+        return frame
+    end
+
+    it("keeps its art to itself: nothing hangs onto it, also when it wants none", function()
+        local at = withBars()
+        at.ns.Set("festive.kinds.infobar", false)
+        local frame = xp(at)
+        local runs, swags = low(at, frame)
+        assert.same({ { 0, 400 } }, runs)
+        assert.equals(1, swags)
+        local bar = at.bar(0, 70, 900, 28)
+        runs, swags = low(at, frame)
+        assert.same({}, runs)
+        assert.equals(0, swags)
+        assert.same({ { 0, 400 } }, at.spots()[frame]:Runs("top")) -- its garland stays
+        assert.equals(nil, at.spots()[bar])
+        -- The bar leaves: the lights hang there again.
+        at.bars[1] = nil
+        at.tell()
+        runs, swags = low(at, frame)
+        assert.same({ { 0, 400 } }, runs)
+        assert.equals(1, swags)
+        assert.equals("", table.concat(at.seen, "\n"))
+    end)
+
+    it("leaves free only what is over it, and only when it is near", function()
+        local at = withBars()
+        local frame = xp(at)
+        at.bar(300, 70, 900, 28)
+        assert.same({ { 0, 200 } }, (low(at, frame)))
+        at.bars[1] = nil
+        at.bar(0, 20, 900, 28) -- its top is 52 below
+        assert.same({ { 0, 400 } }, (low(at, frame)))
+        at.bars[1] = nil
+        at.bar(0, 140, 900, 28) -- above
+        assert.same({ { 0, 400 } }, (low(at, frame)))
+    end)
+
+    it("is seen again after DaylightUI moved the frame", function()
+        local at = withBars()
+        local frame = xp(at)
+        at.bar(0, 20, 900, 28)
+        frame:ClearAllPoints()
+        frame:SetPoint("BOTTOMLEFT", at.env.UIParent, "BOTTOMLEFT", 100, 50)
+        at.on("infopanel.xp", frame)
+        assert.same({}, (low(at, frame)))
+    end)
+end)

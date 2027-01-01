@@ -69,6 +69,9 @@ A plugin for DaylightUI: "Lustre (DaylightUI Plugin)" in the AddOn list, folder 
 | [0214](../../docs/decisions/ADR-0214-a-banner-of-our-own-for-achievements.md) | The achievement banner is ours, in its own file; the game's pop-up is never hidden |
 | [0215](../../docs/decisions/ADR-0215-the-presets-example-is-the-players-own-frame.md) | The Presets example is the player's own frame; a new setting seen on it needs a place in `Presets/Picture.lua` |
 | [0216](../../docs/decisions/ADR-0216-the-tooltip-look-in-pieces.md) | Tooltips: strength, portraits, dragon, bars, round corners and colors, in pieces that stop alone |
+| [0217](../../docs/decisions/ADR-0217-presets-hold-the-tooltip-look.md) | Presets hold the tooltip settings; a new one needs a rule in `Presets/Rules.lua` |
+| [0218](../../docs/decisions/ADR-0218-icons-on-objects-and-a-mark-for-quests.md) | Tooltips: an icon on objects, a gold ! behind quests, told by the game's marks on the lines |
+| [0219](../../docs/decisions/ADR-0219-three-photoreal-banners.md) | Three banner styles are cut from pictures in `tools/banner-art/` |
 | [0205](../../docs/decisions/ADR-0205-the-welcome-window-as-built.md) | The welcome window as built. Only `Welcome/Overlaps.lua` writes settings that are not ours there, in the click |
 | [0024](../../docs/decisions/ADR-0024-v2-palette-data-keeps-its-own-license.md), [0033](../../docs/decisions/ADR-0033-ship-a-sampler-of-the-v2-gradient-packs.md) | The V2 data in `Data/` keeps its own licenses |
 | [0016](../../docs/decisions/ADR-0016-combat-taint-and-secret-value-rules.md) | Taint and secret rules |
@@ -256,7 +259,7 @@ Decisions: [ADR-0159](../../docs/decisions/ADR-0159-banners-and-scenes.md), [ADR
 - `Achievements.lua` is the one banner that is wholly ours: DaylightUI has none for achievements. It is no part of `Banners.PARTS`, and a switch turns it on, not its style. It never plays over another banner: a new thing that takes the top of the screen goes into its `busy()`.
 - The game's pop-up for an achievement goes on as always. While ours shows the same one, its pieces get alpha 0. Never hide that frame, set its own alpha or touch its animations: its end frees the place for the next pop-up. Turn off its clicks only, never `EnableMouse(false)`: one that came up under the mouse ends only once it hears the mouse leave (ADR-0214).
 - Hang a new layer of a scene through `Art.Carry`, or it stays behind when the scene is raised. What is a window is decided in `Scenes.lua` alone (ADR-0177).
-- The art of the banners and of the moving layers is in `Textures/banners/`, not in the manifest: change `scripts/banner-textures.ts`, run `build`, then look at the `sheet`. That of the photoreal scenes is in `Textures/photo/`, at most 4.25 MiB, from `tools/scene-art/build.ts`; `scripts/scene-sheet.ts` draws them.
+- The art of the banners and of the moving layers is in `Textures/banners/`, not in the manifest: change `scripts/banner-textures.ts`, run `build`, then look at the `sheet`. That of War banner, Golden wings and Crystals is in `Textures/banner-art/`, at most 1.75 MiB, from `tools/banner-art/build.ts`. That of the photoreal scenes is in `Textures/photo/`, at most 4.25 MiB, from `tools/scene-art/build.ts`; `scripts/scene-sheet.ts` draws them.
 
 ## Cast Bar
 

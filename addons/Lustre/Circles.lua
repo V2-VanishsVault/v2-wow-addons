@@ -256,15 +256,44 @@ end
 -- The first tree's circle of a mage is blue like the third's: while it stands for the tree it is violet.
 local TREE_WORDS = { astral = "circle:violet" }
 
---- The word for the colors on the player's own portrait. Colors the player picked win over those of a tree.
-function Circles.OwnWord(class)
-    local word = Circles.GradientWord(class)
-    local design, follows = Circles.OwnStyle(class)
+local function treeWord(word, design, follows)
     local base, inverted = Tints.Split(word)
     if follows and base == OWN_COLORS and TREE_WORDS[design.id] then
         return TREE_WORDS[design.id] .. (inverted and ":invert" or "")
     end
     return word
+end
+
+--- The word for the colors on the player's own portrait. Colors the player picked win over those of a tree.
+function Circles.OwnWord(class)
+    return treeWord(Circles.GradientWord(class), Circles.OwnStyle(class))
+end
+
+--- What the player's own portrait would show with this pick and these colors: the design and the word, or nil for none.
+--- The third is true while a pack would have another one.
+--- For a picture of a look that is not in use: "Follow my talents" and a pack that is not there count as on the frame.
+function Circles.Would(id, word)
+    local class = Circles.OwnClass()
+    if not class or id == nil or id == NONE then
+        return nil
+    end
+    local design, follows = byId(id), false
+    local missing = design == nil
+    design = design or Circles.StylesFor(class)[1]
+    if design and get("followTalents") == true and ns.TalentTree.Available() then
+        local place = ownTree.place
+        if not place then -- not read while no circle shows
+            local ok, tree = ns.Try(ns.TalentTree.Own, class)
+            place = ok and tree or nil
+        end
+        local tree = place and treeStyle(class, place)
+        if tree then
+            design, follows, missing = tree, true, false
+        elseif place and ns.Packs.ForTree("circles", class, place) then
+            missing = true
+        end
+    end
+    return design, design and treeWord(word, design, follows), missing
 end
 
 --- Saves the colors of a class: "design", "circle:<key>" or one of the words of Tints.lua.

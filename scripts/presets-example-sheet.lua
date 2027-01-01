@@ -147,8 +147,11 @@ local function dump(words, t, look)
                 layer, sub = one:GetDrawLayer()
             end
             local level = (model and one or one:GetParent()):GetFrameLevel()
-            order[#order + 1] =
-                { one = one, model = model, rank = level * 1e6 + LAYER[layer] * 1e5 + (sub + 8) * 1e3 + i }
+            order[#order + 1] = {
+                one = one,
+                model = model,
+                rank = level * 1e6 + (model and 0 or LAYER[layer] * 1e5 + (sub + 8) * 1e3) + i,
+            }
         end
     end
     table.sort(order, function(a, b)

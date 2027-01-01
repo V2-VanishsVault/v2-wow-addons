@@ -47,7 +47,8 @@
 --   spot:Place(t, on, x, y, w, h)    its middle at x, y from a point of the root: "TOPLEFT", "BOTTOM", "CENTER"
 --   spot:Runs("top" or "bottom")     the free parts of that edge of a box, from the left: { { from, to }, ... } without
 --                            what a portrait covers, what a name tab stands on, and the slanted side of an angled one.
---                            None at all where a name fills the edge. An arch: where its top is not too steep
+--                            None at all where a name fills the edge, and none at the bottom over an Info Bar.
+--                            An arch: where its top is not too steep
 --   spot:Over(x)             how far the upper edge is above the box's top at x from the left: 0, less on an arch
 --   spot:Rim(turn)           x, y from the CENTER of a point on a round outline. turn: from the top, clockwise, radians
 --
@@ -69,6 +70,7 @@ local HOLDER = 20 -- how far that holder is above its frame; the same for a fram
 local STRAIGHT = 0.886 -- the outer half of a square or angled portrait's ring, as a share of its round radius
 local LIFTED = 14 -- a name tab that high above its frame is out of the way
 local BESIDE = 4 -- the room beside a name tab
+local REACH = 26 -- how far something hangs below an edge
 local SLANT = 0.3 -- how much of the bottom edge the slanted side of an angled one takes
 
 FrameArt.KINDS = {
@@ -261,6 +263,9 @@ function Spot:Runs(edge)
         end
     end
     local runs = without({ { from, to } }, self.holes and self.holes[edge])
+    for _, bar in ipairs(edge == "bottom" and self.below or {}) do
+        runs = without(runs, bar)
+    end
     return edge == "top" and without(runs, self.holes and self.holes.tab) or runs
 end
 
@@ -269,6 +274,34 @@ local function plainRect(region)
     if plain(l) and plain(b) and plain(w) and plain(h) then
         return l, b, w, h
     end
+end
+
+-- The parts of a box's lower edge with an Info Bar right below: what hangs there would lie on the bar, and look like
+-- the bar's own also when the player wants none on it.
+local function barsBelow(box)
+    local bars = ns.InfoBar and ns.InfoBar.Shown and ns.InfoBar.Shown() or {}
+    if not bars[1] then
+        return nil
+    end
+    local pl, pb, pw, ph = plainRect(box)
+    local at = plain(box:GetEffectiveScale())
+    if not pl or not at or at <= 0 then
+        return nil
+    end
+    local out
+    for _, bar in ipairs(bars) do
+        local l, b, w, h = plainRect(bar.frame)
+        local now = l and plain(bar.frame:GetEffectiveScale())
+        if now then
+            local k = now / at
+            local top, from, to = (b + h) * k, l * k - pl, (l + w) * k - pl
+            if top > pb - REACH and top <= pb + ph / 2 and to > 0 and from < pw then
+                out = out or {}
+                out[#out + 1] = { from, to }
+            end
+        end
+    end
+    return out
 end
 
 -- What covers the box's edges. Nothing where the game keeps a place secret, or has not laid it out yet.
@@ -450,6 +483,17 @@ function FrameArt.New(spec)
         frames = setmetatable({}, { __mode = "k" }), -- frame -> { kind, id, spots = { key -> spot }, own }
         waiting = {}, -- frames to look at again, on the next frame of the game
     }, Art)
+    art.nearby = art.guard(function()
+        if art.around == true and art.running then
+            art.around = "again"
+            C_Timer.After(1, art.nearby)
+        else
+            art.around = nil
+        end
+        if art.running then
+            art:Sort()
+        end
+    end)
     art.look = art.guard(function()
         art.queued = false
         local list = art.waiting
@@ -548,6 +592,9 @@ local function sign(spot)
         out[#out + 1] = hole and math.floor(hole[1] + 0.5) or "-"
         out[#out + 1] = hole and math.floor(hole[2] + 0.5) or "-"
     end
+    for _, bar in ipairs(spot.below or {}) do
+        out[#out + 1] = math.floor(bar[1] + 0.5) .. ":" .. math.floor(bar[2] + 0.5)
+    end
     return table.concat(out, " ")
 end
 
@@ -615,6 +662,7 @@ function Art:Look(frame, again)
                 root:SetSize(w, h)
             end
             spot.w, spot.h = w, h
+            spot.below = entry.kind ~= "infobar" and not entry.own and barsBelow(region) or nil
             spot.r = shape and shape.round and math.min(w, h) / 2 or nil
             spot.angled = shape and shape.angled or nil
             spot.arch = shape and shape.arch or nil
@@ -720,6 +768,16 @@ function Art:InfoBars()
     end
 end
 
+-- An Info Bar came, went or changed its size, or DaylightUI placed a frame: what may hang is asked again. Twice,
+-- because DaylightUI moves its frames out of a bar's way a moment later. Only what changed is drawn again.
+function Art:Around()
+    if self.around then
+        return
+    end
+    self.around = true
+    C_Timer.After(0.1, self.nearby)
+end
+
 function Art:Start()
     if self.running then
         return
@@ -736,7 +794,17 @@ function Art:Start()
     if ns.InfoBar and ns.InfoBar.OnChange then
         self.stopBars = ns.InfoBar.OnChange(self.guard(function()
             self:InfoBars()
+            self:Around()
         end))
+        self.handles[#self.handles + 1] = API.On(
+            "FramePlaced",
+            self.guard(function()
+                if ns.InfoBar.Shown()[1] then
+                    self:Around()
+                end
+            end)
+        )
+        self:Around()
     end
     -- DaylightUI tells of a new look for frames of units and buttons only. The minimap's box, its ring and the panels
     -- come and go with the settings of the info panel.

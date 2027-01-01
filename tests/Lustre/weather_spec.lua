@@ -488,6 +488,28 @@ describe("Weather", function()
         assert.same({}, at.seen)
     end)
 
+    it("drips only from an edge that is free", function()
+        local at = boot({ on = true })
+        at.make("unit", 200, 50)
+        at.weather(TYPE.Snow, 1)
+        at.wait(200)
+        local spot = at.spots()[1]
+        local function melt(runs)
+            spot.Runs = function()
+                return runs
+            end
+            at.ns.WeatherArt.Dress(spot, "snow")
+            local count = 0
+            for _, texture in ipairs(spot.movers) do
+                count = count + (texture.drip and 1 or 0)
+            end
+            return count
+        end
+        assert.truthy(melt({ { 0, 200 } }) > 0)
+        assert.equals(0, melt({}))
+        assert.same({}, at.seen)
+    end)
+
     it("melts indoors and settles again outside, unless the player wants it there too", function()
         local at = boot({ on = true })
         at.make("unit", 200, 50)

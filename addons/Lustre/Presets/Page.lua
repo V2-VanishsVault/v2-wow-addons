@@ -157,6 +157,9 @@ local function missing(now)
             break
         end
     end
+    if now.set["tooltips.on"] == nil and Presets.PartIsOn("tooltips") and ns.Get("tooltips.on") == true then
+        out[#out + 1] = "your tooltip settings"
+    end
     return out[1] and table.concat(out, " and without ") or nil
 end
 
@@ -624,13 +627,13 @@ end, notOwn)
 
 -- The text to copy: selected as it opens, and whatever is typed gives way to it again. AddOns cannot
 -- copy by themselves.
-local copyRow = Kit.Row("Copy as text", WORDS .. "copy text share send export string code", function(view, host)
+local copyRow = Kit.Row("Copy export text", WORDS .. "copy as text share send export string code", function(view, host)
     Kit.Line(host)
     local button = API.Button(host, "", 24)
     button:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -8)
     local label = Kit.Text(host, "body", "TEXT")
     label:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -13)
-    label:SetText("Copy as text")
+    label:SetText("Copy export text")
     local box = API.Input(host, {})
     box:SetHeight(26)
     box:HookScript("OnTextChanged", function(self, byPlayer)
@@ -861,9 +864,9 @@ local function bringIn(text)
 end
 
 Kit.AddCard(PAGE, {
-    label = "Bring in a look",
+    label = "Import",
     items = {
-        Kit.Row("Bring in a look", WORDS .. "import paste text string code friend add", function(view, host)
+        Kit.Row("Import", WORDS .. "bring in a look paste text string code friend add", function(view, host)
             local intro = Kit.Text(host, "small", "LABEL")
             intro:SetWordWrap(true)
             intro:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -8)

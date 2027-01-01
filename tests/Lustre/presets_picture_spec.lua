@@ -254,6 +254,59 @@ describe("The example of the Presets page", function()
         assert.equals(false, made.ring:IsVisible())
     end)
 
+    it("asks for the circles of a pack that is there but not loaded", function()
+        local t = boot()
+        local asked = 0
+        t.ns.AskForPack = function(kind)
+            asked = asked + (kind == "circles" and 1 or 0)
+        end
+        t.draw(t.look({ circle = "astral", portraitLast = "circle" }))
+        assert.equals(0, asked)
+        t.draw(t.look({ circle = "a-circle-of-the-pack", portraitLast = "circle" }))
+        assert.equals(1, asked)
+    end)
+
+    it("shows the circle of the player's talents while the circles follow them, as the real frame does", function()
+        local t = boot(nil, { ["circles.followTalents"] = true })
+        t.ns.Set("circles.followTalents", true)
+        local tree = 1
+        t.ns.TalentTree.Available = function()
+            return true
+        end
+        t.ns.TalentTree.Own = function()
+            return tree
+        end
+        local style, word
+        local make = t.ns.Circles.Picture
+        t.ns.Circles.Picture = function(...)
+            local one = make(...)
+            local set = one.Set
+            one.Set = function(design, colors, ...)
+                style, word = design and design.id, colors
+                return set(design, colors, ...)
+            end
+            return one
+        end
+        local look = t.look({ circle = "vesper", portraitLast = "circle" })
+        t.draw(look)
+        assert.equals("astral", style)
+        assert.equals("circle:violet", word)
+        look.set.circleGradient = "class"
+        t.draw(look)
+        assert.equals("class", word)
+        tree = nil -- none leads
+        t.draw(look)
+        assert.equals("vesper", style)
+        tree = 1
+        t.ns.Set("circles.followTalents", false)
+        t.draw(look)
+        assert.equals("vesper", style)
+        -- One of a pack that is not there: the class's first stands in on the frame.
+        look.set.circle = "bulwark"
+        t.draw(look)
+        assert.equals(t.ns.Circles.StylesFor("MAGE")[1].id, style)
+    end)
+
     it("lets the 3D figure step out over ring and border when the look says so", function()
         local t = boot()
         t.draw(t.look({ portraitPop = "50" }))
@@ -262,6 +315,17 @@ describe("The example of the Presets page", function()
         assert.truthy(upper:IsVisible())
         local ring = t.rings[1].frame
         assert.truthy(upper:GetParent():GetFrameLevel() > ring:GetFrameLevel() + 3)
+        -- The lower half over the frame of the dark disc, or the disc hides it, and under a ring or an image.
+        local disc
+        t.env.SetPortraitTexture = function(tex)
+            disc = tex:GetParent() -- the flat face lies on the same frame as the disc
+        end
+        local units = t.dui.fake.modules.UnitFrames.db.player
+        units.portrait = "2d"
+        t.draw(t.look())
+        units.portrait = "3d"
+        t.draw(t.look({ portraitPop = "50" }))
+        assert.truthy(lower:GetParent():GetFrameLevel() > disc:GetFrameLevel())
         t.draw(t.look({ portraitPop = "off" }))
         assert.truthy(lower:IsVisible())
         assert.equals(false, upper:IsVisible())
