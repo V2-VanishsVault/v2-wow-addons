@@ -11,7 +11,6 @@ local NOTE = "a note of our own, no choice of the player's"
 local READING = "for reading, like a font"
 local ARROW = "a look speaks for all arrows; one with a look of its own keeps it"
 local APART = "docs/plan/presets.md keeps this page out of looks"
-local TELLS = "what a tooltip tells, not how the interface looks"
 local FLIGHT = "what the flight window shows; its look and color are in Rules.lua"
 
 -- "*" stands for one name, "**" at the end for all below. { pattern, reason, soon = true while another change may
@@ -83,7 +82,6 @@ local LEFT = {
     { "weather.**", APART },
     { "festive.**", APART },
     { "combatText.**", APART },
-    { "tooltips.**", TELLS },
     { "cursor.place", PAGE },
     { "cursor.theirsKept", NOTE },
     { "cursor.*.when", SWITCH },
@@ -146,7 +144,7 @@ end
 local function keysOf(defaults, before, out)
     for name, value in pairs(defaults) do
         local key = before .. name
-        if type(value) == "table" and next(value) ~= nil then
+        if type(value) == "table" and next(value) ~= nil and type(value[1]) ~= "number" then -- (a color is one)
             keysOf(value, key .. ".", out)
         else
             out[#out + 1] = key
@@ -447,5 +445,149 @@ describe("The later settings of a look", function()
             end
         end
         assert.equals(true, t.ns.PresetText.Plain({ n = 1, name = "All", set = set }))
+    end)
+end)
+
+describe("The tooltip settings of a look", function()
+    local MINE = {
+        ["tooltips.on"] = true,
+        ["tooltips.opacity"] = 0.8,
+        ["tooltips.playerCorner"] = "model",
+        ["tooltips.corners"] = 20,
+        ["tooltips.dragon"] = false,
+        ["tooltips.barSize"] = 2.5,
+        ["tooltips.nameColor"] = "own",
+        ["tooltips.nameTint"] = { 0.2, 0.4, 0.6 },
+    }
+    local function set(t, values)
+        for key, value in pairs(values) do
+            t.ns.Set(key, P.copy(value))
+        end
+    end
+    local function check(t, values)
+        for key, value in pairs(values) do
+            local now = t.ns.Get(key)
+            if type(value) == "table" then
+                now, value = table.concat(now, ","), table.concat(value, ",")
+            end
+            assert(now == value, key .. " is " .. tostring(now))
+        end
+    end
+    local function defaults(t)
+        local out = {}
+        for key in pairs(MINE) do
+            out[key] = P.copy(t.ns.Default(key))
+        end
+        return out
+    end
+
+    it("are all in one part, which an own look always holds", function()
+        local t = P.boot(Harness)
+        local look = t.ns.Presets.Save()
+        local count = 0
+        for _, rule in ipairs(t.ns.PresetRules.LIST) do
+            if rule.part == "tooltips" then
+                count = count + 1
+                assert(look.set[rule.key] ~= nil, rule.key)
+            end
+        end
+        local all = 0
+        for _ in pairs(t.ns.Default("tooltips")) do
+            all = all + 1
+        end
+        assert.equals(all, count)
+    end)
+
+    it("go through a text to another character, colors too, and come back with Undo", function()
+        local t = P.boot(Harness)
+        set(t, MINE)
+        local text = t.ns.PresetText.Pack(t.ns.Presets.Save())
+        t = P.boot(Harness, { class = "PRIEST" })
+        local back, left = t.ns.PresetText.Unpack(text)
+        assert.equals(0, left)
+        local look = assert(t.ns.Presets.Add(back.name, back.set))
+        t.use(look.id)
+        check(t, MINE)
+        assert.equals(false, t.ns.Presets.State().changed)
+        assert.equals(0, #t.ns.Presets.result.notes)
+        -- The look keeps its own color when the player's is changed in place.
+        t.ns.Get("tooltips.nameTint")[1] = 0.9
+        assert.equals(0.2, t.ns.Presets.Find(look.id).set["tooltips.nameTint"][1])
+        assert.equals(true, t.ns.Presets.State().changed)
+        t.ns.Set("tooltips.nameTint", { 0.2, 0.4, 0.6 })
+        t.undo()
+        check(t, defaults(t))
+        assert.equals("", table.concat(t.session.world.errors, "\n"))
+    end)
+
+    it("go back to the defaults with a look that was saved with those", function()
+        local t = P.boot(Harness)
+        local look = t.ns.Presets.Save()
+        set(t, MINE)
+        t.use(look.id)
+        check(t, defaults(t))
+        t.ns.Get("tooltips.nameTint")[1] = 0
+        assert.equals(1, t.ns.Default("tooltips.nameTint")[1])
+        t.ns.Set("tooltips.nameTint", { 1, 1, 1 })
+        t.undo()
+        check(t, MINE)
+    end)
+
+    it("come back with Undo after a reload too", function()
+        local t = P.boot(Harness)
+        local look = t.ns.Presets.Save()
+        set(t, MINE)
+        t.use(look.id)
+        t = t.reload()
+        t.undo()
+        check(t, MINE)
+    end)
+
+    it("stay with an older look, with ours, and while the part is off; Plain DaylightUI turns them off", function()
+        local t =
+            P.boot(Harness, { db = { v = 1, next = 2, list = { { n = 1, name = "Old", set = { ring = "gem" } } } } })
+        set(t, MINE)
+        t.use("own:1")
+        check(t, MINE)
+        t.use("forge")
+        check(t, MINE)
+        t.ns.Set("presets.parts.tooltips", false)
+        t.use("plain")
+        check(t, MINE)
+        t.ns.Set("presets.parts.tooltips", true)
+        t.use("plain")
+        assert.equals(false, t.ns.Get("tooltips.on"))
+        assert.equals(0.8, t.ns.Get("tooltips.opacity"))
+        t.undo()
+        check(t, MINE)
+    end)
+
+    it("take the ends of a slider with a hair more, and refuse wrong values", function()
+        local t = P.boot(Harness)
+        local Rules = t.ns.PresetRules
+        assert.equals(1, Rules.Clean({ ["tooltips.opacity"] = 1.0000000000000002 })["tooltips.opacity"])
+        assert.equals(0, Rules.Clean({ ["tooltips.corners"] = 0 })["tooltips.corners"])
+        local _, _, count = Rules.Clean({
+            ["tooltips.on"] = "yes",
+            ["tooltips.opacity"] = 2,
+            ["tooltips.corners"] = 0 / 0,
+            ["tooltips.playerCorner"] = "cheese",
+            ["tooltips.labelColor"] = "class",
+            ["tooltips.nameTint"] = { 1, 2, 3 },
+            ["tooltips.smallTint"] = "white",
+        })
+        assert.equals(7, count)
+    end)
+
+    it("are left out one piece at a time when that stopped after an error", function()
+        local t = P.boot(Harness)
+        set(t, MINE)
+        local look = t.ns.Presets.Save()
+        set(t, defaults(t))
+        t.ns.tooltipBarsError = "x"
+        t.use(look.id)
+        assert.equals(1.5, t.ns.Get("tooltips.barSize"))
+        assert.equals(20, t.ns.Get("tooltips.corners"))
+        assert.equals("Tooltips", t.ns.Presets.result.notes[1].words)
     end)
 end)

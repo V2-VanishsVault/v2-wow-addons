@@ -1,8 +1,8 @@
 -- What Lustre adds to DaylightUI's tooltip card (docs/plan/lustre-tooltips.md, ADR-0153). DaylightUI keeps drawing the
 -- card; each thing of ours on it is a piece. This file has what they share: the one painter, the one hook on a new
 -- card, what is known about the one shown, and portraits that come late. It also has the first piece, the picture
--- behind the text: a player's class or portrait, a creature's portrait, the large icon of an item or a spell. Only
--- on the style Rich: the others have no card.
+-- behind the text: a player's class or portrait, a creature's portrait, the gold ! of a quest, the large icon of an
+-- item, a spell or an object. Only on the style Rich: the others have no card.
 --
 -- DaylightUI calls our painter at the end of each new card. It does not call it for a card that is only a frame (the
 -- game keeps the lines secret), so we also follow its Panel.Begin, which every new card starts with. Without that hook
@@ -33,7 +33,9 @@
 --   class    of a player, "MAGE"
 --   rank     of a creature: "boss", "rare" (a rare elite too) or "elite". Tooltips.RANKS has their colors
 --   face     only on the page: a file that stands in for the portrait of a made-up creature
---   icon     only on the page: the icon of a made-up item or spell
+--   object   true for a thing in the world: a herb, a chest, a mailbox
+--   quest    true when the card tells of a quest. A creature or an item can have it too
+--   icon     of an object, by what it asks of you. On the page also that of a made-up item or spell
 --
 --   ns.Tooltips.PICTURES           the classes with their pictures, in the page's order
 --   ns.Tooltips.Status(), Broken() who draws, and which pieces stopped: see there
@@ -41,6 +43,7 @@
 --   ns.Tooltips.Own(card, who), Example(card)   a card of the page: see there
 --   ns.Tooltips.Place(card)        "game", "page" or nil, for hooks that DaylightUI's own example cards reach too
 --   ns.Tooltips.Made(card)         the who of a card of the page
+--   ns.Tooltips.Thing(card)        what the game says of an object or a quest, before the card is painted: see there
 --   ns.Tooltips.Serial(card), Same(card, serial)   whether a card still shows the same thing
 --   ns.Tooltips.Face(card, texture, unit)          a unit's portrait on a texture of ours
 --   ns.Tooltips.Number(key, least, most), Border(card)
@@ -61,6 +64,8 @@ local MODULE = "Tooltip"
 local CLAMP = "CLAMPTOBLACKADDITIVE"
 local EDGE = ns.Texture("tooltip/edge", "png")
 local EDGE_CLEAR = 1 / 3 -- this much of that mask is clear, from its left end
+local CLEAR_OF = 6 -- times a picture's size: then it lies in the full part of that mask, its upper right
+local LOW = 60 -- how high a picture that must fit is, when the card's height is secret
 local TALL = 150 -- half of DaylightUI's 300, when a card's width is secret; and the most for a square picture
 
 -- file: under Textures. square = true: it lies at the right end, as high as the picture would be. Lustre's circles
@@ -84,10 +89,14 @@ end
 --- The colors of the ranks with a dragon.
 Tooltips.RANKS = { boss = { 0.93, 0.25, 0.22 }, rare = { 0.8, 0.84, 0.9 }, elite = { 1, 0.867, 0.098 } }
 
+--- The gold of a quest: its ! and the edge of its icon.
+Tooltips.QUEST = { 1, 0.78, 0.2 }
+
 local WEAK = { __mode = "k" }
 local pieces = {}
 local live = {} -- piece -> true between its Start and its Stop
 local serials = setmetatable({}, WEAK) -- card -> how many times it began
+local told = setmetatable({}, WEAK) -- a card -> what Tooltips.Thing said last: { title, object, quest, icon }
 local painted = setmetatable({}, WEAK) -- a card with a paint since it began -> that GUID, or true
 local examples = setmetatable({}, WEAK) -- the cards of the page -> their who, or false for a card that stays plain
 local running, starting, refused = false, false, false
@@ -299,9 +308,91 @@ local function rankOf(unit)
     return word == "elite" and "elite" or nil
 end
 
+-- The game gives an object no icon. What gathers or opens it tells which one fits: id = the skill, and its icon.
+-- GEAR is what the game's own pointer shows over a thing you can use.
+local ICONS = "Interface\\Icons\\"
+local GEAR = ICONS .. "INV_Misc_Gear_01"
+local SKILLS = {
+    { id = 182, icon = ICONS .. "Trade_Herbalism" },
+    { id = 186, icon = ICONS .. "Trade_Mining" },
+    { id = 356, icon = ICONS .. "Trade_Fishing" },
+    { id = 633, icon = ICONS .. "INV_Misc_Key_03" }, -- lockpicking
+}
+Tooltips.OBJECTS = { herb = SKILLS[1].icon, gear = GEAR }
+
+-- The skill's name in the player's language, or nil while the game does not tell.
+local function skillName(skill)
+    if not skill.name then
+        local ask = C_TradeSkillUI and C_TradeSkillUI.GetProfessionInfoBySkillLineID
+        local about = ask and plain(ask(skill.id))
+        local name = type(about) == "table" and plain(about.professionName)
+        skill.name = type(name) == "string" and name ~= "" and name or nil
+    end
+    return skill.name
+end
+
+local function kindOf(enum, name, number)
+    local list = Enum and Enum[enum]
+    return list and list[name] or number
+end
+
+local function titleOf(tip)
+    local line = type(tip.GetLeftLine) == "function" and tip:GetLeftLine(1)
+    local text = line and plain(line:GetText())
+    return type(text) == "string" and text or nil
+end
+
+--- What the game's own data says: { object = true, icon } for an object, quest = true when a line of it is a quest's.
+--- Only the game marks its lines so. A tooltip that an AddOn or the map writes as plain text has no marks.
+function Tooltips.Thing(card)
+    local thing, tip = {}, card.tip
+    -- DaylightUI's example on its own page is a card on a plain frame.
+    if type(tip) ~= "table" or not tip:IsObjectType("GameTooltip") or not tip.GetPrimaryTooltipData then
+        return thing
+    end
+    local data = plain(tip:GetPrimaryTooltipData())
+    if type(data) ~= "table" then
+        -- The game drops its data before an object's tooltip fades, and DaylightUI may lay out the card once more then.
+        local was = told[card]
+        if was and was.title and was.title == titleOf(tip) then
+            thing.object, thing.quest, thing.icon = was.object, was.quest, was.icon
+        end
+        return thing
+    end
+    local kind, lines = plain(data.type), plain(data.lines)
+    thing.object = kind ~= nil and kind == kindOf("TooltipDataType", "Object", 4) or nil
+    thing.quest = kind ~= nil and kind == kindOf("TooltipDataType", "Quest", 23) or nil
+    local title = kindOf("TooltipDataLineType", "QuestTitle", 17)
+    local objective = kindOf("TooltipDataLineType", "QuestObjective", 8)
+    local player = kindOf("TooltipDataLineType", "QuestPlayer", 18)
+    for i, line in ipairs(type(lines) == "table" and lines or {}) do
+        line = plain(line)
+        local word = type(line) == "table" and plain(line.type)
+        local quests = word and (word == title or word == objective or word == player)
+        if quests and word ~= player then
+            thing.quest = true
+        end
+        -- A quest may have the name of a skill in its words: those lines say nothing of what the object needs.
+        local asks = thing.object and not thing.icon and i > 1 and not quests and type(line) == "table"
+        local text = asks and plain(line.leftText)
+        if type(text) == "string" then
+            for _, skill in ipairs(SKILLS) do
+                local name = skillName(skill)
+                if name and string.find(text, name, 1, true) then
+                    thing.icon = skill.icon
+                end
+            end
+        end
+    end
+    thing.icon = thing.object and (thing.icon or GEAR) or nil
+    told[card] = { title = titleOf(tip), object = thing.object, quest = thing.quest, icon = thing.icon }
+    return thing
+end
+
 -- info is DaylightUI's: { kind, unit, link, spellID }. Any of the game's answers may be secret or missing.
-local function read(info)
-    local who = { kind = plain(info.kind) }
+local function read(card, info)
+    local who = Tooltips.Thing(card)
+    who.kind = plain(info.kind)
     local unit = plain(info.unit)
     if who.kind ~= "unit" or type(unit) ~= "string" then
         return who
@@ -345,7 +436,7 @@ local function paint(card, parts, info)
     if starting or type(info) ~= "table" then
         return
     end
-    local who = read(info)
+    local who = read(card, info)
     painted[card] = who.guid or true
     for _, run in ipairs(pieces) do
         if run.Paint and live[run.piece] then
@@ -382,7 +473,8 @@ local function newLayer(card)
 end
 
 -- what: { file or unit, square, color = { r, g, b } or nil for its own colors, crop = true for an icon of the game,
--- whole = true for a picture that is not clear around itself }.
+-- whole = true for a picture that is not clear around itself, free = true for one that no edge may fade: it fits into
+-- the card }.
 local function show(card, what)
     local opacity = Tooltips.Number("opacity", 0, 1)
     if opacity == 0 then
@@ -395,6 +487,10 @@ local function show(card, what)
     local high = width and width / 2 or TALL
     if what.square then
         high = math.min(high, TALL) * Tooltips.Number("pictureSize", 0.6, 1.4)
+    end
+    if what.free then
+        local tall = plain(card:GetHeight())
+        high = math.min(high, type(tall) == "number" and tall > 2 * inset and tall - 2 * inset or LOW)
     end
     for _, region in ipairs({ art, layer.picture, layer.card }) do
         region:ClearAllPoints()
@@ -413,6 +509,13 @@ local function show(card, what)
     end
     layer.picture:SetHeight(high)
     layer.card:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", inset, inset)
+    if what.free then -- both masks so large that only their full part is over the picture
+        for _, mask in ipairs({ layer.picture, layer.card }) do
+            mask:ClearAllPoints()
+            mask:SetPoint("TOPRIGHT", card, "TOPRIGHT", -inset, -inset)
+            mask:SetSize(high * CLEAR_OF, high * CLEAR_OF)
+        end
+    end
 
     if what.unit then
         Tooltips.Face(card, art, what.unit)
@@ -474,6 +577,12 @@ local function iconOf(info, parts)
     end
 end
 
+local function questMark(who)
+    return who.quest
+        and get("quest") == true
+        and { file = ns.Texture("tooltip/quest", "png"), square = true, free = true }
+end
+
 local function pick(who, info, parts)
     if who.player then
         if get("picture") ~= true then
@@ -484,10 +593,10 @@ local function pick(who, info, parts)
         return classPicture(who.class) -- also for a player too far away to have a face
     elseif who.player == false then
         local which = get("creaturePicture")
-        return (which == "all" or which == "ranks" and who.rank) and portrait(who) or nil
-    elseif (who.kind == "item" or who.kind == "spell") and get("icon") == true then
-        return icon(who.icon or info and iconOf(info, parts))
+        return (which == "all" or which == "ranks" and who.rank) and portrait(who) or questMark(who)
     end
+    local own = who.object and get("objects") == true or who.kind == "item" or who.kind == "spell"
+    return questMark(who) or own and get("icon") == true and icon(who.icon or info and iconOf(info, parts))
 end
 
 local function drawPicture(card, who, info, parts)

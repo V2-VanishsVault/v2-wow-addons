@@ -126,10 +126,18 @@ local KINDS = {
         fill = "spell",
         icon = "INV_Misc_Note_01",
     },
-    { id = "object", label = "Object", title = "An object's tooltip", card = "node" },
-    { id = "quest", label = "Quest", title = "A tooltip with a quest", card = "other" },
+    { id = "object", label = "Object", title = "An object's tooltip", card = "node", thing = "herb" },
+    { id = "quest", label = "Quest", title = "A tooltip with a quest", card = "other", thing = "gear" },
 }
-local BEHIND = { unit = "picture", mob = "creaturePicture", item = "icon", spell = "icon" } -- by card
+-- By card.
+local BEHIND = {
+    unit = "picture",
+    mob = "creaturePicture",
+    item = "icon",
+    spell = "icon",
+    node = "icon",
+    other = "quest",
+}
 local BY_ID = {}
 for _, kind in ipairs(KINDS) do
     BY_ID[kind.id] = kind
@@ -141,7 +149,7 @@ local function shown(kind)
     if kind.card == "mob" then
         return value == "all" or value == "ranks" and kind.id ~= "creature"
     end
-    return BEHIND[kind.card] ~= nil and value == true
+    return value == true and (kind.card ~= "node" or get("objects") == true)
 end
 
 -- Both are kept until a reload, never saved.
@@ -194,8 +202,10 @@ local function who()
             rank = Tooltips.RANKS[shows.id] and shows.id or nil,
             face = CREATURE_ICON,
         }
+    elseif shows.thing then
+        return { kind = "other", object = true, quest = shows.id == "quest", icon = Tooltips.OBJECTS[shows.thing] }
     end
-    return { kind = shows.icon and shows.card or "other", icon = shows.icon and ICONS .. shows.icon }
+    return { kind = shows.card, icon = ICONS .. shows.icon }
 end
 
 -- What is made up for each kind. Panel = DaylightUI's RichPanel, ink = its text colors.
@@ -287,7 +297,7 @@ function FILL.spell(Panel, card, ink)
     end
 end
 
--- A herb or a vein: no picture at all.
+-- A herb or a vein. Its icon is ours (Portraits.lua).
 function FILL.object(Panel, card, ink)
     Panel.Begin(card, "node", { HERB_LIGHT, HERB_DARK })
     Panel.Header(card, { title = "Duskpetal", titleSize = 15 })
@@ -393,20 +403,29 @@ local OFF = {
     picture = "Pictures behind players are off.",
     creaturePicture = "There is no portrait behind this creature: see Portrait behind creatures.",
     icon = "Large icons are off.",
-    none = "Here Lustre changes the corners and the colors of the words.",
+    quest = "The gold ! behind quests is off.",
 }
+local NO_OBJECTS = "Icons on objects are off."
+local NO_3D = "3D portraits are on and show in the game. This creature is made up, so there is nobody to show in 3D "
+    .. "here: you see an icon instead."
 local ON = {
     unit = "A made-up player with the face of your character.",
-    mob = "A made-up creature, with an icon in place of its portrait. In 3D you see it in the game.",
+    mob = "A made-up creature, with an icon in place of its portrait.",
     item = "A made-up item, with its icon behind the text.",
     spell = "Made up, with its icon behind the text.",
+    node = "A made-up object, with its icon behind the text.",
+    other = "A made-up object of a quest, with a gold ! behind the text.",
 }
 
 local function wordsFor()
     if get("on") ~= true then
         return "DaylightUI's own card, as it is now. Turn on Lustre's look to see the difference."
+    elseif shows.card == "mob" and get("creatureCorner") == "model" then
+        return NO_3D
+    elseif shows.card == "node" and get("objects") ~= true then
+        return NO_OBJECTS
     elseif not shown(shows) then
-        return OFF[BEHIND[shows.card] or "none"]
+        return OFF[BEHIND[shows.card]]
     end
     return ON[shows.card] .. " Click a part to find its settings."
 end
@@ -458,8 +477,15 @@ local PART_KEYS = {
         mob = named("creaturePicture", "opacity", "pictureSize"),
         item = named("icon", "opacity", "pictureSize"),
         spell = named("icon", "opacity", "pictureSize"),
+        node = named("icon", "opacity", "pictureSize"),
+        other = named("quest", "opacity", "pictureSize"),
     },
-    corner = { unit = named("playerCorner", "cornerSize"), mob = named("creatureCorner", "cornerSize") },
+    corner = {
+        unit = named("playerCorner", "cornerSize"),
+        mob = named("creatureCorner", "cornerSize"),
+        node = named("objects"),
+        other = named("objects"),
+    },
 }
 
 -- The parts of the example that can be clicked. The fields of a card are DaylightUI's own: what is missing is
@@ -481,7 +507,7 @@ local function parts(stage)
     for _, item in ipairs(type(card.items) == "table" and card.items or {}) do
         if item.kind == "header" then
             add("Corner picture", PART_KEYS.corner[shows.card], item.icon)
-            if PART_KEYS.corner[shows.card] then
+            if shows.card == "unit" or shows.card == "mob" then
                 add("Name", PART_KEYS.name, item.title)
             end
             for _, tag in ipairs(item.tags or {}) do
@@ -491,7 +517,7 @@ local function parts(stage)
             rows = rows + 1
             add("Labels", PART_KEYS.label, item.label)
             add("Values", PART_KEYS.value, item.value)
-        elseif item.kind == "bar" and PART_KEYS.corner[shows.card] then
+        elseif item.kind == "bar" and (shows.card == "unit" or shows.card == "mob") then
             add("Health and power", PART_KEYS.bar, item.bar)
         end
     end
@@ -589,13 +615,15 @@ add(Kit.SwitchRow(page.Resets({
 -- of them. behind: on every kind with a picture behind its text. Not named: seen on each.
 local PLAYERS, CREATURES = { "player", "enemy" }, { "elite", "rare", "boss", "creature" }
 local UNITS = { "player", "enemy", "elite", "rare", "boss", "creature" }
-local THINGS = { "item", "spell", "buff", "macro" }
+local THINGS = { "item", "spell", "buff", "macro", "object" }
 local SEEN = {
     picture = PLAYERS,
     playerPicture = PLAYERS,
     color = PLAYERS,
     creaturePicture = CREATURES,
     icon = THINGS,
+    quest = { "quest" },
+    objects = { "object", "quest" },
     playerCorner = PLAYERS,
     creatureCorner = CREATURES,
     cornerSize = UNITS,
@@ -611,7 +639,7 @@ local BEHIND_ANY = { on = true, opacity = true, pictureSize = true }
 
 local function kindFor(key)
     if BEHIND_ANY[key] then
-        for _, id in ipairs(not shown(shows) and { "player", "elite", "item" } or {}) do
+        for _, id in ipairs(not shown(shows) and { "player", "elite", "item", "quest" } or {}) do
             if shown(BY_ID[id]) then
                 return id
             end
@@ -763,9 +791,16 @@ row("Dropdown", {
 })
 row("Toggle", {
     key = "icon",
-    label = "Large icon on items and spells",
-    desc = "Its own icon, behind the text.",
-    search = "icon item spell",
+    label = "Large icon on items, spells and objects",
+    desc = "Its own icon, behind the text. On an object it needs Icon on objects.",
+    search = "icon item spell object",
+})
+row("Toggle", {
+    key = "quest",
+    label = "Gold ! behind quests",
+    desc = "On an object, an item or a creature that counts for a quest of yours. A portrait behind the text comes "
+        .. "first. The map writes its tooltips as plain text, so there it is missing.",
+    search = "quest exclamation mark gold",
 })
 card("Behind the text")
 
@@ -800,6 +835,13 @@ row("Dropdown", {
     desc = "At the top left. The 3D portrait shows once it is loaded.",
     search = "portrait 3d model face corner",
     list = { { id = "face", label = "Portrait" }, { id = "model", label = "3D portrait" } },
+})
+row("Toggle", {
+    key = "objects",
+    label = "Icon on objects",
+    desc = "At the top left, like an item. The game gives objects no picture, so the icon goes by what they need: "
+        .. "herbalism, mining, fishing or lockpicking. All others have a gear.",
+    search = "object herb ore vein chest mailbox icon corner",
 })
 row("Slider", {
     key = "cornerSize",

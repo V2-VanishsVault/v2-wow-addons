@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BUDGET, HEIGHT, hash, OUT, SHIPPED, WIDTH } from "../tools/tooltip-art/build.ts";
+import { BUDGET, HEIGHT, hash, MARK, OUT, SHIPPED, WIDTH } from "../tools/tooltip-art/build.ts";
 import { decodePng } from "./png.ts";
 
 const bytes = (name: string) => new Uint8Array(readFileSync(join(OUT, name)));
@@ -23,6 +23,24 @@ describe("the art of the tooltips", () => {
     for (let x = 0; x < width; x++) expect(at(x, height - 1)).toBe(0);
     expect(at(width - 1, 0)).toBe(255);
     expect(at(width - 1, height / 2 - 1)).toBe(255);
+  });
+
+  test("the gold ! is solid in its bar and its dot, and clear at every edge of the file", () => {
+    const { width, height, rgba } = decodePng(bytes("quest.png"));
+    expect([width, height]).toEqual([MARK, MARK]);
+    const at = (x: number, y: number) =>
+      rgba[(Math.floor(y * height) * width + Math.floor(x * width)) * 4 + 3] ?? -1;
+    expect([at(0.5, 0.3), at(0.5, 0.815)]).toEqual([255, 255]);
+    expect(at(0.5, 0.7)).toBeLessThan(200);
+    for (let i = 0; i < 1; i += 0.01) {
+      for (const [x, y] of [
+        [i, 0],
+        [i, 0.999],
+        [0, i],
+        [0.999, i],
+      ] as const)
+        expect(at(x, y)).toBeLessThan(4);
+    }
   });
 
   test("has a text for each class, and says that it is a proposal", () => {

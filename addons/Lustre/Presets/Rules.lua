@@ -46,6 +46,11 @@ Rules.PARTS = {
     { id = "cursor", label = "Cursor", desc = "What moves around the pointer" },
     { id = "arrows", label = "Arrows and Info Bar", desc = "Their look" },
     { id = "banners", label = "Banners and scenes", desc = "Their style" },
+    {
+        id = "tooltips",
+        label = "Tooltips",
+        desc = "Lustre's look on them: pictures, portraits, dragon, bars, corners, colors",
+    },
     { id = "windows", label = "Windows and buttons", desc = "How they move and glow" },
 }
 
@@ -140,6 +145,14 @@ end
 local gradients = {}
 for _, gradient in ipairs(ns.GradientData.gradients) do
     gradients[gradient.key] = gradient
+end
+
+-- A number of a slider. Its steps add up to a hair more or less than its ends.
+local function slider(least, most)
+    local near = between(least - 0.001, most + 0.001)
+    return function(value)
+        return near(value) and math.max(least, math.min(most, value))
+    end
 end
 
 -- Two to five colors, as a new table.
@@ -415,6 +428,50 @@ for _, school in ipairs({ "fire", "frost", "arcane", "shadow", "holy", "nature",
     add("casts", "castSchool." .. school .. ".art", "Look by school", flag, SCHOOL)
 end
 
+-- Lustre's look on tooltips, all of it. An own look always holds it; one without it is from before it was saved, and
+-- leaves tooltips alone. So do ours, but for Plain DaylightUI. DaylightUI's own tooltip settings are not in a look.
+local function tooltips(fault, list)
+    for _, one in ipairs(list) do
+        add("tooltips", "tooltips." .. one[1], "Tooltips", one[2], { fault = fault, always = true, keeps = "all" })
+    end
+end
+local function oneOf(...)
+    return among(function() end, ...)
+end
+tooltips("tooltipsError", { { "on", flag } })
+tooltips("tooltipPictureError", {
+    { "opacity", slider(0, 1) },
+    { "pictureSize", slider(0.6, 1.4) },
+    { "picture", flag },
+    { "playerPicture", oneOf("class", "face") },
+    { "color", oneOf("class", "accent", "own") },
+    { "creaturePicture", oneOf("ranks", "all", "none") },
+    { "icon", flag },
+    { "quest", flag },
+})
+tooltips("tooltipPortraitsError", {
+    { "playerCorner", oneOf("icon", "face", "model") },
+    { "creatureCorner", oneOf("face", "model") },
+    { "objects", flag },
+    { "cornerSize", slider(1, 2) },
+    { "dragon", flag },
+    { "dragonSize", slider(0.6, 1.5) },
+})
+tooltips("tooltipBarsError", { { "bars", flag }, { "barSize", slider(1, 3) } })
+tooltips("tooltipCardError", {
+    { "corners", slider(0, 24) },
+    { "topLine", flag },
+    { "nameColor", oneOf("daylight", "class", "accent", "own") },
+    { "nameTint", rgb },
+    { "nameCaps", flag },
+    { "labelColor", oneOf("daylight", "accent", "own") },
+    { "labelTint", rgb },
+    { "valueColor", oneOf("daylight", "accent", "own") },
+    { "valueTint", rgb },
+    { "smallColor", oneOf("daylight", "accent", "own") },
+    { "smallTint", rgb },
+})
+
 -- DaylightUI's. Whether it has such a choice is asked when a look is used (Presets.lua). normal = its default, for when
 -- it does not tell.
 local function theirs(part, path, words, normal, check)
@@ -540,6 +597,11 @@ local function classCircle()
     return first and first.id or "none"
 end
 
+-- A color is a table: what is written must not be the one of the look, nor that of the defaults.
+local function apart(value)
+    return type(value) == "table" and { value[1], value[2], value[3] } or value
+end
+
 function Rules.Wanted(rule, value)
     if rule.place then
         return full(value)
@@ -549,11 +611,11 @@ function Rules.Wanted(rule, value)
         if rule.saved then
             return rule.absent
         end
-        return ns.Default(rule.key)
+        return apart(ns.Default(rule.key))
     elseif rule.key == "circle" and value == "class" then
         return classCircle()
     end
-    return value
+    return apart(value)
 end
 
 local function read(at)
@@ -567,9 +629,12 @@ local function read(at)
     return value
 end
 
-local function equal(a, b)
+local equal
+function equal(a, b)
     if type(a) == "number" and type(b) == "number" then
         return math.abs(a - b) < 0.001
+    elseif type(a) == "table" and type(b) == "table" then -- a color
+        return equal(a[1], b[1]) and equal(a[2], b[2]) and equal(a[3], b[3])
     end
     return a == b
 end

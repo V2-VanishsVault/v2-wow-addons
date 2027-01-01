@@ -14,6 +14,10 @@
 --   * It cannot be cut by a mask: it is a square, and DaylightUI's cut corner of the picture is under it.
 --   * The same unit is not loaded again while its card stays, but the next time it opens: clothes change.
 --
+-- AN OBJECT has no picture in DaylightUI. The same copy of its words gives it an icon in the corner, like an item's.
+--
+-- ON THE PAGE a made-up creature has nobody to show in 3D. A label on its icon says so.
+--
 -- THE DRAGON is our drake in a version for a corner (scripts/ornament-textures.ts): the bend of its body lies on the
 -- card's corner, its tail hangs outside. bun scripts/tooltip-card-sheet.ts draws it on a card.
 --
@@ -31,11 +35,13 @@ local CLOSER, TURN = 0.92, 0.45 -- the camera, as on our portraits that step out
 local DARK = 0.05 -- the ground behind a figure, a gray
 local SIZE, BEND_X, BEND_Y = 96, 0.747, 0.25 -- the dragon at size 1, and where its bend is in the picture
 local DRAGON = { "ornament-drake-corner", "ornament-drake-corner-shine" }
+local OBJECT = 36 -- the icon of an object, as large as an item's
 local SHINE = 0.7 -- how far the light on it goes from the color to white
 
 local WEAK = { __mode = "k" }
 local corners = setmetatable({}, WEAK) -- card -> our flat portrait
 local dragons = setmetatable({}, WEAK) -- card -> its dragon
+local labels = setmetatable({}, WEAK) -- card of the page -> "3D in game" on its icon
 local figures = {} -- "game" and "page" -> the figure
 local hook
 
@@ -236,13 +242,36 @@ local function showFace(card, over, unit)
     corner:Show()
 end
 
+-- Over the lower half of the made-up creature's icon.
+local function showLabel(card, over)
+    local label = labels[card]
+    if not label then
+        label = CreateFrame("Frame", nil, over:GetParent())
+        label:EnableMouse(false)
+        local ground = label:CreateTexture(nil, "ARTWORK")
+        ground:SetAllPoints(label)
+        ground:SetColorTexture(0, 0, 0, 0.75)
+        label.words = label:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        label.words:SetPoint("CENTER", label, "CENTER", 0, 0)
+        label.words:SetText("3D\nin game")
+        labels[card] = label
+    end
+    label:SetFrameLevel(over:GetFrameLevel() + 2)
+    label:ClearAllPoints()
+    label:SetPoint("BOTTOMLEFT", over, "BOTTOMLEFT", 0, 0)
+    label:SetPoint("TOPRIGHT", over, "RIGHT", 0, 4)
+    label:Show()
+end
+
 -- over: the frame of DaylightUI's picture. Somebody too far away has no portrait, and keeps the class icon.
 local function drawCorner(card, over, who)
     local word = who.player and get("playerCorner") or who.player == false and get("creatureCorner")
     if who.player and who.unit and word ~= "icon" and plain(UnitIsVisible(who.unit)) ~= false then
         showFace(card, over, who.unit)
     end
-    if word == "model" then
+    if word == "model" and who.face then
+        showLabel(card, over)
+    elseif word == "model" then
         showFigure(card, over, who)
     end
 end
@@ -290,19 +319,41 @@ end
 -- The piece
 -- ---------------------------------------------------------------------------------------------
 
--- DaylightUI's words for a header, with a larger picture: a copy. nil when nothing changes. Its own example, items and
--- objects are made by the same function.
-local function larger(card, spec)
-    local place = Tooltips.Place(card)
-    if not PORTRAITS[card.kind] or not place or place == "page" and not Tooltips.Made(card) then
-        return nil
-    elseif not (spec.icon or spec.portrait) then
-        return nil
-    end
+local function copyOf(spec)
     local copy = {}
     for key, value in pairs(spec) do
         copy[key] = value
     end
+    return copy
+end
+
+-- An object's words with an icon like an item's, and the gold of a quest it belongs to. nil for anything else.
+local function asItem(card, place, spec)
+    if spec.icon or spec.portrait or get("objects") ~= true then
+        return nil
+    end
+    local thing = place == "page" and Tooltips.Made(card) or Tooltips.Thing(card)
+    if not thing.object then
+        return nil
+    end
+    local copy, gold = copyOf(spec), thing.quest and Tooltips.QUEST or nil
+    copy.icon, copy.iconSize = thing.icon, OBJECT
+    copy.iconEdge, copy.wash = gold, spec.wash or gold
+    return copy
+end
+
+-- DaylightUI's words for a header, with a larger picture or one more: a copy. nil when nothing changes. Its own example
+-- and items are made by the same function.
+local function larger(card, spec)
+    local place = Tooltips.Place(card)
+    if not place or place == "page" and not Tooltips.Made(card) then
+        return nil
+    elseif not PORTRAITS[card.kind] then
+        return asItem(card, place, spec)
+    elseif not (spec.icon or spec.portrait) then
+        return nil
+    end
+    local copy = copyOf(spec)
     copy.iconSize = math.floor((spec.iconSize or 36) * Tooltips.Number("cornerSize", 1, 2) + 0.5)
     return copy
 end
@@ -329,7 +380,7 @@ function stop()
     if old then
         me.Unhook(old)
     end
-    for _, list in ipairs({ corners, dragons }) do
+    for _, list in ipairs({ corners, dragons, labels }) do
         for _, frame in pairs(list) do
             frame:Hide()
         end
@@ -340,12 +391,15 @@ function stop()
 end
 
 local function begin(card)
-    local corner, dragon = corners[card], dragons[card]
+    local corner, dragon, label = corners[card], dragons[card], labels[card]
     if corner then
         corner:Hide()
     end
     if dragon then
         dragon:Hide()
+    end
+    if label then
+        label:Hide()
     end
     for _, figure in pairs(figures) do
         if figure.card == card then

@@ -204,12 +204,12 @@ describe("The Tooltips page", function()
                 local _, found = it.pictures():gsub("Lantern", "")
                 return found
             end
-            flip("Large icon on items and spells", true)
+            flip("Large icon on items, spells and objects", true)
             assert.equals("Item", it.page.checked("The example shows"))
             assert.equals(1, icons()) -- the stub's card draws no icon of its own
-            flip("Large icon on items and spells", false)
+            flip("Large icon on items, spells and objects", false)
             assert.equals(0, icons())
-            flip("Large icon on items and spells", true)
+            flip("Large icon on items, spells and objects", true)
             it.page.click("The example shows", "Spell")
             assert.truthy(it.pictures():find("FlameBolt", 1, true))
 
@@ -316,7 +316,7 @@ describe("The Tooltips page", function()
         it.ns.Set("tooltips.picture", false)
         assert.is_false(usable("Color of the class picture"))
         assert.is_false(usable("Which picture"))
-        assert.is_true(usable("Large icon on items and spells"))
+        assert.is_true(usable("Large icon on items, spells and objects"))
         it.ns.Set("tooltips.picture", true)
         it.ns.Set("tooltips.playerPicture", "face")
         assert.is_false(usable("Color of the class picture"))
@@ -371,7 +371,7 @@ describe("The Tooltips page", function()
         for label, name in pairs({
             ["Picture behind players"] = "picture",
             ["Dragon on elites, rares and bosses"] = "dragon",
-            ["Large icon on items and spells"] = "icon",
+            ["Large icon on items, spells and objects"] = "icon",
         }) do
             local item, was = it.page.row(label).item, it.ns.Get("tooltips." .. name)
             assert.equals("toggle tooltips." .. name, item.type .. " " .. item.key)
@@ -467,6 +467,44 @@ describe("The Tooltips page", function()
         assert.equals("Item", after("icon", true))
         it.page.click("The example shows", "Buff")
         assert.equals("Buff", after("icon", false))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("says that a made-up creature has nobody to show in 3D, with a portrait behind it or not", function()
+        local it = boot({ on = true }, { items = true })
+        it.ns.Set("tooltips.creatureCorner", "model")
+        for _, name in ipairs({ "Creature", "Elite", "Boss" }) do
+            it.page.click("The example shows", name)
+            for _, behind in ipairs({ "ranks", "none" }) do
+                it.ns.Set("tooltips.creaturePicture", behind)
+                it.page.refresh()
+                assert.truthy(it.page.now():find("nobody to show in 3D", 1, true), name)
+            end
+        end
+        it.ns.Set("tooltips.creatureCorner", "face")
+        it.page.refresh()
+        assert.equals(nil, it.page.now():find("3D", 1, true))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("shows an object with its icon, and a quest with the gold !", function()
+        local it = boot({ on = true })
+        local function corner()
+            it.page.refresh()
+            return tostring(it.drawn[1][2].icon)
+        end
+        it.page.click("The example shows", "Object")
+        assert.truthy(corner():find("Trade_Herbalism", 1, true))
+        assert.truthy(it.page.now():find("Large icons are off", 1, true))
+        it.page.click("The example shows", "Quest")
+        assert.truthy(it.pictures():find("tooltip.quest"))
+        it.ns.Set("tooltips.quest", false)
+        assert.equals(nil, it.pictures():find("tooltip.quest"))
+        assert.truthy(it.page.now():find("gold ! behind quests is off", 1, true))
+        it.page.click("The example shows", "Object")
+        it.ns.Set("tooltips.objects", false)
+        assert.equals("nil", corner())
+        assert.truthy(it.page.now():find("Icons on objects are off", 1, true))
         assert.equals(0, #it.seen)
     end)
 

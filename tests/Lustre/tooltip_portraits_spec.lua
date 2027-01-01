@@ -42,6 +42,10 @@ local function boot(saved)
     it.ns = session:load("Lustre")
     it.dui.fake.login()
     env.GameTooltip:Show()
+    env.GameTooltip.GetLeftLine = function() end
+    env.GameTooltip.GetPrimaryTooltipData = function()
+        return it.data
+    end
     env.GameTooltip.IsObjectType = function(_, kind)
         return kind == "GameTooltip"
     end
@@ -326,5 +330,75 @@ describe("The dragon of a tooltip", function()
         it.hover("target")
         assert.equals(nil, it.dragon())
         fine(it)
+    end)
+end)
+
+describe("The icon of an object's tooltip", function()
+    local TITLE, OBJECTIVE = 17, 8
+    local function object(...)
+        return { type = 4, lines = { { leftText = "Peacebloom" }, ... } }
+    end
+    local function header(it, data, spec)
+        it.data = data
+        local card = Card.build(it.dui, it.Panel, it.env.GameTooltip, { kind = "other" }, function(p)
+            p.kind = "other"
+            it.Panel.Header(p, spec or { title = "Peacebloom", titleSize = 20 })
+        end)
+        return card.items[1].spec
+    end
+    local function withSkills(it)
+        it.env.C_TradeSkillUI = {
+            GetProfessionInfoBySkillLineID = function(id)
+                return { professionName = ({ [182] = "Herbalism", [186] = "Mining", [633] = "Lockpicking" })[id] }
+            end,
+        }
+    end
+
+    it("goes by the skill it needs, and is a gear for all else", function()
+        local it = boot()
+        withSkills(it)
+        assert.truthy(header(it, object({ leftText = "Requires Herbalism" })).icon:find("Trade_Herbalism", 1, true))
+        assert.truthy(header(it, object({ leftText = "Requires Mining" })).icon:find("Trade_Mining", 1, true))
+        assert.truthy(header(it, object()).icon:find("Gear", 1, true))
+        -- Its name alone says nothing about a skill.
+        local named = { type = 4, lines = { { leftText = "Herbalism trainer's sign" } } }
+        assert.truthy(header(it, named).icon:find("Gear", 1, true))
+        assert.equals(0, #it.seen)
+    end)
+
+    it("leaves DaylightUI's own words as they are, and everything that is no object", function()
+        local it = boot()
+        local spec = { title = "Peacebloom" }
+        header(it, object(), spec)
+        assert.equals(nil, spec.icon)
+        assert.equals(nil, header(it, { type = 3, lines = {} }).icon)
+        assert.equals(nil, header(it, nil).icon)
+        assert.equals(9, header(it, object(), { title = "x", icon = 9 }).icon)
+        it.ns.Set("tooltips.objects", false)
+        assert.equals(nil, header(it, object()).icon)
+        assert.equals(0, #it.seen)
+    end)
+
+    it("has a golden edge on a quest's object", function()
+        local it = boot()
+        assert.equals(nil, header(it, object()).iconEdge)
+        for _, kind in ipairs({ TITLE, OBJECTIVE }) do
+            local gold = header(it, object({ type = kind, leftText = "0/5" }))
+            assert.same(it.ns.Tooltips.QUEST, gold.iconEdge)
+            assert.same(it.ns.Tooltips.QUEST, gold.wash)
+        end
+    end)
+
+    it("never reads a secret", function()
+        local it = boot()
+        withSkills(it)
+        local secret = Harness.secret
+        local hidden = object({ type = secret(TITLE), leftText = secret("Requires Herbalism") })
+        local spec = header(it, hidden)
+        assert.truthy(spec.icon:find("Gear", 1, true))
+        assert.equals(nil, spec.iconEdge)
+        hidden.type = secret(4)
+        assert.equals(nil, header(it, hidden).icon)
+        assert.equals(0, #it.seen)
     end)
 end)

@@ -5,8 +5,9 @@
  *                                          tests compare
  *   bun tools/tooltip-art/build.ts check   draws it again and compares it with the shipped files
  *
- * The one file so far is the mask, edge.png, 256 x 128: clear in the left third, full at the right, and fading out
- * toward the bottom. Tooltips/Tooltips.lua lays it twice, over the picture and over the whole card. The nine class
+ * edge.png is the mask, 256 x 128: clear in the left third, full at the right, and fading out toward the bottom.
+ * Tooltips/Tooltips.lua lays it twice, over the picture and over the whole card. quest.png is the gold ! behind quests,
+ * 256 x 256, with a soft glow. The nine class
  * pictures in originals/ are drafts: until the owner approves them, scripts/tooltip-sheet.ts alone reads them, and
  * Lustre's circles stand in for them.
  */
@@ -47,7 +48,64 @@ function edge(): Uint8Array {
   return packPng(WIDTH, HEIGHT, px);
 }
 
-export const make = (): [string, Uint8Array][] => [["edge.png", edge()]];
+/** The side of the gold !, in pixels. */
+export const MARK = 256;
+
+/** How far a spot is from the edge of the !, inside below 0. All in shares of the side, from the top left. */
+function mark(x: number, y: number): number {
+  const px = x - 0.5;
+  // The bar: a cone with round ends, wide above.
+  const [top, low, wide, thin] = [0.19, 0.6, 0.105, 0.052];
+  const t = Math.min(1, Math.max(0, (y - top) / (low - top)));
+  const bar = Math.hypot(px, y - (top + t * (low - top))) - (wide + (thin - wide) * t);
+  const dot = Math.hypot(px, y - 0.815) - 0.083;
+  return Math.min(bar, dot);
+}
+
+function quest(): Uint8Array {
+  const px = new Uint8Array(MARK * MARK * 4);
+  const SLOPE = 0.05; // how far the rounding goes in from the edge
+  const RIM = 0.014;
+  const height = (x: number, y: number) => {
+    const t = Math.min(1, Math.max(0, -mark(x, y) / SLOPE));
+    return Math.sqrt(1 - (1 - t) * (1 - t)) * SLOPE;
+  };
+  for (let y = 0; y < MARK; y++) {
+    for (let x = 0; x < MARK; x++) {
+      const [u, v] = [(x + 0.5) / MARK, (y + 0.5) / MARK];
+      const d = mark(u, v);
+      const e = 1 / MARK;
+      const nx = (height(u - e, v) - height(u + e, v)) / (2 * e);
+      const ny = (height(u, v - e) - height(u, v + e)) / (2 * e);
+      const long = Math.hypot(nx, ny, 1);
+      const light = Math.max(0, (-0.5 * nx - 0.65 * ny + 0.57) / long);
+      const gleam = light ** 14 * 0.75;
+      const gold = [0.62 + 0.5 * light, 0.36 + 0.52 * light, 0.05 + 0.2 * light];
+      const inside = 1 - smooth(d / (1.5 * e) + 0.5);
+      const rim = 1 - smooth((d - RIM) / (1.5 * e) + 0.5);
+      const glow =
+        0.5 *
+        Math.exp(-Math.max(0, d) / 0.045) *
+        (1 - smooth((Math.hypot(u - 0.5, v - 0.5) - 0.36) / 0.13));
+      const alpha = rim + (1 - rim) * glow;
+      const at = (y * MARK + x) * 4;
+      for (let i = 0; i < 3; i++) {
+        const body = Math.min(1, (gold[i] ?? 0) + gleam);
+        const dark = [0.2, 0.1, 0.01][i] ?? 0;
+        const around = [1, 0.72, 0.2][i] ?? 0;
+        const solid = dark + (body - dark) * inside;
+        px[at + i] = Math.round(255 * (around + (solid - around) * rim));
+      }
+      px[at + 3] = Math.round(255 * alpha);
+    }
+  }
+  return packPng(MARK, MARK, px);
+}
+
+export const make = (): [string, Uint8Array][] => [
+  ["edge.png", edge()],
+  ["quest.png", quest()],
+];
 
 export const hash = (bytes: Uint8Array): string =>
   new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
@@ -60,7 +118,7 @@ if (import.meta.main) {
     for (const [name, bytes] of made) writeFileSync(join(OUT, name), bytes);
     const list = Object.fromEntries(made.map(([name, bytes]) => [name, hash(bytes)]));
     writeFileSync(SHIPPED, `${JSON.stringify(list, null, 2)}\n`);
-    console.log(`tooltip-art: ${made.length} file written`);
+    console.log(`tooltip-art: ${made.length} files written`);
   } else if (task === "check") {
     const wrong = made.filter(([name, bytes]) => {
       const path = join(OUT, name);

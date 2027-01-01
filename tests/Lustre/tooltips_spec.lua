@@ -413,6 +413,78 @@ describe("Lustre's pictures on tooltips", function()
         assert.is_true(card.art._desaturated)
     end)
 
+    it("are a gold ! on what counts for a quest, which no edge fades and which fits into the card", function()
+        local it = boot({ on = true })
+        local card = it.card()
+        local function tell(data)
+            card.tip = {
+                IsObjectType = function(_, kind)
+                    return kind == "GameTooltip"
+                end,
+                GetPrimaryTooltipData = function()
+                    return data
+                end,
+            }
+            it.build(card, { kind = "other" })
+            return it.shown(card) and tostring(card.art:GetTexture())
+        end
+        local quest = { type = 4, lines = { { leftText = "Crate" }, { type = 8, leftText = "0/5" } } }
+        assert.truthy(tell(quest):find("tooltip.quest"))
+        assert.is_true(card.art:GetHeight() <= card:GetHeight())
+        assert.truthy(tell({ type = 23, lines = {} }):find("tooltip.quest"))
+        assert.is_false(tell({ type = 4, lines = {} }))
+        it.ns.Set("tooltips.icon", true) -- the large icon of an object comes after the !
+        assert.truthy(tell(quest):find("tooltip.quest"))
+        assert.truthy(tell({ type = 4, lines = {} }):find("Gear", 1, true))
+        it.ns.Set("tooltips.quest", false)
+        assert.truthy(tell(quest):find("Gear", 1, true))
+        it.ns.Set("tooltips.objects", false)
+        assert.is_false(tell(quest))
+        assert.is_false(tell(nil))
+    end)
+
+    it(
+        "go by what an object needs, not by a quest's words, and outlast the game's data while the tooltip fades",
+        function()
+            local it = boot({ on = true })
+            it.env.C_TradeSkillUI = {
+                GetProfessionInfoBySkillLineID = function(id)
+                    return { professionName = id == 186 and "Mining" or "" }
+                end,
+            }
+            local card, data, title = it.card(), nil, "Crate"
+            card.tip = {
+                IsObjectType = function()
+                    return true
+                end,
+                GetPrimaryTooltipData = function()
+                    return data
+                end,
+                GetLeftLine = function()
+                    return {
+                        GetText = function()
+                            return title
+                        end,
+                    }
+                end,
+            }
+            local function thing()
+                return it.ns.Tooltips.Thing(card)
+            end
+            data =
+                { type = 4, lines = { { leftText = "Crate" }, { type = 17, leftText = "Trouble at the Mining Camp" } } }
+            assert.truthy(thing().icon:find("Gear", 1, true))
+            assert.is_true(thing().quest)
+            data.lines[3] = { leftText = "Requires Mining" }
+            assert.truthy(thing().icon:find("Mining", 1, true))
+            data = nil
+            assert.truthy(thing().icon:find("Mining", 1, true))
+            assert.is_true(thing().quest)
+            title = "Something else"
+            assert.same({}, thing())
+        end
+    )
+
     it("run only on DaylightUI's style Rich, and follow it", function()
         for _, style in ipairs({ "simple", false }) do
             local it = boot({ on = true }, { style = style })

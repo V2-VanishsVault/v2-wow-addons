@@ -285,7 +285,7 @@ describe("Core/Plugin.lua", function()
             (#ns.PresetRules.PARTS + 1) -- Presets: and whether our looks color health and power
                 + 2 -- Textures: the strength, and 3D versions in the menus
                 + (1 + #ns.BorderLooks.PLACES)
-                + 25 -- Tooltips
+                + 27 -- Tooltips
                 + 8 -- Portraits: six switches of the circles, their speed and brightness
                 + 17 -- Shapes: a depth for each end of each place, and the mirror
                 + 4 -- Cast Bar

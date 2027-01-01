@@ -200,7 +200,7 @@ local function bannersDefaults()
     local arrival = banner() -- the postcard on landing (Flights/Arrival.lua): "postcard", "runes"
     arrival.full = "daily" -- the large one: "always", once a day for each place, or "never"
     local achievement = banner() -- ours alone (Banners/Achievements.lua), so it has a switch
-    achievement.on, achievement.style = false, "plate"
+    achievement.on, achievement.style = false, "wings"
     return {
         place = "level", -- what the page is about: "level", "zone", "rep", "achievement" or "scenes"
         arrival = arrival,
@@ -412,10 +412,12 @@ local function tooltipsDefaults()
         playerPicture = "class", -- "face"
         color = "class", -- of the class picture: "accent", "own"
         creaturePicture = "ranks", -- a portrait behind elites, rares and bosses. "all", "none"
-        icon = false, -- the large icon of an item or a spell
+        icon = false, -- the large icon of an item, a spell or an object
+        quest = true, -- a gold ! on what counts for a quest
         -- In the corners.
         playerCorner = "face", -- "icon": the class icon of DaylightUI, "model": in 3D
         creatureCorner = "face", -- "model"
+        objects = true, -- an icon, like an item's
         cornerSize = 1.2, -- 1 to 2
         dragon = true, -- at the top right, on elites, rares and bosses
         dragonSize = 1, -- 0.6 to 1.5
@@ -471,6 +473,7 @@ local function presetsDefaults()
             cursor = true,
             arrows = true,
             banners = true,
+            tooltips = true,
             windows = true,
         },
         readyBars = false, -- whether our looks color health and power: that hides the class and power colors

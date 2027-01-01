@@ -1291,6 +1291,11 @@ Methods.Animation = {
 -- A GameTooltip made with CreateFrame("GameTooltip", ...), as LibDBIcon makes its own: the same
 -- recording as the env.GameTooltip stub (owner, lines; Hide clears the owner).
 Methods.GameTooltip = {
+    -- What the game knows of what it shows: a spec puts it into tip.data.
+    GetLeftLine = function() end,
+    GetPrimaryTooltipData = function(self)
+        return rawget(self, "data")
+    end,
     SetOwner = function(self, owner, anchor)
         self._owner = owner
         self._anchor = anchor
