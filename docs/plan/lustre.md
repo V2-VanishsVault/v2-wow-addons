@@ -290,7 +290,7 @@ Lights and holly for Winter Veil, and the like for the other holidays of the yea
 
 ### Banners and scenes
 
-**Built on 2026-12-30** in `addons/Lustre/Banners/` ([ADR-0159](../decisions/ADR-0159-banners-and-scenes.md)): six styles, three heights, seven moving layers. The scenes are photoreal at first, from pictures of ours in `tools/scene-art/`, with DaylightUI's own look as the other choice ([ADR-0167](../decisions/ADR-0167-photoreal-scenes-and-the-gradient-rule.md)). What follows is the plan it was built from.
+**Built on 2026-12-30** in `addons/Lustre/Banners/` ([ADR-0159](../decisions/ADR-0159-banners-and-scenes.md)): six styles, three heights, seven moving layers. The scenes are photoreal at first, from pictures of ours in `tools/scene-art/`, with DaylightUI's own look as the other choice ([ADR-0167](../decisions/ADR-0167-photoreal-scenes-and-the-gradient-rule.md)). Since 2027-01-01 War banner, Golden wings and Crystals, cut from pictures of ours in `tools/banner-art/`, stand in for three drawn styles, and the ribbon is arched ([ADR-0219](../decisions/ADR-0219-three-photoreal-banners.md)). What follows is the plan it was built from.
 
 Both are features of DaylightUI (owner, 2026-12-29). The owner wants new styles and animations for them, and the scenes raised, because they show behind everything. Read in DaylightUI 3.5's Quality of Life module; nothing tried in the game.
 
@@ -320,6 +320,8 @@ Asked for by the owner on 2026-12-29: an icon at each number for what caused it,
 - **First step:** a probe in the game that counts how often the guess is right. The design follows from that.
 
 ### What weather and festive decorations share
+
+Nothing hangs from a lower edge with an Info Bar within 26 units below it: it would lie on the bar, and look like the bar's own also when the player wants none there. What lies on the upper edge stays.
 
 One layer that hangs art on frames (edges, top, corners, behind), knows each frame's size and shape, and takes it off again. Build that first, once, then both are art and rules on top of it. Banners and scenes do not need it, so they can come before or after.
 

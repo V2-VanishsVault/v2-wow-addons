@@ -303,7 +303,7 @@ The card is charming twice and in the way by the tenth time [G]. So the full car
 
 ### Styles
 
-Built are "DaylightUI's own", "Postcard" and "Rune circle". The other five of the table come later. Color, size, speed and opacity work as for the other banners. Speed changes the coming and going, not the 3.4 seconds.
+Built are "DaylightUI's own", "Postcard" and "Rune circle". The others of the table come later. Color, size, speed and opacity work as for the other banners. Speed changes the coming and going, not the 3.4 seconds.
 
 | Style | The picture in it | Order | New art |
 | --- | --- | --- | --- |
@@ -311,9 +311,7 @@ Built are "DaylightUI's own", "Postcard" and "Rune circle". The other five of th
 | Rune circle | Round, 220 across, in a ring of 286. The window closes to the round picture first, then the ring comes and turns. Words on the haze over its foot. Wide places lose their sides | First | A round mask, a thinner ring |
 | Old scroll | Printed on the parchment, 288 x 144, with an uneven edge from the first moment. Rolls 270 high. The words just fit | Later | A taller paper |
 | Silk ribbon | 360 x 180 in one thin frame of the ribbon's color. The ribbon covers its lowest 14. Its tails are there at once and move out | Later | The ribbon in three pieces |
-| Brush stroke | Painted on by the moving mask [G] | Later | A taller stroke |
-| Engraved steel | In a window of the plate. Words engraved below [G] | Later | A plate with a window |
-| Constellation | Fades out of a night sky. Stars stand round it [G] | Later | A soft mask |
+| War banner, Golden wings, Crystals | Not planned out yet. They took the place of Brush stroke, Engraved steel and Constellation ([ADR-0219](../decisions/ADR-0219-three-photoreal-banners.md)) | Later | Open |
 
 - At most three masks lie on one texture in all of them.
 - The ribbon of our banners opens with a mask from the middle, so its tails come last [R]. On the card that gave blurred stumps [S].

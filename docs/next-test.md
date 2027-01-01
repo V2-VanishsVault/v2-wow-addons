@@ -1,6 +1,70 @@
 # What to test next
 
-Everything since version 009846e: 354 steps, about eight hours if you do them all. The newest 67 stand right below. Those before them have a list each after that. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+Everything since version 009846e: 384 steps, about eight hours if you do them all. The newest 97 stand right below. Those before them have a list each after that. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+
+## Newest of all: your points from testing
+
+Not seen in the game yet. Get the new version and restart the game first.
+
+### Tooltips in a preset
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1209 | Update and restart the game. Turn Lustre's look on tooltips on, change its strength, corners and a color. Open Lustre, Presets and click your Full preset. | The line under the example says the look was saved without your tooltip settings. | |
+| 1210 | Click Use this look, then Save over, twice, as a Full preset. Pick it again. | The line is gone. Your tooltips did not change. | |
+| 1211 | Change strength, corners and the color of the name on the Tooltips page, and turn the look off. Use your preset, then point at a player. | The tooltip looks as you saved it, colors too. Presets says you use this look, without "with changes of yours". | |
+| 1212 | Click Undo on Presets. | The look on tooltips is off again, with the changes of the last step. | |
+| 1213 | Under The parts switch Tooltips off and use your preset. Then switch the part on again. | Your tooltips stay as they are. | |
+| 1214 | With the look on tooltips on, use Molten Forge, then Plain DaylightUI, then Undo. | Molten Forge leaves tooltips alone. Plain DaylightUI turns our look on them off. Undo turns it on again. | |
+
+### Lights over the Info Bar
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1215 | Set the festive decorations to Always Winter Veil, with the Info Bar at the bottom under the experience bar. Switch Info Bar off in the list of frames, then on. | Off: nothing lies on the Info Bar, also no lights from the bar above it. The garland on top of the experience bar stays. On: the Info Bar has its own garland. | |
+| 1216 | Turn the whole Info Bar off on its own page, wait two seconds, and turn it on again. | Without it the lights hang below the experience bar. With it they are gone again. | |
+| 1217 | The same place with snow as the weather. | No icicles hang onto the Info Bar. | |
+
+### The round spell icon
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1218 | Cast Bar page, bar between the frames, round icon. Try Normal and two larger sizes, with and without border, and cast. | The icon sits right against the slanted end, with no empty gap before it. The end's border stays whole. Name and fill start right after the icon. | |
+| 1219 | On the Shapes page give the cast bar a Rounded, a Spearhead and a Saber left end, one after the other. | The round icon touches each end and never sticks out past it. | |
+| 1220 | Set the icon to square. | It stands where it did before, its upper corner clear of the slope. | |
+
+### The figure and the circle in the Presets example
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1221 | Open Lustre, Presets and click your Full preset. Look at the example. | The whole 3D figure is there, with chin and shoulders, and steps out at the top. No black half below the eyes. | |
+| 1222 | On the Portraits page turn on Follow my talents, with a circle picked that is not the one of your talents. Go back to Presets and click two presets that have a circle. | Both examples have the circle of your talents, as your real frame has it. | |
+| 1223 | Turn Follow my talents off and look at the same two presets. | Each example has the circle saved in it. After Use look only, your frame has that one too. | |
+| 1224 | Look at the lower part of the Presets page. Search the options for import, then for bring in a look. | The card is called Import, and the row under My looks is called Copy export text. Both searches find the card. | |
+
+### An icon on objects, a gold ! on quests
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1225 | On the Tooltips page set the corner of creatures to 3D portrait. Click Creature, Elite and Boss under the example. | Each icon says 3D in game, and the line below says that a made-up creature has nobody to show in 3D. | |
+| 1226 | Point at a real creature near you. | The 3D portrait is in the corner, without those words. | |
+| 1227 | Point at a herb, an ore vein, a locked chest, a mailbox and a campfire. | Herb, pick and key for the first three, a gear on the others. No icon is a green square or empty. Name and lines stay readable. | |
+| 1228 | Turn Large icon on items, spells and objects on and point at the herb again. | The same icon is large and soft behind the text. | |
+| 1229 | Point at something you have to collect or use for a quest, then at a creature you have to kill for one, with Portrait behind creatures at None. | A gold ! stands behind the text at the right, whole, and no word is hard to read. The object's icon has a golden edge. | |
+| 1230 | Turn Icon on objects and Gold ! behind quests off and point at the same things. | DaylightUI's plain tooltips are back. | |
+| 1231 | Use one of your presets that you saved over today, then look at the two switches. | They are as they were when you saved. | |
+
+### Three new banners, and the ribbon
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1232 | Open Banners and Scenes. Look at the styles of each banner. | Old scroll, Rune circle, Silk ribbon, War banner, Golden wings and Crystals. None is empty. | |
+| 1233 | Pick Silk ribbon and play it. | It is bent to a low arch, and the words stand in its middle. | |
+| 1234 | Pick War banner, once with a gradient as its color. | The pole comes first, then the cloth rolls down. It has both colors, and the pole has no gaps. | |
+| 1235 | Pick Golden wings. | The wings open from behind the black stone. All words are inside the frame. | |
+| 1236 | Pick Crystals. | The crystals grow out from behind the slab and glint. They rest in your color, not gray. | |
+| 1237 | Show each of the three over snow and in the dark, then let it go. | All words are readable, and nothing is left on the screen. | |
+| 1238 | Use the presets Frozen Crown, Molten Forge and Wild Grove. | Their banners are Crystals, Golden wings and War banner. | |
 
 ## Newest: tooltips, achievements, the Presets example, the chat line
 
@@ -464,7 +528,7 @@ All of it is off at first, and it is still under review: say what you do not lik
 | 1102 | **Fight.** Click Use look and layout and attack an easy hostile mob at once. Then end the fight. | If the fight came in time, the page says "The positions follow after the fight." After it all frames stand right. No error in Lightning Bug. | |
 | 1103 | Open DaylightUI's unlock mode and look at a Full preset on the page. | Use look and layout is gray, and the page says to lock your frames first. | |
 | 1104 | Turn off the swing timer's attachment to the player frame and turn on the chat's "match the info panel" switch. Save a Full preset, turn both the other way, then use it. | Both switches are as saved, and the sizes fit them. Undo turns them back. | |
-| 1105 | With a Full preset picked, click Copy as text. Copy the text, turn on With the layout, and copy that one too. Bring in both. | The first comes in as Look only and says it was sent without its layout. The second comes in as a Full preset, and Use look and layout asks for a second click. | |
+| 1105 | With a Full preset picked, click Show the text beside Copy export text. Copy the text, turn on With the layout, and copy that one too. Import both. | The first comes in as Look only and says it was sent without its layout. The second comes in as a Full preset, and Use look and layout asks for a second click. | |
 | 1106 | Under Save how it is now in this preset, pick the other kind and click Save over twice, with a short pause. | The preset moves to the other group. Before you turn a Full preset into Look only, the page says its layout is lost. | |
 | 1107 | Pick a preset of yours, click Delete at the top twice with a short pause, type /reload, then click Undo. | It is gone after the second click. After Undo it is back at its old place, with its layout. | |
 | 1108 | Change the UI scale or window size in the game's own settings, and look at a Full preset. | Only Use look only is offered, and the page says the preset was made on a screen of another size. | |

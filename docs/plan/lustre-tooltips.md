@@ -35,6 +35,8 @@ Checked on 2026-12-31 against the installed DaylightUI 3.5.3 (API 1.33) and the 
 | An elite, rare or boss | Its portrait | Its portrait or a 3D portrait; the dragon in the color of the rank |
 | Any other creature | Nothing, or its portrait | Its portrait or a 3D portrait |
 | An item or a spell | Its own icon, off at the start | As DaylightUI has it |
+| An object in the world | Its icon, off at the start | An icon like an item's: herbalism, mining, fishing or lockpicking by what it needs, else a gear |
+| Any of these that counts for a quest of yours | A gold !, unless a portrait is there | An object's icon has a golden edge |
 | Anything else | Nothing | As DaylightUI has it |
 
 ## Settings
@@ -50,9 +52,11 @@ Page "Tooltips" (`Lustre.tooltips`), after Borders. All keys are under `tooltips
 | `playerPicture` | Which picture | `class`, `face` | `class` |
 | `color` | Color of the class picture | `class`, `accent`, `own` | `class` |
 | `creaturePicture` | Portrait behind creatures | `ranks` elites, rares and bosses; `all`; `none` | `ranks` |
-| `icon` | Large icon on items and spells | On, off | Off |
+| `icon` | Large icon on items, spells and objects | On, off | Off |
+| `quest` | Gold ! behind quests | On, off | On |
 | `playerCorner` | Corner picture of players | `icon`, `face`, `model` (3D) | `face` |
 | `creatureCorner` | Corner picture of creatures | `face`, `model` | `face` |
+| `objects` | Icon on objects | On, off | On |
 | `cornerSize` | Size of the corner picture | 1 to 2 | 1.2 |
 | `dragon`, `dragonSize` | Dragon on elites, rares and bosses; its size | On, off; 0.6 to 1.5 | On, 1 |
 | `bars`, `barSize` | Health and power like your unit frames; their height | On, off; 1 to 3 | On, 1.5 |
@@ -75,7 +79,7 @@ A real card of DaylightUI's. Twelve tiles pick what it is about: a player, an en
 - **Calls:** `RichPanel.For(holder)`, `Begin`, `Header`, `Gap`, `Row`, `Bar`, `Finish`. DaylightUI's own sample does the same on a plain frame (`Rich/Sample.lua`, `buildRich`; `Rich/Design.lua`, `Design.SAMPLES.player`).
 - **Only the page draws it.** DaylightUI counts the example among its cards, and runs our painter on it without a unit when a painter starts or stops. So the painter leaves cards of the page alone, and the page draws again after each start and stop.
 - **While the look cannot run,** for example in the style Simple, the page still shows all of it. Sizes and capitals then go in through `Tooltips.Words`.
-- **A made-up creature has no 3D portrait:** there is no unit to load. The line under the example says so.
+- **A made-up creature has no 3D portrait:** there is no unit to load. Its icon says "3D in game", and the line under the example says why ([ADR-0218](../decisions/ADR-0218-icons-on-objects-and-a-mark-for-quests.md)).
 - **If a call is missing, one breaks, or DaylightUI's tooltips are off:** no example, and the line "Point at a player to see it."
 
 ### What the page says when we cannot paint

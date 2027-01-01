@@ -41,6 +41,7 @@ Decided on 2026-12-31 ([ADR-0186](../decisions/ADR-0186-shape-and-border-of-the-
 
 - The lent badge of `CastBar.lua` serves every size once the icon is round or has a border. `isLarger` alone no longer decides.
 - Round: one circle mask on the icon and on each line of the border. Masks come off when the icon is given back.
+- A round icon goes on toward a leaning or shaped end until it touches the border there. A square one keeps its upper corner clear of it.
 - The room for name and fill counts the border only when there is one.
 - Tests: each shape and border at Normal and 150%, in every place of the bar, switching back and forth, giving back, a layout in a fight, Undo, Reset page.
 

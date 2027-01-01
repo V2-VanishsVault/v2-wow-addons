@@ -52,8 +52,8 @@ A page "Presets" right after the Overview.
 1. **Example**, pinned at the top: the player's own unit frame in the look clicked last, with the cast bar under it and an arrow at the right. See [The example](#the-example). Under it its name, one line of words, and three buttons: **Use this look**, **Undo**, **Save my look**.
 2. **Looks**: a tile for each look, with a small border, a bar and the three main colors. The bar of the player's own looks has their health color and the texture of their health bar. A click shows the look in the example. It changes nothing else.
 3. **What a look changes**: a switch for each part, see below. A part that is off stays as it is.
-4. **My looks**: tiles of the player's own in two groups, Look only and Full presets. Name, Save over with the kind, Copy as text. Delete is at the top.
-5. **Bring in a look**: a box for a pasted text, and the button Add to my looks.
+4. **My looks**: tiles of the player's own in two groups, Look only and Full presets. Name, Save over with the kind, Copy export text. Delete is at the top.
+5. **Import**: a box for a pasted text, and the button Add to my looks.
 
 The three bars have the colors the look would give them. Where it leaves health, power or the cast bar alone (see The parts), the example shows the player's own colors of now, never the accent in their place.
 
@@ -116,16 +116,16 @@ Ten looks and a way back. Ids are from the lists in the code; a spec checks ever
 
 | Look | Cursor: around, trail | Arrows: set, metal, gem | Info Bar | Banners | Window, button glow |
 | --- | --- | --- | --- | --- | --- |
-| Molten Forge | `embers`, `sparks` | `modern`, copper, ruby | `metal` | `plate` | `settle`, `cinders` |
-| Frozen Crown | `stars`, `light` | `gilded`, silver, aquamarine | `glass` | `brush` | `drift`, `aurora` |
+| Molten Forge | `embers`, `sparks` | `modern`, copper, ruby | `metal` | `wings` | `settle`, `cinders` |
+| Frozen Crown | `stars`, `light` | `gilded`, silver, aquamarine | `glass` | `crystals` | `drift`, `aurora` |
 | Neon Nights | `pulse`, `ribbon` | `flat`, titanium, turquoise | `daylight` | `ribbon` | `slide`, `neon` |
 | Moonlit Arcana | `runes`, `dust` | `gilded`, silver, amethyst | `mage` | `runes` | `rise`, `orbit` |
 | Golden Oath | `swirl`, `light` | `gilded`, gold, topaz | `paladin` | `scroll` | `rise`, `border` |
-| Wild Grove | `orbs`, `dust` | `modern`, brass, emerald | `druid` | `brush` | `drift`, `firefly` |
-| Deep Tide | `sonar`, `ripples` | `modern`, silver, sapphire | `shaman` | `brush` | `slide`, `satellites` |
-| Shadow Court | `swirl`, `smoke` | `gilded`, iron, garnet | `warlock` | `stars` | `drift`, `heartbeat` |
+| Wild Grove | `orbs`, `dust` | `modern`, brass, emerald | `druid` | `standard` | `drift`, `firefly` |
+| Deep Tide | `sonar`, `ripples` | `modern`, silver, sapphire | `shaman` | `ribbon` | `slide`, `satellites` |
+| Shadow Court | `swirl`, `smoke` | `gilded`, iron, garnet | `warlock` | `crystals` | `drift`, `heartbeat` |
 | Old Library | off, `dust` | `gilded`, gold, amber | `wood` | `scroll` | `settle`, `border` |
-| Quiet Steel | off, off | `flat`, steel, sapphire | `metal` | `plate` | DaylightUI's |
+| Quiet Steel | off, off | `flat`, steel, sapphire | `metal` | `wings` | DaylightUI's |
 | Plain DaylightUI | off, off | Lustre's defaults | `daylight` | `daylight` | DaylightUI's |
 
 Every look uses scenes `photo`, except Plain DaylightUI: `daylight`. Window motions and glows are saved as `Lustre:<key>`, arrow colors as `metal:<key>` and `gem:<key>`. All colors of borders, rings, cursor and banners are `accent`, so they follow the gradient.
@@ -150,6 +150,7 @@ Each part is a whole: with a look, every setting in this table gets a value. Wha
 | Cursor | on | `cursor.around`: `on`, `look`, `color`; `cursor.trail`: `on`, `look`, `color` | none |
 | Arrows and Info Bar | on | `arrows.all`: `set`, `shape`, `metal`, `gem`; `infoBar.bars.<b1..b4>.look` | none |
 | Banners and scenes | on | `banners.<level, zone, rep>`: `style`, `color`; `scenes.look` | none |
+| Tooltips | on | every `tooltips.*` setting, the switch of the look too ([ADR-0217](../decisions/ADR-0217-presets-hold-the-tooltip-look.md)). Own looks always hold all. Older ones and Lustre's leave them alone, but Plain DaylightUI turns the look off | none |
 | Windows and buttons | on | none | `general.windowMotion`, `general.buttonGlow` |
 
 ### Colors of health, power and cast bars
@@ -171,7 +172,9 @@ A frame's own texture hides `general.barTexture`.
 
 Seen on the real frame and not in a look, so taken from the player's settings: `portraitPopOn.*`, the circle's speed, brightness and width, `portraitRingWidth`, the color of DaylightUI's ring, `portraitLook`, `portraitShape`, `portrait`, `portraitScale`, the level badge, the border of a single frame (`<frame>.shell.*`), the name tab, and the shapes.
 
-Never touched by a look: positions, sizes, fonts, module switches, the Info Bar's on switch and items, Day and Night, weather, festive art, where the cast bar stands and what it tells, tooltips, combat settings, and who has a circle. A font needs a `/reload` for the game's own text (`Options/Registry.lua` 2651), so it is not part of one click.
+The circle in the example is the one the real frame would show (`Circles.Would`): with "Follow my talents" on, that of the talent tree, whatever the look holds. That switch is not part of a look.
+
+Never touched by a look: positions, sizes, fonts, module switches, the Info Bar's on switch and items, Day and Night, weather, festive art, where the cast bar stands and what it tells, DaylightUI's own tooltip settings, combat settings, and who has a circle. A font needs a `/reload` for the game's own text (`Options/Registry.lua` 2651), so it is not part of one click.
 
 `stackLooks` is saved with each own look, so a ring and a circle that showed together do so again. Lustre's ready looks and own looks from before it was saved leave it alone: each names a ring or a circle and sets `portraitLast` with it, so it is right with both.
 
@@ -181,7 +184,7 @@ In `DEFAULTS` of `Core/Plugin.lua`, saved in DaylightUI's profile:
 
 | Key | Default | What |
 | --- | --- | --- |
-| `presets.parts.<part>` | as above | The eleven switches: `colors`, `casts`, `health`, `power`, `texture`, `borders`, `portraits`, `cursor`, `arrows`, `banners`, `windows` |
+| `presets.parts.<part>` | as above | The twelve switches: `colors`, `casts`, `health`, `power`, `texture`, `borders`, `portraits`, `cursor`, `arrows`, `banners`, `tooltips`, `windows` |
 | `presets.readyBars` | `false` | Whether Lustre's looks color health and power |
 | `presets.removed` | `0` | The number of the last Reset page that took own looks away |
 | `presets.used` | `""` | The id of the look in use: `forge`, or `own:3` |
@@ -242,9 +245,9 @@ DaylightUI's own Undo does not list a plugin's changes (`Options/Registry.lua` 8
 
 ### Save my look
 
-Reads every key in the rules and saves the ones that differ from the default, for all ten parts. Name: "My look 1", to be changed in a box of at most 30 letters (cleaned by `IB.CleanText`). At most 30 looks.
+Reads every key in the rules and saves the ones that differ from the default, for all parts. Name: "My look 1", to be changed in a box of at most 30 letters (cleaned by `IB.CleanText`). At most 30 looks.
 
-### Copy and bring in
+### Copy and import
 
 All calls were checked with `bun run api`; Blizzard packs its own cooldown layouts the same way.
 

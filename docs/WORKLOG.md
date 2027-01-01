@@ -4,6 +4,21 @@ A running record of where the work stands, newest first, so a paused session (hu
 
 ## 2027-01-01
 
+### Session 12: tooltips in presets, faults from the owner's test
+
+- **Built: presets hold the tooltip settings** ([ADR-0217](decisions/ADR-0217-presets-hold-the-tooltip-look.md)). The owner has to use the old Full preset once and click Save over.
+- **Fixed: lights on the Info Bar while it was switched off for the festive decorations.** They hung from the experience bar right above. A lower edge with an Info Bar close below now stays free, for weather too. `InfoBar.OnChange` also tells of a bar that leaves or changes its size.
+- **Fixed: a round spell icon stood too far in from a leaning end.** It was placed by the corner of a square. Now it touches the end's border, whatever the shape of the end.
+- **Fixed: the Presets example showed the 3D figure only down to its middle.** Its lower half was on the same frame level as the dark disc, which hid it in the game. Our sheet put a model before the disc then, so it looked right there. Now it puts it behind.
+- **Fixed: the example ignored "Follow my talents".** The owner's frame had Astral, the circle of their talents, and the preset holds Bulwark. `Circles.Would` now says what the real frame would show.
+- **Renamed, as the owner asked:** "Bring in a look" is "Import", "Copy as text" is "Copy export text". A search for the old words still finds them.
+- **Built: icons on objects and a gold ! behind quests on tooltips** ([ADR-0218](decisions/ADR-0218-icons-on-objects-and-a-mark-for-quests.md)). The example says that a made-up creature has no 3D figure.
+- **Built: War banner, Golden wings and Crystals** in place of Brush stroke, Engraved steel and Constellation, which the owner did not like ([ADR-0219](decisions/ADR-0219-three-photoreal-banners.md)). The ribbon is arched. Sheet: `bun scripts/banner-textures.ts sheet`. Four pictures, about 3 Higgsfield credits.
+- **Fixed after a review:** the round spell icon goes by the end it stands at, not by the deeper one. No drop hangs over a whole Info Bar. The Presets example loads Lustre Circles when a look needs it.
+- **Read again by two agents:** six findings, all fixed. The worst: the picture for Slash of Combat Text had gone with the old banners. A test now names every picture that Combat Text borrows from them.
+- New test rows: 1209 to 1238.
+- Next: the owner tests rows 1209 to 1238, then 1142 to 1208.
+
 ### Session 11: a banner for achievements, a true example on Presets
 
 - **Built, off at first:** a banner for each challenge the player completes, on the Banners and Scenes page ([ADR-0214](decisions/ADR-0214-a-banner-of-our-own-for-achievements.md), [the plan](plan/lustre.md)). Nothing of it was seen in the game.
@@ -14,9 +29,8 @@ A running record of where the work stands, newest first, so a paused session (hu
 - **Fixed: a line in the owner's chat, again and again: "only Daylight UI's own functions can be hooked, not ApplyStyle".** For snow and garlands on Polestar's window, `FrameArt/Sources.lua` asked DaylightUI for a hook on Polestar's table. DaylightUI refuses tables that are not its own, and we asked again each time. It is now a post-hook of the game's own kind, set once. The test stub refuses such tables too, and no other hook of ours is refused.
 - **Built: the new tooltips** ([ADR-0216](decisions/ADR-0216-the-tooltip-look-in-pieces.md), [the plan](plan/lustre-tooltips.md)). Read again by two agents: six findings, five confirmed and fixed. The sixth, a 3D portrait that may stay away on a second hover, is guarded against and needs the game. Sheet: `bun scripts/tooltip-card-sheet.ts`.
 - Open: on pages that mix DaylightUI's rows with "Undo the last change", that row may take back an older click than the last change. Found on the Tooltips page, where it is gone. Not checked on the other pages.
-- Open for the owner: whether presets should hold the tooltip settings too.
 - New test rows: 1142 to 1208.
-- Next: the owner tests rows 1142 to 1208.
+- Next: see session 12.
 
 ### Session 10: three fixes from the owner's test
 
