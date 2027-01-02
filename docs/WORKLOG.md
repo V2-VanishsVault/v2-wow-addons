@@ -21,8 +21,9 @@ A running record of where the work stands, newest first, so a paused session (hu
 - **The tour was read again by another agent:** seven findings, all fixed, each of the code faults with a test. The worst: something the player opened by hand threw away what was still due in that login, such as the window for a second new AddOn.
 - **Taken out of Sundry: the riding set** ([ADR-0222](decisions/ADR-0222-the-riding-set-leaves-sundry.md)). The owner wants it in a later AddOn for the wardrobe; its design is in [wardrobe-addon.md](plan/wardrobe-addon.md). The page is now called Bags. Rows 912 to 917 are gone.
 - **Sundry has a mascot of its own:** he unpacks a leather pouch. One of three results; the owner approved it.
-- New test rows: 1209 to 1240 and 1246 to 1255.
-- Next: the owner tests rows 1246 to 1255 and 1209 to 1240, then 1142 to 1208, and takes the screenshots for the store pages, from the [shot list](plan/welcome-and-overlaps.md#shot-list).
+- **All flight pictures painted again, and the four missing ones added** ([ADR-0223](decisions/ADR-0223-flight-pictures-painted-after-looking.md)). The owner found the first ones too inaccurate. We looked at each place from above and painted from our own descriptions, about 51 Higgsfield credits. Read again by four agents: four pictures were painted again for sea or a bridge that is not there, and stale texts were fixed. Zoram'gar was not to be seen at all, and six more camps only in part. Sheets: `bun scripts/flight-window-sheet.ts places` and `joins`.
+- New test rows: 1209 to 1240 and 1246 to 1258.
+- Next: the owner looks at the 58 flight pictures and says which are off. Then the owner tests rows 1246 to 1258 and 1209 to 1240, then 1142 to 1208, and takes the screenshots for the store pages, from the [shot list](plan/welcome-and-overlaps.md#shot-list).
 
 ### Session 11: a banner for achievements, a true example on Presets
 

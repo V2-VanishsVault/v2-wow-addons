@@ -47,7 +47,7 @@ Owner, 2026-12-31 ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds
 - [ ] Arrows in two more layouts, Ring and Pill ([lustre.md](lustre.md), "Two more layouts"). Owner, 2026-12-31. Built, not seen in the game (ADR-0203).
 - [ ] Border styles on the icons of buffs and debuffs ([lustre.md](lustre.md), "Buff and debuff icons"). Owner, 2026-12-31. Built, not seen in the game (ADR-0204).
 - [ ] A thank-you when somebody buffs you, in Sundry ([helpers-addon.md](helpers-addon.md), "Thanks for a buff"). Owner, 2026-12-31. Built, not seen in the game (ADR-0206).
-- [ ] Flights with pictures of the places, and a postcard on landing ([flights.md](flights.md)). Steps 1 to 9 built, not seen in the game (ADR-0199): 54 pictures are in the pack Lustre Postcards. Left: the owner looks at them, four pictures (Rogmar, Farholde, Summit, Foothills), and the other five styles.
+- [ ] Flights with pictures of the places, and a postcard on landing ([flights.md](flights.md)). Steps 1 to 9 built, not seen in the game (ADR-0199): 58 pictures, painted again after looking at the places (ADR-0223), are in the pack Lustre Postcards. Left: the owner looks at them, and the other five styles.
 
 ## Then: the store pages
 

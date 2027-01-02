@@ -1,6 +1,6 @@
 # What to test next
 
-Everything since version 009846e: 390 steps, about eight hours if you do them all. The newest 109 stand right below. Those before them have a list each after that. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+Everything since version 009846e: 393 steps, about eight hours if you do them all. The newest 112 stand right below. Those before them have a list each after that. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
 
 ## Newest of all: your points from testing
 
@@ -20,6 +20,16 @@ Not seen in the game yet. Get the new version and restart the game first.
 | 1253 | Type /lbug tour, also with DaylightUI turned off. Press Make a test error on the first card. | The tour runs in Lightning Bug's own window, four steps. The test error comes into the list. | |
 | 1254 | Open the Overview page of Lustre, Sundry and Guide Tandem. Click a name, then Start the tour. Make DaylightUI's window narrow, then wide. Type /lbug about as well. | The names stand in boxes, three side by side, and fewer when there is no room. A click opens that page. The tour starts from there. | |
 | 1255 | Update Sundry while you are off your mount. Open its Overview page, then look through its pages. | The ninja kneels beside a leather pouch and holds up a red potion. He is no longer the jeweler of Lustre. The page Bags has only Macros that keep up, and nothing says Riding set. | |
+
+### New flight pictures
+
+There are new files, so restart the game fully. Flights and postcards must be on, on the page Lustre, Flights.
+
+| # | Do | You should see | Result |
+| --- | --- | --- | --- |
+| 1256 | Open Lustre, Flights, and look at the example. Look at the icon of Lustre Postcards in the AddOn list. | The paintings of Everlook, Talrendis Point, Ratchet and Theramore are new. The icon shows a whole stone eagle. | |
+| 1257 | **Flight.** Take flights to places you know well, such as Ironforge, Stormwind or Orgrimmar. Compare each picture with the real place. | The shape of the place is right: Ironforge has one gate and one steep road, Orgrimmar is a full town. Write down the name of each place that is off, and what is wrong. | |
+| 1258 | **Flight.** Fly to or over Undercity or Darkshire, and The Sepulcher if you can. | The dark pictures can be read, and the joins to their bright neighbors are soft. | |
 
 ### Tooltips in a preset
 
@@ -243,7 +253,7 @@ Older steps that changed with this: 863, 1011, 1012, 1014 and 1015.
 - **Cast Bar:** new, quiet decorations for each spell school, and a round spell icon with a border.
 - **Borders:** your style on buffs and debuffs too.
 - **Arrows:** two more layouts, Ring and Pill.
-- **Flights:** paintings of 54 places you fly over, in an AddOn of their own, and a postcard when you land.
+- **Flights:** paintings of 58 places you fly over, in an AddOn of their own, and a postcard when you land.
 - **Presets:** a whole look with one click. Your own can be saved as Look only or as a Full preset with your layout, named and shared.
 - **Tooltips:** pictures and portraits, also in 3D, a dragon on the corner for elites, round corners, bars like your unit frames, and colors.
 - **Banners:** one for achievements too.
@@ -717,7 +727,7 @@ Short answers are enough, with the number of the question.
 **Known and not finished.** Please do not report these:
 
 - The 27 pictures of the welcome window are missing. The cards show without them, and there is no news yet.
-- Flights is still under review. Rogmar, Farholde, Summit and Foothills have no painting yet and show a landscape, and Hippogryph and Bat have no picture of their own.
+- Flights is still under review. Hippogryph and Bat have no picture of their own.
 - The class drawings on tooltips are not final: the circles stand in.
 - Shapes: Glass follows only the two angled ends. At the other ends the frame has DaylightUI's border, and the Shapes page says so. The line of the frame style Ribbon and the swing timers keep a slant or a straight edge.
 - Full presets: on a screen of another size only the look can be used. The direction in which party and raid frames grow is not saved.

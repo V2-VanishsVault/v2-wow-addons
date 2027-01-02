@@ -2,9 +2,9 @@
 
 A new part of Lustre. On a flight path, a small window shows pictures of the places you fly from, over and to. A flapping gryphon moves along the route. On landing, the last picture opens into a postcard: "Welcome to Stormwind".
 
-**State on 2027-01-01:** build steps 4 to 9 are done: the window, the postcard (Postcard and Rune circle), only one greeting, the page, the presets, and the pack Lustre Postcards with 54 painted places. The specs pass on stubs. **Nothing was seen in the game yet.** Open: whether the owner likes the pictures, four that are missing (Rogmar, Farholde, Summit, Foothills), and the other five styles.
+**State on 2027-01-01:** build steps 4 to 9 are done: the window, the postcard (Postcard and Rune circle), only one greeting, the page, the presets, and the pack Lustre Postcards with 58 painted places. The specs pass on stubs. **Nothing was seen in the game yet.** All places were painted again after we looked at them from above ([ADR-0223](../decisions/ADR-0223-flight-pictures-painted-after-looking.md)). Open: which pictures the owner wants changed, and the other five styles.
 
-The mockup: `bun scripts/flight-sheet.ts` draws `flight-journey.png`, `flight-postcard.png` and `flight-journey.mp4` into `dist/sheets/`. Its four towns are painted from general words. **They show a painting style, not how the places look in the game.**
+The mockup: `bun scripts/flight-sheet.ts` draws `flight-journey.png`, `flight-postcard.png` and `flight-journey.mp4` into `dist/sheets/`. Its four towns are paintings of the pack. **They are not pictures from the game.**
 
 Read on 2026-12-31 in DaylightUI 3.5.3, Polestar as installed, and the API docs of build 1.60.1.71427.
 
@@ -378,7 +378,7 @@ The line beside the example names what is in the way, the first that fits. Nothi
 | A plugin shows it instead | Its name | None |
 | DaylightUI is not as we know it | "This version of DaylightUI is not one we know, so it keeps its own timer." | None |
 | Polestar's timer is on too | "Polestar shows a flight timer too, and both are at the top of the screen. Without it, Polestar offers no games in flight." | Switch Polestar's off |
-| The pack is missing (its own row) | "A painted picture for each of 54 flight points. Without them, landscapes show.", then that the pack is not out yet | Show link |
+| The pack is missing (its own row) | "A painted picture for each of 58 flight points. Without them, landscapes show.", then that the pack is not out yet | Show link |
 
 ## Taking over DaylightUI's timer
 
@@ -453,8 +453,7 @@ The four pictures of the mockup went from Lustre into the pack.
 | --- | --- |
 | Format | BLP with DXT1, written by `scripts/blp.ts`. No transparency |
 | Size | 1024 x 512, 263,316 bytes each |
-| 54 pictures, as built | 14,219,064 bytes, 13.6 MiB |
-| 58 pictures | 15,272,328 bytes, 14.6 MiB |
+| 58 pictures, as built | 15,272,328 bytes, 14.6 MiB |
 | Budget of the pack | 15.5 MiB. With smaller copies 18.5 |
 | With one smaller copy each | 328,852 bytes each, 18.2 MiB for 58 [C] |
 | In memory | Three in the air and one for the card, about 1 MiB. Whether the game frees them after is [T] |
@@ -465,35 +464,32 @@ Half the size (512 x 256) would take 3.7 MiB. It is enough for the window but so
 
 ### How to paint one
 
-- **One true landmark of the place,** the one a player knows it by. The four of the mockup have none: they are a snow town, a temple, a harbor and a castle [S].
+- **One true landmark of the place,** the one a player knows it by.
 - Neutral daylight, no words, no players, no flags of real places.
 - **The horizon is at the same row in all,** about 150 of 512 [G], and the camera at the same height. Otherwise near trees stand beside a far town at a join.
 - **The outer 15% at the left and right fade into the same pale haze,** without any strong line. This is what makes two pictures melt into each other. Mist alone does not do it.
-- The landmark is between rows 130 and 380, and its best part between 184 and 328. Small shows little more. The keep of Theramore came out too tall, and its top is cut in the window [S]. A picture that cannot do that gets its own row offset in `Places.lua`.
+- The landmark is between rows 130 and 380, and its best part between 184 and 328. Small shows little more. A very tall one, such as the eagle of Aerie Peak, is cut in the window [S]. A picture that cannot do that gets its own row offset in `Places.lua`.
 - It is between columns 180 and 840. In the rune circle only the middle half shows.
 - Above and below it only sky and ground. They show on the postcard.
 - **Test the worst pairs first:** snow to forest, desert to sea, dark wood to sand.
 
-**As built:** the paintings mostly lack the haze at the sides and the common horizon. So `build.ts` lays the haze on, four parts of five at the edge and none after 15%, in a darker blue gray for Undercity and Darkshire. It also lifts the shadows of Undercity, Bloodvenom, Brackenwall and Morgan's Vigil. 51 of the 54 have a row of their own, chosen by eye in the window [S]. On the sheet `flight-joins.png` 27 pairs of neighbors melt into each other, the worst ones too: snow to forest, desert to sea, night to day. Left to judge: on the postcard the haze shows as pale sides [S].
+**As built:** the paintings mostly lack the haze at the sides and the common horizon. So `build.ts` lays the haze on, four parts of five at the edge and none after 15%, in a darker blue gray for Undercity and Darkshire. It also lifts the shadows of Undercity and The Sepulcher. 55 of the 58 have a row of their own, chosen by eye in the window [S]. On the sheet `flight-joins.png` 27 pairs of neighbors melt into each other, the worst ones too: snow to forest, desert to sea, night to day. Left to judge: on the postcard the haze shows as pale sides [S].
 
 ### How to make them
 
-**The 54 there are were made from words alone,** all in one style. So their details are not those of the game. What follows is how the four that are missing, or a better one, should be made.
+**As done, for all 58 (ADR-0223):** look at the place from above in the viewer Azeroth Earth, describe it in our own words, and let the AI tool paint from that text alone, all in one style. The viewer's pictures are not kept and not given to the tool. Details can still be wrong. To correct one, the owner says what is off, and it is painted again from a better text.
 
-**Recommended:** the owner takes a screenshot of the place, and an AI tool repaints it in one painterly style. The place is then right and all 58 match.
+The ways we compared before that:
 
 | Way | For | Against |
 | --- | --- | --- |
 | Screenshot, then repainted | Right place, one style | Both steps. The world shown is Blizzard's, and AI pictures may have little protection |
-| AI from words alone | No traveling | Wrong details. Nobody should do this for the four new places |
+| AI from words alone, without looking | No traveling | Wrong details. The first 54 were made so, and the owner found them too inaccurate |
+| AI from our description after looking | No traveling, the right shape of the place | Some details stay wrong. What the viewer does not load is a guess |
 | Screenshots as they are | The true place | Light and weather differ. They can't be All Rights Reserved and need a notice |
 | The game's own loading screens | No size at all | They show dungeons and continents, not towns |
 | Zone maps of the game | No size at all | A map, not a view |
 
-- **First two: Ratchet and Everlook,** from the owner's screenshots, beside the ones of the mockup. They show whether the place can be known, and both lie on the route of the sheets.
-- **Then four more:** Talrendis Point and Theramore, so that the film shows a true flight, Stormwind and Orgrimmar. The owner approves the style on these six. Then the other 52.
-- Nobody is asked to approve the four of the mockup as pictures of places, only their way of painting.
-- **Screenshots are a must** for 559, 3203, 3242 and 3276. They are new in Forever, and nobody here knows how they look.
 - The pictures of Spoken Places and Forever Dungeon Journal belong to others. We do not use them.
 - The store pages must not let painted pictures pass as the game.
 
@@ -503,7 +499,7 @@ Half the size (512 x 256) would take 3.7 MiB. It is enough for the window but so
 
 | File | What |
 | --- | --- |
-| `originals/<name>.webp` | The originals, 24 MiB in all |
+| `originals/<name>.webp` | The originals, about 24 MiB in all |
 | `prompts.json` | The words each was made with, the tool and the day |
 | `build.ts` | Cuts to 1024 x 512, writes the BLP files, `build` and `check` |
 | `shipped.json`, `shipped-pack.json` | The hashes, of Lustre and of the pack. The tests compare them |
@@ -513,7 +509,7 @@ The owner's screenshots stay out of the repository unless the owner wants them i
 
 ## The 58 pictures
 
-They cover 71 of DaylightUI's 73 points: 67 places, and four towers that share a picture [C]. Ids, names and zones are [R]. What to show is from memory [G], and is checked in the game. "Land" is the stand-in landscape: F forest, M mountains, D desert.
+They cover 71 of DaylightUI's 73 points: 67 places, and four towers that share a picture [C]. Ids, names and zones are [R]. What to show began as memory [G]; the texts in `tools/flight-art/prompts.json` say what was painted. "Land" is the stand-in landscape: F forest, M mountains, D desert.
 
 ### Eastern Kingdoms, 27
 
@@ -522,7 +518,7 @@ They cover 71 of DaylightUI's 73 points: 67 places, and four towers that share a
 | `stormwind` | 2 | Stormwind | F | White walls, blue roofs, cathedral |
 | `sentinel-hill` | 4 | Sentinel Hill, Westfall | D | Stone tower over dry gold fields |
 | `lakeshire` | 5 | Lakeshire, Redridge | M | Lake, long bridge, red hills |
-| `ironforge` | 6 | Ironforge | M | The gate in the snowy mountain |
+| `ironforge` | 6 | Ironforge | M | One gate in the snowy mountain, a steep road up to it |
 | `menethil` | 7 | Menethil Harbor, Wetlands | F | Keep and piers on a gray coast |
 | `thelsamar` | 8 | Thelsamar, Loch Modan | M | Dwarf village, pines, the lake |
 | `sepulcher` | 10 | The Sepulcher, Silverpine | F | Crypt and graves in dark pines |
@@ -535,7 +531,7 @@ They cover 71 of DaylightUI's 73 points: 67 places, and four towers that share a
 | `booty-bay` | 18, 19 | Booty Bay, Stranglethorn | F | Goblin harbor on stilts |
 | `gromgol` | 20 | Grom'gol, Stranglethorn | F | Camp on a jungle beach, zeppelin tower |
 | `kargath` | 21 | Kargath, Badlands | D | Orc post in a red desert |
-| `aerie-peak` | 43 | Aerie Peak, Hinterlands | M | Gryphon carved in rock |
+| `aerie-peak` | 43 | Aerie Peak, Hinterlands | M | Giant eagle carved in stone |
 | `revantusk` | 76 | Revantusk Village, Hinterlands | F | Troll huts on a beach under cliffs |
 | `nethergarde` | 45 | Nethergarde Keep, Blasted Lands | D | Gray fortress, red cracked earth |
 | `stonard` | 56 | Stonard, Swamp of Sorrows | F | Orc fort in a green swamp |
@@ -544,16 +540,16 @@ They cover 71 of DaylightUI's 73 points: 67 places, and four towers that share a
 | `flame-crest` | 70 | Flame Crest, Burning Steppes | D | Orc camp, black ash, lava |
 | `morgans-vigil` | 71 | Morgan's Vigil, Burning Steppes | D | Human camp, charred cliffs |
 | `thorium-point` | 74, 75, 3206 | Thorium Point, Searing Gorge | D | Dwarf post above a smoking pit |
-| `rogmar` | 3203 | Rog'mar, Riverglades | F | Screenshot first |
-| `farholde` | 3276 | Farholde Keep, Riverglades | F | Screenshot first |
+| `rogmar` | 3203 | Rog'mar, Riverglades | F | Orc fort with a round palisade and red roofs, by a river |
+| `farholde` | 3276 | Farholde Keep, Riverglades | F | Walled town with orange roofs on a rocky island |
 
 ### Kalimdor, 31
 
 | File | Ids | Place | Land | What to show |
 | --- | --- | --- | --- | --- |
 | `thunder-bluff` | 22 | Thunder Bluff | M | Mesas, totems, rope bridges |
-| `orgrimmar` | 23 | Orgrimmar | D | Spiked gates in a red canyon |
-| `crossroads` | 25 | The Crossroads, Barrens | D | Palisade town on gold savanna |
+| `orgrimmar` | 23 | Orgrimmar | D | A full orc town in a red canyon |
+| `crossroads` | 25 | The Crossroads, Barrens | D | Open orc trading post where roads meet, on savanna |
 | `taurajo` | 77 | Camp Taurajo, Barrens | D | Tauren tents on savanna |
 | `ratchet` | 80, 3208 | Ratchet, Barrens | D | Goblin port on a dry coast |
 | `auberdine` | 26 | Auberdine, Darkshore | F | Elf port in mist |
@@ -566,22 +562,22 @@ They cover 71 of DaylightUI's 73 points: 67 places, and four towers that share a
 | `freewind` | 30 | Freewind Post, Thousand Needles | D | Camp on top of a rock needle |
 | `thalanaar` | 31 | Thalanaar, Feralas | F | Small elf outpost at a canyon |
 | `feathermoon` | 41 | Feathermoon, Feralas | F | Elf stronghold on an island |
-| `mojache` | 42 | Camp Mojache, Feralas | F | Tauren camp, jungle, waterfall |
+| `mojache` | 42 | Camp Mojache, Feralas | F | Tauren camp by a stream in the jungle |
 | `theramore` | 32 | Theramore, Dustwallow | F | White towers on a sea rock |
 | `brackenwall` | 55 | Brackenwall Village, Dustwallow | F | Huts in a marsh |
 | `nijels-point` | 37 | Nijel's Point, Desolace | M | Green ledge above a gray waste |
 | `shadowprey` | 38 | Shadowprey Village, Desolace | D | Troll huts on a gray coast |
 | `gadgetzan` | 39, 40 | Gadgetzan, Tanaris | D | Walled goblin town in sand |
 | `valormok` | 44 | Valormok, Azshara | F | Orc camp in orange woods |
-| `talrendis` | 64 | Talrendis Point, Azshara | F | Elf ruins under autumn trees |
+| `talrendis` | 64 | Talrendis Point, Azshara | F | Elf pavilions under autumn trees |
 | `bloodvenom` | 48 | Bloodvenom Post, Felwood | F | Orc post by a green river |
 | `talonbranch` | 65 | Talonbranch Glade, Felwood | F | Elf camp in sick woods |
 | `moonglade` | 49, 62, 63, 69 | Moonglade | F | Still lake, elf lodges |
 | `everlook` | 52, 53 | Everlook, Winterspring | M | Goblin town in snow |
 | `cenarion-hold` | 72, 73 | Cenarion Hold, Silithus | D | Druid fort in yellow sand |
 | `marshals-refuge` | 79 | Marshal's Refuge, Un'Goro | F | Camp on a jungle crater wall |
-| `summit` | 559 | Summit of Eternity, Hyjal | M | Screenshot first |
-| `foothills` | 3242 | Tainted Foothills, Hyjal | M | Screenshot first |
+| `summit` | 559 | Summit of Eternity, Hyjal | M | The world tree over snowy peaks |
+| `foothills` | 3242 | Tainted Foothills, Hyjal | M | Ruined tower in a valley with green slime |
 
 - 84 to 87 are the towers of the Eastern Plaguelands.
 - 46 and 60 have no picture. 46 is an old ferry that no list of points has, 60 is in Alterac Valley [G]. They get a landscape.
@@ -668,14 +664,14 @@ A new group "Flight" in `tools/probe/LustreProbe/Flight.lua`. One visit to a fli
 
 1. The mockup of this plan. The owner agrees on size, strip and postcard.
 2. The probe group "Flight". The owner flies once.
-3. Ratchet and Everlook from screenshots, then four more, and the gryphon with a true glide. The owner approves the style.
+3. The pictures, and the gryphon with a true glide. Done without screenshots, for all 58 places (ADR-0223).
 4. `Places.lua`, `Route.lua` and `Strip.lua` with their specs. No frame on the screen yet.
 5. The window, Standard, with the gryphon, and the takeover. Landscapes only.
 6. The small line, calm, light of the hour, clouds, Large and Small.
 7. "Arrival" with Postcard and Rune circle, the opening, the short card, and only one greeting.
 8. The page, presets, texts. **Steps 4 to 8 are built (2027-01-01).**
 9. **Done on 2027-01-01.** The pack with the pictures there are. A point without one shows a landscape, so it can grow.
-10. The other five styles for the postcard. Scroll and ribbon need new art first. The other creatures. The other 52 pictures.
+10. The other five styles for the postcard. Scroll and ribbon need new art first. The other creatures.
 11. Position as a correction, if `fly-air` allows it.
 12. ADR, docs, `bun run check`, then the test in the game.
 
@@ -723,7 +719,7 @@ Steps 4 to 8 do not wait for the pictures.
 
 1. **Which size at first, 340 x 124 or 420 x 160?** Recommended: 340. It is on the screen for minutes.
 2. **The full postcard each time, or once a day for each place?** Recommended: once a day, then the short one.
-3. **How shall the pictures be made?** Recommended: you take screenshots, and they are repainted in one painterly style. Ratchet and Everlook come first. After six you approve the style, then the other 52 follow.
+3. **How shall the pictures be made?** Answered (ADR-0223): painted from our own descriptions after looking at each place. You say which are off, and they are painted again.
 4. **May the pictures be a separate download, "Lustre Postcards"?** They take about 15 MB, or 19 if smaller copies are needed. Recommended: yes. Lustre alone then shows landscapes.
 5. **May the large zone banner stay quiet while you fly?** The small line says the same. Recommended: yes, and only while that line is on.
 6. **Does this belong in the first release?** All planned features do so far. Recommended: no, right after it. It needs a flight for the probe, 58 pictures and one more AddOn. Nothing in the first release waits for it.

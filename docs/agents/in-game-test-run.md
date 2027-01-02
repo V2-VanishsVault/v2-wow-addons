@@ -1509,7 +1509,7 @@ Rows 1232 to 1240, 9 rows, of 2027-01-01. Nothing of this was seen in the game.
 
 #### The welcome on one page, and the Overview in boxes
 
-Rows 1246 to 1254, 9 rows, of 2027-01-01. Nothing of this was seen in the game. Rows 1241 to 1245 are gone: they tested the welcome that the tour replaced.
+Rows 1246 to 1255, 10 rows, of 2027-01-01. Nothing of this was seen in the game. Rows 1241 to 1245 are gone: they tested the welcome that the tour replaced.
 
 | # | Do | You should see | Decision | Result |
 | --- | --- | --- | --- | --- |
@@ -1523,6 +1523,16 @@ Rows 1246 to 1254, 9 rows, of 2027-01-01. Nothing of this was seen in the game. 
 | 1253 | Type /lbug tour, also with DaylightUI turned off. Press Make a test error on the first card. | The tour runs in Lightning Bug's own window, four steps. The test error comes into the list. | ADR-0221 | |
 | 1254 | Open the Overview page of Lustre, Sundry and Guide Tandem. Click a name, then Start the tour. Make DaylightUI's window narrow, then wide. Type /lbug about as well. | The names stand in boxes, three side by side, and fewer when there is no room. A click opens that page. The tour starts from there. | ADR-0221 | |
 | 1255 | Update Sundry while you are off your mount. Open its Overview page, then look through its pages. | The ninja kneels beside a leather pouch and holds up a red potion. He is no longer the jeweler of Lustre. The page Bags has only Macros that keep up, and nothing says Riding set. | ADR-0222 | |
+
+#### New flight pictures
+
+Rows 1256 to 1258, 3 rows, of 2027-01-01. Nothing of this was seen in the game. The files are new, so restart the game fully.
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1256 | Open Lustre, Flights, and look at the example. Look at the icon of Lustre Postcards in the AddOn list. | The paintings of Everlook, Talrendis Point, Ratchet and Theramore are new. The icon shows a whole stone eagle. | ADR-0223 | |
+| 1257 | **Flight.** Take flights to places you know well, such as Ironforge, Stormwind or Orgrimmar. Compare each picture with the real place. | The shape of the place is right: Ironforge has one gate and one steep road, Orgrimmar is a full town. Write down the name of each place that is off, and what is wrong. | ADR-0223 | |
+| 1258 | **Flight.** Fly to or over Undercity or Darkshire, and The Sepulcher if you can. | The dark pictures can be read, and the joins to their bright neighbors are soft. | ADR-0223 | |
 
 ## Session 19: Finish
 
