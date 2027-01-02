@@ -155,7 +155,7 @@ What `hit-numbers` says about the plan [combat-text](../../docs/plan/combat-text
 | `sound-mute` | 1 and 4 | Muted sounds are built. All four, or a missing call: the helper is dropped (helpers-addon, 2). Only the third silent: the kit plays another file than we think, so look for the right one first |
 | `macro-edit` | "The new text is there: yes" | Macros that keep up are built (helpers-addon, 3) |
 | `macro-lines` | I began to eat or drink; "the second line was used" | A potion macro holds up to three lines. Nothing: one line (helpers-addon, 3) |
-| `gear-mount` | "the piece is on again" for mounting and for dismounting | The riding set is built. Only "From a timer after it": wait 0.5 seconds. Mounting never: dropped. Dismounting never: a second set, picked by the player (helpers-addon, 4) |
+| `gear-mount` | "the piece is on again" for mounting and for dismounting | The riding set may be built, in a later AddOn for the wardrobe (ADR-0222). Only "From a timer after it": wait 0.5 seconds. Mounting never: dropped. Dismounting never: a second set, picked by the player (wardrobe-addon) |
 | `buff-off` | "Without a click: the buff is gone" | Unwanted buffs are built. Only with a click: a button. Never: dropped (helpers-addon, 1) |
 | `addon-switch` | "As before: yes" | Putting an AddOn back for one character is enough. Only "As before now: yes": it is also turned on for all characters (lightning-bug, 6). It was asked of an AddOn that is on everywhere |
 | `cvar-watch` | "HOOK name, by AddOn", "EVENT name", "REFUSED" | The AddOn's folder there: "Changed by" is built. No folder: only "Changed this session". An event without a hook line: "The game or you". Anything refused that does not come without it: no hook (lightning-bug, 4) |

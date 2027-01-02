@@ -4,6 +4,8 @@ One small window of ours with three uses: a welcome the first time an AddOn load
 
 How to read it: what has no mark was read in code, ours or that of the installed AddOns. **[guess]** was not read. **[test]** was read, but only the game can prove it. Game functions were looked up with `bun run api` (build 1.60.1.71427).
 
+**The welcome is a tour now ([ADR-0221](../decisions/ADR-0221-a-tour-instead-of-welcome-pages.md)).** A small window asks whether the player wants one, and a card then goes from settings page to settings page. So the pages of the welcome below were not kept, and no picture goes into an AddOn. The sentences live on in `tools/overview/overview.json` under `welcome.stops`. The parts on the news, the overlaps, the shared window and the saved tables still hold, and the shot list is for the store pages.
+
 ## What the owner decided
 
 - A welcome in pages with two or three features each. The player can step through or leave at any time.
@@ -21,7 +23,7 @@ How to read it: what has no mark was read in code, ours or that of the installed
 | How often? | The welcome once for the account. The news once for each release that has some |
 | Does leaving count as seen? | Yes, for all welcomes and news that were waiting. One line in chat names what was not reached. A reload or logout in the middle does not count: it goes on at the same page |
 | Overlaps | One last page for all AddOns. It opens by itself once for each overlap, then only a line in chat. Nothing changes before the click |
-| Pictures | 27 in all, 67 KB each. Lustre grows by 1.0 MB, the others by 0.2 to 0.3 MB |
+| Pictures | None in the AddOns. One for each feature of a store page |
 
 ### Where this differs from the first idea, and why
 
@@ -101,7 +103,7 @@ These words need no new command: ours exist, and DaylightUI hands them the rest 
 
 Final words, for the owner to change. Titles have four words at most, and each feature has one sentence.
 
-### Lustre: 6 pages
+### Lustre: 7 pages
 
 #### Lustre, page 1, cover
 
@@ -142,10 +144,11 @@ Mascot: the jeweler.
 | Arrows | Your arrow on the map and the arrow of your guide get a shape, a metal and a gem. | Open `Lustre.arrows` | `lustre-arrows` |
 | Day and Night | Sun and moon cross a small sky, at the same time as in the game. | Switch `dayArc.on` | `lustre-day-and-night` |
 
-#### Lustre, page 6, Places and seasons
+#### Lustre, pages 6 and 7, On the road, Weather and holidays
 
 | Title | Sentence | Control | Picture | Note |
 | --- | --- | --- | --- | --- |
+| Flights | Pictures of the places you fly over pass by in a small window while you travel. | Switch `flights.look`: `"standard"` or `"daylight"` | `lustre-flights` | You will see it on your next flight. |
 | Banners and scenes | Realistic scenes play while you fish, craft or sit at a campfire, and banners can have new styles. | Open `Lustre.banners` | `lustre-scenes` | The scenes are on from the start. |
 | Weather | When it snows or rains outside, it also does on your frames. | Switch `weather.on` | `lustre-weather` | After the preview you will see it when it rains or snows. |
 | Festive decorations | Garlands and lights hang on your frames during eight holidays. | Switch `festive.mode`: `"real"` or `"never"` | `lustre-festive` | After the preview you will see them during the next holiday. |
@@ -177,28 +180,28 @@ Without a guide AddOn only this cover shows, with one more line: "No guide AddOn
 
 Until a guide is tested in the game, its name carries "not tested yet" on the settings page and in the question which guide, as now.
 
-### Sundry: 3 pages
+### Sundry: 4 pages
 
 #### Sundry, page 1, cover
 
-Mascot: borrowed from Lustre for now.
+Mascot: he unpacks a small leather bag.
 
 > **Small things that should just work.**
 > 5 helpers on 2 pages. Each one is off until you turn it on. Type /dui sundry welcome to see this again.
 
-#### Sundry, page 2, Bags and gear
+#### Sundry, page 2, Bags
 
 | Title | Sentence | Control | Picture |
 | --- | --- | --- | --- |
 | Macros that keep up | Macros for food, drink, potions and bandages always use the best you carry. | Open `Sundry.bags` | `sundry-macros` |
-| Riding set | Your riding gear goes on when you mount, and your own gear comes back when you dismount. | Open `Sundry.bags` | `sundry-riding` |
 
-Both need something from the player first, a place on the action bar or a set. So they have a button and no switch.
+It needs something from the player first, a place on the action bar. So it has a button and no switch.
 
-#### Sundry, page 3, Players and moments
+#### Sundry, pages 3 and 4, People you meet, Worth keeping
 
 | Title | Sentence | Control | Picture | Note |
 | --- | --- | --- | --- | --- |
+| Thanks for a buff | A small card shows who gave you a buff, and you thank them with an emote, a whisper or a buff back. | Open `Sundry.players` | `sundry-thanks` | - |
 | Invite by whisper | A friend or guild member who whispers you "inv" is invited to your group. | Switch | `sundry-invite` | It answers the next whisper. |
 | Trade log | Your last 200 trades stay in a list on your computer. | Switch | `sundry-trades` | Your next trade is the first in the list. |
 | Level pictures | The game takes a screenshot each time you gain a level. | Switch | `sundry-level` | The next one comes with your next level. |
@@ -287,7 +290,6 @@ A feature turned on later, on its own settings page, brings the question after t
 | DaylightUI's cursor ring, DaylightUI's Data bar | `me.Override` holds them off while ours run, unsaved. The page says so, and the welcome says it for the Data bar |
 | DaylightThreatPlates on nameplates with our gradient | Its colors warn in a fight, and ours show otherwise [test]. So the best answer changes nothing. A line on the Color page names its two switches, "Color health bars" and "Color its health bar too" |
 | Waybound_Map and our arrow on the world map | We cannot switch it, and that our arrow is unseen there is a **[guess]**. After a look in the game: a line on the Arrows page with `/wbmap blizz` |
-| DaylightArmory's `autoSave` beside the riding set | The line on Sundry's page already tests the right setting |
 | EUI-RestedXP and FUI-RestedXP | Lustre's arrow steps aside by itself |
 | AddOns that replace a part of DaylightUI, such as Bartender4 or Plater | DaylightUI asks about them itself |
 | PrettyTooltip | The Tooltips page names it. We do not know what else must be turned on again |
@@ -533,7 +535,7 @@ The words must be on `main` before that, because release-please writes its own b
 
 ## Shot list
 
-27 pictures in seven scenes. Before the start:
+Pictures for the store pages, in eight scenes. Before the start:
 
 - Largest window of the game, highest settings. UI scale about 1, so that things are large.
 - Hide the chat. Turn off names over heads in the game's options, your own too. Nobody else in sight.
@@ -547,6 +549,7 @@ The words must be on `main` before that, because release-please writes its own b
 | --- | --- | --- |
 | `lustre-borders` | Borders: Jeweled for frames | Your unit frame and two action buttons, close |
 | `lustre-portraits` | Portraits: one of the circles | Your portrait, large, with the whole circle |
+| `lustre-circles` | Portraits: a class circle | The circle turning behind your portrait, close. |
 | `lustre-bars` | Textures: Tube. Target a beast | Your health bar and the target's |
 | `lustre-info-bar` | Info Bar | The half of the bar with gold, bags and time. No character name |
 | `lustre-day-and-night` | Day and Night: arch, forest | The whole arch with the sun high |
@@ -584,6 +587,7 @@ The words must be on `main` before that, because release-please writes its own b
 
 | Name | Switch on | Must be in it |
 | --- | --- | --- |
+| `lustre-flights` | Flights: Standard or Large, on a flight | The whole flight window, with its picture and the line. After the new paintings are in |
 | `lustre-arrows` | Arrows: one for the guide, tilted | The arrow, large, over the ground |
 | `tandem-look` | Match DaylightUI's look | The guide's window, tab Guide |
 | `tandem-tabs` | Tabs | The same window, tab Quests, both tabs to be seen |
@@ -595,13 +599,25 @@ The words must be on `main` before that, because release-please writes its own b
 | Name | Switch on | Must be in it |
 | --- | --- | --- |
 | `sundry-macros` | Macros, dragged to the bar | The five macros on action buttons |
-| `sundry-riding` | Riding set | You on your mount, from the side |
-| `sundry-invite` | Invite by whisper | The card with the words "inv invite" |
 | `sundry-trades` | Trade log, after two trades with a friend who agrees | The list. We make the names unreadable |
+| `sundry-thanks` | Thanks for a buff: the example on the page | The card, large. No player's name |
 | `sundry-level` | The preview of the level banner | You with the banner above |
 | `lbug-button` | `/lbug test` | The glowing bug |
 | `lbug-window` | The same | The window with the one test error |
+| `lbug-performance` | Page Performance | The table with its graph. |
+| `lbug-globals` | Page Globals | The list. |
 | `lbug-report` | The same | The report with the text selected |
+
+**Scene 8: the two packs.** Lustre Circles and Lustre Postcards turned on. The first three at the spot of scene 1, by day. The last three after the new paintings are in.
+
+| Name | Switch on | Must be in it |
+| --- | --- | --- |
+| `circles-trees` | Portraits: the list of circles open | Several circles of the pack, large enough to tell apart |
+| `circles-follow` | Portraits: Follow my talents | The switch turned on, and your portrait with the circle of your tree |
+| `circles-pick` | Portraits: a circle of another class, in your gradient | Your portrait, large, with the whole circle |
+| `postcards-window` | Flights: Large, on a flight | The flight window while two places glide past. Another place than in `lustre-flights` |
+| `postcards-landing` | Welcome on landing: Postcard. Type `/dui landing` | The whole postcard with the name of the place |
+| `postcards-places` | The same, at a place known for one thing | The whole postcard, close. Another place than in `postcards-landing` |
 
 Take them after the looks have passed the tests, or some must be taken twice.
 

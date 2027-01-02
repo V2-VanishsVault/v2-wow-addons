@@ -41,7 +41,7 @@ Owner, 2026-12-31 ([ADR-0181](../decisions/ADR-0181-what-the-first-release-holds
 - [ ] New shapes for unit frames ([unit-shapes.md](unit-shapes.md)). Built for unit frames and cast bars, the probe is answered, not seen in the game (ADR-0209). Lustre's own borders follow them (ADR-0211).
 - [ ] Combat text with spell icons and new animations ([combat-text.md](combat-text.md)). On you: built. On the target: waits for the probe (ADR-0189).
 - [ ] The Info Bar SDK, for items of other AddOns ([info-bar-sdk.md](info-bar-sdk.md)). Built; three questions for the owner (ADR-0190).
-- [ ] The AddOn of small helpers ([helpers-addon.md](helpers-addon.md)). It is Sundry (ADR-0183). Five helpers built (ADR-0194); three wait for the probe.
+- [ ] The AddOn of small helpers ([helpers-addon.md](helpers-addon.md)). It is Sundry (ADR-0183). Five helpers built (ADR-0194, ADR-0206); three wait for the probe. The riding set moved to a later AddOn for the wardrobe ([wardrobe-addon.md](wardrobe-addon.md), ADR-0222).
 - [ ] Lightning Bug's bigger window: tabs, search, pages, graphs, reports to authors ([lightning-bug.md](lightning-bug.md)). Pages, tabs, search, Pin and Ignore are built (ADR-0191). The owner's wishes are under "Lightning Bug: the details" below.
 - [ ] One window for the welcome, the news and the overlaps ([welcome-and-overlaps.md](welcome-and-overlaps.md)). Built, not seen in the game (ADR-0198, ADR-0205). The 27 pictures are open.
 - [ ] Arrows in two more layouts, Ring and Pill ([lustre.md](lustre.md), "Two more layouts"). Owner, 2026-12-31. Built, not seen in the game (ADR-0203).

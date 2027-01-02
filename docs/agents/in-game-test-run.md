@@ -969,22 +969,16 @@ Restart the game first: there are new files. Motion effects must be on in Daylig
 
 | # | Do | You should see | Source | Result |
 | --- | --- | --- | --- | --- |
-| 902 | Log in with Sundry and DaylightUI on. Open DaylightUI's options and look under Sundry. | An Overview page with the ninja, and the pages Bags and gear, Other players and Moments. All switches are off. The AddOn list shows a small pouch in orange, purple and blue. | ADR-0194 | |
+| 902 | Log in with Sundry and DaylightUI on. Open DaylightUI's options and look under Sundry. | An Overview page with the ninja, and the pages Bags, Moments and Other players. All switches are off. The AddOn list shows a small pouch in orange, purple and blue. | ADR-0194 | |
 | 903 | Turn on Picture at each level, then gain a level. | About a second and a half later the game takes one screenshot. The file is in the Screenshots folder with DaylightUI's level-up animation on it. | ADR-0194 | |
 | 904 | Hit an easy hostile mob. In the fight, turn the switch off and on again, then end the fight. | No error. If you turn it on for the first time in the fight, the card says that it starts when the fight ends, and that line goes away after the fight. | ADR-0194 | |
 | 905 | Turn the switch off, type /reload and open Lightning Bug. | Nothing from Sundry in the list. | ADR-0194 | |
-| 906 | Carry two kinds of plain food. In Sundry, Bags and gear, turn on Macros that keep up and press 'Make the food macro'. Then press 'Pick up the food macro' and drop it on your action bar. | The chat says that the macro was made. The button on the bar shows the picture of the better food, and the card says for example 'Food: Roasted Quail (12)'. A click eats it. | ADR-0194 | |
+| 906 | Carry two kinds of plain food. In Sundry, Bags, turn on Macros that keep up and press 'Make the food macro'. Then press 'Pick up the food macro' and drop it on your action bar. | The chat says that the macro was made. The button on the bar shows the picture of the better food, and the card says for example 'Food: Roasted Quail (12)'. A click eats it. | ADR-0194 | |
 | 907 | Put the better food in the bank, or eat all of it. | About half a second later the macro and the card show the other food. | ADR-0194 | |
 | 908 | Make the healing potion macro with two kinds of potions in your bags. In a fight with an easy hostile mob, use the last potion of the better kind. Press the macro again when potions are ready. | The second kind is used. After the fight the macro shows the second kind. | ADR-0194 | |
 | 909 | Make the bandage macro and the drink macro. Target a friendly player and use the bandage. | The bandage goes on yourself, not on your target. | ADR-0194 | |
 | 910 | Carry food that gives a buff as well as plain food. | The food macro takes the plain food. | ADR-0194 | |
 | 911 | Open the macro window, add a line to Sundry Food and close the window. Then pick up other food. | The macro keeps your line. The card says 'You changed this macro, so it stays as it is.' | ADR-0194 | |
-| 912 | Save a set named Ride in the character window that changes two pieces. Turn on Riding set, pick Ride, and mount. | After about half a second both pieces change. | ADR-0194 | |
-| 913 | Dismount. | Your own two pieces are back within about a second. Nothing is written in the chat. | ADR-0194 | |
-| 914 | Mount, type /reload, then dismount. | Your own gear comes back. | ADR-0194 | |
-| 915 | Mount, put on another piece by hand in one of the two slots, then dismount. | The piece you put on stays. The other slot gets your own piece back. | ADR-0194 | |
-| 916 | Mount, let an easy mob attack you until you are off the mount, and kill it. | You fight in your riding gear. Your own gear comes back after the fight, and there is no error. | ADR-0194 | |
-| 917 | Mount, then turn Riding set off while you sit on the mount. | Your own gear comes back at once. | ADR-0194 | |
 | 918 | Type /dui sundry and open the page Other players. | Three cards: Invite by whisper, Trade log and Thanks for a buff. All switches are off. | ADR-0194, ADR-0206 | |
 | 919 | **Second player.** Turn on Invite by whisper. Ask a friend to whisper you: inv | The friend gets an invitation to your group, and there is no error. | ADR-0194 | |
 | 920 | **Second player.** Ask the same friend to leave the group, wait ten seconds, and whisper: invite me please | Nothing happens. | ADR-0194 | |
@@ -1024,7 +1018,7 @@ Rows 944 to 1049, 106 rows, in the order of [next-test.md](../next-test.md). Tha
 | --- | --- | --- | --- | --- |
 | 944 | Log in, stand still outside a fight and touch nothing for half a minute. Then click Next, and Done at the end, until the window is closed. | No error and no glowing bug. After some seconds a window opens with a chapter for Sundry. The other three have been on your computer before, so they do not open by themselves. It may also ask about your guides or about fishing. No card has an empty box where a picture is missing. | ADR-0198 | |
 | 1045 | Change nothing yet. Look at your frames, bars, borders, portraits, arrows, Info Bar and cast bar. Open your guide and /lbug. | Everything looks as in the old version, with the colors, places and guide you had picked. Lightning Bug keeps its settings. Only buffs may look new: they wear the border of your small icons, if you had picked one. | ADR-0196, ADR-0204 | |
-| 945 | Type /dui lustre welcome. Click Next to the end. On one card turn the switch on and off. On a card without a switch click Open settings, then close DaylightUI's options again. | First the cover, then five pages with three cards each, and you can read all of it. The switch changes the real setting. The window hides while the options are open and comes back on the same page. | ADR-0198 | |
+| 945 | Type /dui lustre tour. Press Next to the end. Use one switch on a page you come by. | The card goes from page to page beside DaylightUI's options. The switch changes the real setting. | ADR-0221 | |
 | 946 | Walk with the keys while the window is open, then press Escape. Type /reload and wait half a minute. | You can walk. Escape closes the window and the game menu stays shut. Chat names what you have not seen yet, if anything. After the reload the window does not come back. | ADR-0198 | |
 | 947 | Type /dui tandem welcome, /dui sundry welcome and /lbug welcome. Then the same four with news in place of welcome. | Each opens its own part. For news, chat says: There is no news yet. | ADR-0198, ADR-0196 | |
 | 948 | **Fight.** Open /dui lustre welcome, put the mouse on a button and let an easy hostile mob attack you. In a second fight, drag the window by its head as the fight starts. | The window goes as the fight starts, with no message about a blocked action, and comes back after it. It does not stick to the mouse. After the second fight it stays closed and chat says so. | ADR-0198 | |
@@ -1512,6 +1506,23 @@ Rows 1232 to 1240, 9 rows, of 2027-01-01. Nothing of this was seen in the game.
 | 1238 | Use the presets Frozen Crown, Molten Forge and Wild Grove. | Their banners are Crystals, Golden wings and War banner. | ADR-0219 | |
 | 1239 | Turn weather or the festive decorations on, for Nameplates too, with an Info Bar shown. Log in near creatures with nameplates and wait 15 seconds. | No error in Lightning Bug. The nameplates and the other frames have their art. | ADR-0117 | |
 | 1240 | With weather on and set to The weather outside, stand outdoors in real rain for a minute and a half. Then type /dui weather. | Rain runs and drips on your frames. Send me the line from the chat. | ADR-0163 | |
+
+#### The welcome on one page, and the Overview in boxes
+
+Rows 1246 to 1254, 9 rows, of 2027-01-01. Nothing of this was seen in the game. Rows 1241 to 1245 are gone: they tested the welcome that the tour replaced.
+
+| # | Do | You should see | Decision | Result |
+| --- | --- | --- | --- | --- |
+| 1246 | Log in on an account that has none of our AddOns' welcomes yet, or type /dui lustre tour and go on with row 1247. | One small window with the ninja, and nothing else opens. With several new AddOns it lists them, each with a Show me button. | ADR-0221 | |
+| 1247 | Type /dui lustre tour. Press Next to the end. | DaylightUI's options open. A card with the ninja stands beside them and counts 1 of 8 to 8 of 8. Each step shows the page that the card names, and the row it means lights up. | ADR-0221 | |
+| 1248 | On the last card press See 8 more, then Back and Next a few times. | The tour goes on through Lustre's other pages. Nothing of your settings changed by itself. | ADR-0221 | |
+| 1249 | Start the tour four times. End it with End tour, with the X, with Escape, and by closing the options. | It ends at once each time, and one line in chat says how to start it again. After Escape the options stay open. | ADR-0221 | |
+| 1250 | Start the tour. Drag the card somewhere else and press Next. Then make DaylightUI's window large and start the tour again. | The dragged card stays where you put it. Without room beside the options the card lies over their lower right corner. | ADR-0221 | |
+| 1251 | **Fight.** Start the tour and attack an easy hostile mob. Then start it again, and unlock DaylightUI's frames and lock them. | The card goes away and comes back at the same step, or the tour ends if the options closed. No error. | ADR-0221 | |
+| 1252 | Type /dui sundry tour and /dui tandem tour. | Each goes through its own pages. Without a guide AddOn, Guide Tandem says which ones it works with. | ADR-0221 | |
+| 1253 | Type /lbug tour, also with DaylightUI turned off. Press Make a test error on the first card. | The tour runs in Lightning Bug's own window, four steps. The test error comes into the list. | ADR-0221 | |
+| 1254 | Open the Overview page of Lustre, Sundry and Guide Tandem. Click a name, then Start the tour. Make DaylightUI's window narrow, then wide. Type /lbug about as well. | The names stand in boxes, three side by side, and fewer when there is no room. A click opens that page. The tour starts from there. | ADR-0221 | |
+| 1255 | Update Sundry while you are off your mount. Open its Overview page, then look through its pages. | The ninja kneels beside a leather pouch and holds up a red potion. He is no longer the jeweler of Lustre. The page Bags has only Macros that keep up, and nothing says Riding set. | ADR-0222 | |
 
 ## Session 19: Finish
 

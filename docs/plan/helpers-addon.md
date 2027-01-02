@@ -4,6 +4,8 @@ Design, 2026-12-31. Nothing is built yet. It is in the first release ([ADR-0181]
 
 The rule comes from the owner ([ADR-0145](../decisions/ADR-0145-the-helpers-addon-repeats-nothing.md)): helpers that DaylightUI and its plugins do not have, and nothing they do have. The search behind it is [research 38](../research/38-quality-of-life-gaps.md). This plan checks each helper again.
 
+**Riding set was taken out** on 2027-01-01 ([ADR-0222](../decisions/ADR-0222-the-riding-set-leaves-sundry.md)). Its design is in [wardrobe-addon.md](wardrobe-addon.md).
+
 The name is **Sundry**: the owner chose it on 2026-12-31 ([ADR-0183](../decisions/ADR-0183-the-helpers-addon-is-sundry.md)).
 
 How sure we are of something is marked like this:
@@ -13,12 +15,11 @@ How sure we are of something is marked like this:
 
 ## What the player sees
 
-A new plugin in DaylightUI's options, with an Overview page and four pages of settings. It holds eight helpers. **Each one is off at the start.** Each has one card with one switch. A helper that is off does nothing: no events, no frames, no timers.
+A new plugin in DaylightUI's options, with an Overview page and four pages of settings. It holds seven helpers. **Each one is off at the start.** Each has one card with one switch. A helper that is off does nothing: no events, no frames, no timers.
 
 | Helper | What it does |
 | --- | --- |
 | Macros that keep up | A macro for food, drink, healing potion, mana potion and bandage. Each always uses the best one in your bags |
-| Riding set | Puts on a set of gear when you mount, and your own gear when you dismount |
 | Unwanted buffs | Takes off buffs you never want, such as costumes. You choose which |
 | Muted sounds | Turns off single annoying sounds, such as failed spells |
 | Battleground timer | Shows how many seconds are left to enter a battleground, and warns you near the end |
@@ -82,7 +83,6 @@ Searched again in all installed AddOns, except the ones we never open. A text se
 | Helper | What is there | Overlap |
 | --- | --- | --- |
 | Macros | DaylightFishing writes its own fishing macro. Polestar writes a target macro and buys food at merchants. MagesTable conjures and trades | None writes best food or potion macros |
-| Riding set | `DaylightUI/Character/Sets.lua:265` puts a set on by click. Polestar only reminds you of the riding trainer | No set that follows the mount |
 | Unwanted buffs | `DaylightUI_Buffs/Bar.lua:795` and `:1294` take a buff off by right-click | Nothing does it by itself |
 | Muted sounds | `DaylightUI/Sound.lua` mutes the window sounds it replaces. `DaylightUI_Chat/Whisper.lua:74`, Lueur, Spoken Quests and BigWigs mute a few of their own | No chooser. Our list leaves those files out |
 | Battleground timer | `DaylightUI_QoL/Afk.lua:549` reads the queue state only to leave the away screen. `DaylightUI_Skins/Packs/Retail.lua:648` dresses the window. BigWigs has a timer for the dungeon finder only | No battleground timer |
@@ -94,11 +94,11 @@ BigWigs is not part of the DaylightUI family, so invite by whisper stays. When B
 
 ## Settings
 
-The keys live in the module `Sundry`. "Per character" values live in `SundryCharDB`, because set numbers, macros and trades differ for each character. Those rows use `get` and `set` in place of `key`.
+The keys live in the module `Sundry`. "Per character" values live in `SundryCharDB`, because macros and trades differ for each character. Those rows use `get` and `set` in place of `key`.
 
 Each card uses DaylightUI's `switch = "<key>"`, which puts the switch on the card's title and folds the card when it is off (`API.md` 873 to 1012).
 
-### Page "Bags and gear"
+### Page "Bags"
 
 **Card "Macros that keep up"**, switch `macros`, off. Line: "Macros that always use the best food, drink, potion or bandage you carry. Drag them to your action bar."
 
@@ -108,16 +108,6 @@ Each card uses DaylightUI's `switch = "<key>"`, which puts the switch on the car
 | `macrosConjured` | switch | on | "Use conjured food and water first" |
 | | text | | What each macro uses now: "Food: Roasted Quail (12)". "Nothing in your bags" when empty |
 | | text | | "In a fight a macro cannot change. It changes right after." |
-
-**Card "Riding set"**, switch `riding`, off. Line: "Puts on one of your equipment sets when you mount, and your own gear again when you dismount."
-
-| Key | Row | Default | Words |
-| --- | --- | --- | --- |
-| per character `ridingSet` | dropdown | none | "Set to ride in". With no sets: "Make a set in the character window first" |
-| `ridingNotInside` | switch | on | "Not in dungeons and battlegrounds" |
-| | text | | "If you are attacked while you ride, you fight in your riding gear. Gear cannot change in a fight." |
-
-With `DaylightArmory` loaded and its own `autoSave` on, one more line: "Daylight Armory saves the gear you wear when you change your talents. Dismount first."
 
 ### Page "Peace and quiet"
 
@@ -178,7 +168,7 @@ It is a DaylightUI plugin like Guide Tandem. `Core/Plugin.lua` follows `addons/G
 Each helper is one file that registers a small table:
 
 ```lua
-ns.Helper("riding", { Start = function() end, Stop = function() end, Changed = function(key) end })
+ns.Helper("trades", { Start = function() end, Stop = function() end, Changed = function(key) end })
 ```
 
 - `OnEnable` starts each helper whose switch is on. `OnSettingChanged` starts and stops them.
@@ -203,20 +193,6 @@ ns.Helper("riding", { Start = function() end, Stop = function() end, Changed = f
 8. When not: in a fight, and while `MacroFrame` is open. Closing that window saves its old text over ours.
 9. We change a macro only if its name is ours and its body starts with our two-line form. If the player rewrote it, we leave it alone, and the page says "You changed this macro, so it stays as it is".
 10. Nothing left in the bags: the macro stays as it was. Switching the helper off leaves the macros too. They just stop changing.
-
-### Riding set
-
-**Source:** `C_EquipmentSet.UseEquipmentSet(id)`, `GetEquipmentSetIDs`, `GetEquipmentSetInfo`, `C_Item.EquipItemByName(item, slot)`, and the events `PLAYER_MOUNT_DISPLAY_CHANGED` and `EQUIPMENT_SWAP_FINISHED`. Blizzard's own `EquipmentManager_EquipSet` (`EquipmentManager.lua:259`) first asks for locked items and a running cast. We ask the same.
-
-1. Mounted (`IsMounted()` and not `UnitOnTaxi("player")`): wait 0.3 seconds and look again, so a quick dismount does nothing.
-2. Note the gear in slots 1 to 19 with `GetInventoryItemLink`. Save the note per character. So a `/reload` or a logout on the mount does not lose it.
-3. Put the set on. When `EQUIPMENT_SWAP_FINISHED` comes, compare. Keep only the slots that changed.
-4. Dismounted: put those pieces back, each into its slot. Then drop the note. A second "normal" set would be worse: it would bring back old gear after an upgrade.
-5. If the player changed one of those slots while riding, that slot is left alone.
-6. In a fight: wait for `PLAYER_REGEN_ENABLED`, then do what fits the state at that moment.
-7. A piece is gone or the bags are full: one line in the chat, and the note is dropped.
-
-We never call `C_EquipmentSet.GetItemLocations`. DaylightUI notes that it crashed the client (`Sets.lua`, near line 108).
 
 ### Unwanted buffs
 
@@ -403,9 +379,9 @@ This changes nothing in the first set. It decides whether a ninth helper is wort
 ## Risks
 
 - **Taint.** Taint is the mark the game puts on everything an AddOn has touched. Tainted code may not do protected things. We hook nothing, write nothing on Blizzard's frames and change no game settings. The only writes into shared state are the macros and the sound mutes.
-- **A fight.** Macros, gear and buffs wait for its end. The timer, the trade log, the invite and the picture do not need to.
+- **A fight.** Macros and buffs wait for its end. The timer, the trade log, the invite and the picture do not need to.
 - **Secrets.** Whisper text, names and buffs can be secret. Each is asked first. The stubs in the tests can make values secret, so there is a spec for each.
-- **Lost gear or macros.** The riding set never deletes or sells anything. Macros are made only by a click and changed only if they are ours.
+- **Lost macros.** Macros are made only by a click and changed only if they are ours.
 - **Other players' names.** The trade log holds names, only in the saved file of that character. No name appears in reports, tests or pictures of the store page.
 - **Cost.** Off means nothing runs. The bag scan is the biggest work: once per burst, at most 200 places, item answers kept by item number. The aim is under one millisecond.
 - **Calls that are not in the documents.** Each one is asked with `type(f) == "function"` at the start. If it is missing, the card stays closed with "The game does not offer this".
@@ -417,11 +393,11 @@ This changes nothing in the first set. It decides whether a ninth helper is wort
 
 | File | What it is |
 | --- | --- |
-| `addons/Sundry/Sundry.toc` | As in `GuideTandem.toc`: Interface 16001, `Sundry (DaylightUI Plugin)`, category and group, `Dependencies: DaylightUI`, `OptionalDeps: BigWigs, DaylightArmory`, `SavedVariablesPerCharacter: SundryCharDB`, the version block for release-please |
+| `addons/Sundry/Sundry.toc` | As in `GuideTandem.toc`: Interface 16001, `Sundry (DaylightUI Plugin)`, category and group, `Dependencies: DaylightUI`, `OptionalDeps: BigWigs`, `SavedVariablesPerCharacter: SundryCharDB`, the version block for release-please |
 | `addons/Sundry/CLAUDE.md`, `README.md`, `LICENSE`, `CHANGELOG.md` | Rules for agents, text for players, All Rights Reserved, an empty change log |
 | `Core/Version.lua`, `Core/Plugin.lua`, `Core/Helpers.lua` | The version, the plugin, the register that starts and stops helpers |
 | `Overview.lua`, `Media/mascot.png`, `Media/icon.png` | Made by scripts |
-| `Macros.lua`, `Riding.lua`, `Buffs.lua`, `Sounds.lua`, `SoundList.lua`, `Queue.lua`, `Invite.lua`, `Trades.lua`, `LevelPicture.lua` | One helper each |
+| `Macros.lua`, `Buffs.lua`, `Sounds.lua`, `SoundList.lua`, `Queue.lua`, `Invite.lua`, `Trades.lua`, `LevelPicture.lua` | One helper each |
 | `Page.lua` | The options. Last in the `.toc` |
 | `tools/sundry-art/` | The icon's source and a `README.md` with the sources of the art and the sound numbers |
 | `tests/Sundry/` | `boot.lua` and the specs below |
@@ -441,7 +417,7 @@ These also belong to others. Take them in one go at the start, and only add.
 | `release-please-config.json`, `.release-please-manifest.json` | The package, at `0.0.0` |
 | `.luacheckrc` | `SundryCharDB` and the game calls it lacks |
 | `types/forever.lua` | Types for the calls that are not in the documents, if the check asks |
-| `tests/stubs/wow.lua` | Macros, sets, trades, sounds, queue, screenshot |
+| `tests/stubs/wow.lua` | Macros, trades, sounds, queue, screenshot |
 | `addons/!LightningBug/Report.lua`, `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/feature.yml` | The name in the list. `Report.lua` and `bug.yml` must match |
 | `.github/pull_request_template.md` | The name, where the others stand |
 | `README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `package.json` | Tables, map, scopes, description |
@@ -451,7 +427,7 @@ These also belong to others. Take them in one go at the start, and only add.
 | `docs/decisions/` | One ADR for the AddOn: its name, its first set, what was left out |
 | `docs/plan/PLAN.md`, `docs/WORKLOG.md`, `docs/next-test.md`, `docs/agents/in-game-test-run.md` | The plan, the log and the test rows |
 
-**The Overview page** has four features, one for each page of settings. Headline: "Small things that should just work". The mascot needs a new pose: he unpacks a small leather bag full of odd, useful things. It is made the same way as the others, and he has blue eyes. The pose is the owner's to look at, so a first draft can use an existing pose until then.
+**The Overview page** has four features, one for each page of settings. Headline: "Small things that should just work". The mascot needs a new pose: he unpacks a small leather bag full of odd, useful things. It is made the same way as the others, and he has blue eyes.
 
 **The icon:** a small leather pouch with a cord, one clear shape, in the gradient of the other icons.
 
@@ -465,13 +441,12 @@ These also belong to others. Take them in one go at the start, and only add.
 4. The probes, all in one visit to the game. Steps 1 to 3 do not wait for them.
 5. Trade log and invite by whisper.
 6. Macros that keep up.
-7. Riding set.
-8. Battleground timer.
-9. Muted sounds with its list. Unwanted buffs. Both only if the probes say yes.
-10. Icon, mascot, Overview, store text, ADR, test rows.
-11. The `taint-auditor` and `lua-reviewer` agents look at it. Then the owner plays with it.
+7. Battleground timer.
+8. Muted sounds with its list. Unwanted buffs. Both only if the probes say yes.
+9. Icon, mascot, Overview, store text, ADR, test rows.
+10. The `taint-auditor` and `lua-reviewer` agents look at it. Then the owner plays with it.
 
-If time gets short, the order of worth is: macros, riding set, trade log, battleground timer, invite, sounds, buffs, picture. Each step leaves an AddOn that can be released.
+If time gets short, the order of worth is: macros, trade log, battleground timer, invite, sounds, buffs, picture. Each step leaves an AddOn that can be released.
 
 ## Specs
 
@@ -481,7 +456,6 @@ If time gets short, the order of worth is: macros, riding set, trade log, battle
 | `helpers_spec` | Start and stop, one failing helper does not stop the others, the error reaches the handler |
 | `page_spec` | Every row has a default and passes DaylightUI's checks. Missing calls close the card |
 | `macros_spec` | Picks the best by level. Conjured first. Writes nothing in a fight, nothing when equal, nothing while the macro window is open, nothing into a macro that is not ours. Made only by a click. All 30 places full gives a message |
-| `riding_spec` | Set on, same pieces back. Fight, taxi, dungeon, `/reload`, full bags, a slot the player changed, a deleted set |
 | `buffs_spec` | Only chosen buffs, only outside a fight, no endless loop, secrets do nothing |
 | `sounds_spec` | Mutes at login, unmutes only its own, no file of the other AddOns in the list |
 | `queue_spec` | With and without the expiration call, after a `/reload`, two queues at once, the warning once |
@@ -499,21 +473,17 @@ Numbers are given when they go into `docs/next-test.md`. Use easy hostile mobs f
 3. Sell or eat the better one. The icon changes to the other.
 4. Hit an easy mob and use up a potion in the fight. No error. After the fight the macro shows the next potion.
 5. Change the text of the macro yourself. It stays as you wrote it.
-6. Make a set for riding and pick it. Mount up: it goes on. Dismount: your own gear is back, every piece.
-7. Mount up, `/reload`, dismount. Your gear is back.
-8. Ride into an easy mob until you are off the mount. Fight in the riding gear. After the fight your gear is back.
-9. Ride a flight path. Nothing changes.
-10. Add a buff to "Unwanted buffs" and get it again. It goes. Get it in a fight with an easy mob: it goes after the fight.
-11. Turn on "Muted sounds" and fail a spell. Silence. Turn it off: the sound is back. DaylightUI's own sounds are as before.
-12. Join a battleground queue. When it is ready, the seconds run down and the warning comes. Put the game in the background once.
-13. Ask a friend to whisper "inv". They are invited. "invite me please" does nothing.
-14. Trade one item and some gold. It is in the list. Cancel a trade: it is not.
-15. Gain a level. The picture is in the Screenshots folder with DaylightUI's animation on it.
-16. Turn everything off and `/reload`. Lightning Bug has nothing from Sundry.
+6. Add a buff to "Unwanted buffs" and get it again. It goes. Get it in a fight with an easy mob: it goes after the fight.
+7. Turn on "Muted sounds" and fail a spell. Silence. Turn it off: the sound is back. DaylightUI's own sounds are as before.
+8. Join a battleground queue. When it is ready, the seconds run down and the warning comes. Put the game in the background once.
+9. Ask a friend to whisper "inv". They are invited. "invite me please" does nothing.
+10. Trade one item and some gold. It is in the list. Cancel a trade: it is not.
+11. Gain a level. The picture is in the Screenshots folder with DaylightUI's animation on it.
+12. Turn everything off and `/reload`. Lightning Bug has nothing from Sundry.
 
 ## What the owner decides
 
 1. **The name.** Decided: Sundry. Before it is reserved, look for it on CurseForge and Wago.
-2. **The mascot's pose** for the Overview page. Recommended: he unpacks a small leather bag.
+2. **The mascot's pose** for the Overview page. Made on 2027-01-01: he unpacks a small leather bag.
 
 Everything else above is decided here, and can change after the test.

@@ -17,8 +17,12 @@ A running record of where the work stands, newest first, so a paused session (hu
 - **Fixed after a review:** the round spell icon goes by the end it stands at, not by the deeper one. No drop hangs over a whole Info Bar. The Presets example loads Lustre Circles when a look needs it.
 - **Read again by two agents:** six findings, all fixed. The worst: the picture for Slash of Combat Text had gone with the old banners. A test now names every picture that Combat Text borrows from them.
 - **Fixed: an error at login, "Can't measure restricted regions".** The check for an Info Bar below a frame asked where a nameplate's health bar is, and the game refuses that for everything on a nameplate. The error also stopped the weather or the decorations until the next /reload. `FrameArt.Rect` now asks `IsAnchoringRestricted` first, and nameplates are left out of that check. A refusal that still comes is reported, and no longer stops anything. The owner saw no rain on the frames in real rain; that error is the likely cause, not proven: what `/dui weather` says in rain is still unknown.
-- New test rows: 1209 to 1240.
-- Next: the owner tests rows 1209 to 1240, then 1142 to 1208.
+- **Built: a tour through the real settings pages in place of the welcome's pages** ([ADR-0221](decisions/ADR-0221-a-tour-instead-of-welcome-pages.md)). One small window asks first. A card beside the options then goes from page to page, and can be left at any point. Lightning Bug has its tour in its own window. The Overview page starts it. No screenshot goes into an AddOn any more. The one-page welcome of ADR-0220, built the same day, is gone. Sheets: `bun scripts/welcome-sheet.ts`.
+- **The tour was read again by another agent:** seven findings, all fixed, each of the code faults with a test. The worst: something the player opened by hand threw away what was still due in that login, such as the window for a second new AddOn.
+- **Taken out of Sundry: the riding set** ([ADR-0222](decisions/ADR-0222-the-riding-set-leaves-sundry.md)). The owner wants it in a later AddOn for the wardrobe; its design is in [wardrobe-addon.md](plan/wardrobe-addon.md). The page is now called Bags. Rows 912 to 917 are gone.
+- **Sundry has a mascot of its own:** he unpacks a leather pouch. One of three results; the owner approved it.
+- New test rows: 1209 to 1240 and 1246 to 1255.
+- Next: the owner tests rows 1246 to 1255 and 1209 to 1240, then 1142 to 1208, and takes the screenshots for the store pages, from the [shot list](plan/welcome-and-overlaps.md#shot-list).
 
 ### Session 11: a banner for achievements, a true example on Presets
 
