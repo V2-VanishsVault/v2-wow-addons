@@ -116,10 +116,11 @@ describe("the window in DaylightUI's look", function()
     it("makes every button with API.Button, Copy the main one and the dangerous ones red", function()
         local session, ns, dui = open(true)
         -- Fix, Session / all, Clear all, Keep locals, Ignore, Pin, Report, Copy and About, and the three of the
-        -- Overview: Welcome, What's new and Overlaps.
+        -- Overview: Start the tour (the main one there), What's new and Overlaps.
         assert.are.equal(12, dui.calls.Button)
-        assert.are.equal(1, dui.calls.MainButton)
+        assert.are.equal(2, dui.calls.MainButton)
         assert.is_true(dui.buttons.Copy.main)
+        assert.is_true(dui.buttons["Start the tour"].main)
         local point, _, _, x, y = dui.buttons.Copy:GetPoint(1)
         assert.are.equal("BOTTOMLEFT", point)
         assert.are.equal(980 - 12, x + dui.buttons.Copy:GetWidth()) -- it ends at the right edge

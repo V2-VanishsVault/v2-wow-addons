@@ -250,8 +250,8 @@ function handlers.replace()
     end
 end
 
--- /lbug welcome, news and overlaps: the window that our AddOns share (ADR-0198).
-for _, what in ipairs({ "welcome", "news", "overlaps" }) do
+-- /lbug tour (welcome does the same), news and overlaps: the window that our AddOns share (ADR-0198).
+for _, what in ipairs({ "tour", "welcome", "news", "overlaps" }) do
     handlers[what] = function()
         local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
         if not (lib and lib.Open(addonName, what)) then
@@ -317,7 +317,7 @@ function handlers.help()
     say("/lbug about: what Lightning Bug does.")
     say("/lbug perf off|window|always: when to record what AddOns cost. Window: while the page is open.")
     say("/lbug replace: when BugGrabber blocks Lightning Bug, turn it and BugSack off for every character.")
-    say("/lbug welcome, news or overlaps: what it can do, what is new, and other AddOns that do the same.")
+    say("/lbug tour, news or overlaps: a short tour, what is new, and other AddOns that do the same.")
     say("/lbug button always|errors|never, /lbug sound buzz|game|none, /lbug sound test: hear it now.")
     say("/lbug minimap show|hide|lock|unlock|reset: the minimap button.")
     local names = {}

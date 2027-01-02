@@ -79,6 +79,23 @@ describe("Lightning Bug's Overview", function()
         assert.is_true(overview:GetScale() < 0.6)
     end)
 
+    it("is laid out again when the window gets another width", function()
+        local session = Harness.new()
+        session:boot({ ADDON })
+        local ns, widths = session.ns[ADDON], {}
+        ns.Overview.Make = function()
+            return function(width)
+                widths[#widths + 1] = width
+                return 263
+            end
+        end
+        ns.Window.Show(true)
+        local first = widths[#widths]
+        session.env.LightningBugDB.window = { w = 790 } -- what the corner saves when the player lets go
+        ns.Window.Layout()
+        assert.is_true(widths[#widths] < first)
+    end)
+
     it("still takes a new error while it shows", function()
         local session, ns = open(false)
         ns.Window.ShowOverview(true)

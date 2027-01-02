@@ -166,7 +166,7 @@ function offer.Cover()
     local words = "Lightning Bug catches no errors yet, because another AddOn does that work now."
     if Replace.CanFix() then
         words = "Lightning Bug catches no errors yet, because BugGrabber does that work now. "
-            .. "The page about overlaps asks which one you want: /lbug overlaps."
+            .. "To choose which one you want, type /lbug overlaps."
     end
     return words
 end
@@ -178,6 +178,16 @@ function offer.Act(name)
         ns.Window.Show()
         return ns.Window.IsShown()
     end
+end
+
+--- A tour goes through the pages of our own window.
+function offer.Open(page)
+    ns.Window.Open(page)
+    return ns.Window.IsShown()
+end
+
+function offer.Stage()
+    return ns.Window.IsShown() and ns.Window.Frame() or nil
 end
 
 --- While our own window is open after that button, the welcome stays away: it would lie over it.

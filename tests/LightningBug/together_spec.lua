@@ -45,18 +45,21 @@ local function login(opts)
     return game
 end
 
--- Steps through to the end. Returns the AddOns in the order they were named, and how many pages there were.
+-- The AddOns that the start window lists, in order. Then the player wants none of them, and nothing else may follow.
 local function through(game)
-    local names, pages = {}, 0
-    while game.view.up() do
-        pages = pages + 1
-        assert.is_true(pages < 40, "the window has no end")
-        if names[#names] ~= game.view.name() then
-            names[#names + 1] = game.view.name()
+    local names = {}
+    if game.view.name() == "Welcome" then
+        for _, pick in ipairs(game.lib.parts.offers) do
+            if pick:IsVisible() then
+                names[#names + 1] = pick.title:GetText()
+            end
         end
-        game.view.press(game.view.button("Next") and "Next" or "Done")
+    else
+        names[1] = game.view.name()
     end
-    return names, pages
+    game.view.press("Not now")
+    assert.is_false(game.view.up())
+    return names
 end
 
 local function before() -- saved by the version before there was a welcome
@@ -87,17 +90,34 @@ local function before() -- saved by the version before there was a welcome
 end
 
 describe("All our AddOns at one login", function()
-    it("show a new player one window, in order, and one line in chat", function()
+    it("show a new player one window with all of them, and say in chat how to start a tour later", function()
         local game = login()
-        assert.equals("Lustre", game.view.name())
+        assert.equals("3 new AddOns", game.view.title())
         assert.equals(1, #game.session:chat())
-        local names = through(game)
-        assert.are.same({ "Lustre", "Sundry", "Lightning Bug" }, names) -- no guide runs: Guide Tandem waits
-        assert.equals(1, #game.session:chat())
+        -- No guide runs: Guide Tandem waits.
+        assert.are.same({ "Lustre", "Sundry", "Lightning Bug" }, through(game))
+        assert.equals(2, #game.session:chat())
         assert.is_true(game.env.LustreWelcomeDB.welcomed)
         assert.is_true(game.env.SundryWelcomeDB.welcomed)
         assert.is_false(game.env.GuideTandemWelcomeDB.welcomed)
         assert.is_true(game.env.LightningBugDB.welcome.welcomed)
+    end)
+
+    it("go from one tour to the next, each in its own window", function()
+        local game = login()
+        for left = 3, 1, -1 do
+            local pick = left > 1 and game.lib.parts.offers[1].button or game.view.button("Show me around")
+            pick:Click("LeftButton")
+            Checks.walk(game.view)
+            assert.is_nil(game.view.card())
+            game.dui.fake.optionsShown = false
+            game.ns[BUG].Window.Hide()
+            game.events.seconds(8)
+        end
+        assert.is_false(game.view.up())
+        assert.equals(0, game.events.tickers())
+        assert.is_true(game.env.LightningBugDB.welcome.welcomed)
+        assert.are.same({}, game.session:errors())
     end)
 
     it("each show alone, also Lightning Bug without DaylightUI", function()

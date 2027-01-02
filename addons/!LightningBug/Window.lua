@@ -59,12 +59,11 @@ local PLAIN_PROBLEMS = 20
 local OVERVIEW_TEXTS = {
     headline = { "xl", "TITLE" },
     line = { "base", "LABEL" },
-    title = { "lg", "VALUE" },
-    text = { "base", "TEXT" },
+    title = { "base", "VALUE" },
     needs = { "sm", "LABEL" },
 }
 -- The buttons on the Overview: { what, label }.
-local WELCOME = { { "welcome", "Welcome" }, { "news", "What's new" }, { "overlaps", "Overlaps" } }
+local WELCOME = { { "news", "What's new" }, { "overlaps", "Overlaps" } }
 local BROKEN = "This page broke. The others still work. The error is in the list."
 
 -- The pages, in the order of their tabs: { key, title, the module that makes it }.
@@ -78,7 +77,7 @@ local frame, kit -- the window and the look of its own parts
 local main -- holds the tabs and the pages: hidden while the Overview shows
 local closeButton, grip, head
 local waiter -- our own frame for the one OnUpdate: on `frame` it would take away what DaylightUI hooks there
-local overview, overviewButton, drawOverview
+local overview, overviewButton, drawOverview, fitOverview
 local tabs = {} -- by page key
 local pages = {} -- by page key: { host, view, kit } or { host, broken = true }
 local current = "bugs"
@@ -523,6 +522,9 @@ function Window.Layout()
     laying = true
     local ok = Capture.Try("the window's layout", layout)
     laying = false
+    if overview and overview:IsShown() then
+        Capture.Try("the Overview's layout", fitOverview)
+    end
     return ok
 end
 
@@ -776,9 +778,28 @@ local function buildOverview()
     overview:SetPoint("TOPLEFT", frame, "TOPLEFT", 2 * PAD, -(kit.styled and STYLED_TOP or PLAIN_TOP) - 2)
     overview:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2 * PAD, PAD)
     overview:Hide()
-    drawOverview = ns.Overview.Make(overview, function(parent, kind)
+    -- The window that our AddOns share (ADR-0198). It loads after this file.
+    local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
+    lib = lib and lib.offers[addonName] and lib or nil
+    local look = {
+        Open = function(feature)
+            Window.Open(feature.page)
+        end,
+    }
+    function look.Text(parent, kind)
         return kit.Text(parent, unpack(OVERVIEW_TEXTS[kind]))
-    end)
+    end
+    function look.Button(parent, words)
+        local button = lib
+            and kit.Button(parent, words, function()
+                lib.Open(addonName, "tour")
+            end, "main")
+        if button then
+            kit.SetLabel(button, words)
+        end
+        return button
+    end
+    drawOverview = ns.Overview.Make(overview, look, 3)
     overviewButton = kit.Button(frame, "About", function()
         Window.ShowOverview(not overview:IsShown())
         if main:IsShown() then
@@ -789,10 +810,8 @@ local function buildOverview()
         end
     end)
     overviewButton:SetPoint("RIGHT", closeButton, "LEFT", -8, 0)
-    -- The window that our AddOns share (ADR-0198). It loads after this file.
-    local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
     local last
-    for _, entry in ipairs(lib and lib.offers[addonName] and WELCOME or {}) do
+    for _, entry in ipairs(lib and WELCOME or {}) do
         local button = kit.Button(overview, entry[2], function()
             lib.Open(addonName, entry[1])
         end)
@@ -808,7 +827,7 @@ local function buildOverview()
 end
 
 -- Lays the Overview out. With very large texts it shrinks, so that its last line stays inside the window.
-local function fitOverview()
+function fitOverview()
     local width, height = frame:GetSize()
     height = height - overview.room
     local high = drawOverview(width - 4 * PAD)
@@ -827,9 +846,6 @@ local function onStyleChanged()
     if shown then -- else painted on the next open
         Window.Repaint()
         Window.Layout() -- the texts may need more room, or less
-        if overview and overview:IsShown() then
-            fitOverview()
-        end
     end
 end
 

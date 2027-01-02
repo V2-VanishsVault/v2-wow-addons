@@ -59,14 +59,10 @@ describe("Lightning Bug's welcome", function()
             assert.equals("Lightning Bug", game.view.name())
             assert.equals("Welcome", game.view.title())
             if dui then
-                assert.equals(1, #game.dui.skins)
+                assert.equals(2, #game.dui.skins) -- the window and the card
             end
-            game.view.press("Next")
-            assert.is_true(#game.view.cards() > 0)
-            while game.view.button("Next") do
-                game.view.press("Next")
-            end
-            game.view.press("Done")
+            game.view.press("Show me around")
+            assert.equals(#game.ns.WelcomeWords.stops, #Checks.walk(game.view))
             assert.is_true(game.db().welcome.welcomed)
             assert.equals(0, game.ns.Capture.internalErrors, game.ns.Capture.lastFault)
         end
@@ -110,34 +106,57 @@ describe("Lightning Bug's welcome", function()
         end
     end)
 
-    it("makes room for the window that its button opens, and comes back after it", function()
+    it("has its tour in its own window, page by page, and ends with that window", function()
         local game = start()
-        game.view.press("Next")
-        game.view.press("Open")
-        assert.is_true(game.ns.Window.IsShown())
-        assert.is_false(game.view.up())
-        game.events.seconds(5)
-        assert.is_false(game.view.up())
-        game.ns.Window.Hide()
-        game.events.seconds(5)
-        assert.equals("When something breaks", game.view.title())
-        game.session.world.timerErrors = true -- the test error comes in a timer
-        game.view.press("Try it") -- opens nothing, so the welcome stays
-        assert.is_true(game.view.up())
+        game.view.press("Show me around")
+        local Window = game.ns.Window
+        for i, stop in ipairs(game.ns.WelcomeWords.stops) do
+            assert.equals(stop.title, game.view.card().title)
+            assert.is_true(Window.IsShown())
+            local host = select(2, Window.Page(stop.page))
+            assert.is_true(host:IsVisible(), stop.page)
+            if i == 1 then
+                game.session.world.timerErrors = true -- the test error comes in a timer
+                game.view.press(stop.button.label)
+                assert.is_not_nil(game.view.card())
+            end
+            if i < #game.ns.WelcomeWords.stops then
+                game.view.press("Next")
+            end
+        end
+        Window.Hide()
+        game.events.seconds(1)
+        assert.is_nil(game.view.card())
+        assert.equals(0, game.events.tickers())
         assert.equals(0, game.ns.Capture.internalErrors, game.ns.Capture.lastFault)
     end)
 
-    it("opens with /lbug welcome, and from the window's Overview", function()
+    it("starts its tour with /lbug tour and from the window's About page, and the page gives way", function()
         local game = start()
         game.view.close()
-        game.slash("welcome")
-        assert.equals("Welcome", game.view.title())
-        game.view.close()
+        game.slash("tour")
+        assert.equals(1, game.chat("type /lbug tour"))
+        assert.equals("Lightning Bug, a tour", game.view.card().name)
+        game.view.press("End tour")
+        game.slash("about")
+        local overview, _, main = game.ns.Window.OverviewParts()
+        local found
+        for _, child in ipairs(game.session.world.frames) do
+            if child:GetObjectType() == "Button" and child:GetParent() == overview then
+                local label = child.text or child
+                found = label:GetText() == "Start the tour" and child or found
+            end
+        end
+        game.session:script(found, "OnClick", "LeftButton")
+        assert.is_not_nil(game.view.card())
+        assert.is_false(overview:IsShown())
+        assert.is_true(main:IsShown())
+        game.view.press("End tour")
         game.slash("overlaps")
-        assert.equals("Overlaps with other AddOns", game.view.title())
+        assert.equals(0, game.ns.Capture.internalErrors, game.ns.Capture.lastFault)
     end)
 
-    it("says on the cover that it catches nothing yet while BugGrabber has the place", function()
+    it("says in the start window that it catches nothing yet while BugGrabber has the place", function()
         local game = start({ blocker = true })
         assert.is_not_nil(string.find(game.lib.parts.cover:GetText(), "BugGrabber does that work now", 1, true))
     end)
