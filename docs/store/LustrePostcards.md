@@ -4,7 +4,7 @@
 
 ![Our ninja mascot presents Lustre Postcards](../../tools/overview/art/mascot-pathfinder.webp)
 
-**A painting for the places you fly to.** 54 painted places for the flight window and the postcard of Lustre.
+**A painting for the places you fly to.** 58 painted places for the flight window and the postcard of Lustre.
 
 ## See where you fly
 
@@ -16,7 +16,7 @@ The picture of the place opens with its name, and shrinks away.
 
 ## Painted for these windows
 
-AI-made from our own words. They show what a place is known for, not how it looks in the game. A place without a picture shows a landscape.
+AI-made from our own descriptions of the places. They are not pictures from the game, and details can differ from it.
 
 ## What you need
 

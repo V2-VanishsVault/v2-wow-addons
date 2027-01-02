@@ -36,7 +36,7 @@ describe("Lustre Postcards", function()
     it("is taken whole by Lustre, each place once, with a picture of the right form", function()
         local ns, seen = start()
         local designs = Postcards.files().designs
-        assert.equals(54, #designs)
+        assert.equals(58, #designs)
         assert.is_true(ns.Packs.Load("postcards"))
         assert.same({}, seen)
         local have = {}

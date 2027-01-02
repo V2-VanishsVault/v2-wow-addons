@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Lustre Postcards (DaylightUI Plugin)
-## Notes: Painted pictures of 54 flight points for the Flights part of Lustre. Lustre loads it when you fly.
+## Notes: Painted pictures of 58 flight points for the Flights part of Lustre. Lustre loads it when you fly.
 ## Author: DreamScape Visionery, LLC
 ## Category: DaylightUI Plugins
 ## Group: Lustre

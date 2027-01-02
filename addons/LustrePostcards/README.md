@@ -1,6 +1,6 @@
 # Lustre Postcards
 
-Painted pictures of 54 flight points for Lustre, the plugin for DaylightUI. They glide past in Lustre's flight window and open as a postcard when you land.
+Painted pictures of 58 flight points for Lustre, the plugin for DaylightUI. They glide past in Lustre's flight window and open as a postcard when you land.
 
 Status: early development (0.x). Nobody has tried it in the game yet.
 
@@ -21,9 +21,9 @@ This AddOn has no settings and no window of its own. Lustre loads it when you fl
 
 ## The places
 
-Every flight point of the Alliance and the Horde that we have a picture for. Rogmar, Farholde, Summit and Foothills have none yet and show a landscape. Where both sides have a flight point in the same town, they share its picture.
+58 towns and camps with a flight point of the Alliance or the Horde. Where both sides have one in the same town, they share its picture. Any other flight point, such as the one in Alterac Valley, shows a landscape.
 
-The pictures are AI-made from our own words, then cut, lit and softened at their sides by our script. They show what a place is known for. They are not pictures from the game, and a place can look different there.
+The pictures are AI-made from our own descriptions of the places, then cut, lit and softened at their sides by our script. They are not pictures from the game, and details can differ from it.
 
 ## License
 

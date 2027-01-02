@@ -553,7 +553,7 @@
     "game": false,
     "page": false,
     "headline": "A painting for the places you fly to.",
-    "line": "54 painted places for the flight window and the postcard of Lustre.",
+    "line": "58 painted places for the flight window and the postcard of Lustre.",
     "needs": "Needs DaylightUI and Lustre.",
     "mascot": "mascot-pathfinder",
     "features": [
@@ -569,7 +569,7 @@
       },
       {
         "title": "Painted for these windows",
-        "text": "AI-made from our own words. They show what a place is known for, not how it looks in the game. A place without a picture shows a landscape.",
+        "text": "AI-made from our own descriptions of the places. They are not pictures from the game, and details can differ from it.",
         "picture": "postcards-places"
       }
     ]

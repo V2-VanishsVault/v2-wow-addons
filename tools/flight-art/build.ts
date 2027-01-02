@@ -88,10 +88,8 @@ export const PLACES: readonly string[] = readdirSync(SOURCE)
 export const NIGHT: readonly string[] = ["undercity", "darkshire"];
 /** Too dark to read in a small window: how much their shadows are lifted. */
 const LIFT: Record<string, number> = {
-  undercity: 1.5,
-  bloodvenom: 1.1,
-  brackenwall: 0.9,
-  "morgans-vigil": 1.3,
+  undercity: 0.6,
+  sepulcher: 1.1,
 };
 
 const HAZE = [214, 218, 220] as const;

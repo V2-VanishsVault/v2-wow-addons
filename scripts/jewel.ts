@@ -217,7 +217,7 @@ function picture(subject: Subject): Float64Array {
 }
 
 /** The picture on the card: where its left edge and its top are in the file, and how many of its pixels are one of ours. */
-const CARD = { art: "aerie-peak.blp", left: 318, top: 82, step: 1.28 };
+const CARD = { art: "aerie-peak.blp", left: 278, top: 22, step: 1.55 };
 /** Half of the card's sides, the radius of its corners, its edge, and how far it is turned. */
 const [WIDE, TALL, ROUND, EDGE, TURN] = [146, 112, 16, 15, (-8 * Math.PI) / 180];
 
