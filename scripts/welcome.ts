@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * The window for the welcome, the news and the overlaps (ADR-0198): one Lua file for four AddOns, their words, and the
- * pictures of the welcome.
+ * The window for the start of a tour, the news and the overlaps (ADR-0198), and the tour's card (ADR-0221): one Lua file
+ * for four AddOns, and their words. Also the pictures of the store pages.
  *
  *   bun scripts/welcome.ts build             write each AddOn's Welcome/Window.lua, Words.lua and, for DaylightUI's
  *                                            plugins, Kit.lua. Raises the window's number when its text has changed
@@ -11,40 +11,50 @@
  *   bun scripts/welcome.ts cut [picture...]  cut the pictures of tools/overview/pictures.json out of the owner's
  *                                            screenshots in tools/overview/raw/, which are never committed
  *
- * The words are in tools/overview/overview.json ("welcome") and tools/overview/news.json. The generated words name only
- * pictures that exist, so the game never looks for one that is not there.
+ * The words are in tools/overview/overview.json ("welcome") and tools/overview/news.json. No
+ * screenshot is in an AddOn.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ADDONS, findAddOn } from "./addons.ts";
-import { decodeBlp, encodeBlp } from "./blp.ts";
-import { luaString } from "./overview.ts";
+import { luaString, build as writeOverviews } from "./overview.ts";
 import { decodePng, packPng } from "./png.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 const TOOLS = join(ROOT, "tools", "overview");
-/** The picture in the AddOn, twice as large as the window shows it. */
+/** The AddOns that take DaylightUI's look from Welcome/Kit.lua. Lightning Bug has its own. */
+const WITH_KIT = ["Lustre", "GuideTandem", "Sundry"];
+/** The narrowest picture, and the widest: a store page shows it about 900 pixels wide. */
 const WIDTH = 512;
-const HEIGHT = 256;
+const WIDEST = 1024;
+const MOST_BYTES = 1.5 * 1024 * 1024;
 /** What makes a name unreadable: blocks of the cut picture with one color each. */
 const BLOCK = 24;
-const MIB = 1024 * 1024;
+/** The most stops of a tour before the card asks whether to see more. */
+const SHORT = 8;
 
 type Switch = { key: string; on: unknown; off: unknown };
 export type Feature = {
   id: string;
   title: string;
   text: string;
-  picture?: string;
+  /** One sentence in the card of the tour: what the player can do on the page beside it. */
+  try?: string;
   page?: string;
+  /** The row to go to and to light up, when it is not that of the switch. */
+  key?: string;
   switch?: Switch;
   /** A button of the AddOn's own instead of "Open settings". */
   button?: { act: string; label: string };
   note?: string;
+  /** True for a stop of the short tour. The card offers the others after it. */
+  best?: boolean;
 };
-export type Welcome = { cover: string; pages: { title: string; features: Feature[] }[] };
-export type NewsFeature = Omit<Feature, "id" | "picture"> & { kind: "new" | "changed" };
+export type Welcome = { cover: string; stops: Feature[] };
+export type NewsFeature = Omit<Feature, "id" | "try" | "key" | "best"> & {
+  kind: "new" | "changed";
+};
 export type Release = {
   /** Only goes up, and decides what was seen. Left out with `quiet`. */
   number?: number;
@@ -64,16 +74,14 @@ export type Picture = {
   /** Somebody looked at the finished picture and found no name. `cut` sets it to false. */
   looked: boolean;
   png?: string;
-  blp?: string;
 };
-export type Entry = { addon: string; title: string; headline: string; welcome: Welcome };
-
-/** The AddOns with the window. kit: it takes DaylightUI's look from Welcome/Kit.lua; Lightning Bug has its own. */
-const PLACES: Record<string, { kit: boolean; pictures: number; bytes: number }> = {
-  Lustre: { kit: true, pictures: 15, bytes: 1.1 * MIB },
-  GuideTandem: { kit: true, pictures: 4, bytes: 0.3 * MIB },
-  Sundry: { kit: true, pictures: 5, bytes: 0.4 * MIB },
-  "!LightningBug": { kit: false, pictures: 3, bytes: 0.25 * MIB },
+export type Entry = {
+  addon: string;
+  title: string;
+  headline: string;
+  /** Those of the store page (scripts/overview.ts). */
+  features?: { picture: string }[];
+  welcome: Welcome;
 };
 
 const json = <T>(name: string): T => JSON.parse(readFileSync(join(TOOLS, name), "utf8")) as T;
@@ -85,6 +93,8 @@ export const ENTRIES: readonly Entry[] = json<(Entry & { welcome?: Welcome })[]>
 ).filter((o) => o.welcome !== undefined);
 export const NEWS = json<Record<string, Release[]>>("news.json");
 export const PICTURES = json<Record<string, Picture>>("pictures.json");
+
+const pngOf = (name: string): string => join(TOOLS, "pictures", `${name}.png`);
 
 export type Pin = { number: number; sha256: string };
 const PIN = join(TOOLS, "welcome-version.json");
@@ -123,14 +133,7 @@ function luaValue(value: unknown): string {
   throw new Error(`no value for Lua: ${JSON.stringify(value)}`);
 }
 
-const blpOf = (addon: string, picture: string): string =>
-  join(ROOT, "addons", addon, "Media", "welcome", `${picture}.blp`);
-
-function featureLua(
-  addon: string,
-  f: Partial<Feature> & { kind?: string },
-  has: (addon: string, picture: string) => boolean,
-): string[] {
+function featureLua(f: Partial<Feature> & { kind?: string }): string[] {
   const out: string[] = [];
   const add = (key: string, value: unknown): void => {
     if (value !== undefined) out.push(`                    ${key} = ${luaValue(value)},`);
@@ -139,9 +142,10 @@ function featureLua(
   add("kind", f.kind);
   add("title", f.title);
   add("text", f.text);
-  if (f.picture && has(addon, f.picture))
-    add("picture", `Interface\\AddOns\\${addon}\\Media\\welcome\\${f.picture}.blp`);
+  add("try", f.try);
+  add("best", f.best);
   add("page", f.page);
+  add("key", f.key);
   if (f.switch) {
     const { key, on, off } = f.switch;
     out.push(
@@ -158,10 +162,8 @@ function featureLua(
   return ["                {", ...out, "                },"];
 }
 
-const inGame = (addon: string, picture: string): boolean => existsSync(blpOf(addon, picture));
-
 /** Welcome/Words.lua. */
-export function wordsLua(entry: Entry, news: readonly Release[], has = inGame): string {
+export function wordsLua(entry: Entry, news: readonly Release[]): string {
   const block = (head: string[], features: string[][]): string[] => [
     "        {",
     ...head.map((line) => `            ${line},`),
@@ -177,26 +179,21 @@ export function wordsLua(entry: Entry, news: readonly Release[], has = inGame): 
     );
   const shown = news.filter((r) => r.features);
   const lines = [
-    `-- The words of the welcome and of the news of ${entry.title} (ADR-0198).`,
+    `-- The words of the tour and of the news of ${entry.title} (ADR-0198).`,
     "-- Generated by `bun scripts/welcome.ts build` from tools/overview/. Do not edit.",
     "local _, ns = ...",
     "",
     "ns.WelcomeWords = {",
     `    headline = ${words(entry.headline)},`,
     `    cover = ${words(entry.welcome.cover)},`,
-    "    pages = {",
-    ...entry.welcome.pages.flatMap((page) =>
-      block(
-        [`title = ${luaString(page.title)}`],
-        page.features.map((f) => featureLua(entry.addon, f, has)),
-      ),
-    ),
+    "    stops = {",
+    ...entry.welcome.stops.flatMap((f) => featureLua(f).map((line) => line.slice(8))),
     "    },",
     shown.length ? "    news = {" : "    news = {},",
     ...shown.flatMap((r) =>
       block(
         [`number = ${r.number}`, `version = ${luaString(r.version)}`],
-        order(r).map((f) => featureLua(entry.addon, f, has)),
+        order(r).map(featureLua),
       ),
     ),
     ...(shown.length ? ["    },"] : []),
@@ -218,7 +215,7 @@ export function files(pin: Pin | undefined = readPin()): Map<string, string> {
     const dir = join(ROOT, "addons", entry.addon, "Welcome");
     out.set(join(dir, "Window.lua"), windowLua(source, next.number));
     out.set(join(dir, "Words.lua"), wordsLua(entry, NEWS[entry.addon] ?? []));
-    if (PLACES[entry.addon]?.kit)
+    if (WITH_KIT.includes(entry.addon))
       out.set(
         join(dir, "Kit.lua"),
         `-- Generated by \`bun scripts/welcome.ts build\` from tools/overview/WelcomeKit.lua: change that one.\n${kit}`,
@@ -232,19 +229,23 @@ export function files(pin: Pin | undefined = readPin()): Map<string, string> {
 // ---------------------------------------------------------------------------------------------------------------
 
 /** Lua settings that exist are looked up by the specs; this is about the words alone. */
-function wordRules(where: string, f: { title: string; text: string; note?: string }): string[] {
+function wordRules(
+  where: string,
+  f: { title: string; text: string; try?: string; note?: string },
+): string[] {
   const out: string[] = [];
   if (f.title.split(" ").length > 4) out.push(`${where}: a title has four words at most`);
   for (const [name, text] of [
     ["text", f.text],
+    ["try", f.try],
     ["note", f.note],
   ] as const) {
     if (text === undefined) continue;
     if (!/[.!?]$/.test(text)) out.push(`${where}: the ${name} ends with a full stop`);
     // A note may be two short ones: what it replaces, and how that comes back.
-    if (name === "text" && /[.!?] /.test(text)) out.push(`${where}: one sentence, please`);
+    if (name !== "note" && /[.!?] /.test(text)) out.push(`${where}: one sentence, please`);
   }
-  for (const words of [f.title, f.text, f.note ?? ""])
+  for (const words of [f.title, f.text, f.try ?? "", f.note ?? ""])
     if (!/^[\x20-\x7e]*$/.test(words)) out.push(`${where}: plain ASCII only`);
   return out;
 }
@@ -264,17 +265,16 @@ export function wordProblems(
   const out: string[] = [];
   for (const entry of entries) {
     const ids = new Set<string>();
-    for (const page of entry.welcome.pages) {
-      const where = `${entry.addon}, ${page.title}`;
-      if (page.title.split(" ").length > 4) out.push(`${where}: a title has four words at most`);
-      if (page.features.length < 2 || page.features.length > 3)
-        out.push(`${where}: a page has two or three features`);
-      for (const f of page.features) {
-        out.push(...wordRules(`${where}, ${f.title}`, f));
-        if (ids.has(f.id)) out.push(`${where}: the id ${f.id} is there twice`);
-        ids.add(f.id);
-      }
+    for (const f of entry.welcome.stops) {
+      const where = `${entry.addon}, ${f.title}`;
+      out.push(...wordRules(where, f));
+      if (ids.has(f.id)) out.push(`${where}: the id ${f.id} is there twice`);
+      ids.add(f.id);
+      if (!f.page) out.push(`${where}: a stop of the tour needs a page`);
     }
+    const best = entry.welcome.stops.filter((f) => f.best).length;
+    if (best < 2 || best > SHORT)
+      out.push(`${entry.addon}: the short tour has two to ${SHORT} stops, not ${best}`);
   }
   for (const [addon, releases] of Object.entries(news)) {
     if (!entries.some((e) => e.addon === addon)) out.push(`news.json: no welcome for ${addon}`);
@@ -304,47 +304,33 @@ export function wordProblems(
   return out;
 }
 
-/** The pictures the welcome of an AddOn names. */
-const named = (entry: Entry): string[] =>
-  entry.welcome.pages.flatMap((p) => p.features.flatMap((f) => (f.picture ? [f.picture] : [])));
+/** The pictures of an AddOn's store page, each once. */
+const named = (entry: Entry): string[] => [
+  ...new Set((entry.features ?? []).map((f) => f.picture)),
+];
 
 export function pictureProblems(): { problems: string[]; warnings: string[] } {
   const problems: string[] = [];
   const missing: string[] = [];
   const all = new Set(ENTRIES.flatMap(named));
   for (const name of Object.keys(PICTURES))
-    if (!all.has(name)) problems.push(`pictures.json: no welcome page shows ${name}`);
+    if (!all.has(name)) problems.push(`pictures.json: no store page shows ${name}`);
   for (const entry of ENTRIES) {
-    const place = PLACES[entry.addon];
-    if (!place) throw new Error(`${entry.addon} has no place in scripts/welcome.ts`);
-    const names = named(entry);
-    if (names.length > place.pictures)
-      problems.push(`${entry.addon}: ${names.length} pictures, and ${place.pictures} at most`);
-    let bytes = 0;
-    for (const name of names) {
-      const [png, blp] = [join(TOOLS, "pictures", `${name}.png`), blpOf(entry.addon, name)];
+    for (const name of named(entry)) {
+      const png = pngOf(name);
       const pin = PICTURES[name];
-      if (!pin && !existsSync(png) && !existsSync(blp)) {
-        missing.push(name);
-        continue;
-      }
-      if (!pin?.png || !pin.blp || !existsSync(png) || !existsSync(blp)) {
+      if (!pin && !existsSync(png)) missing.push(name);
+      else if (!pin?.png || !existsSync(png))
         problems.push(`${name}: run bun scripts/welcome.ts cut ${name}`);
-        continue;
+      else {
+        const data = readFileSync(png);
+        if (sha(data) !== pin.png)
+          problems.push(`${name}: not the picture that was cut. Run bun scripts/welcome.ts cut`);
+        if (data.length > MOST_BYTES) problems.push(`${name}.png takes ${data.length} bytes`);
       }
-      const data = readFileSync(blp);
-      bytes += data.length;
-      if (sha(readFileSync(png)) !== pin.png || sha(data) !== pin.blp)
-        problems.push(`${name}: not the picture that was cut. Run bun scripts/welcome.ts cut`);
-      const size = decodeBlp(data);
-      if (size.width !== WIDTH || size.height !== HEIGHT)
-        problems.push(`${name}.blp is not ${WIDTH} by ${HEIGHT}`);
     }
-    if (bytes > place.bytes) problems.push(`${entry.addon}: the pictures take ${bytes} bytes`);
-    const dir = join(ROOT, "addons", entry.addon, "Media", "welcome");
-    for (const file of existsSync(dir) ? readdirSync(dir) : [])
-      if (!names.includes(file.replace(/\.blp$/, "")))
-        problems.push(`${join(dir, file)} is on no welcome page`);
+    const media = join(ROOT, "addons", entry.addon, "Media", "welcome");
+    if (existsSync(media)) problems.push(`${media}: no screenshot goes into an AddOn`);
   }
   const warnings = missing.length ? [`no picture yet: ${missing.join(", ")}`] : [];
   return { problems, warnings };
@@ -356,11 +342,11 @@ export function release(
   version: string,
   news: readonly Release[] = NEWS[entry.addon] ?? [],
   pictures: Readonly<Record<string, Picture>> = PICTURES,
-  has = inGame,
+  has = (name: string): boolean => existsSync(pngOf(name)),
 ): string[] {
   const out: string[] = [];
   for (const name of named(entry)) {
-    if (!has(entry.addon, name)) out.push(`${name}: the welcome has no picture`);
+    if (!has(name)) out.push(`${name}: there is no picture`);
     else if (pictures[name]?.looked !== true)
       out.push(`${name}: nobody looked for names in it (looked in pictures.json)`);
   }
@@ -445,8 +431,8 @@ export function resize(
   return { width, height, rgba };
 }
 
-/** The picture for the repository, and the one for the AddOn. Never larger than what was cut. */
-export function cutPicture(raw: Image, pin: Picture): { png: Uint8Array; blp: Uint8Array } {
+/** The picture for the store page. Never larger than what was cut. */
+export function cutPicture(raw: Image, pin: Picture): Uint8Array {
   const [left, top, width, height] = pin.cut;
   if (width !== 2 * height) throw new Error("the cut is not twice as wide as high");
   if (width < WIDTH) throw new Error(`the cut is narrower than ${WIDTH} pixels`);
@@ -454,33 +440,26 @@ export function cutPicture(raw: Image, pin: Picture): { png: Uint8Array; blp: Ui
     throw new Error("the cut leaves the screenshot");
   const clean = { ...raw, rgba: raw.rgba.slice() };
   for (const rect of pin.hide ?? []) hide(clean, rect);
-  const wide = Math.min(1024, width);
-  const large = resize(clean, pin.cut, wide, wide / 2);
-  const small = resize(large, [0, 0, wide, wide / 2], WIDTH, HEIGHT);
-  return {
-    png: packPng(large.width, large.height, large.rgba),
-    blp: encodeBlp(WIDTH, HEIGHT, small.rgba),
-  };
+  const wide = Math.min(WIDEST, width);
+  const { rgba } = resize(clean, pin.cut, wide, wide / 2);
+  return packPng(wide, wide / 2, rgba);
 }
 
 function cut(names: readonly string[]): void {
   for (const name of names.length ? names : Object.keys(PICTURES)) {
     const pin = PICTURES[name];
     const entry = ENTRIES.find((e) => named(e).includes(name));
-    if (!pin || !entry) throw new Error(`${name} is not in pictures.json or on no welcome page`);
+    if (!pin || !entry) throw new Error(`${name} is not in pictures.json or on no page`);
     const raw = join(TOOLS, "raw", pin.raw);
     if (!existsSync(raw)) {
       console.warn(`${name}: no ${raw}, left as it is`);
       continue;
     }
-    const { png, blp } = cutPicture(decodePng(readFileSync(raw)), pin);
-    const places = [join(TOOLS, "pictures", `${name}.png`), blpOf(entry.addon, name)] as const;
-    for (const path of places) mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(places[0], png);
-    writeFileSync(places[1], blp);
-    const same = pin.png === sha(png) && pin.blp === sha(blp);
-    Object.assign(pin, { looked: same && pin.looked, png: sha(png), blp: sha(blp) });
-    console.log(`${name}: cut. Look for names in ${places[0]}, then set "looked" to true`);
+    const png = cutPicture(decodePng(readFileSync(raw)), pin);
+    mkdirSync(dirname(pngOf(name)), { recursive: true });
+    writeFileSync(pngOf(name), png);
+    Object.assign(pin, { looked: pin.png === sha(png) && pin.looked, png: sha(png) });
+    console.log(`${name}: cut. Look for names in ${pngOf(name)}, then set "looked" to true`);
   }
   writeFileSync(join(TOOLS, "pictures.json"), `${JSON.stringify(PICTURES, null, 2)}\n`);
 }
@@ -507,7 +486,7 @@ if (import.meta.main) {
   if (command === "build") build();
   else if (command === "cut") {
     cut(args);
-    build(); // the words name the pictures that exist
+    writeOverviews();
   } else if (command === "check") {
     const { problems, warnings } = check();
     if (args[0] === "--release") {

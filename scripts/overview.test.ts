@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { bleed, check, columns, files, luaString, OVERVIEWS, store } from "./overview.ts";
+import { bleed, check, columns, files, lua, luaString, OVERVIEWS, store } from "./overview.ts";
 
 test("the files on disk are what the script writes", () => {
   expect(check()).toEqual([]);
@@ -39,4 +39,13 @@ test("a store page has every feature, and no picture that is not there", () => {
     for (const f of o.features) expect(text).toContain(`## ${f.title}\n\n${f.text}`);
     expect(text.match(/!\[/g)?.length).toBe(1);
   }
+});
+
+test("the page in the game lists the stops of the tour, and no picture", () => {
+  const [o] = OVERVIEWS;
+  if (!o) throw new Error("no Overview");
+  const text = lua(o);
+  expect(text).not.toContain("picture =");
+  for (const stop of o.welcome?.stops ?? [])
+    expect(text).toContain(`{ title = "${stop.title}", page = "${stop.page}"`);
 });

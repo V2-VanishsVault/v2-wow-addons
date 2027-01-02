@@ -1315,17 +1315,26 @@ function Daylight.install(session, opts)
         end
         return out
     end
+    -- The options window: fake.optionsShown, and a frame of DaylightUI's name from the first opening on.
+    local function showOptions(page, setting)
+        fake.opened = { page = page, setting = setting }
+        fake.optionsShown = true
+        if not env.DaylightUIOptions then
+            local options = env.CreateFrame("Frame", "DaylightUIOptions", env.UIParent)
+            options:SetSize(1000, 680)
+            options:SetPoint("CENTER")
+        end
+        return true
+    end
     -- False for a page that does not exist, as in DaylightUI.
     function API.OpenOptions(page, setting)
         if fake.pages[page] then
-            fake.opened = { page = page, setting = setting }
-            return true
+            return showOptions(page, setting)
         end
         local module, id = string.match(page or "", "^([^.]+)%.(.+)$")
         for _, own in ipairs(module and fake.modules[module] and fake.modules[module].options.pages or {}) do
             if own.id == id then
-                fake.opened = { page = page, setting = setting }
-                return true
+                return showOptions(page, setting)
             end
         end
         return false
@@ -1497,7 +1506,7 @@ function Daylight.install(session, opts)
         end
     end
     function API.IsOptionsShown()
-        return false
+        return fake.optionsShown == true -- also while unlocked: only the click on Unlock puts them away
     end
     function API.IsSetupShown()
         return fake.setupShown == true

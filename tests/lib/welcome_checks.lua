@@ -136,7 +136,14 @@ function Checks.view(session, lib)
     --- The button of the foot, of an answer or of a card with these words, or nil.
     function view.button(words)
         local W = lib.parts
-        local list = { W.next, W.apply, W.later, W.back, W.skip }
+        local beside = W.card
+        local list = { W.next, W.apply, W.later, W.back, W.tour }
+        for _, name in ipairs({ "next", "back", "stop", "act", "rest" }) do
+            list[#list + 1] = beside[name]
+        end
+        for _, one in ipairs(W.offers) do
+            list[#list + 1] = one.button
+        end
         for _, one in ipairs(W.answers) do
             list[#list + 1] = one
         end
@@ -164,6 +171,21 @@ function Checks.view(session, lib)
         end
         session:flush()
     end
+    --- The card of a tour, or nil while there is none: { title, text, try, note, place, name }.
+    function view.card()
+        local shown = lib.parts and lib.parts.card
+        if not shown or not shown:IsVisible() then
+            return nil
+        end
+        return {
+            title = shown.title:GetText(),
+            text = shown.words:GetText(),
+            try = wordsOf(shown.try),
+            note = wordsOf(shown.note),
+            place = shown.count:GetText(),
+            name = shown.name:GetText(),
+        }
+    end
     function view.close()
         lib.parts.close:Click("LeftButton")
         session:flush()
@@ -179,7 +201,6 @@ function Checks.view(session, lib)
                     note = wordsOf(card.note),
                     switch = card.switch.button:IsVisible() and card.switch.button or nil,
                     button = card.button:IsVisible() and card.button or nil,
-                    picture = card.picture:IsVisible() and card.picture or nil,
                 }
             end
         end
@@ -273,12 +294,11 @@ local function words(news)
     return {
         headline = "A headline.",
         cover = "A cover.",
-        pages = {
-            {
-                title = "First page",
-                features = { feature("one", { switch = { key = "one", on = true, off = false } }), feature("two") },
-            },
-            { title = "Second page", features = { feature("three"), feature("four", { picture = "Interface\\x" }) } },
+        stops = {
+            feature("one", { best = true, switch = { key = "one", on = true, off = false }, try = "Turn it on." }),
+            feature("two", { best = true, page = "Made.second", key = "row:two", note = "A note." }),
+            feature("three", { best = true }),
+            feature("four", { page = "Made.fourth" }),
         },
         news = news or {},
     }
@@ -358,9 +378,15 @@ function Checks.game(Harness, path)
             offer.settings[key] = value
             table.insert(offer.sets, { key, value })
         end
-        offer.Open = function(page)
-            offer.opened = page
+        offer.Open = function(page, key)
+            offer.opened, offer.row = page, key
             offer.away = true
+            offer.window = offer.window or env.CreateFrame("Frame", nil, env.UIParent)
+            offer.window:SetSize(400, 300)
+            offer.window:SetPoint("CENTER")
+        end
+        offer.Stage = function()
+            return offer.away and offer.window or nil
         end
         offer.Away = function()
             return offer.away == true
@@ -477,7 +503,7 @@ function Checks.run(T, path)
     end
 
     describe("the shared window: who sees what", function()
-        it("shows a new player the welcome: a cover and the pages, and keeps that it was seen", function()
+        it("shows a new player a small window, and nothing else before the click", function()
             local game = new()
             local offer = game.offer("Alpha", 1)
             assert.is_false(game.view.up())
@@ -485,15 +511,18 @@ function Checks.run(T, path)
             assert.is_true(game.view.up())
             assert.equals("Alpha", game.view.name())
             assert.equals("Welcome", game.view.title())
-            assert.equals("1 of 3", game.view.place())
-            game.view.press("Next")
-            assert.equals("First page", game.view.title())
-            game.view.press("Next")
+            assert.equals("", game.view.place())
+            assert.is_true(game.lib.frame:GetWidth() < 500)
+            assert.equals("A headline.", game.lib.parts.headline:GetText())
+            assert.is_not_nil(game.view.button("Show me around"))
+            assert.is_nil(offer.opened)
             assert.is_false(offer.db.welcomed)
-            game.view.press("Done")
+            game.view.press("Not now")
             assert.is_false(game.view.up())
             assert.is_true(offer.db.welcomed)
-            assert.is_nil(offer.db.page)
+            assert.is_nil(offer.opened)
+            assert.equals(1, game.chat("You can start the tour at any time: type /alpha tour."))
+            assert.equals(0, game.events.tickers())
             clean(game)
             local again = new()
             again.offer("Alpha", 1, game.kept(offer))
@@ -564,7 +593,6 @@ function Checks.run(T, path)
             local offer = game.offer("Alpha", 1, seen({ seen = 1 }), { words = words({ release(1, "0.2.0") }) })
             game.enter()
             for what, title in pairs({
-                welcome = "Welcome",
                 news = "New in Alpha 0.2",
                 overlaps = "Overlaps with other AddOns",
             }) do
@@ -574,12 +602,12 @@ function Checks.run(T, path)
                 assert.is_false(game.view.up())
             end
             assert.is_false(game.lib.Open("Alpha", "help"))
-            assert.is_false(game.lib.Open("Beta", "welcome"))
+            assert.is_false(game.lib.Open("Beta", "tour"))
             assert.is_true(offer.db.welcomed)
             clean(game)
         end)
 
-        it("without a guide or so, only its cover can be opened, and that does not count as seen", function()
+        it("without a guide or so there is no tour, and the window says why", function()
             local game = new()
             local offer = game.offer("Alpha", 1, nil, {
                 Ready = function()
@@ -591,20 +619,30 @@ function Checks.run(T, path)
             })
             game.enter()
             assert.is_false(game.view.up())
-            game.lib.Open("Alpha", "welcome")
+            game.lib.Open("Alpha", "tour")
             assert.equals("Nothing runs.", game.lib.parts.cover:GetText())
-            game.view.press("Done")
+            assert.is_nil(game.view.button("Show me around"))
+            game.view.press("Close")
+            assert.is_false(game.view.up())
             assert.is_false(offer.db.welcomed)
+            assert.equals(0, #game.said)
         end)
     end)
+
+    -- One release with two features, the first with a switch.
+    local function news()
+        local one = release(1, "0.2.0", 2)
+        one.features[1].switch = { key = "one", on = true, off = false }
+        one.features[2].page = "Made.up"
+        return { words = words({ one }) }
+    end
 
     describe("the shared window: switches and settings", function()
         it("turns a feature on and off, and gives back what was there", function()
             local game = new()
-            local offer = game.offer("Alpha", 1)
+            local offer = game.offer("Alpha", 1, seen(), news())
             offer.settings.one = false
             game.enter()
-            game.view.press("Next")
             game.view.cards()[1].switch:Click("LeftButton")
             assert.is_true(offer.settings.one)
             offer.settings.one = "winter"
@@ -617,40 +655,22 @@ function Checks.run(T, path)
 
         it("says why a feature cannot run, without a switch", function()
             local game = new()
-            game.offer("Alpha", 1, nil, {
-                Why = function()
-                    return "It is off."
-                end,
-            })
+            local offer = game.offer("Alpha", 1, seen(), news())
+            offer.words.news[1].features[1].page = "Made.up"
+            offer.Why = function()
+                return "It is off."
+            end
             game.enter()
-            game.view.press("Next")
             local card = game.view.cards()[1]
             assert.is_nil(card.switch)
             assert.equals("It is off.", card.note)
             assert.is_not_nil(card.button)
         end)
 
-        it("has no empty place where a picture is missing", function()
-            local game = new()
-            game.offer("Alpha", 1)
-            game.enter()
-            game.view.press("Next")
-            game.view.press("Next")
-            local cards = game.view.cards()
-            assert.is_nil(cards[1].picture)
-            assert.is_not_nil(cards[2].picture)
-            local parts = game.lib.parts.cards
-            assert.is_true(select(4, parts[1].title:GetPoint(1)) < 20)
-            assert.is_true(select(4, parts[2].title:GetPoint(1)) > 256)
-            assert.is_true(parts[1]:GetHeight() >= 128) -- as high as a picture, so the page is as full
-            assert.equals(parts[2]:GetHeight(), parts[1]:GetHeight())
-        end)
-
         it("hides while the options are open and comes back on the same page", function()
             local game = new()
-            local offer = game.offer("Alpha", 1)
+            local offer = game.offer("Alpha", 1, seen(), news())
             game.enter()
-            game.view.press("Next")
             game.view.cards()[2].button:Click("LeftButton")
             assert.equals("Made.up", offer.opened)
             assert.is_false(game.view.up())
@@ -658,17 +678,18 @@ function Checks.run(T, path)
             assert.is_false(game.view.up())
             offer.away = false
             game.events.seconds(1)
-            assert.equals("First page", game.view.title())
+            assert.equals("New in Alpha 0.2", game.view.title())
         end)
     end)
 
     describe("the shared window: leaving", function()
-        it("X, Escape and Skip: all chapters count as seen, and chat names those not reached", function()
+        it("X and Escape: all of it counts as seen, and chat says how to start a tour", function()
             for _, how in ipairs({ "x", "escape" }) do
                 local game = new()
                 local first, second = game.offer("Alpha", 1), game.offer("Beta", 2)
+                local third = game.offer("Gamma", 3, seen(), { words = words({ release(1, "0.2.0") }) })
                 game.enter()
-                assert.is_not_nil(game.view.button("Skip to Beta"))
+                assert.equals("1 of 2", game.view.place())
                 if how == "x" then
                     game.view.close()
                 else
@@ -676,9 +697,24 @@ function Checks.run(T, path)
                 end
                 assert.is_false(game.view.up())
                 assert.is_true(first.db.welcomed and second.db.welcomed)
-                assert.equals(1, game.chat("Alpha: Not seen yet: Beta (/beta welcome)."))
+                assert.equals(1, third.db.seen)
+                assert.equals(1, game.chat("type /alpha tour and /beta tour."))
+                assert.equals(1, game.chat("Not seen yet: Gamma (/gamma news)."))
                 clean(game)
             end
+        end)
+
+        it("Not now goes on with the news of the others", function()
+            local game = new()
+            local offer = game.offer("Alpha", 1)
+            game.offer("Beta", 2, seen(), { words = words({ release(1, "0.2.0") }) })
+            game.enter()
+            game.view.press("Not now")
+            assert.equals("New in Beta 0.2", game.view.title())
+            assert.is_true(offer.db.welcomed)
+            game.view.press("Done")
+            assert.equals(1, #game.said)
+            clean(game)
         end)
 
         it("every other key goes on to the game, and Escape too while the game's menu is open", function()
@@ -696,7 +732,7 @@ function Checks.run(T, path)
         it("leaves the keyboard alone while the game restricts AddOns outside a fight", function()
             local game = new()
             local calls = game.session.world.restrictedCalls
-            game.offer("Alpha", 1)
+            game.offer("Alpha", 1, seen(), { words = words({ release(1, "0.2.0", 5) }) })
             game.enter()
             game.session:setRestriction(game.env.Enum.AddOnRestrictionType.PvPMatch, true)
             assert.is_true(game.session:key(game.lib.frame, "W"))
@@ -711,35 +747,457 @@ function Checks.run(T, path)
             assert.is_false(game.view.up())
             clean(game)
         end)
+    end)
 
-        it("goes on at the same page after a reload or a logout in the middle", function()
+    describe("the shared window: the tour", function()
+        local function start(more, db)
             local game = new()
-            local first, second = game.offer("Alpha", 1), game.offer("Beta", 2)
+            local offer = game.offer("Alpha", 1, db, more)
             game.enter()
-            game.view.press("Skip to Beta")
+            return game, offer
+        end
+
+        it("opens one page after the other, at its row, and says what it is for", function()
+            local game, offer = start()
+            game.view.press("Show me around")
+            assert.is_false(game.view.up())
+            local card = game.view.card()
+            assert.equals("Alpha, a tour", card.name)
+            assert.equals("Feature one", card.title)
+            assert.equals("It does one.", card.text)
+            assert.equals("Turn it on.", card.try)
+            assert.equals("1 of 3", card.place)
+            assert.equals("Made.up", offer.opened)
+            assert.equals("one", offer.row)
+            assert.is_nil(game.view.button("Back"))
+            assert.are.same({}, offer.sets) -- it changes nothing itself
             game.view.press("Next")
-            local again = new()
-            again.offer("Alpha", 1, game.kept(first))
-            again.offer("Beta", 2, game.kept(second))
-            again.enter(true)
-            assert.equals("Beta", again.view.name())
-            assert.equals("First page", again.view.title())
+            assert.equals("Made.second", offer.opened)
+            assert.equals("row:two", offer.row)
+            assert.equals("A note.", game.view.card().note)
+            game.view.press("Back")
+            assert.equals("Feature one", game.view.card().title)
+            game.view.press("Next")
+            game.view.press("Next")
+            assert.is_nil(game.view.button("End tour"))
+            assert.is_not_nil(string.find(game.view.card().note, "/alpha tour", 1, true))
+            game.view.press("Done")
+            assert.is_nil(game.view.card())
+            assert.is_true(offer.db.welcomed)
+            assert.is_nil(offer.db.page)
+            assert.equals(0, game.events.tickers())
+            assert.equals(0, #game.said)
+            clean(game)
+        end)
+
+        it("offers the rest after the best ones", function()
+            local game, offer = start()
+            game.view.press("Show me around")
+            assert.is_nil(game.view.button("See 1 more"))
+            game.view.press("Next")
+            game.view.press("Next")
+            game.view.press("See 1 more")
+            assert.equals("4 of 4", game.view.card().place)
+            assert.equals("Made.fourth", offer.opened)
+            assert.is_nil(game.view.button("See 1 more"))
+            game.view.press("Done")
+            assert.is_nil(game.view.card())
+            clean(game)
+        end)
+
+        it("ends at any stop: End tour, X, Escape, and when the settings are closed", function()
+            for _, how in ipairs({ "button", "x", "escape", "closed" }) do
+                local game, offer = start()
+                game.view.press("Show me around")
+                game.view.press("Next")
+                if how == "button" then
+                    game.view.press("End tour")
+                elseif how == "x" then
+                    game.lib.parts.card.close:Click("LeftButton")
+                elseif how == "escape" then
+                    assert.is_true(game.session:key(game.lib.parts.card, "W"))
+                    assert.is_false(game.session:key(game.lib.parts.card, "ESCAPE"))
+                else
+                    offer.away = false
+                    game.events.seconds(1)
+                end
+                assert.is_nil(game.view.card(), how)
+                assert.is_true(offer.db.welcomed)
+                assert.equals(1, game.chat("To start it again, type /alpha tour."))
+                assert.equals(0, game.events.tickers())
+                clean(game)
+            end
+        end)
+
+        it("goes on at the same stop after a reload in the middle, also among the rest", function()
+            for _, steps in ipairs({ { "Next" }, { "Next", "Next", "See 1 more" } }) do
+                local game, offer = start()
+                game.view.press("Show me around")
+                for _, step in ipairs(steps) do
+                    game.view.press(step)
+                end
+                local title = game.view.card().title
+                local again = start(nil, game.kept(offer))
+                again.view.press("Go on with the tour")
+                assert.equals(title, again.view.card().title)
+                clean(again)
+            end
+        end)
+
+        it("starts from a command and from the first stop, without the start window", function()
+            for _, word in ipairs({ "tour", "welcome" }) do
+                local game, offer = start(nil, seen({ page = "three" }))
+                assert.is_true(game.lib.Open("Alpha", word))
+                assert.is_false(game.view.up())
+                assert.equals("1 of 3", game.view.card().place)
+                game.view.press("Next")
+                assert.equals("three", offer.db.page)
+                game.view.press("End tour")
+                assert.equals(0, game.events.tickers())
+                clean(game)
+            end
+        end)
+
+        it("goes away in a fight, while frames are moved and for a window of others, and comes back", function()
+            local game, offer = start()
+            game.view.press("Show me around")
+            game.view.press("Next")
+            for _ = 1, 3 do
+                game.session:setCombat(true)
+                assert.is_nil(game.view.card())
+                game.session:setCombat(false)
+                assert.equals("Feature two", game.view.card().title)
+            end
+            local stage = offer.Stage
+            offer.Stage = function()
+                return false
+            end
+            game.events.seconds(1)
+            assert.is_nil(game.view.card())
+            offer.Stage = stage
+            game.events.seconds(1)
+            assert.equals("Feature two", game.view.card().title)
+            local box = game.env.CreateFrame("Frame", "DaylightUITour", game.env.UIParent)
+            box:Show()
+            game.events.seconds(1)
+            assert.is_nil(game.view.card())
+            box:Hide()
+            game.events.seconds(1)
+            assert.is_not_nil(game.view.card())
+            clean(game)
+        end)
+
+        it("waits for the end of a fight when the player asks in one", function()
+            local game = start(nil, seen())
+            game.session:setCombat(true)
+            game.lib.Open("Alpha", "tour")
+            assert.is_nil(game.lib.parts)
+            assert.equals(1, game.chat("This opens when it ends."))
+            game.session:setCombat(false)
+            assert.equals("1 of 3", game.view.card().place)
+        end)
+
+        it("leaves out a page that does not open, and ends when none does", function()
+            for _, gone in ipairs({ "Made.second", "all" }) do
+                local game, offer = start()
+                local open = offer.Open
+                offer.Open = function(page, key)
+                    if gone == "all" or page == gone then
+                        return false
+                    end
+                    return open(page, key)
+                end
+                game.view.press("Show me around")
+                if gone == "all" then
+                    assert.is_nil(game.view.card())
+                    assert.equals(1, game.chat("The tour could not open the settings."))
+                else
+                    game.view.press("Next")
+                    assert.equals("Feature three", game.view.card().title)
+                    assert.equals("2 of 2", game.view.card().place)
+                end
+                clean(game)
+            end
+        end)
+
+        it("ends, in its name, when its AddOn raises an error", function()
+            local game = start({
+                Why = function()
+                    error("broken")
+                end,
+            })
+            game.view.press("Show me around")
+            game.events.seconds(1)
+            assert.is_nil(game.view.card())
+            assert.equals(1, #game.errors)
+            assert.equals(0, game.events.tickers())
+        end)
+
+        it("says why a feature cannot run instead of what to try, and has a button of its own", function()
+            local done
+            local game, offer = start({
+                Why = function(stop)
+                    return stop.id == "one" and "It is off." or nil
+                end,
+                Act = function(name)
+                    done = name
+                end,
+            })
+            offer.words.stops[2].button = { act = "test", label = "Try it" }
+            game.view.press("Show me around")
+            assert.is_nil(game.view.card().try)
+            assert.equals("It is off.", game.view.card().note)
+            game.view.press("Next")
+            game.view.press("Try it")
+            assert.equals("test", done)
+            assert.is_not_nil(game.view.card())
+            clean(game)
+        end)
+
+        it("asks about an overlap for what the player turned on during it", function()
+            for _, manual in ipairs({ false, true }) do
+                local game, state = new(), { due = false }
+                local rows = rowsOf({ Checks.row("a", state, { keys = { "one" } }) }, {})
+                local offer = game.offer("Alpha", 1, manual and seen() or nil, rows)
+                game.enter()
+                if manual then
+                    game.lib.Open("Alpha", "tour")
+                else
+                    game.view.press("Show me around")
+                end
+                offer.settings.one, state.due = true, true
+                game.lib.Changed()
+                game.view.press("End tour")
+                game.busy = "options"
+                game.events.seconds(9)
+                assert.is_false(game.view.up())
+                game.busy, offer.away = nil, false
+                game.events.seconds(9)
+                assert.equals("ours", game.view.rows()[1].picked)
+                clean(game)
+            end
+        end)
+
+        it("gives the card its words while it is up and has a place", function()
+            local game = start(nil, seen())
+            game.lib.Open("Alpha", "tour")
+            local card = game.lib.parts.card
+            game.view.press("End tour")
+            local set, shown = card.words.SetText, nil
+            card.words.SetText = function(...)
+                shown = card:IsShown() and card:GetNumPoints() > 0
+                return set(...)
+            end
+            game.lib.Open("Alpha", "tour")
+            assert.is_true(shown)
+            clean(game)
+        end)
+
+        it("is not cut off by the check at login, and what was due comes after it", function()
+            local game = new()
+            local first = game.offer("Alpha", 1, seen())
+            game.offer("Beta", 2)
+            game.lib.Open("Alpha", "tour")
+            game.enter()
+            assert.equals("Alpha, a tour", game.view.card().name)
+            game.view.press("End tour")
+            game.events.seconds(2)
+            assert.is_false(game.view.up())
+            first.away = false
+            game.events.seconds(1)
+            assert.equals("Beta", game.view.name())
+            game.view.press("Not now")
+            assert.equals(0, game.events.tickers())
+            clean(game)
+        end)
+
+        it("gives back what was due when the player opens something else in between", function()
+            for _, what in ipairs({ "tour", "news" }) do
+                local game = new()
+                local first = game.offer("Alpha", 1, nil, { words = words({ release(1, 1) }) })
+                game.offer("Beta", 2)
+                game.enter()
+                game.lib.parts.offers[1].button:Click("LeftButton")
+                game.view.press("Next")
+                assert.is_true(game.lib.Open("Alpha", what))
+                if what == "tour" then
+                    assert.equals("1 of 3", game.view.card().place)
+                    game.view.press("End tour")
+                else
+                    assert.is_true(game.view.up())
+                    game.view.press("Done")
+                    assert.is_false(first.db.welcomed)
+                end
+                first.away = false
+                game.events.seconds(2)
+                assert.is_true(game.view.up(), what)
+                if what == "tour" then
+                    assert.equals("Beta", game.view.name())
+                else
+                    assert.is_not_nil(game.view.button("Go on"))
+                end
+                clean(game)
+            end
+        end)
+
+        it("goes on by the name of the stop, also when one before it is gone", function()
+            local game, offer = start()
+            local function without(one, page)
+                local open = one.Open
+                one.Open = function(at, key)
+                    if at == page then
+                        return false
+                    end
+                    return open(at, key)
+                end
+            end
+            without(offer, "Made.second")
+            game.view.press("Show me around")
+            game.view.press("Next")
+            assert.equals("Feature three", game.view.card().title)
+            game.view.press("See 1 more")
+            assert.equals("Feature four", game.view.card().title)
+            local again, second = start(nil, game.kept(offer))
+            without(second, "Made.second")
+            again.view.press("Go on with the tour")
+            assert.equals("Feature four", again.view.card().title)
+            clean(again)
+        end)
+
+        it("shows the page of its last stop when those after it are gone", function()
+            local game, offer = start()
+            local open = offer.Open
+            game.view.press("Show me around")
+            game.view.press("Next")
+            game.view.press("Next")
+            offer.Open = function(page, key)
+                if page == "Made.fourth" then
+                    return false
+                end
+                return open(page, key)
+            end
+            offer.opened = nil
+            game.view.press("See 1 more")
+            assert.equals("Feature three", game.view.card().title)
+            assert.equals("Made.up", offer.opened)
+            assert.is_nil(game.view.button("See 1 more"))
+            clean(game)
+        end)
+
+        it("leaves Escape to a cast, a spell that waits, a question and the game's settings", function()
+            local game = start(nil, seen())
+            game.lib.Open("Alpha", "tour")
+            local card, env = game.lib.parts.card, game.env
+            local casting, aiming, popup
+            env.UnitCastingInfo = function()
+                return casting
+            end
+            env.SpellIsTargeting = function()
+                return aiming
+            end
+            env.StaticPopup_ForEachShownDialog = function(each)
+                if popup then
+                    each(popup)
+                end
+            end
+            local function goesOn(why)
+                game.session:script(card, "OnKeyDown", "ESCAPE")
+                assert.is_not_nil(game.view.card(), why)
+                assert.is_true(card:GetPropagateKeyboardInput(), why)
+            end
+            casting = "Frostbolt"
+            goesOn("cast")
+            casting, aiming = nil, true
+            goesOn("target")
+            aiming, popup = nil, { hideOnEscape = true }
+            goesOn("popup")
+            popup = nil
+            for _, name in ipairs({ "SettingsPanel", "DaylightUIAsk" }) do
+                local box = env.CreateFrame("Frame", name, env.UIParent)
+                box:Show()
+                goesOn(name)
+                box:Hide()
+            end
+            game.session:script(card, "OnKeyDown", "ESCAPE")
+            assert.is_nil(game.view.card())
+            clean(game)
+        end)
+
+        it("does not say what to try when its button cannot run", function()
+            local game, offer = start(nil, seen())
+            offer.words.stops[1].button = { act = "test", label = "Test" }
+            offer.Can = function()
+                return false
+            end
+            game.lib.Open("Alpha", "tour")
+            assert.is_false(game.lib.parts.card.try:IsShown())
+            clean(game)
+        end)
+
+        it("stands beside the settings where there is room, and stays where the player puts it", function()
+            local game, offer = start()
+            game.view.press("Show me around")
+            local card, window = game.lib.parts.card, offer.window
+            local left, right = 0, 0
+            window.GetLeft = function()
+                return left
+            end
+            window.GetRight = function()
+                return right
+            end
+            local screen = game.env.UIParent
+            screen.GetRight = function()
+                return 1300
+            end
+            for _, case in ipairs({
+                { 100, 900, "TOPLEFT" },
+                { 400, 1200, "TOPRIGHT" },
+                { 150, 1150, "BOTTOMRIGHT" },
+            }) do
+                left, right = case[1], case[2]
+                game.events.seconds(1)
+                local point, on = card:GetPoint(1)
+                assert.equals(case[3], point)
+                assert.equals(window, on)
+            end
+            game.session:script(card, "OnDragStart")
+            card:ClearAllPoints()
+            card:SetPoint("CENTER")
+            left, right = 100, 900
+            game.events.seconds(1)
+            game.view.press("Next")
+            assert.equals("CENTER", (card:GetPoint(1)))
+            clean(game)
         end)
     end)
 
     describe("the shared window: several AddOns", function()
-        it("is one window with a chapter for each, in order, and a cover links to its pages", function()
+        it("is one window that lists the new ones, in order, and the player picks", function()
             local game = new()
-            game.offer("Beta", 2)
-            game.offer("Alpha", 1)
+            local second = game.offer("Beta", 2)
+            local first = game.offer("Alpha", 1)
             game.enter()
-            assert.equals("1 of 6", game.view.place())
+            assert.equals("2 new AddOns", game.view.title())
+            assert.is_nil(game.view.button("Show me around"))
+            local rows = game.lib.parts.offers
+            assert.equals("Alpha", rows[1].title:GetText())
+            assert.equals("Beta", rows[2].title:GetText())
+            rows[2].button:Click("LeftButton")
+            assert.is_false(game.view.up())
+            assert.equals("Beta, a tour", game.view.card().name)
+            game.view.press("End tour")
+            assert.is_true(second.db.welcomed)
+            assert.is_false(first.db.welcomed)
+            -- The other one waits until the settings are closed.
+            game.events.seconds(2)
+            assert.is_false(game.view.up())
+            second.away = false
+            game.events.seconds(1)
             assert.equals("Alpha", game.view.name())
-            assert.equals(2, #game.lib.parts.links)
-            game.lib.parts.links[2]:Click("LeftButton")
-            assert.equals("Second page", game.view.title())
-            game.view.press("Next")
-            assert.equals("Beta", game.view.name())
+            assert.is_not_nil(game.view.button("Show me around"))
+            game.view.press("Not now")
+            assert.equals(0, game.events.tickers())
+            clean(game)
         end)
 
         it("is made by the newest copy, whichever loads first, and keeps the offers of the older one", function()
@@ -753,7 +1211,7 @@ function Checks.run(T, path)
                 end
                 assert.equals(2, game.lib.made)
                 game.enter()
-                assert.equals("1 of 6", game.view.place())
+                assert.equals("2 new AddOns", game.view.title())
                 assert.equals(0, game.events.waiting())
                 clean(game)
             end
@@ -778,15 +1236,14 @@ function Checks.run(T, path)
                 end,
             })
             game.offer("Beta", 2, nil, {
-                Why = function()
+                Cover = function()
                     error("broken too")
                 end,
             })
             game.offer("Gamma", 3)
             game.enter()
-            assert.equals("Beta", game.view.name())
-            game.view.press("Next")
             assert.equals("Gamma", game.view.name())
+            assert.equals("Welcome", game.view.title())
             assert.equals(2, #game.errors)
             assert.equals("Alpha", game.errors[1].id)
             assert.equals("Beta", game.errors[2].id)
@@ -812,7 +1269,10 @@ function Checks.run(T, path)
         it("reads an offer as the first release made it", function()
             -- Frozen: this is what form 1 was. Never change it, a newer window must go on reading it.
             local game = new()
-            local saved
+            local saved, opened
+            local window = game.env.CreateFrame("Frame", nil, game.env.UIParent)
+            window:SetSize(400, 300)
+            window:SetPoint("CENTER")
             game.lib.Add({
                 form = 1,
                 id = "Frozen",
@@ -823,13 +1283,19 @@ function Checks.run(T, path)
                 words = {
                     headline = "H",
                     cover = "C",
-                    pages = { { title = "P", features = { { id = "a", title = "A", text = "T." } } } },
+                    stops = { { id = "a", title = "A", text = "T.", page = "P", best = true } },
                     news = {},
                 },
                 Try = pcall,
                 Say = function() end,
                 Kit = function()
                     return kitOf(game.env)
+                end,
+                Open = function(page)
+                    opened = page
+                end,
+                Stage = function()
+                    return window
                 end,
                 Saved = function()
                     return saved
@@ -841,8 +1307,9 @@ function Checks.run(T, path)
             game.events.loaded("Frozen")
             game.enter()
             assert.equals("Frozen", game.view.name())
-            game.view.press("Next")
-            assert.equals("A", game.view.cards()[1].title)
+            game.view.press("Show me around")
+            assert.equals("A", game.view.card().title)
+            assert.equals("P", opened)
             game.view.press("Done")
             assert.is_true(saved.welcomed)
         end)
@@ -965,17 +1432,16 @@ function Checks.run(T, path)
             local game = new()
             local offer = game.offer("Alpha", 1)
             game.enter()
-            game.view.press("Next")
             game.session:setCombat(true)
             assert.is_false(game.view.up())
             game.session:setCombat(false)
-            assert.equals("First page", game.view.title())
+            assert.equals("Welcome", game.view.title())
             game.session:setCombat(true)
             game.session:setCombat(false)
             assert.is_false(game.view.up())
             assert.equals(1, game.chat("It goes on at your next login."))
             assert.equals(0, game.events.tickers())
-            assert.equals(2, offer.db.page)
+            assert.is_false(offer.db.welcomed)
             clean(game)
         end)
 
@@ -1174,19 +1640,16 @@ function Checks.run(T, path)
             local game = new()
             local state, other = { due = true }, { due = false }
             local rows = { Checks.row("a", state), Checks.row("b", other, { keys = { "one" } }) }
-            game.offer("Alpha", 1, nil, rowsOf(rows, {}))
-            game.lib.offers.Alpha.Switched = function(_, on)
+            local offer = game.offer("Alpha", 1, seen(), rowsOf(rows, {}))
+            offer.words = news().words
+            offer.Switched = function(_, on)
                 other.due = on
             end
             game.enter()
-            for _ = 1, 3 do
-                game.view.press("Next")
-            end
+            game.view.press("Next")
             assert.equals(1, #game.view.rows())
             game.view.press("Back")
-            game.view.press("Back")
             game.view.cards()[1].switch:Click("LeftButton")
-            game.view.press("Next")
             game.view.press("Next")
             assert.equals(2, #game.view.rows())
             assert.equals("ours", game.view.rows()[2].picked)
@@ -1255,15 +1718,22 @@ function Checks.run(T, path)
             assert.is_true(answers.a.side == "ours" and answers.b.side == "ours")
         end)
 
-        it("comes after the welcome in the same window, with ours picked for a new player", function()
-            local game = start({ due = true }, {})
-            game.lib.offers.Alpha.db.welcomed = false
-            game.enter()
-            assert.equals("1 of 4", game.view.place())
-            for _ = 1, 3 do
-                game.view.press("Next")
+        it("comes after the start window or the tour, with ours picked for a new player", function()
+            for _, way in ipairs({ "Not now", "Show me around" }) do
+                local game, offer = start({ due = true }, {})
+                offer.db.welcomed = false
+                game.enter()
+                assert.equals("1 of 2", game.view.place())
+                game.view.press(way)
+                if way ~= "Not now" then
+                    game.view.press("End tour")
+                    assert.is_false(game.view.up())
+                    offer.away = false
+                    game.events.seconds(1)
+                end
+                assert.equals("ours", game.view.rows()[1].picked)
+                clean(game)
             end
-            assert.equals("ours", game.view.rows()[1].picked)
         end)
     end)
 
@@ -1416,6 +1886,55 @@ function Checks.run(T, path)
             assert.equals(1, game.chat("Type /reload to finish."))
         end)
     end)
+end
+
+--- Walks through the tour that runs, the rest of it too. Gives the titles in order.
+--- at(title) = called at each stop.
+function Checks.walk(view, at)
+    local titles = {}
+    while view.card() do
+        titles[#titles + 1] = view.card().title
+        assert(#titles < 40, "the tour has no end")
+        if at then
+            at(view.card().title)
+        end
+        for i = 1, 30 do
+            local more = "See " .. i .. " more"
+            if view.button(more) then
+                view.press(more)
+                break
+            elseif i == 30 then
+                view.press(view.button("Next") and "Next" or "Done")
+            end
+        end
+    end
+    return titles
+end
+
+--- Each stop has its page, and the row that it lights up is on that page. pages = those of the module's options,
+--- by the whole name. added = the groups that its files put on pages (dui.fake.groups).
+--- known = the keys that have a row in the game, and none on the stubs.
+function Checks.stops(assert, texts, pages, added, known)
+    for _, stop in ipairs(texts.stops) do
+        local page = pages[stop.page]
+        assert.is_not_nil(page, stop.id)
+        local key = stop.key or stop.switch and stop.switch.key
+        local found = key == nil or known ~= nil and known[key] ~= nil
+        local function look(group)
+            for _, item in ipairs(group.items or {}) do
+                found = found or item.key == key
+            end
+        end
+        for _, group in ipairs(page.groups or {}) do
+            look(group)
+        end
+        for _, entry in ipairs(added) do
+            if entry.page == stop.page then
+                look(entry.group)
+            end
+        end
+        assert.is_true(found, stop.id .. ": no row " .. tostring(key))
+    end
 end
 
 return Checks

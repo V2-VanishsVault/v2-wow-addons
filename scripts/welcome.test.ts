@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { decodeBlp } from "./blp.ts";
 import { decodePng } from "./png.ts";
 import {
   cutPicture,
@@ -23,13 +22,16 @@ const feature = (id: string, more: Partial<Feature> = {}): Feature => ({
   id,
   title: `Title ${id}`,
   text: "It does one thing.",
+  page: "Made.page",
+  best: true,
   ...more,
 });
-const entry = (features = [feature("a", { picture: "a-picture" }), feature("b")]): Entry => ({
+const entry = (features = [feature("a"), feature("b")]): Entry => ({
   addon: "Made",
   title: "Made",
   headline: "A headline.",
-  welcome: { cover: "A cover.", pages: [{ title: "Page", features }] },
+  features: [{ picture: "a-picture" }],
+  welcome: { cover: "A cover.", stops: features },
 });
 const news = (number: number, version: string, kind: "new" | "changed" = "new"): Release => ({
   number,
@@ -64,9 +66,11 @@ describe("the words", () => {
     );
   });
 
-  test("name only a picture that exists", () => {
-    expect(wordsLua(entry(), [], () => false)).not.toContain("picture");
-    expect(wordsLua(entry(), [], () => true)).toContain("Media\\\\welcome\\\\a-picture.blp");
+  test("have each stop with its page and its row, and no picture", () => {
+    const lua = wordsLua(entry([feature("a", { try: "Try it.", key: "row:A" }), feature("b")]), []);
+    expect(lua).toContain('try = "Try it."');
+    expect(lua).toContain('key = "row:A"');
+    expect(lua).not.toContain("picture");
   });
 
   test("have what changed before what is new, and leave quiet releases out", () => {
@@ -87,7 +91,9 @@ describe("the words", () => {
     ["two sentences", entry([feature("a", { text: "One. Two." }), feature("b")]), []],
     ["not ASCII", entry([feature("a", { text: "It is gr\u00fcn." }), feature("b")]), []],
     ["the same id twice", entry([feature("a"), feature("a")]), []],
-    ["one feature alone", entry([feature("a")]), []],
+    ["one stop alone", entry([feature("a")]), []],
+    ["a stop without a page", entry([feature("a", { page: undefined }), feature("b")]), []],
+    ["nine stops in the short tour", entry([..."abcdefghi"].map((id) => feature(id))), []],
     ["a number that goes back", entry(), [news(2, "0.2.0"), news(1, "0.3.0")]],
     ["a version that goes back", entry(), [news(1, "0.3.0"), news(2, "0.2.0")]],
     ["nothing in it", entry(), [{ version: "0.2.0" }]],
@@ -140,22 +146,19 @@ describe("the pictures", () => {
     expect([...resize(image, [0, 0, 2, 1], 1, 1).rgba]).toEqual([100, 50, 25, 255]);
   });
 
-  test("a cut gives both files in the right size, and hides before it cuts", () => {
+  test("a cut is twice as wide as high, and hides before it cuts", () => {
     const raw = noise(1300, 700);
-    const { png, blp } = cutPicture(raw, {
-      raw: "x.png",
-      cut: [10, 10, 1200, 600],
-      hide: [[0, 0, 1300, 700]],
-      looked: false,
-    });
-    const large = decodePng(png);
-    expect([large.width, large.height]).toEqual([1024, 512]);
-    const small = decodeBlp(blp);
-    expect([small.width, small.height]).toEqual([512, 256]);
-    const greens = [...small.rgba].filter((_, i) => i % 4 === 1);
-    expect(Math.max(...greens.slice(0, 2000)) - Math.min(...greens.slice(0, 2000))).toBeLessThan(
-      40,
+    const large = decodePng(
+      cutPicture(raw, {
+        raw: "x.png",
+        cut: [10, 10, 1200, 600],
+        hide: [[0, 0, 1300, 700]],
+        looked: false,
+      }),
     );
+    expect([large.width, large.height]).toEqual([1024, 512]);
+    const greens = [...large.rgba].filter((_, i) => i % 4 === 1).slice(0, 2000);
+    expect(Math.max(...greens) - Math.min(...greens)).toBeLessThan(40);
   });
 
   test("a cut of the wrong shape, too small or outside is refused", () => {

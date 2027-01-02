@@ -1,11 +1,13 @@
--- One window for the welcome, the news and the overlaps of all our AddOns (ADR-0198). The plan is
--- docs/plan/welcome-and-overlaps.md.
+-- One window for the first hello, the news and the overlaps of all our AddOns (ADR-0198), and the card of their tours
+-- (ADR-0221). The plan is docs/plan/welcome-and-overlaps.md.
+--
+-- A tour opens one settings page after the other, and the card stands beside them. It writes no setting.
 --
 -- Each AddOn ships this same file. LibStub keeps the newest copy, and that one makes the window. An AddOn gives it an
 -- offer (its Welcome/Offer.lua), and the window asks nothing else of it:
 --
 --   form = 1, id = its folder, title, order, icon, command = "/dui lustre", mascot = { file, right, width, height }
---   words = { headline, cover, pages, news }   generated, Welcome/Words.lua
+--   words = { headline, cover, stops, news }   generated, Welcome/Words.lua
 --   late = true                 its saved table is only settled at the login
 --   Try(fn, ...), Say(text)     the AddOn's own: an error goes to the game's handler, in its name
 --   Kit(plain)                  makes { Skin, Text, Card, Rule, Button, Label, Switch, Choice, Close, Paint }
@@ -13,13 +15,15 @@
 --   Saved() / Save(table)       what was seen: { form, welcomed, page, seen, news, asked }
 --   Old()                       true for a player who had the AddOn before there was a welcome
 -- and, where it has them:
---   Ready()                     false: no welcome by itself yet, and only the cover when the player asks
---   Cover()                     other words for the cover
+--   Ready()                     false: no welcome by itself yet, and no tour when the player asks
+--   Cover()                     other words for the start window
 --   Get(key) / Set(key, value)  a setting; Switched(feature, on) after a switch in the window
 --   Why(feature)                the reason while it cannot run
 --   Act(name) / Can(name)       what a button of its own does (true: it opened a window, and Away() tells when that
 --                               is closed), and whether it can now
---   Open(page, key) / Away()    opens its settings; true while they are open
+--   Open(page, key) / Away()    opens its settings (false: no such page); true while they are open
+--   Stage()                     the window that holds those settings while it shows, false while it is only away for a
+--                               moment, or nil. A tour needs Open and Stage
 --   Busy()                      "setup" or "options" while DaylightUI shows that
 --   Question()                  { id, title, text, answers = { { label, click } } }, or nil
 --   Overlaps()                  a list of rows, as the plan describes them
@@ -53,7 +57,11 @@ local WIDTH, HEIGHT, PAD, GAP = 720, 560, 16, 12
 local HEAD, FOOT = 46, 46
 local INNER = WIDTH - 2 * PAD
 local ROOM = HEIGHT - HEAD - FOOT - 2 * GAP
-local PICTURE_WIDE, PICTURE_HIGH = 256, 128
+local CARD_HIGH = 128 -- a card of the news: three of them fill the page
+local START_WIDE, START_MASCOT = 480, 150 -- the start window, and how high the mascot stands in it
+local CARD_WIDE, CARD_PAD, CARD_MASCOT = 340, 14, 84 -- the same of the card beside a settings page
+local BESIDE, EDGE = 10, 4 -- between the card and that window, and to the edge of the screen
+local WATCH = 0.25 -- seconds between two looks at that window
 local AFTER, AFTER_GLOWEY = 5, 14 -- seconds after the loading screen
 local STILL, CALM, PATIENCE = 3, 6, 600
 local NEWS_ON_PAGE, NEWS_PAGES = 3, 4
@@ -86,7 +94,8 @@ local AT_WORK = {
     "Auctioneer",
 }
 
-local render, follow, stop -- each needs another
+local render, follow, stop, followTour, hideCard -- each needs another
+local tourable, startTour, visit, actTour, restTour, endTour
 
 --------------------------------------------------------------------------------------------------------------------
 -- The offers
@@ -324,21 +333,46 @@ local function remind(rows, asks, atLogin)
 end
 
 --------------------------------------------------------------------------------------------------------------------
+-- The stops of a tour
+--------------------------------------------------------------------------------------------------------------------
+
+-- The best ones, and the rest: the card offers those after them.
+local function stopsOf(offer)
+    local best, rest = {}, {}
+    for _, here in ipairs(offer.words.stops or {}) do
+        table.insert(here.best and best or rest, here)
+    end
+    return best, rest
+end
+
+-- Where a tour that a reload cut off goes on: 1 is the start. The stop is saved by its name, for the list can change.
+local function placeOf(offer)
+    local best, rest = stopsOf(offer)
+    for i, here in ipairs(best) do
+        if here.id == offer.db.page then
+            return i
+        end
+    end
+    for i, here in ipairs(rest) do
+        if here.id == offer.db.page then
+            return #best + i
+        end
+    end
+    return 1
+end
+
+-- An offer of an older form has no such words, and one without a window for its settings has no tour.
+function tourable(offer)
+    local opens = type(offer.Open) == "function" and type(offer.Stage) == "function"
+    return opens and not offer.broken and #stopsOf(offer) > 0
+end
+
+--------------------------------------------------------------------------------------------------------------------
 -- The pages of a session
 --------------------------------------------------------------------------------------------------------------------
 
 local function short(version)
     return (string.gsub(version, "^(%d+%.%d+)%.0$", "%1"))
-end
-
-local function welcomePages(offer)
-    local pages = { { kind = "cover", title = "Welcome" } }
-    if ask(offer, "Ready") ~= false then
-        for _, page in ipairs(offer.words.pages) do
-            pages[#pages + 1] = { kind = "features", title = page.title, features = page.features }
-        end
-    end
-    return pages
 end
 
 -- The releases after this number, newest first, up to three features on a page.
@@ -380,7 +414,7 @@ local function addChapter(session, offer, kind, pages)
     if #pages == 0 or offer.broken then
         return
     end
-    local chapter = { offer = offer, kind = kind, first = #session.pages + 1 }
+    local chapter = { offer = offer, kind = kind }
     session.chapters[#session.chapters + 1] = chapter
     for i, page in ipairs(pages) do
         page.offer, page.chapter, page.number = offer, chapter, i
@@ -388,13 +422,37 @@ local function addChapter(session, offer, kind, pages)
     end
 end
 
-local function isNewHere(session, offer)
-    for _, chapter in ipairs(session.chapters) do
-        if chapter.offer == offer and chapter.kind == "welcome" and not session.manual then
-            return true
+-- Where the chapters begin, after a page was taken away.
+local function reindex(session)
+    for i = #session.pages, 1, -1 do
+        local chapter = session.pages[i].chapter
+        if chapter then
+            chapter.first = i
         end
     end
-    return false
+end
+
+-- The start window, for one AddOn or for all that are new.
+local function startPage(offers)
+    return { kind = "start", offer = offers[1], offers = offers, title = "Welcome" }
+end
+
+-- Takes an AddOn off the start window. The page goes with the last one.
+local function unlist(session, offer)
+    local page = session.pages[1]
+    if not page or page.kind ~= "start" then
+        return
+    end
+    for i = #page.offers, 1, -1 do
+        if page.offers[i] == offer then
+            table.remove(page.offers, i)
+        end
+    end
+    page.offer = page.offers[1]
+    if not page.offer then
+        table.remove(session.pages, 1)
+        reindex(session)
+    end
 end
 
 -- Which side is picked before the click: what runs now. Ours only for what was just turned on, or while our AddOn is
@@ -416,7 +474,7 @@ local function firstPick(session, entry)
             return "ours"
         end
     end
-    return isNewHere(session, offer) and "ours" or "theirs"
+    return session.fresh[offer] and "ours" or "theirs"
 end
 
 -- The rows of this session's page. Once it has shown they stay, so that an error or an answer keeps its place.
@@ -569,7 +627,9 @@ function follow()
     if not session then
         return
     end
-    if blocked(session) then
+    if session.tour or session.wants then
+        followTour(session)
+    elseif blocked(session) then
         lib.Hide()
     elseif not isUp() then
         if S.asked and not session.manual and not session.later then
@@ -615,10 +675,15 @@ end
 
 local function start(session)
     if S.session then
+        -- The player opens something while ours waits or shows: what was due comes again after it.
+        S.recheck = S.recheck or not S.session.manual
+        S.replacing = true
         stop()
+        S.replacing = nil
     end
     session.since, session.fights, session.picks, session.on = GetTime(), 0, {}, {}
-    session.was, session.far, session.at = {}, 0, session.at or 1
+    session.was, session.far, session.at, session.fresh = {}, 0, 1, {}
+    reindex(session)
     session.fighting, session.loading = InCombatLockdown(), false
     S.session = session
     if not lib.events then
@@ -644,27 +709,40 @@ function stop()
     if session and session.ticker then
         session.ticker:Cancel()
     end
+    if session and session.tour then
+        session.tour.ticker:Cancel()
+    end
+    hideCard()
     if lib.events then
         lib.events:UnregisterAllEvents()
     end
     lib.Hide()
+    if session and S.recheck and not S.replacing then
+        S.recheck, S.after = nil, session.offer
+        C_Timer.After(0, lib.Check)
+    end
 end
 
 local function blank()
-    return { chapters = {}, pages = {}, picks = {}, on = {} }
+    return { chapters = {}, pages = {}, picks = {}, on = {}, fresh = {} }
 end
 
 --- Some seconds after a login or a reload: what is due? Then the window waits for a quiet moment.
 lib.Check = guarded(function()
     S.checked = true
-    local session = blank()
+    if S.session then -- the player was faster
+        S.recheck = true
+        return
+    end
+    local session, new = blank(), {}
+    session.away, S.after = S.after, nil
     for _, offer in ipairs(sorted()) do
         if usable(offer) then
             ask(offer, "Forget")
             local db = offer.db
             if not db.welcomed then
-                if ask(offer, "Ready") ~= false then
-                    addChapter(session, offer, "welcome", welcomePages(offer))
+                if ask(offer, "Ready") ~= false and not offer.broken then
+                    new[#new + 1] = offer
                 end
             elseif newest(offer) > db.seen then
                 if db.news == false then
@@ -675,17 +753,15 @@ lib.Check = guarded(function()
             end
         end
     end
-    local first = session.chapters[1]
-    if first and first.kind == "welcome" then
-        -- A reload or a logout in the middle: on at the same page.
-        local page = first.offer.db.page
-        session.at = type(page) == "number" and math.max(1, math.min(page, #session.pages)) or 1
+    if #new > 0 then
+        table.insert(session.pages, 1, startPage(new))
     end
     local asks = anyNew()
-    if not asks and not S.reload then
+    if not asks and not S.reload and not S.reminded then
         remind(entries(), questions(), true)
     end
-    if first or asks then
+    S.reminded = true
+    if #session.pages > 0 or asks then
         start(session)
     end
 end)
@@ -711,10 +787,11 @@ function lib.Changed()
     )
 end
 
---- The player opens it: what = "welcome", "news" or "overlaps". Returns false for another word.
+--- The player opens it: what = "tour", "news" or "overlaps" ("welcome" is the tour too). False for another word.
 function lib.Open(id, what)
     local offer = lib.offers[id]
-    if not offer or not (what == "welcome" or what == "news" or what == "overlaps") then
+    what = what == "welcome" and "tour" or what
+    if not offer or not (what == "tour" or what == "news" or what == "overlaps") then
         return false
     end
     guarded(function()
@@ -723,9 +800,13 @@ function lib.Open(id, what)
         end
         local session = blank()
         session.manual, session.offer = true, offer
-        if what == "welcome" then
-            addChapter(session, offer, "welcome", welcomePages(offer))
+        if what == "tour" then
             session.silent = true
+            if ask(offer, "Ready") == false or not tourable(offer) then
+                session.pages[1] = startPage({ offer })
+            else
+                session.wants = offer
+            end
         elseif what == "news" then
             addChapter(session, offer, "news", newsPages(offer, 0))
             session.silent = true
@@ -737,7 +818,7 @@ function lib.Open(id, what)
             session.all = true
         end
         if InCombatLockdown() then
-            offer.Say("You are in a fight. The window opens when it ends.")
+            offer.Say("You are in a fight. This opens when it ends.")
         end
         start(session)
     end)()
@@ -771,13 +852,13 @@ end
 -- Leaving
 --------------------------------------------------------------------------------------------------------------------
 
-local function markSeen(chapter)
-    local offer = chapter.offer
+-- welcomed: the player had the start window, and has had the tour or wants none.
+local function markSeen(offer, welcomed)
     if offer.broken or ask(offer, "Ready") == false then
         return -- Guide Tandem without a guide: its welcome comes with the first guide
     end
     local db = offer.db
-    if chapter.kind == "welcome" then
+    if welcomed then
         db.welcomed, db.page = true, nil
     end
     db.seen = math.max(db.seen, newest(offer))
@@ -800,18 +881,43 @@ local function notNow(page)
     end
 end
 
--- The player is through, or leaves. All chapters count as seen, and chat names those that were not reached.
+-- "Lustre: /dui lustre tour", for chat.
+local function tourLine(offers)
+    local list = {}
+    for i, offer in ipairs(offers) do
+        list[i] = offer.command .. " tour"
+    end
+    return "You can start the tour at any time: type " .. join(list) .. "."
+end
+
+-- "Not now" in the start window, for each AddOn in it. Gives them back when they have a tour.
+local function declined(session)
+    local page, list = session.pages[1], {}
+    for _, offer in ipairs(page and page.kind == "start" and page.offers or {}) do
+        markSeen(offer, true)
+        session.fresh[offer] = true
+        if tourable(offer) and ask(offer, "Ready") ~= false then
+            list[#list + 1] = offer
+        end
+    end
+    return list
+end
+
+-- The player is through, or leaves. All of it counts as seen, and chat names the news that was not reached.
 local function finish()
     local session = S.session
     local page = session.shown
-    local missed = {}
+    local missed, tours = {}, declined(session)
     for _, chapter in ipairs(session.chapters) do
-        markSeen(chapter)
+        markSeen(chapter.offer)
         if chapter.first > session.far then
             missed[#missed + 1] = chapter.offer.title .. " (" .. chapter.offer.command .. " " .. chapter.kind .. ")"
         end
     end
     stop()
+    if #tours > 0 and not session.manual then
+        tours[1].Say(tourLine(tours))
+    end
     if #missed > 0 then
         session.chapters[1].offer.Say("Not seen yet: " .. join(missed) .. ".")
     end
@@ -840,9 +946,20 @@ local function go(step)
     end
 end
 
-local function goTo(at)
+-- "Not now" in the start window: on with the news or a question, if there is any.
+local function skipStart()
     local session = S.session
-    session.at, session.scrolled = at, nil
+    if #pagesNow(session) < 2 then
+        finish()
+        return
+    end
+    local tours = declined(session)
+    if #tours > 0 then
+        tours[1].Say(tourLine(tours))
+    end
+    table.remove(session.pages, 1)
+    reindex(session)
+    session.at, session.scrolled = 1, nil
     render()
 end
 
@@ -1059,14 +1176,10 @@ local function flip(offer, feature)
     render()
 end
 
--- One feature: its picture if there is one, the title with its control at the right, a sentence and a note.
+-- One feature of the news: the title with its control at the right, a sentence and a note.
 local function newCard()
     local card = CreateFrame("Frame", nil, W.inner)
-    card:SetWidth(INNER)
     kit.Card(card)
-    card.picture = card:CreateTexture(nil, "ARTWORK")
-    card.picture:SetSize(PICTURE_WIDE, PICTURE_HIGH)
-    card.picture:SetPoint("LEFT", card, "LEFT", 0, 0)
     card.title = newText(card, "head", "VALUE")
     card.words = newText(card, "body", "TEXT")
     card.note = newText(card, "small", "LABEL")
@@ -1094,7 +1207,7 @@ local function newCard()
     return card
 end
 
-local function fillCard(card, offer, feature, y)
+local function fillCard(card, offer, feature)
     card.offer, card.feature = offer, feature
     local why = ask(offer, "Why", feature)
     local switch = feature.switch ~= nil and not why
@@ -1112,12 +1225,7 @@ local function fillCard(card, offer, feature, y)
     if button then
         kit.Label(card.button, act and act.label or "Open settings")
     end
-    card.picture:SetShown(feature.picture ~= nil)
-    if feature.picture then
-        card.picture:SetTexture(feature.picture)
-    end
-    local left = feature.picture and PICTURE_WIDE + PAD or PAD
-    local wide = INNER - left - GAP
+    local wide = INNER - PAD - GAP
     local title = feature.kind and (feature.kind == "changed" and "Changed: " or "New: ") .. feature.title
         or feature.title
     local note = why or feature.note
@@ -1125,91 +1233,95 @@ local function fillCard(card, offer, feature, y)
     local notes = words + write(card.words, feature.text, wide) + 6
     local block = note and notes + write(card.note, note, wide, 12) or notes - 6
     card.note:SetShown(note ~= nil)
-    -- As high as with a picture, and the words in the middle: three cards fill the page either way.
-    local height = math.max(block + 2 * GAP, PICTURE_HIGH)
+    local height = math.max(block + 2 * GAP, CARD_HIGH)
     local top = math.floor((height - block) / 2)
-    at(card.title, left, top)
-    at(card.words, left, top + words)
-    at(card.note, left, top + notes)
+    at(card.title, PAD, top)
+    at(card.words, PAD, top + words)
+    at(card.note, PAD, top + notes)
     for _, control in ipairs({ card.switch.button, card.button }) do
         control:ClearAllPoints()
         control:SetPoint("TOPRIGHT", card, "TOPRIGHT", -GAP, -top)
     end
-    card:SetHeight(height)
-    at(card, 0, y)
+    card:SetSize(INNER, height)
     return height
 end
 
 local function showFeatures(page)
     local y = 0
     for _, feature in ipairs(page.features) do
-        y = y + fillCard(W.cards.Next(), page.offer, feature, y) + GAP
+        local card = W.cards.Next()
+        at(card, 0, y)
+        y = y + fillCard(card, page.offer, feature) + GAP
     end
     at(W.more, 0, y)
     return y + write(W.more, page.more, INNER)
 end
 
-local function newLink()
-    local link = CreateFrame("Button", nil, W.inner)
-    link.title = newText(link, "body", "VALUE")
-    link.names = newText(link, "small", "LABEL")
-    local light = link:CreateTexture(nil, "BACKGROUND")
-    light:SetAllPoints(link)
-    light:SetColorTexture(1, 1, 1, 0.06)
-    light:Hide()
-    link:SetScript("OnEnter", function()
-        light:Show()
-    end)
-    link:SetScript("OnLeave", function()
-        light:Hide()
-    end)
-    link:SetScript("OnHide", function()
-        light:Hide()
-    end)
-    link:SetScript(
-        "OnClick",
-        guarded(function()
-            goTo(link.to)
-        end)
-    )
-    return link
+-- The mascot at a height, in the upper left corner of his parent. Gives how wide he is.
+local function putMascot(texture, mascot, tall, x, y)
+    texture:SetShown(mascot ~= nil)
+    if not mascot then
+        return 0
+    end
+    local wide = mascot.width * tall / mascot.height
+    texture:SetTexture(mascot.file)
+    texture:SetTexCoord(0, mascot.right, 0, 1)
+    texture:SetSize(wide, tall)
+    at(texture, x, y)
+    return wide
 end
 
-local function showCover(page)
-    local offer, session = page.offer, S.session
-    local mascot, left = offer.mascot, 0
-    W.mascot:SetShown(mascot ~= nil)
-    if mascot then
-        W.mascot:SetTexture(mascot.file)
-        W.mascot:SetTexCoord(0, mascot.right, 0, 1)
-        W.mascot:SetSize(mascot.width, mascot.height)
-        at(W.mascot, 0, GAP)
-        left = mascot.width + 2 * PAD
-    end
-    local wide, y = INNER - left, GAP
+-- One AddOn in the start window of several.
+local function newPick()
+    local pick = CreateFrame("Frame", nil, W.inner)
+    kit.Card(pick)
+    pick.icon = pick:CreateTexture(nil, "ARTWORK")
+    pick.icon:SetSize(28, 28)
+    pick.icon:SetPoint("LEFT", pick, "LEFT", GAP, 0)
+    pick.title = newText(pick, "head", "VALUE")
+    pick.words = newText(pick, "small", "LABEL")
+    pick.button = kit.Button(
+        pick,
+        "Show me",
+        guarded(function()
+            startTour(pick.offer)
+        end)
+    )
+    pick.button:SetPoint("RIGHT", pick, "RIGHT", -GAP, 0)
+    return pick
+end
+
+-- Opens by itself after the first login with one of our AddOns. Nothing else happens until the player clicks.
+local function showStart(page)
+    local wide, offers = START_WIDE - 2 * PAD, page.offers
+    local several, offer = #offers > 1, page.offer
+    local left = putMascot(W.mascot, offer.mascot, START_MASCOT, 0, 0)
+    left = left > 0 and left + PAD or 0
+    local y = GAP
     at(W.headline, left, y)
-    y = y + write(W.headline, offer.words.headline, wide, 20) + GAP
+    y = y + write(W.headline, several and "Something new for you" or offer.words.headline, wide - left, 20) + 8
     at(W.cover, left, y)
-    y = y + write(W.cover, ask(offer, "Cover") or offer.words.cover, wide) + GAP + 4
-    for i = page.chapter.first + 1, #session.pages do
-        local other = session.pages[i]
-        if other.chapter == page.chapter then
-            local link, names = W.links.Next(), {}
-            for n, feature in ipairs(other.features) do
-                names[n] = feature.title
-            end
-            link.to = i
-            link:SetWidth(wide)
-            at(link, left, y)
-            at(link.title, 8, 5)
-            local height = 5 + write(link.title, other.title, wide - 16)
-            at(link.names, 8, height + 2)
-            height = height + 2 + write(link.names, table.concat(names, ", "), wide - 16, 12) + 5
-            link:SetHeight(height)
-            y = y + height + 4
-        end
+    local words = ask(offer, "Cover") or offer.words.cover
+    if several then
+        words = "Pick one, and a short tour shows you its best parts. You can stop at any point."
     end
-    return math.max(y, mascot and mascot.height + GAP or 0)
+    y = math.max(START_MASCOT, y + write(W.cover, words, wide - left))
+    for _, one in ipairs(several and offers or {}) do
+        local pick = W.offers.Next()
+        pick.offer = one
+        pick.icon:SetTexture(one.icon)
+        pick.button:SetShown(tourable(one))
+        kit.Label(pick.button, placeOf(one) > 1 and "Go on" or "Show me")
+        local room = wide - 28 - 4 * GAP - pick.button:GetWidth()
+        local high = write(pick.title, one.title, room, 16) + 2
+        at(pick.title, 28 + 2 * GAP, 8)
+        at(pick.words, 28 + 2 * GAP, 8 + high)
+        high = math.max(44, high + write(pick.words, ask(one, "Cover") or one.words.headline, room, 12) + 16)
+        pick:SetSize(wide, high)
+        at(pick, 0, y + 8)
+        y = y + 8 + high
+    end
+    return y
 end
 
 local function showGuide(page)
@@ -1389,17 +1501,19 @@ local function applyWords(page)
     return "Change " .. count .. (reload and " and reload" or ""), reload
 end
 
+local room = ROOM -- how high the pages are now: the start window is as high as its words
+
 local function scrollTo(value)
-    local most = math.max(0, W.high - ROOM)
+    local most = math.max(0, W.high - room)
     value = math.max(0, math.min(most, value))
     S.session.scrolled = value
     W.scroll:SetVerticalScroll(value)
     W.thumb:SetShown(most > 0)
     if most > 0 then
-        local size = math.max(24, ROOM * ROOM / W.high)
+        local size = math.max(24, room * room / W.high)
         W.thumb:SetHeight(size)
         W.thumb:ClearAllPoints()
-        W.thumb:SetPoint("TOPRIGHT", W.scroll, "TOPRIGHT", 10, -(ROOM - size) * value / most)
+        W.thumb:SetPoint("TOPRIGHT", W.scroll, "TOPRIGHT", 10, -(room - size) * value / most)
     end
 end
 
@@ -1418,17 +1532,65 @@ local function keysRefused()
     return false
 end
 
-local function onKey(self, pressed)
+-- A cast, a spell that waits for its target, a question of the game or of DaylightUI, or the game's own menus.
+local function othersWantEscape()
+    for _, cast in ipairs({ UnitCastingInfo, UnitChannelInfo }) do
+        local name = type(cast) == "function" and cast("player")
+        if issecretvalue(name) or name then
+            return true
+        end
+    end
+    local asked = false
+    if type(StaticPopup_ForEachShownDialog) == "function" then
+        StaticPopup_ForEachShownDialog(function(dialog)
+            local hides = dialog.hideOnEscape
+            if issecretvalue(hides) or hides then
+                asked = true
+            end
+        end)
+    end
+    return asked
+        or yes(SpellIsTargeting)
+        or visible("GameMenuFrame")
+        or visible("SettingsPanel")
+        or visible("DaylightUIAsk")
+end
+
+local function keyboard(frame)
+    if keysRefused() then
+        frame:EnableKeyboard(false)
+        return
+    end
+    frame:SetPropagateKeyboardInput(true)
+    -- If the game did not take that, the frame would swallow every key.
+    frame:EnableKeyboard(frame:GetPropagateKeyboardInput() == true)
+end
+
+local function onKey(self, pressed, escape)
     if keysRefused() then
         self:EnableKeyboard(false)
         return
     end
-    -- All keys but Escape go on to the game. So does Escape while the game's menu or a window of theirs is up.
-    local forUs = pressed == "ESCAPE" and not visible("GameMenuFrame") and not othersAsk()
+    -- All keys but Escape go on to the game. So does Escape while something else waits for it.
+    local forUs = pressed == "ESCAPE" and not othersWantEscape() and not othersAsk()
     self:SetPropagateKeyboardInput(not forUs)
     if forUs then
-        leave()
+        escape()
     end
+end
+
+local function draggable(handle, frame, moved)
+    handle:EnableMouse(true)
+    handle:RegisterForDrag("LeftButton")
+    handle:SetScript("OnDragStart", function()
+        frame:StartMoving()
+        if moved then
+            moved()
+        end
+    end)
+    handle:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+    end)
 end
 
 local function buildHead(frame)
@@ -1436,14 +1598,7 @@ local function buildHead(frame)
     head:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
     head:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -44, 0)
     head:SetHeight(HEAD)
-    head:EnableMouse(true)
-    head:RegisterForDrag("LeftButton")
-    head:SetScript("OnDragStart", function()
-        frame:StartMoving()
-    end)
-    head:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-    end)
+    draggable(head, frame)
     W.icon = head:CreateTexture(nil, "ARTWORK")
     W.icon:SetSize(26, 26)
     W.icon:SetPoint("LEFT", head, "LEFT", PAD, 0)
@@ -1515,7 +1670,27 @@ local function buildFoot(frame)
             end
         end)
     )
-    W.later = kit.Button(foot, "Not now", guarded(leave))
+    W.tour = kit.Button(
+        foot,
+        "Show me around",
+        guarded(function()
+            startTour(S.session.shown.offer)
+        end),
+        true
+    )
+    W.tour:SetPoint("RIGHT", foot, "RIGHT", 0, 0)
+    W.later = kit.Button(
+        foot,
+        "Not now",
+        guarded(function()
+            local page = S.session.shown
+            if page and page.kind == "start" then
+                skipStart()
+            else
+                leave()
+            end
+        end)
+    )
     W.back = kit.Button(
         foot,
         "Back",
@@ -1523,14 +1698,6 @@ local function buildFoot(frame)
             go(-1)
         end)
     )
-    W.skip = kit.Button(
-        foot,
-        "Skip",
-        guarded(function()
-            goTo(W.skip.to)
-        end)
-    )
-    W.skip:SetPoint("LEFT", foot, "LEFT", 70, 0)
 end
 
 local function buildBody(frame)
@@ -1554,7 +1721,7 @@ local function buildBody(frame)
     W.headline = newText(W.inner, "title", "TITLE")
     W.cover = newText(W.inner, "body", "TEXT")
     W.more = newText(W.inner, "small", "LABEL")
-    W.cards, W.links, W.rows = pool(newCard), pool(newLink), pool(newRow)
+    W.cards, W.offers, W.rows = pool(newCard), pool(newPick), pool(newRow)
     W.answers = pool(function()
         local button
         button = kit.Button(
@@ -1566,6 +1733,69 @@ local function buildBody(frame)
         )
         return button
     end)
+end
+
+-- The card of a tour: the mascot, what the page does and what to try, and the way on.
+local function buildCard()
+    local card = CreateFrame("Frame", nil, UIParent)
+    card:Hide()
+    card:SetFrameStrata("FULLSCREEN") -- over DaylightUI's options, where there is no room beside them
+    card:SetToplevel(true)
+    card:SetSize(CARD_WIDE, 200)
+    card:SetClampedToScreen(true)
+    card:SetMovable(true)
+    draggable(card, card, function()
+        if S.session and S.session.tour then
+            S.session.tour.moved = true -- from now on it stays where the player puts it
+        end
+    end)
+    kit.Skin(card)
+    card.mascot = card:CreateTexture(nil, "ARTWORK")
+    card.name = newText(card, "small", "LABEL")
+    card.title = newText(card, "head", "TITLE")
+    card.words = newText(card, "body", "TEXT")
+    card.try = newText(card, "body", "VALUE")
+    card.note = newText(card, "small", "LABEL")
+    card.count = kit.Text(card, "small", "LABEL")
+    card.count:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", CARD_PAD, CARD_PAD + 6)
+    local function button(words, click, main)
+        return kit.Button(card, words, guarded(click), main)
+    end
+    card.act = button("", function()
+        actTour()
+    end)
+    card.rest = button("", function()
+        restTour()
+    end)
+    card.next = button("Next", function()
+        visit(1)
+    end, true)
+    card.next:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -CARD_PAD, CARD_PAD)
+    card.back = button("Back", function()
+        visit(-1)
+    end)
+    card.back:SetPoint("RIGHT", card.next, "LEFT", -6, 0)
+    card.stop = button("End tour", function()
+        endTour()
+    end)
+    card.close = kit.Close(
+        card,
+        guarded(function()
+            endTour()
+        end)
+    )
+    card.close:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
+    card:EnableKeyboard(false)
+    card:SetScript(
+        "OnKeyDown",
+        guarded(function(self, pressed)
+            onKey(self, pressed, endTour)
+        end)
+    )
+    card:SetScript("OnHide", function()
+        card:StopMovingOrSizing()
+    end)
+    W.card = card
 end
 
 local function build()
@@ -1582,8 +1812,14 @@ local function build()
     buildHead(frame)
     buildBody(frame)
     buildFoot(frame)
+    buildCard()
     frame:EnableKeyboard(false)
-    frame:SetScript("OnKeyDown", guarded(onKey))
+    frame:SetScript(
+        "OnKeyDown",
+        guarded(function(self, pressed)
+            onKey(self, pressed, leave)
+        end)
+    )
     frame:SetScript(
         "OnHide",
         guarded(function()
@@ -1622,26 +1858,24 @@ local function layFoot(session, page, count)
     if page.kind == "news" then
         W.newsSwitch.Set(page.offer.db.news ~= false)
     end
-    local follows
-    for _, chapter in ipairs(session.chapters) do
-        if page.chapter and not follows and chapter.first > page.chapter.first then
-            follows = chapter
-        end
+    local begins = page.kind == "start"
+    W.tour:SetShown(begins and #page.offers == 1 and tourable(page.offer) and ask(page.offer, "Ready") ~= false)
+    if begins then
+        local begun = not session.manual and placeOf(page.offer) > 1
+        kit.Label(W.tour, begun and "Go on with the tour" or "Show me around")
     end
-    W.skip:SetShown(follows ~= nil and page.kind ~= "news")
-    if follows then
-        W.skip.to = follows.first
-        kit.Label(W.skip, "Skip to " .. follows.offer.title)
-    end
-    W.next:SetShown(not overlaps)
+    W.next:SetShown(not overlaps and not begins)
     W.apply:SetShown(overlaps and #page.rows > 0)
-    W.later:SetShown(overlaps or page.kind == "guide")
+    W.later:SetShown(overlaps or begins or page.kind == "guide")
     W.back:SetShown(session.at > 1)
     local right = W.next
     if overlaps then
         kit.Label(W.apply, (applyWords(page)))
         kit.Label(W.later, #page.rows > 0 and "Not now" or "Close")
         right = W.apply
+    elseif begins then
+        kit.Label(W.later, session.manual and "Close" or "Not now")
+        right = W.tour
     else
         kit.Label(W.next, session.at == count and "Done" or "Next")
     end
@@ -1649,31 +1883,42 @@ local function layFoot(session, page, count)
     W.later:SetPoint("RIGHT", right, "LEFT", -8, 0)
     W.back:ClearAllPoints()
     W.back:SetPoint("RIGHT", W.later:IsShown() and W.later or right, "LEFT", -8, 0)
-    if page.kind == "guide" then
+    if begins and not W.tour:IsShown() then
+        W.later:ClearAllPoints()
+        W.later:SetPoint("RIGHT", W.foot, "RIGHT", 0, 0)
+    elseif page.kind == "guide" then
         W.next:Hide() -- a click on a guide goes on, and "Not now" leaves it open
         W.later:ClearAllPoints()
         W.later:SetPoint("RIGHT", W.foot, "RIGHT", 0, 0)
     end
 end
 
-local SHOW = { cover = showCover, features = showFeatures, news = showFeatures, guide = showGuide }
-SHOW.overlaps = showOverlaps
+local SHOW = { start = showStart, news = showFeatures, guide = showGuide, overlaps = showOverlaps }
 
 -- A chapter whose AddOn raised an error while its page was drawn: without it from now on.
 local function dropBroken(session)
-    local pages, chapters = {}, {}
+    local pages, chapters, lost = {}, {}, false
+    for _, offer in ipairs(sorted()) do
+        if offer.broken then
+            local first = session.pages[1]
+            local had = first and first.kind == "start" and #first.offers or 0
+            unlist(session, offer)
+            lost = lost or had > 0 and (session.pages[1] ~= first or #first.offers < had)
+        end
+    end
     for _, page in ipairs(session.pages) do
-        if not page.offer.broken then
+        if page.offer.broken then
+            lost = true
+        else
             pages[#pages + 1] = page
-            if chapters[#chapters] ~= page.chapter then
+            if page.chapter and chapters[#chapters] ~= page.chapter then
                 chapters[#chapters + 1] = page.chapter
-                page.chapter.first = #pages
             end
         end
     end
-    local lost = #session.pages - #pages
     session.pages, session.chapters = pages, chapters
-    return lost > 0
+    reindex(session)
+    return lost
 end
 
 local function keepPlace(session, page)
@@ -1682,14 +1927,11 @@ local function keepPlace(session, page)
     if session.manual then
         return
     end
-    -- What lies behind counts as seen. A reload in the middle goes on at this page.
+    -- What lies behind counts as seen.
     for _, chapter in ipairs(session.chapters) do
-        if not page.chapter or chapter.first < page.chapter.first then
-            markSeen(chapter)
+        if page.kind ~= "start" and (not page.chapter or chapter.first < page.chapter.first) then
+            markSeen(chapter.offer)
         end
-    end
-    if page.chapter and page.chapter.kind == "welcome" then
-        page.offer.db.page = page.number
     end
 end
 
@@ -1713,10 +1955,11 @@ function render()
         session.rows = page.rows
     end
     local offer = page.offer
+    local several = page.kind == "start" and #page.offers > 1
     W.icon:SetTexture(offer.icon)
-    W.name:SetText(offer.title)
-    W.title:SetText(page.title)
-    for _, list in ipairs({ W.cards, W.links, W.rows, W.answers }) do
+    W.name:SetText(several and "Welcome" or offer.title)
+    W.title:SetText(several and #page.offers .. " new AddOns" or page.title)
+    for _, list in ipairs({ W.cards, W.offers, W.rows, W.answers }) do
         list.Clear()
     end
     for _, region in ipairs({ W.mascot, W.headline, W.cover, W.more }) do
@@ -1725,22 +1968,21 @@ function render()
     lib.frame:Show()
     W.high = SHOW[page.kind](page)
     kit.Paint() -- after it, for the parts it has just made
-    if offer.broken and dropBroken(session) then
+    if dropBroken(session) then
         session.at = math.max(1, math.min(session.at, #session.pages))
         return render()
     end
-    W.inner:SetHeight(math.max(ROOM, W.high))
+    local small = page.kind == "start"
+    local wide = small and START_WIDE or WIDTH
+    room = small and math.min(ROOM, W.high) or ROOM
+    lib.frame:SetSize(wide, room + HEIGHT - ROOM)
+    W.scroll:SetSize(wide - 2 * PAD, room)
+    W.inner:SetSize(wide - 2 * PAD, math.max(room, W.high))
     scrollTo(session.scrolled or 0)
     layFoot(session, page, #pages)
     keepPlace(session, page)
     lib.frame:Raise()
-    if keysRefused() then
-        lib.frame:EnableKeyboard(false)
-        return
-    end
-    lib.frame:SetPropagateKeyboardInput(true)
-    -- If the game did not take that, the frame would swallow every key.
-    lib.frame:EnableKeyboard(lib.frame:GetPropagateKeyboardInput() == true)
+    keyboard(lib.frame)
 end
 
 function lib.Hide()
@@ -1748,5 +1990,261 @@ function lib.Hide()
         setKey(nil)
         lib.frame:EnableKeyboard(false)
         lib.frame:Hide()
+    end
+end
+
+--------------------------------------------------------------------------------------------------------------------
+-- The tour
+--------------------------------------------------------------------------------------------------------------------
+
+function hideCard()
+    if W.card and W.card:IsShown() then
+        W.card:EnableKeyboard(false)
+        W.card:Hide()
+    end
+end
+
+-- A number of a frame, or nil while the game does not say it or keeps it secret.
+local function number(value)
+    if issecretvalue(value) or type(value) ~= "number" then
+        return nil
+    end
+    return value
+end
+
+-- Beside the settings where there is room, else over their lower right corner. Their window can move and grow.
+local function placeCard(tour, stage)
+    local card = W.card
+    if tour.moved then
+        return
+    end
+    local scale = number(stage:GetEffectiveScale())
+    local ours, screen = number(card:GetEffectiveScale()), number(UIParent:GetRight())
+    local left, right = number(stage:GetLeft()), number(stage:GetRight())
+    local spot = "over"
+    if scale and ours and screen and left and right and ours > 0 then
+        local need = CARD_WIDE + BESIDE + EDGE
+        if screen * UIParent:GetEffectiveScale() / ours - right * scale / ours >= need then
+            spot = "right"
+        elseif left * scale / ours >= need then
+            spot = "left"
+        end
+    end
+    if tour.spot == spot and tour.stage == stage then
+        return
+    end
+    tour.spot, tour.stage = spot, stage
+    card:ClearAllPoints()
+    if spot == "right" then
+        card:SetPoint("TOPLEFT", stage, "TOPRIGHT", BESIDE, 0)
+    elseif spot == "left" then
+        card:SetPoint("TOPRIGHT", stage, "TOPLEFT", -BESIDE, 0)
+    else
+        card:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", -BESIDE, BESIDE)
+    end
+end
+
+local function drawCard(tour)
+    local card, offer, here = W.card, tour.offer, tour.stops[tour.at]
+    local wide = CARD_WIDE - 2 * CARD_PAD
+    local left = putMascot(card.mascot, offer.mascot, CARD_MASCOT, CARD_PAD, CARD_PAD)
+    left = CARD_PAD + (left > 0 and left + GAP or 0)
+    local beside, last = CARD_WIDE - left - CARD_PAD, tour.at == #tour.stops
+    local name = write(card.name, offer.title .. ", a tour", beside - 24, 12) + 4
+    local title = write(card.title, here.title, beside, 16)
+    local y = CARD_PAD + math.max(0, math.floor((CARD_MASCOT - name - title) / 2))
+    at(card.name, left, y)
+    at(card.title, left, y + name)
+    y = math.max(CARD_PAD + CARD_MASCOT, y + name + title) + 10
+    at(card.words, CARD_PAD, y)
+    y = y + write(card.words, here.text, wide)
+    -- While it cannot run, there is nothing to try.
+    local why = ask(offer, "Why", here)
+    local act = here.button
+    local cannot = act and ask(offer, "Can", act.act) == false
+    card.try:SetShown(false)
+    if here.try and not why and not cannot then
+        at(card.try, CARD_PAD, y + 6)
+        y = y + 6 + write(card.try, here.try, wide)
+    end
+    local note = why or here.note
+    if last then
+        note = (note and note .. " " or "") .. "To take this tour again, type " .. offer.command .. " tour."
+    end
+    card.note:SetShown(note ~= nil)
+    if note then
+        at(card.note, CARD_PAD, y + 8)
+        y = y + 8 + write(card.note, note, wide, 12)
+    end
+    if cannot then
+        act = nil
+    end
+    local x = CARD_PAD
+    card.act:SetShown(act ~= nil)
+    if act then
+        kit.Label(card.act, act.label)
+        at(card.act, x, y + 10)
+        x = x + card.act:GetWidth() + 6
+    end
+    local more = last and #tour.rest > 0
+    card.rest:SetShown(more)
+    if more then
+        kit.Label(card.rest, "See " .. #tour.rest .. " more")
+        at(card.rest, x, y + 10)
+    end
+    y = y + (x > CARD_PAD and 34 or more and 34 or 0)
+    card.count:SetText(tour.at .. " of " .. #tour.stops)
+    kit.Label(card.next, last and "Done" or "Next")
+    card.back:SetShown(tour.at > 1)
+    card.stop:SetShown(not last)
+    card.stop:ClearAllPoints()
+    card.stop:SetPoint("RIGHT", tour.at > 1 and card.back or card.next, "LEFT", -6, 0)
+    card:SetHeight(y + 12 + 24 + CARD_PAD)
+    kit.Paint()
+end
+
+-- Every look at the settings window: is it still there, and where?
+function followTour(session)
+    if session.wants then
+        if not (session.fighting or session.loading or InCombatLockdown() or othersAsk()) then
+            startTour(session.wants)
+        end
+        return
+    end
+    local tour = session.tour
+    local stage = ask(tour.offer, "Stage")
+    if stage == nil then
+        endTour() -- the player closed it
+    elseif stage == false or session.fighting or session.loading or InCombatLockdown() or othersAsk() then
+        hideCard()
+    else
+        placeCard(tour, stage)
+        if not W.card:IsShown() then
+            W.card:Show()
+            drawCard(tour) -- texts that get their words while hidden can measure as one line
+            placeCard(tour, stage)
+            W.card:Raise()
+            keyboard(W.card)
+        end
+    end
+end
+
+-- Goes so many stops on, and opens the page there. One that does not open is left out.
+function visit(step)
+    local session = S.session
+    local tour = session and session.tour
+    if not tour then
+        return
+    end
+    local offer = tour.offer
+    tour.at = tour.at + step
+    while tour.stops[tour.at] do
+        local here = tour.stops[tour.at]
+        if ask(offer, "Open", here.page, here.key or here.switch and here.switch.key) ~= false then
+            break
+        end
+        table.remove(tour.stops, tour.at)
+        if step < 0 then
+            tour.at = math.max(1, tour.at - 1)
+        end
+    end
+    if offer.broken or #tour.stops == 0 then
+        endTour("The tour could not open the settings.")
+        return
+    elseif tour.at > #tour.stops then
+        if step > 0 and not tour.seen then -- the last ones were not there: the one before them is the end
+            tour.at, tour.seen = #tour.stops, true
+            local here = tour.stops[tour.at]
+            ask(offer, "Open", here.page, here.key or here.switch and here.switch.key)
+            drawCard(tour)
+            followTour(session)
+        else
+            endTour("")
+        end
+        return
+    end
+    tour.seen = tour.at == #tour.stops
+    if not session.manual then
+        offer.db.page = tour.stops[tour.at].id -- a reload in the middle goes on here
+    end
+    drawCard(tour)
+    followTour(session)
+end
+
+function restTour()
+    local tour = S.session.tour
+    for _, here in ipairs(tour.rest) do
+        tour.stops[#tour.stops + 1] = here
+    end
+    tour.rest, tour.seen = {}, false
+    visit(1)
+end
+
+function actTour()
+    local tour = S.session.tour
+    ask(tour.offer, "Act", tour.stops[tour.at].button.act)
+    followTour(S.session)
+end
+
+function startTour(offer)
+    local session = S.session
+    session.wants = nil
+    if not lib.frame and not makeFrame() then
+        stop()
+        return
+    end
+    lib.Hide()
+    local best, rest = stopsOf(offer)
+    local tour = { offer = offer, stops = best, rest = rest, at = 0, on = {} }
+    local page = not session.manual and placeOf(offer) or 1
+    if page > #best then
+        for _, here in ipairs(rest) do
+            best[#best + 1] = here
+        end
+        tour.rest = {}
+    end
+    for _, list in ipairs({ best, tour.rest }) do
+        for _, here in ipairs(list) do
+            if here.switch then
+                tour.on[here.switch.key] = isOn(offer, here)
+            end
+        end
+    end
+    tour.switches = offer.words.stops
+    tour.ticker = C_Timer.NewTicker(WATCH, guarded(follow))
+    session.tour, session.opened = tour, true
+    visit(math.max(1, math.min(page, #best)))
+end
+
+-- The player is through (words = ""), or has had enough. What comes next waits until the settings are closed.
+function endTour(words)
+    local session = S.session
+    local tour, offer = session.tour, session.tour.offer
+    tour.ticker:Cancel()
+    session.tour = nil
+    hideCard()
+    for _, here in ipairs(tour.switches) do
+        local switch = here.switch
+        if switch and not tour.on[switch.key] and isOn(offer, here) then
+            session.on[switch.key] = true -- just turned on: where another AddOn does the same, ours is picked
+        end
+    end
+    if words ~= "" then
+        offer.Say((words or "The tour ends here.") .. " To start it again, type " .. offer.command .. " tour.")
+    end
+    markSeen(offer, true)
+    if session.manual then
+        stop()
+        lib.Changed() -- it does nothing while a tour runs
+        return
+    end
+    session.fresh[offer] = true
+    session.away = offer
+    unlist(session, offer)
+    session.at, session.scrolled = 1, nil
+    if #pagesNow(session) == 0 then
+        finish()
+    else
+        follow()
     end
 end

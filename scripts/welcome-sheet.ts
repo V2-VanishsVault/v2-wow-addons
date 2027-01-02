@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
- * The window for the welcome, the news and the overlaps (ADR-0198), into dist/sheets/welcome.png:
- * `bun scripts/welcome-sheet.ts`. scripts/welcome-sheet.lua runs the real Lua on the stubs of the specs and says where
- * each part lies. Here they are laid down, with Lustre's words.
+ * The start window, the card of the tour and the questions (ADR-0198, ADR-0221) into dist/sheets/welcome.png, and the
+ * Overview pages into overview.png: `bun scripts/welcome-sheet.ts`. scripts/welcome-sheet.lua runs the real Lua on the
+ * stubs of the specs and says where each part lies. Here they are laid down.
  *
  * It shows the words, the places and the sizes. It cannot show DaylightUI's own look: its buttons, switches, colors
  * and font are only hinted at.
@@ -66,14 +66,19 @@ function box(
 const ACCENT: Rgb = [214, 160, 70];
 const WHITE: Rgb = [255, 255, 255];
 
-function paint(s: Sheet, left: number, top: number, page: string, file: string): void {
+/** What the Lua says about a page, line by line. */
+function read(page: string, file: string): string[] {
   const run = Bun.spawnSync(["luajit", "scripts/welcome-sheet.lua", file, page], {
     cwd: ROOT,
     stdout: "pipe",
     stderr: "pipe",
   });
   if (run.exitCode !== 0) throw new Error(run.stderr.toString() || "luajit did not run");
-  for (const line of run.stdout.toString().trim().split("\n")) {
+  return run.stdout.toString().trim().split("\n");
+}
+
+function paint(s: Sheet, left: number, top: number, lines: readonly string[]): void {
+  for (const line of lines) {
     const [what, kind = "", ...rest] = line.split("\t");
     const n = rest.map(Number);
     if (what === "box") {
@@ -101,7 +106,12 @@ function paint(s: Sheet, left: number, top: number, page: string, file: string):
         lay(canvas, whole, Math.round(x0), Math.round(y0), size[0], size[1]);
         for (let y = Math.round(y0); y < y1; y++)
           for (let x = Math.round(x0); x < x1; x++)
-            s.blend(x, y, canvas.rgba.slice((y * s.width + x) * 4), 1);
+            s.blend(
+              x,
+              y,
+              canvas.rgba.subarray((y * s.width + x) * 4, (y * s.width + x) * 4 + 3),
+              1,
+            );
       } else if (kind === "fill") fill(6, [r * 255, g * 255, b * 255], a);
       else if (kind === "rule") fill(0, WHITE, a);
       else if (kind.startsWith("switch")) {
@@ -122,12 +132,47 @@ const dir = mkdtempSync(join(tmpdir(), "welcome-sheet-"));
 try {
   const file = join(dir, "widths.lua");
   writeFileSync(file, widths());
-  const [wide, high, gap] = [720 * K, 560 * K, 30];
-  const s = new Sheet(2 * wide + 3 * gap, 2 * high + 3 * gap, [70, 84, 62]);
-  ["cover", "features", "overlaps", "guide"].forEach((page, i) => {
-    paint(s, gap + (i % 2) * (wide + gap), gap + Math.floor(i / 2) * (high + gap), page, file);
-  });
-  s.save("welcome.png");
+  const gap = 30;
+  /** Pages side by side, as many in a row as there are columns. */
+  const sheet = (name: string, pages: string[], columns: number): void => {
+    const all = pages.map((page) => read(page, file));
+    const sizes = all.map((lines) => (lines[0] ?? "").split("\t").slice(1).map(Number));
+    const wide = Math.max(...sizes.map(([w = 0]) => w)) * K;
+    const tops: number[] = [];
+    let foot = gap;
+    for (let from = 0; from < all.length; from += columns) {
+      tops.push(foot);
+      foot += Math.max(...sizes.slice(from, from + columns).map(([, h = 0]) => h)) * K + gap;
+    }
+    const s = new Sheet(columns * (wide + gap) + gap, Math.ceil(foot), [70, 84, 62]);
+    all.forEach((lines, i) => {
+      paint(s, gap + (i % columns) * (wide + gap), tops[Math.floor(i / columns)] ?? 0, lines);
+    });
+    s.save(name);
+  };
+  const jobs: Record<string, () => void> = {
+    welcome: () =>
+      sheet(
+        "welcome.png",
+        [
+          "start:Lustre",
+          "several",
+          "tour:Lustre:1",
+          "tour:Lustre:8",
+          "tour:!LightningBug:1",
+          "tour:Sundry:3",
+          "overlaps",
+          "guide",
+        ],
+        2,
+      ),
+    overview: () => sheet("overview.png", ["overview:Lustre", "overview:Sundry"], 2),
+  };
+  for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(jobs)) {
+    const job = jobs[name];
+    if (!job) throw new Error(`no sheet ${name}: one of ${Object.keys(jobs).join(", ")}`);
+    job();
+  }
 } finally {
   rmSync(dir, { recursive: true });
 }

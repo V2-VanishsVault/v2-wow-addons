@@ -1,14 +1,15 @@
 #!/usr/bin/env bun
 /**
- * The Overview pages (ADR-0128): one text for the page in the game and for CurseForge and Wago.
+ * The Overview pages (ADR-0128): a short one in the game, and a long text for CurseForge and Wago.
  *
  *   bun scripts/overview.ts build    write each AddOn's Overview.lua and docs/store/<component>.md;
  *                                    one with "game": false gets the store page alone
  *   bun scripts/overview.ts check    fail when one of them is missing or stale
  *   bun scripts/overview.ts mascot   make each AddOn's Media/mascot.png from tools/overview/art/ (needs ImageMagick)
  *
- * The words are in tools/overview/overview.json. In the game the mascot is the only picture. The store page also
- * shows a feature's picture, tools/overview/pictures/<picture>.png or .jpg, once that file exists.
+ * The words are in tools/overview/overview.json. The page in the game has the stops of the tour (ADR-0221), and no
+ * screenshot. The store page has "features", each with its picture once tools/overview/pictures/<picture>.png or .jpg
+ * is there: `bun scripts/welcome.ts cut` makes it from a screenshot.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -37,8 +38,12 @@ export type Overview = {
   mascot: string;
   /** How wide he is shown in the game: more for a wide picture. */
   shown?: number;
+  /** What the store page shows. */
   features: Feature[];
+  /** The stops of the tour, which the page in the game lists. */
+  welcome?: { stops: Stop[] };
 };
+type Stop = { title: string; page: string; key?: string; switch?: { key: string } };
 
 export const OVERVIEWS: readonly Overview[] = JSON.parse(
   readFileSync(join(TOOLS, "overview.json"), "utf8"),
@@ -79,12 +84,12 @@ export function lua(o: Overview): string {
     `    width = ${shown},`,
     `    height = ${Math.round((shown * SIZE) / texels)},`,
     "    features = {",
-    ...o.features.flatMap((f) => [
-      "        {",
-      `            title = ${luaString(f.title)},`,
-      `            text = ${luaString(f.text)},`,
-      "        },",
-    ]),
+    ...(o.welcome?.stops ?? []).map((stop) => {
+      const key = stop.key ?? stop.switch?.key;
+      const parts = [`title = ${luaString(stop.title)}`, `page = ${luaString(stop.page)}`];
+      if (key) parts.push(`key = ${luaString(key)}`);
+      return `        { ${parts.join(", ")} },`;
+    }),
     "    },",
     "}",
     "ns.Overview = Overview",
@@ -182,6 +187,13 @@ export function bleed(rgba: Uint8Array, size: number, rounds = 4): void {
   }
 }
 
+export function build(): void {
+  for (const [path, text] of files()) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
+  }
+}
+
 function makeMascot(o: Overview): void {
   const run = spawnSync(
     "magick",
@@ -200,12 +212,8 @@ function makeMascot(o: Overview): void {
 
 if (import.meta.main) {
   const command = process.argv[2];
-  if (command === "build") {
-    for (const [path, text] of files()) {
-      mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, text);
-    }
-  } else if (command === "mascot") {
+  if (command === "build") build();
+  else if (command === "mascot") {
     for (const o of OVERVIEWS) if (o.game !== false) makeMascot(o);
   } else if (command === "check") {
     const problems = check();

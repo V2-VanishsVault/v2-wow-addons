@@ -1,6 +1,8 @@
 -- For scripts/welcome-sheet.ts: runs the real window of the welcome (Welcome/Window.lua) with Lustre on the stubs of
 -- the specs, and prints what each part would be on the screen, one line each, from behind to the front.
---   luajit scripts/welcome-sheet.lua <widths> <cover | features | overlaps | guide>
+--   luajit scripts/welcome-sheet.lua <widths> <page>
+-- page = start:<AddOn>, several, tour:<AddOn>:<stop> (the card alone), overlaps, guide, or overview:<AddOn>, the page
+-- in DaylightUI's options.
 -- widths = a Lua file with the width of each character at the size 1, by its byte
 -- box, width, height
 -- part, kind, left, top, right, foot, red, green, blue, strength, file or -, cut right, top clip, foot clip
@@ -8,7 +10,7 @@
 _G.Harness = dofile("tests/lib/harness.lua")
 local Daylight = dofile("tests/stubs/daylightui.lua")
 local Checks = dofile("tests/lib/welcome_checks.lua")
-local WIDTHS, page = dofile(arg[1]), arg[2]
+local WIDTHS, page, whose, stop = dofile(arg[1]), string.match(arg[2], "^(%a+):?([^:]*):?(%d*)$")
 
 local SIZES = { small = 12, body = 13, head = 15, title = 18 }
 local LINE = 1.25
@@ -110,6 +112,25 @@ for scope, db in pairs({
 end
 session.world.saved.LustreWelcomeDB = (page == "overlaps" or page == "guide") and Checks.seen() or nil
 local ns = session:load("Lustre")
+-- The words of another AddOn, in Lustre's offer.
+local function borrow(folder, file)
+    local theirs = {}
+    setfenv(assert(loadfile("addons/" .. folder .. "/" .. file)), env)(folder, theirs)
+    return theirs
+end
+local about = ns.Overview
+if whose ~= "" and whose ~= "Lustre" then
+    about = borrow(whose, "Overview.lua").Overview
+    local offer = env.LibStub("V2Welcome-1.0").offers.Lustre
+    env.LibStub("V2Welcome-1.0").offers[whose] = page == "overview" and offer or nil
+    offer.title, offer.words, offer.Why = about.title, borrow(whose, "Welcome/Words.lua").WelcomeWords, nil
+    offer.mascot = { file = about.mascot, right = about.right, width = about.width, height = about.height }
+    offer.icon = "Interface\\AddOns\\" .. whose .. "\\Media\\icon.png"
+    offer.command = ({ ["!LightningBug"] = "/lbug", GuideTandem = "/dui tandem", Sundry = "/dui sundry" })[whose]
+    offer.Open = function()
+        return API.OpenOptions("Lustre.main")
+    end
+end
 dui.fake.login()
 if page == "overlaps" then
     for _, row in ipairs(ns.Overlaps.ROWS) do
@@ -120,6 +141,28 @@ if page == "overlaps" then
 end
 events.loaded("Lustre")
 local lib = env.LibStub("V2Welcome-1.0")
+if page == "several" then
+    for i, folder in ipairs({ "Sundry", "!LightningBug" }) do
+        local one, saved = {}, nil
+        for key, value in pairs(lib.offers.Lustre) do
+            one[key] = value
+        end
+        local theirs = borrow(folder, "Overview.lua").Overview
+        one.id, one.title, one.order, one.db = folder, theirs.title, 10 + i, nil
+        one.words = borrow(folder, "Welcome/Words.lua").WelcomeWords
+        one.icon = "Interface\\AddOns\\" .. folder .. "\\Media\\icon.png"
+        one.Why, one.Overlaps = nil, nil
+        one.Saved = function()
+            return saved
+        end
+        one.Save = function(db)
+            saved = db
+        end
+        session.world.loaded[folder] = true
+        lib.Add(one)
+        events.loaded(folder)
+    end
+end
 if page == "guide" then -- the words, name and icon of Guide Tandem in Lustre's offer
     lib.offers.Lustre.Overlaps = nil
     lib.offers.Lustre.title = "Guide Tandem"
@@ -137,20 +180,39 @@ end
 env.CreateFrame = function(...)
     return watch(create(...))
 end
-events.enter()
-assert(lib.frame and lib.frame:IsVisible(), "the window did not open")
-local view = Checks.view(session, lib)
-if page == "features" then
-    view.press("Next")
+local frame, scroll, inner
+if page == "overview" then
+    local item = about.Page(API).groups[1].items[1]
+    frame = env.CreateFrame("Frame", nil, env.UIParent)
+    frame:SetSize(720, 30)
+    frame:SetPoint("CENTER")
+    local row = env.CreateFrame("Frame", nil, frame)
+    row:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+    row:SetSize(720, 30)
+    item.build(row)
+    item.update(row)
+    frame:SetHeight(item.height(row))
+    row:SetHeight(item.height(row))
+else
+    events.enter()
+    assert(lib.frame and lib.frame:IsVisible(), "the window did not open")
+    frame, scroll, inner = lib.frame, lib.parts.scroll, lib.parts.inner
+    if page == "tour" then
+        local view = Checks.view(session, lib)
+        view.press("Show me around")
+        for _ = 2, tonumber(stop) do
+            view.press("Next")
+        end
+        frame, scroll, inner = lib.parts.card, nil, nil
+    end
 end
 assert(#session:errors() == 0, session:errors()[1])
 
-local frame, scroll, inner = lib.frame, lib.parts.scroll, lib.parts.inner
 -- Left, top, right, foot from the window's upper left corner, y down.
 local function rect(region)
     if region == frame then
         return 0, 0, region:GetWidth(), region:GetHeight()
-    elseif region == inner then
+    elseif inner and region == inner then
         local l, t, r, f = rect(scroll)
         return l, t, r, f
     end
@@ -196,7 +258,7 @@ end
 local function clip(object)
     local up = object
     while up and up ~= frame do
-        if up == inner then
+        if inner and up == inner then
             local _, top, _, foot = rect(scroll)
             return top, foot
         end
@@ -214,7 +276,11 @@ say("box", frame:GetWidth(), frame:GetHeight())
 local texts = {}
 for _, object in ipairs(objects) do
     local kind = object:GetObjectType()
-    if object:IsVisible() and object ~= frame then
+    local up = object
+    while up and up ~= frame do
+        up = up:GetParent()
+    end
+    if up and object:IsVisible() and object ~= frame then
         if object.look == "Rule" then
             part(object, "rule", { 1, 1, 1, 0.12 })
         elseif object.look then

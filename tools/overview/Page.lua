@@ -1,7 +1,7 @@
 local ADDON = ...
-local PAD = 14 -- as DaylightUI's rows
-local SIZES = { headline = "title", line = "body", title = "head", text = "body", needs = "small" }
-local COLORS = { headline = "TITLE", line = "LABEL", title = "VALUE", text = "TEXT", needs = "LABEL" }
+local EDGE = 14 -- as DaylightUI's rows
+local SIZES = { headline = "title", line = "body", title = "body", needs = "small" }
+local COLORS = { headline = "TITLE", line = "LABEL", title = "VALUE", needs = "LABEL" }
 
 --- The page for DaylightUI's options: one card with one "custom" row. API = DaylightUI.API. It reads nothing of ours
 --- that loads later, so Core/Plugin.lua can register it.
@@ -16,19 +16,51 @@ function Overview.Page(API)
     end
     local function lay(view, width)
         view.width = width
-        view.height = view.draw(math.max(1, width - 2 * PAD)) + 2 * PAD
+        view.height = view.draw(math.max(1, width - 2 * EDGE)) + 2 * EDGE
+    end
+
+    -- The window for the tour, the news and the overlaps (ADR-0198). It loads after us, and maybe not at all.
+    local function window()
+        local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
+        return lib and lib.offers and lib.offers[ADDON] and lib or nil
+    end
+    local function away()
+        return window() == nil
+    end
+    local function opens(what)
+        return function()
+            local lib = window()
+            if lib then
+                lib.Open(ADDON, what)
+            end
+        end
     end
 
     local function build(row)
-        local view = { width = 0, height = Overview.height + 2 * PAD, texts = {} }
+        local view = { width = 0, height = Overview.height + 2 * EDGE, texts = {} }
         local host = CreateFrame("Frame", nil, row)
-        host:SetPoint("TOPLEFT", row, "TOPLEFT", PAD, -PAD)
-        host:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -PAD, PAD)
-        view.draw = Overview.Make(host, function(parent, kind)
+        host:SetPoint("TOPLEFT", row, "TOPLEFT", EDGE, -EDGE)
+        host:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -EDGE, EDGE)
+        local look = {}
+        function look.Text(parent, kind)
             local text = API.Text(parent, SIZES[kind])
             view.texts[#view.texts + 1] = { region = text, color = COLORS[kind] }
             return text
-        end)
+        end
+        function look.Button(parent, words)
+            if away() then
+                return nil
+            end
+            local button = API.Button(parent, words, 24)
+            button:SetWidth(140)
+            button:SetScript("OnClick", opens("tour"))
+            API.MainButton(button, true)
+            return button
+        end
+        function look.Open(feature)
+            API.OpenOptions(feature.page, feature.key)
+        end
+        view.draw = Overview.Make(host, look, 3)
         views[row] = view
         -- The options window has another width. On our own frame: the row's scripts are DaylightUI's. The page is
         -- measured again in the next frame, because it is being laid out right now.
@@ -61,23 +93,6 @@ function Overview.Page(API)
         return view.height
     end
 
-    -- The window for the welcome, the news and the overlaps (ADR-0198). It loads after us, and maybe not at all.
-    local function window()
-        local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
-        return lib and lib.offers and lib.offers[ADDON] and lib or nil
-    end
-    local function away()
-        return window() == nil
-    end
-    local function opens(what)
-        return function()
-            local lib = window()
-            if lib then
-                lib.Open(ADDON, what)
-            end
-        end
-    end
-
     return {
         id = "overview",
         label = "Overview",
@@ -89,7 +104,7 @@ function Overview.Page(API)
                     {
                         type = "custom",
                         label = "Overview",
-                        search = "overview features help",
+                        search = "overview features help tour start welcome",
                         build = build,
                         update = update,
                         height = height,
@@ -97,17 +112,8 @@ function Overview.Page(API)
                 },
             },
             {
-                label = "Welcome and news",
+                label = "News and overlaps",
                 items = {
-                    {
-                        type = "button",
-                        label = "Welcome",
-                        text = "Open",
-                        desc = "Shows what " .. Overview.title .. " can do, with a switch for each part.",
-                        search = "welcome tour start features",
-                        func = opens("welcome"),
-                        hidden = away,
-                    },
                     {
                         type = "button",
                         label = "What's new",

@@ -38,6 +38,10 @@ Up to four bars for gold, bags, durability, the time and more. Drag each item wh
 
 The sun rises, sets and hands over to the moon, on an arc, a line or a ring round your minimap.
 
+## Pictures for every flight
+
+The places you fly over pass by in a small window, and a postcard greets you when you land.
+
 ## Looks with one click
 
 Ten presets change colors, bars, borders and portraits together. Each one can be taken back.
