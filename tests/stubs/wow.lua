@@ -101,6 +101,9 @@ local ANCHORS = {
 --- in UIParent's coordinates; nil for anything else. SetPoint(point, x, y) and a nil relativeTo
 --- anchor to the parent, as in the game; a string relativeTo names a global frame.
 function Stubs.rectOf(region)
+    if region._restricted then
+        error("Action[FrameMeasurement] failed because[Can't measure restricted regions]", 3)
+    end
     local world = region._world
     local ui = world and world.globals and world.globals.UIParent
     local points = region._points
@@ -313,6 +316,11 @@ Methods.Region = {
     end,
     GetDrawLayer = function(self)
         return self._layer or "ARTWORK", self._subLevel or 0
+    end,
+    -- True on a region that hangs on a nameplate (a spec sets region._restricted): the client then raises an error for
+    -- every question about its place. Its size may be read.
+    IsAnchoringRestricted = function(self)
+        return self._restricted == true
     end,
     IsAnchoringSecret = function()
         return false

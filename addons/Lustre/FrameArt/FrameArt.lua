@@ -28,6 +28,7 @@
 --                            round, half, arch, angled, cuts, snug, room as on a spot
 --   ns.FrameArt.Again(frame) looks at an offered frame again, on the next frame of the game
 --   ns.FrameArt.Known(frame) DaylightUI's word for a frame that it told of, dressed or not, while some art runs
+--   ns.FrameArt.Rect(region) left, bottom, width, height, or nothing where the game does not tell. Never ask GetRect
 --   ns.FrameArt.OnRun(fn)    fn(true) when the first art starts, fn(false) when the last one stops
 --
 -- A spot is one outline to decorate: a frame has one for its box and one for its portrait.
@@ -269,12 +270,20 @@ function Spot:Runs(edge)
     return edge == "top" and without(runs, self.holes and self.holes.tab) or runs
 end
 
-local function plainRect(region)
-    local l, b, w, h = region:GetRect()
-    if plain(l) and plain(b) and plain(w) and plain(h) then
+--- Where a region is: left, bottom, width, height. Nothing when the game keeps that secret, has not laid it out yet, or
+--- refuses to tell: it raises an error for whatever hangs on a nameplate. Its width and height alone may be read.
+--- A refusal we did not see coming is reported, and only that one answer is missing: the art on all frames stays.
+function FrameArt.Rect(region)
+    local refused = region:IsAnchoringRestricted()
+    if issecretvalue(refused) or refused then
+        return nil
+    end
+    local ran, l, b, w, h = ns.Try(region.GetRect, region)
+    if ran and plain(l) and plain(b) and plain(w) and plain(h) then
         return l, b, w, h
     end
 end
+local plainRect = FrameArt.Rect
 
 -- The parts of a box's lower edge with an Info Bar right below: what hangs there would lie on the bar, and look like
 -- the bar's own also when the player wants none on it.
@@ -662,7 +671,9 @@ function Art:Look(frame, again)
                 root:SetSize(w, h)
             end
             spot.w, spot.h = w, h
-            spot.below = entry.kind ~= "infobar" and not entry.own and barsBelow(region) or nil
+            -- A nameplate moves with its unit, and never stands on an Info Bar.
+            local stands = entry.kind ~= "infobar" and entry.kind ~= "nameplate" and not entry.own
+            spot.below = stands and barsBelow(region) or nil
             spot.r = shape and shape.round and math.min(w, h) / 2 or nil
             spot.angled = shape and shape.angled or nil
             spot.arch = shape and shape.arch or nil

@@ -46,6 +46,9 @@ end
 function Object:GetScale()
     return 1
 end
+function Object:IsAnchoringRestricted()
+    return false
+end
 function Object:GetRect()
     return self.x, self.y, self.w, self.h
 end

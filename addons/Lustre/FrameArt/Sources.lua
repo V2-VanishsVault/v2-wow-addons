@@ -57,12 +57,7 @@ local function plain(value)
     return not issecretvalue(value) and value or nil
 end
 
-local function rect(frame)
-    local l, b, w, h = frame:GetRect()
-    if plain(l) and plain(b) and plain(w) and plain(h) then
-        return l, b, w, h
-    end
-end
+local rect = FrameArt.Rect
 
 local function shown(frame)
     local seeing = frame:IsVisible()
