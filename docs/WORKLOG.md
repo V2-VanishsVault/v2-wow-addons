@@ -16,8 +16,9 @@ A running record of where the work stands, newest first, so a paused session (hu
 - **Built: War banner, Golden wings and Crystals** in place of Brush stroke, Engraved steel and Constellation, which the owner did not like ([ADR-0219](decisions/ADR-0219-three-photoreal-banners.md)). The ribbon is arched. Sheet: `bun scripts/banner-textures.ts sheet`. Four pictures, about 3 Higgsfield credits.
 - **Fixed after a review:** the round spell icon goes by the end it stands at, not by the deeper one. No drop hangs over a whole Info Bar. The Presets example loads Lustre Circles when a look needs it.
 - **Read again by two agents:** six findings, all fixed. The worst: the picture for Slash of Combat Text had gone with the old banners. A test now names every picture that Combat Text borrows from them.
-- New test rows: 1209 to 1238.
-- Next: the owner tests rows 1209 to 1238, then 1142 to 1208.
+- **Fixed: an error at login, "Can't measure restricted regions".** The check for an Info Bar below a frame asked where a nameplate's health bar is, and the game refuses that for everything on a nameplate. The error also stopped the weather or the decorations until the next /reload. `FrameArt.Rect` now asks `IsAnchoringRestricted` first, and nameplates are left out of that check. A refusal that still comes is reported, and no longer stops anything. The owner saw no rain on the frames in real rain; that error is the likely cause, not proven: what `/dui weather` says in rain is still unknown.
+- New test rows: 1209 to 1240.
+- Next: the owner tests rows 1209 to 1240, then 1142 to 1208.
 
 ### Session 11: a banner for achievements, a true example on Presets
 

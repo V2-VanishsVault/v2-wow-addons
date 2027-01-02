@@ -1499,7 +1499,7 @@ Rows 1225 to 1231, 7 rows, of 2027-01-01. Nothing of this was seen in the game.
 
 #### Three new banners, and the ribbon
 
-Rows 1232 to 1238, 7 rows, of 2027-01-01. Nothing of this was seen in the game.
+Rows 1232 to 1240, 9 rows, of 2027-01-01. Nothing of this was seen in the game.
 
 | # | Do | You should see | Decision | Result |
 | --- | --- | --- | --- | --- |
@@ -1510,6 +1510,8 @@ Rows 1232 to 1238, 7 rows, of 2027-01-01. Nothing of this was seen in the game.
 | 1236 | Pick Crystals. | The crystals grow out from behind the slab and glint. They rest in your color, not gray. | ADR-0219 | |
 | 1237 | Show each of the three over snow and in the dark, then let it go. | All words are readable, and nothing is left on the screen. | ADR-0219 | |
 | 1238 | Use the presets Frozen Crown, Molten Forge and Wild Grove. | Their banners are Crystals, Golden wings and War banner. | ADR-0219 | |
+| 1239 | Turn weather or the festive decorations on, for Nameplates too, with an Info Bar shown. Log in near creatures with nameplates and wait 15 seconds. | No error in Lightning Bug. The nameplates and the other frames have their art. | ADR-0117 | |
+| 1240 | With weather on and set to The weather outside, stand outdoors in real rain for a minute and a half. Then type /dui weather. | Rain runs and drips on your frames. Send me the line from the chat. | ADR-0163 | |
 
 ## Session 19: Finish
 

@@ -1,6 +1,6 @@
 # What to test next
 
-Everything since version 009846e: 384 steps, about eight hours if you do them all. The newest 97 stand right below. Those before them have a list each after that. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
+Everything since version 009846e: 386 steps, about eight hours if you do them all. The newest 99 stand right below. Those before them have a list each after that. Each part stands alone, so stop whenever you like. If you have not tested this version at all, begin with the ten minutes. Write "ok" or what went wrong under Result, or send me just the numbers. They are the same as in [the full test run](agents/in-game-test-run.md).
 
 ## Newest of all: your points from testing
 
@@ -65,6 +65,8 @@ Not seen in the game yet. Get the new version and restart the game first.
 | 1236 | Pick Crystals. | The crystals grow out from behind the slab and glint. They rest in your color, not gray. | |
 | 1237 | Show each of the three over snow and in the dark, then let it go. | All words are readable, and nothing is left on the screen. | |
 | 1238 | Use the presets Frozen Crown, Molten Forge and Wild Grove. | Their banners are Crystals, Golden wings and War banner. | |
+| 1239 | Turn weather or the festive decorations on, for Nameplates too, with an Info Bar shown. Log in near creatures with nameplates and wait 15 seconds. | No error in Lightning Bug. The nameplates and the other frames have their art. | |
+| 1240 | With weather on and set to The weather outside, stand outdoors in real rain for a minute and a half. Then type /dui weather. | Rain runs and drips on your frames. Send me the line from the chat. | |
 
 ## Newest: tooltips, achievements, the Presets example, the chat line
 
