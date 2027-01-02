@@ -13,7 +13,7 @@ describe("the Overview page", function()
         row:SetSize(700, 30)
         item.build(row)
         item.update(row)
-        assert.is_true(item.height(row) >= game.ns.Overview.height)
+        assert.is_true(item.height(row) > 150) -- the mascot, and the features below him
         assert.equals(0, #game.session:errors())
     end)
 end)

@@ -46,16 +46,18 @@ local function lines(game, words)
 end
 
 describe("Guide Tandem's welcome", function()
-    it("comes for a new player with a guide, and its switch is that of the tabs", function()
+    it("comes for a new player with a guide, and its tour goes through the pages", function()
         local game = start({}, { new = true })
         assert.equals("Guide Tandem", game.view.name())
-        assert.equals("1 of 3", game.view.place())
-        game.answer("Next")
-        local dock = game.view.cards()[1]
-        assert.equals("Two tabs", dock.title)
-        assert.is_true(dock.switch.on)
-        dock.switch:Click("LeftButton")
-        assert.is_false(game.ns.Get("dock"))
+        game.answer("Show me around")
+        assert.equals("Two tabs", game.view.card().title)
+        assert.is_not_nil(game.view.card().try)
+        assert.equals(#game.ns.WelcomeWords.stops, #Checks.walk(game.view))
+        local pages = {}
+        for _, page in ipairs(game.dui.fake.modules[Boot.ADDON].options.pages) do
+            pages[Boot.ADDON .. "." .. page.id] = page
+        end
+        Checks.stops(assert, game.ns.WelcomeWords, pages, game.dui.fake.groups)
         assert.are.same({}, game.session:errors())
     end)
 
@@ -63,10 +65,10 @@ describe("Guide Tandem's welcome", function()
         local game = start({}, { new = true, polestar = false })
         assert.is_false(game.view.up())
         assert.is_false(kept(game).welcomed)
-        game.dui.fake.commands.tandem("welcome")
-        assert.equals("1 of 1", game.view.up() and "1 of 1")
+        game.dui.fake.commands.tandem("tour")
+        assert.is_nil(game.view.button("Show me around"))
         assert.is_not_nil(string.find(game.lib.parts.cover:GetText(), "Turn on Polestar, RestedXP", 1, true))
-        game.answer("Done")
+        game.answer("Close")
         assert.is_false(kept(game).welcomed)
     end)
 
@@ -78,9 +80,9 @@ describe("Guide Tandem's welcome", function()
 
     it("says why the tabs cannot be turned on while another plugin is in the way", function()
         local game = start({ "DaylightPolestar" }, { new = true })
-        game.answer("Next")
-        local dock = game.view.cards()[1]
-        assert.is_nil(dock.switch)
+        game.answer("Show me around")
+        local dock = game.view.card()
+        assert.is_nil(dock.try)
         assert.is_not_nil(string.find(dock.note, "Daylight Polestar does the same work", 1, true))
     end)
 end)

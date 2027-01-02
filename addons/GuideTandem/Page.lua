@@ -348,7 +348,7 @@ ns.DUI:RegisterModule(ADDON, {
     end,
 })
 
--- /dui tandem opens the page with the settings, and with welcome, news or overlaps after it that window
+-- /dui tandem opens the page with the settings, and with tour, news or overlaps after it that window
 -- (Welcome/Kit.lua).
 ns.me.RegisterCommand("tandem", function(rest)
     local function open()
@@ -359,4 +359,4 @@ ns.me.RegisterCommand("tandem", function(rest)
     else
         open()
     end
-end, "/dui tandem - open " .. ns.TITLE .. "'s options, or with welcome, news or overlaps that window")
+end, "/dui tandem - open " .. ns.TITLE .. "'s options, or with tour, news or overlaps those")
