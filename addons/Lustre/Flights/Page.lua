@@ -443,7 +443,7 @@ air.add(ns.PackRow({
     kind = "postcards",
     title = "Pictures of the places",
     search = LAND .. " postcards places towns paintings",
-    what = "A painted picture for each of 54 flight points. Without them, landscapes show.",
+    what = "A painted picture for each of 58 flight points. Without them, landscapes show.",
     hidden = function()
         return noWindow() and noCard()
     end,

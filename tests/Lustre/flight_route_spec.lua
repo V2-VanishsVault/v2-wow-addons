@@ -73,17 +73,15 @@ describe("the places", function()
             assert.equals(P.DARK[P.Land(place)], P.Dark(place))
         end
         P.Ask()
-        local bare = {}
         for _, place in ipairs(P.LIST) do
-            local art = P.Art(place)
-            if art then
-                files[place.id] = string.gsub(string.gsub(art, "^Interface\\AddOns\\", "addons/"), "\\", "/")
-                assert.equals(P.DARK[place.id], P.Dark(place))
-            else
-                bare[#bare + 1] = place.id
-            end
+            local art = assert(P.Art(place), place.id)
+            files[place.id] = string.gsub(string.gsub(art, "^Interface\\AddOns\\", "addons/"), "\\", "/")
+            assert.equals(P.DARK[place.id], P.Dark(place))
         end
-        assert.same({ "rogmar", "farholde", "summit", "foothills" }, bare)
+        for _, place in ipairs({ P.Find("ferry"), P.Of(4711) }) do -- these keep their landscape
+            assert.is_nil(P.Art(place))
+            assert.equals(P.DARK[P.Land(place)], P.Dark(place))
+        end
         for name, path in pairs(files) do
             local file = io.open(path, "rb")
             assert.truthy(file, path)

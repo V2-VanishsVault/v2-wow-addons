@@ -197,7 +197,7 @@ A gradient palette sets the two colors of every bar. Colors you changed yourself
 Lustre is © 2026 DreamScape Visionery, LLC, **All Rights Reserved**. It is free to use in the game. You may not share it or parts of it, or use its code or pictures elsewhere, without permission. The [LICENSE](LICENSE) file has the exact words. The code and the textures are our own work, with five notes:
 
 - **The photoreal scenes, the scenes of Day and Night and the realistic looks of the Info Bar are AI-made,** from texts of our own, then cut and moved by our code. The realistic bar textures are cut from those looks.
-- **The gryphon and the wind rider of the flight window are AI-made** from texts of our own, and so are the painted places in the optional AddOn Lustre Postcards, which is not out yet. They show what a place is known for, not how it looks in the game.
+- **The gryphon and the wind rider of the flight window are AI-made** from texts of our own, and so are the painted places in the optional AddOn Lustre Postcards, which is not out yet. The places are painted from our own descriptions. They are not pictures from the game, and details can differ from it.
 - **The realistic portrait images are AI-made.** They were made with an AI image tool from our own drawings of the same five creatures, then fitted to those drawings. The other textures are drawn by our own code.
 - **The arrows** are the owner's own art from Dream Arrows Classic.
 - **The metal faces** in `Textures/metal/` hold colors of the V2 Rare Earth Gradients, and keep that pack's license. See `Textures/metal/NOTICE.md`.
