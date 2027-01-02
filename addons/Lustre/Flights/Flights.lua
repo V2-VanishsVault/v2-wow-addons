@@ -558,12 +558,9 @@ local function heldBy()
     return type(name) == "string" and name or nil
 end
 
-function Flights.Status()
-    if get("look") == "daylight" then
-        return "off"
-    elseif ns.flightsError then
-        return "error", ns.flightsError
-    elseif not works() then
+--- What keeps our window away whatever the look: "missing", "held" with a name, or "timer". Nil when nothing does.
+function Flights.Hindered()
+    if not works() then
         return "missing"
     elseif not switchedOn() then
         local name = heldBy()
@@ -571,6 +568,18 @@ function Flights.Status()
             return "held", name
         end
         return "timer"
+    end
+end
+
+function Flights.Status()
+    if get("look") == "daylight" then
+        return "off"
+    elseif ns.flightsError then
+        return "error", ns.flightsError
+    end
+    local what, name = Flights.Hindered()
+    if what then
+        return what, name
     elseif odd then
         return "odd", odd
     end

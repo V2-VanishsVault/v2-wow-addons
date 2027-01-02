@@ -3,10 +3,14 @@
 local Daylight = dofile("tests/stubs/daylightui.lua")
 
 -- Loads Lustre and builds the page's one row on a card of this width.
+local Checks = dofile("tests/lib/welcome_checks.lua")
+
 local function open(width)
     local session = Harness.new({ skipFiles = { "/Animations/" } })
     local dui = Daylight.install(session)
+    local events = Checks.events(session)
     local ns = session:load("Lustre")
+    events.loaded("Lustre")
     dui.fake.login()
     local page = dui.fake.modules.Lustre.options.pages[1]
     local item = page.groups[1].items[1]
@@ -14,10 +18,13 @@ local function open(width)
     card:SetSize(width, 30)
     local row = session.env.CreateFrame("Frame", nil, card)
     row:SetSize(width, 30)
-    local texts, pictures = #dui.fake.texts, {}
+    local texts, pictures, cells = #dui.fake.texts, {}, {}
     local create = session.env.CreateFrame
     session.env.CreateFrame = function(...)
         local frame = create(...)
+        if (...) == "Button" then
+            cells[#cells + 1] = frame
+        end
         local make = frame.CreateTexture
         frame.CreateTexture = function(...)
             pictures[#pictures + 1] = make(...)
@@ -41,8 +48,17 @@ local function open(width)
         row = row,
         texts = out,
         pictures = pictures,
+        cells = cells,
         session = session,
     }
+end
+
+local function filesOf(it)
+    local files = {}
+    for _, picture in ipairs(it.pictures) do
+        files[#files + 1] = picture:GetTexture() -- a cell's ground is a color
+    end
+    return files
 end
 
 describe("the Overview page", function()
@@ -51,22 +67,21 @@ describe("the Overview page", function()
         assert.equals("overview", it.page.id)
         assert.equals("Overview", it.page.label)
         assert.equals(2, #it.page.groups)
-        assert.equals(4, #it.page.groups[2].items)
+        assert.equals(3, #it.page.groups[2].items)
         assert.equals(1, #it.page.groups[1].items)
         assert.equals("custom", it.item.type)
         assert.equals(nil, it.item.key)
     end)
 
-    it("shows the mascot as its only picture, and every word of the text", function()
+    it("shows the mascot, and every word of the text", function()
         local it = open(800)
         local Overview = it.ns.Overview
-        assert.equals(1, #it.pictures)
-        assert.equals("Interface\\AddOns\\Lustre\\Media\\mascot.png", it.pictures[1]:GetTexture())
-        local want = { Overview.headline, Overview.line }
+        local files = filesOf(it)
+        assert.are.same({ "Interface\\AddOns\\Lustre\\Media\\mascot.png" }, files)
+        local want = { Overview.headline, Overview.line, Overview.needs }
         for _, feature in ipairs(Overview.features) do
-            want[#want + 1], want[#want + 2] = feature.title, feature.text
+            want[#want + 1] = feature.title
         end
-        want[#want + 1] = Overview.needs
         local got = {}
         for i, text in ipairs(it.texts) do
             got[i] = text:GetText()
@@ -78,13 +93,16 @@ describe("the Overview page", function()
         local it = open(800)
         local Overview = it.ns.Overview
         local _, _, _, x, y = it.texts[1]:GetPoint(1)
-        assert.is_true(x > Overview.width and y == 0)
+        assert.is_true(x > it.pictures[1]:GetWidth() and y <= 0)
         it.card:SetWidth(320)
         it.row:SetWidth(320)
         local tall = it.item.height(it.row)
         _, _, _, x, y = it.texts[1]:GetPoint(1)
-        assert.is_true(x == 0 and y < -Overview.height)
-        assert.is_true(tall > Overview.height + #it.texts * 12)
+        assert.is_true(x == 0 and y < -it.pictures[1]:GetHeight())
+        assert.is_true(tall > it.pictures[1]:GetHeight() + #it.texts * 12)
+        -- One cell below the other there.
+        assert.equals(select(4, it.cells[#it.cells - 1]:GetPoint(1)), select(4, it.cells[#it.cells]:GetPoint(1)))
+        assert.is_true(Overview.width > 0)
     end)
 
     it("gives each text its words again once its width is set, before it is measured", function()
@@ -106,15 +124,47 @@ describe("the Overview page", function()
         assert.equals(nil, it.row:GetScript("OnSizeChanged"))
     end)
 
-    it("is as tall as the mascot at least, and each text starts below the one before it", function()
+    it("has three cells side by side, inside the page, and a click on one opens its page at its row", function()
         local it = open(800)
-        assert.is_true(it.item.height(it.row) >= it.ns.Overview.height)
-        local last = 1
-        for _, text in ipairs(it.texts) do
-            local _, _, _, _, y = text:GetPoint(1)
-            assert.is_true(y < last)
-            last = y
+        local features, high = it.ns.Overview.features, it.item.height(it.row)
+        local cells = {}
+        for i = #it.cells - #features + 1, #it.cells do
+            cells[#cells + 1] = it.cells[i]
         end
+        for i, cell in ipairs(cells) do
+            local _, _, _, x, y = cell:GetPoint(1)
+            assert.is_true(x >= 0 and x + cell:GetWidth() <= 800.01 and cell:GetHeight() - y <= high)
+            local _, _, _, x0, y0 = cells[i - (i - 1) % 3]:GetPoint(1)
+            assert.equals(y0, y)
+            assert.is_true((i - 1) % 3 == 0 or x > x0)
+            cell:Click("LeftButton")
+            assert.equals(features[i].page, it.dui.fake.opened.page)
+            assert.equals(features[i].key, it.dui.fake.opened.setting)
+        end
+        assert.are.same({}, it.session:errors())
+    end)
+
+    it("starts the tour", function()
+        local it = open(800)
+        local lib = it.session.env.LibStub("V2Welcome-1.0")
+        local asked
+        lib.Open = function(...)
+            asked = { ... }
+        end
+        for _, button in ipairs(it.dui.fake.buttons) do
+            if button.text:GetText() == "Start the tour" then
+                button:Click("LeftButton")
+            end
+        end
+        assert.are.same({ "Lustre", "tour" }, asked)
+    end)
+
+    it("has a row for every stop of the tour to light up", function()
+        local it, pages = open(800), {}
+        for _, page in ipairs(it.dui.fake.modules.Lustre.options.pages) do
+            pages["Lustre." .. page.id] = page
+        end
+        Checks.stops(assert, it.ns.WelcomeWords, pages, it.dui.fake.groups)
     end)
 
     it("leaves Lustre's other pages alone when its file did not load", function()

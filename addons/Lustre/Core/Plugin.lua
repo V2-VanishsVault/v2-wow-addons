@@ -1090,7 +1090,7 @@ function ns.Say(text)
     DEFAULT_CHAT_FRAME:AddMessage("|cff" .. COLOR .. "Lustre|r: " .. text)
 end
 
--- /dui lustre opens our first page, and /dui lustre welcome, news or overlaps the window (Welcome/Kit.lua).
+-- /dui lustre opens our first page, and /dui lustre tour, news or overlaps those (Welcome/Kit.lua).
 me.RegisterCommand("lustre", function(rest)
     local function open()
         ns.Try(API.OpenOptions, MODULE .. "." .. DUI:GetModule(MODULE).options.pages[1].id)

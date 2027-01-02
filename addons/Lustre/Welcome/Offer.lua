@@ -40,6 +40,19 @@ local WHY = {
             return "Your cast bar is off in DaylightUI."
         end
     end,
+    flights = function()
+        if not ns.Flights or not API.IsModuleEnabled("QoL") then
+            return "DaylightUI's flight timer is not there, and the pictures take its place."
+        end
+        local what, name = ns.Flights.Hindered()
+        if what == "missing" then
+            return "This version of DaylightUI is not one we know, so it keeps its own flight timer."
+        elseif what == "held" then
+            return name .. " shows the flight now, not DaylightUI, so the pictures have no place."
+        elseif what == "timer" then
+            return "DaylightUI's flight timer is switched off, and the pictures take its place."
+        end
+    end,
     combatText = function()
         if API.GetSetting("general", "sct.enabled") == false then
             return "DaylightUI's combat text is off, so there is nothing to add to."
@@ -55,6 +68,7 @@ local ERRORS = {
     dayArc = "dayArcError",
     weather = "weatherError",
     festive = "festiveError",
+    flights = "flightsError",
 }
 
 function offer.Why(feature)

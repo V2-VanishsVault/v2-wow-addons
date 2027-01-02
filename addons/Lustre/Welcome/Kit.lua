@@ -109,13 +109,23 @@ function ns.WelcomeBase(saved)
         Away = function()
             return API.IsOptionsShown()
         end,
+        -- The options go away by themselves while the player moves frames, and come back after it.
+        Stage = function()
+            if API.IsOptionsShown() then -- also while frames are unlocked, when the player opens them then
+                return _G.DaylightUIOptions
+            end
+            if API.IsUnlocked() then
+                return false
+            end
+            return nil
+        end,
         Busy = function()
             return API.IsSetupShown() and "setup" or API.IsOptionsShown() and "options" or nil
         end,
     }
 end
 
---- /dui <word>: with welcome, news or overlaps after it the window opens, else open() runs.
+--- /dui <word>: with tour, news or overlaps after it the window opens, else open() runs.
 function ns.WelcomeCommand(rest, open)
     local what = type(rest) == "string" and string.lower(string.match(rest, "^%s*(%a*)")) or ""
     local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)

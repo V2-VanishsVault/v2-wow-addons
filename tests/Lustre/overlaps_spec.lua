@@ -262,21 +262,22 @@ describe("Lustre in the shared window", function()
         assert.is_nil(game.ns.Get("overlaps")[FISH])
     end)
 
-    it("has a page for each of its features, and says why one cannot run", function()
+    it("has a tour through its pages, and says why a feature cannot run", function()
         local game = boot({ db = {} })
         game.session.world.saved.LustreWelcomeDB = nil
-        game.lib.Open("Lustre", "welcome")
-        assert.equals("Lustre", game.view.name())
-        local cards, guard = 0, 0
-        while game.view.button("Next") and guard < 30 do
-            game.view.press("Next")
-            cards, guard = cards + #game.view.cards(), guard + 1
+        game.lib.Open("Lustre", "tour")
+        assert.equals("Lustre, a tour", game.view.card().name)
+        assert.equals("1 of 8", game.view.card().place)
+        local stops = game.ns.WelcomeWords.stops
+        local opened = {}
+        local titles = Checks.walk(game.view, function()
+            opened[#opened + 1] = game.fake.opened.page
+        end)
+        assert.equals(#stops, #titles)
+        for i, stop in ipairs(stops) do
+            assert.equals(stop.title, titles[i])
+            assert.equals(stop.page, opened[i])
         end
-        local features = 0
-        for _, page in ipairs(game.ns.WelcomeWords.pages) do
-            features = features + #page.features
-        end
-        assert.equals(features, cards)
         game.status = "pretty"
         assert.is_not_nil(string.find(game.lib.offers.Lustre.Why({ id = "tooltips" }), "PrettyTooltip", 1, true))
         game.status = "aurora"
@@ -284,10 +285,32 @@ describe("Lustre in the shared window", function()
         assert.are.same({}, game.session:errors())
     end)
 
-    it("/dui lustre welcome opens it", function()
-        local game = boot()
+    it("ends its tour when the options are closed, and waits while frames are moved", function()
+        local game = boot({ db = {} })
         game.events.enter()
-        game.fake.commands.lustre("welcome")
-        assert.equals("Welcome", game.view.title())
+        game.lib.Open("Lustre", "tour")
+        -- The click on Unlock puts the options away, and Lock brings them back.
+        game.fake.unlocked, game.fake.optionsShown = true, false
+        game.events.seconds(1)
+        assert.is_nil(game.view.card())
+        -- The player can open them with the frames still unlocked.
+        game.fake.optionsShown = true
+        game.events.seconds(1)
+        assert.equals("1 of 8", game.view.card().place)
+        game.fake.unlocked = false
+        game.fake.optionsShown = false
+        game.events.seconds(1)
+        game.fake.optionsShown = true
+        game.events.seconds(1)
+        assert.is_nil(game.view.card())
+    end)
+
+    it("/dui lustre tour starts it, and welcome does the same", function()
+        for _, word in ipairs({ "tour", "welcome" }) do
+            local game = boot()
+            game.events.enter()
+            game.fake.commands.lustre(word)
+            assert.equals("1 of 8", game.view.card().place)
+        end
     end)
 end)
