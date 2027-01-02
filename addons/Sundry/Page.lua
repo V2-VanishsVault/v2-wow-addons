@@ -149,7 +149,7 @@ ns.DUI:RegisterModule(ADDON, {
     end,
 })
 
--- /dui sundry opens our first page, and with welcome, news or overlaps after it that window (Welcome/Kit.lua).
+-- /dui sundry opens our first page, and with tour, news or overlaps after it that window (Welcome/Kit.lua).
 ns.me.RegisterCommand("sundry", function(rest)
     local function open()
         ns.Try(ns.API.OpenOptions, ADDON .. "." .. pages[1].id)
@@ -159,4 +159,4 @@ ns.me.RegisterCommand("sundry", function(rest)
     else
         open()
     end
-end, "/dui sundry - open " .. ns.TITLE .. "'s options, or with welcome, news or overlaps that window")
+end, "/dui sundry - open " .. ns.TITLE .. "'s options, or with tour, news or overlaps those")

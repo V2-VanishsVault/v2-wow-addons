@@ -12,4 +12,4 @@ After a change run `bun tools/sundry-art/draw.ts`, then `bun scripts/icons.ts bu
 
 `bun scripts/thanks-card-sheet.ts` draws the card in each of its states into `dist/sheets/thanks-card.png`, and names the lines that are cut. Give it a font file to try another font.
 
-The mascot on the Overview page is a stand-in: see [tools/overview/README.md](../overview/README.md).
+The mascot on the Overview page unpacks such a pouch: see [tools/overview/README.md](../overview/README.md).

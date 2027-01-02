@@ -6,7 +6,7 @@
 ## Group: Sundry
 ## IconTexture: Interface\AddOns\Sundry\Media\icon.png
 ## Dependencies: DaylightUI
-## OptionalDeps: BigWigs, DaylightArmory, Manners
+## OptionalDeps: BigWigs, Manners
 ## SavedVariables: SundryWelcomeDB
 ## SavedVariablesPerCharacter: SundryCharDB
 # x-release-please-start-version
@@ -24,7 +24,6 @@ Core\Plugin.lua
 Core\Helpers.lua
 # One file for each helper. On a page their cards stand in this order.
 Macros.lua
-Riding.lua
 Invite.lua
 Trades.lua
 LevelPicture.lua

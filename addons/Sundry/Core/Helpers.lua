@@ -36,7 +36,7 @@ ns.Helpers = Helpers
 
 -- A page shows once a helper on it is built.
 Helpers.PAGES = {
-    { id = "bags", label = "Bags and gear", desc = "Macros that keep up with your bags, and a set to ride in." },
+    { id = "bags", label = "Bags", desc = "Macros that keep up with your bags." },
     { id = "quiet", label = "Peace and quiet", desc = "Less of what you do not want." },
     {
         id = "players",

@@ -11,7 +11,8 @@ A plugin for DaylightUI with small helpers: "Sundry (DaylightUI Plugin)" in the 
 | [0183](../../docs/decisions/ADR-0183-the-helpers-addon-is-sundry.md) | The name, the eight helpers, the order of the build. Ids and setting keys stay once they have shipped |
 | [0117](../../docs/decisions/ADR-0117-errors-always-reach-the-error-handler.md) | Every error reaches the error handler |
 | [0196](../../docs/decisions/ADR-0196-our-plugins-follow-daylightuis-conventions.md) | Our pages and rows behave like DaylightUI's |
-| [0194](../../docs/decisions/ADR-0194-sundry-as-built.md) | Sundry as built: one register, five helpers, three more after the probe |
+| [0194](../../docs/decisions/ADR-0194-sundry-as-built.md) | Sundry as built: one register, the helpers, three more after the probe |
+| [0222](../../docs/decisions/ADR-0222-the-riding-set-leaves-sundry.md) | No riding set here: gear belongs to a later AddOn for the wardrobe |
 | [0198](../../docs/decisions/ADR-0198-one-window-for-welcome-news-and-overlaps.md) | One window for the welcome, the news and the overlaps, the same generated file in each AddOn |
 | [0205](../../docs/decisions/ADR-0205-the-welcome-window-as-built.md) | That window as built |
 | [0206](../../docs/decisions/ADR-0206-thanks-for-a-buff-finds-out-what-the-game-allows.md) | Thanks for a buff: three ways to answer, the limits, and how each stands aside alone |
@@ -25,7 +26,6 @@ A plugin for DaylightUI with small helpers: "Sundry (DaylightUI Plugin)" in the 
 | `Core/Helpers.lua` | The register. Its first lines are the contract of a helper: read them first |
 | `LevelPicture.lua` | The smallest helper: the model for the others |
 | `Macros.lua` | Macros that keep up. Writes a macro only if its whole text is what we would write (`isOurs`) |
-| `Riding.lua` | Riding set. Its note, `SundryCharDB.ridingNote`, holds your own gear while you ride: never drop it before the gear is back or the chat has named what is missing |
 | `Invite.lua`, `Trades.lua` | Invite by whisper, and the trade log. The row of the invite words is our own, so it draws the light, the tooltip and the reset arrow itself, and saves inside DaylightUI's Undo, an internal (`record`) |
 | `Thanks.lua`, `ThanksCard.lua`, `ThanksBack.lua`, `ThanksEditor.lua`, `ThanksPage.lua` | Thanks for a buff: who it was, the limits, the whisper and the emote; the card; the one secure button; the window for the messages; the rows. The card is laid out anew for each size (`Card.Fit`), never scaled, and has two lines below 95%. `bun scripts/thanks-card-sheet.ts [size]` draws it. Each way asks the game for an answer after it acted, and stands aside alone when there is none (`Thanks.PutAside`) |
 | `Page.lua` | The options and `/dui sundry`, made from what the helpers registered. A new helper needs no change here. Last of the plugin's own files in the `.toc` |
@@ -55,7 +55,6 @@ A plugin for DaylightUI with small helpers: "Sundry (DaylightUI Plugin)" in the 
 - The order of a trade's events, and that its last message is `ERR_TRADE_COMPLETE` (probe `opt-trade`). Without that message nothing is kept.
 - That `EditMacro` changes a macro without a click, that a second `/use` line steps in, and that the sample spells and items in `Macros.lua` are the right ones (probes `macro-edit`, `macro-lines`, `help-spells`).
 - That `SPELL_DATA_LOAD_RESULT` comes for food whose text is not loaded at login. Until it does, that food is not picked.
-- That gear changes without a click on mounting and on foot, and that `EquipItemByName` takes the right one of two pieces with the same number (probe `gear-mount`).
 - That `Screenshot()` works without a click, and that DaylightUI's level-up animation stands 1.5 seconds after the level.
 - That the card closes and opens with its switch as DaylightUI's `API.md` says.
 - Whether the game names a stranger who buffs you, lets a whisper out without a click, lets an AddOn read a stranger's buffs, and casts on a stranger from our secure button (probes `thanks-caster`, `thanks-whisper`, `thanks-buffback`, `thanks-emote`). Also the numbers of the group buffs and of Blessing of Wisdom in `ThanksBack.lua`, and that an emote reaches a player of another realm by the short name.

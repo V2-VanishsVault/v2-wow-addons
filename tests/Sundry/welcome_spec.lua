@@ -33,18 +33,13 @@ local function start(opts)
 end
 
 describe("Sundry's welcome", function()
-    it("shows a new player the helpers, and a switch there is the helper's own", function()
+    it("takes a new player to the helpers", function()
         local game = start()
         assert.equals("Sundry", game.view.name())
-        game.view.press("Next")
-        game.view.press("Next")
-        local card = game.view.cards()[1]
-        assert.equals("Invite by whisper", card.title)
-        assert.is_false(card.switch.on)
-        card.switch:Click("LeftButton")
-        assert.is_true(game.ns.Get("invite"))
-        assert.is_true(game.view.cards()[1].switch.on)
-        game.view.press("Done")
+        game.view.press("Show me around")
+        local titles = table.concat(Checks.walk(game.view), ", ")
+        assert.is_not_nil(string.find(titles, "Invite by whisper", 1, true))
+        assert.is_not_nil(string.find(titles, "Thanks for a buff", 1, true))
         assert.is_true(game.session.env.SundryWelcomeDB.welcomed)
         assert.are.same({}, game.session:errors())
     end)
@@ -53,15 +48,13 @@ describe("Sundry's welcome", function()
         local game = start()
         local pages = {}
         for _, page in ipairs(game.module.options.pages) do
-            pages["Sundry." .. page.id] = true
+            pages["Sundry." .. page.id] = page
         end
-        for _, page in ipairs(game.ns.WelcomeWords.pages) do
-            for _, feature in ipairs(page.features) do
-                assert.is_true(pages[feature.page], feature.id)
-                assert.not_equal("This helper is not there.", game.lib.offers.Sundry.Why(feature))
-                if feature.switch then
-                    assert.equals(feature.switch.off, game.module.defaults[feature.switch.key], feature.id)
-                end
+        Checks.stops(assert, game.ns.WelcomeWords, pages, game.dui.fake.groups, game.module.defaults)
+        for _, stop in ipairs(game.ns.WelcomeWords.stops) do
+            assert.not_equal("This helper is not there.", game.lib.offers.Sundry.Why(stop))
+            if stop.switch then
+                assert.equals(stop.switch.off, game.module.defaults[stop.switch.key], stop.id)
             end
         end
     end)
@@ -69,11 +62,13 @@ describe("Sundry's welcome", function()
     it("says it on the card when the game lacks what a helper needs", function()
         local game = start()
         game.ns.broken.invite = "an error"
-        game.view.press("Next")
-        game.view.press("Next")
-        local card = game.view.cards()[1]
-        assert.is_nil(card.switch)
-        assert.is_not_nil(string.find(card.note, "Type /reload", 1, true))
+        game.view.close()
+        game.dui.fake.commands.sundry("tour")
+        local note
+        Checks.walk(game.view, function(title)
+            note = title == "Invite by whisper" and game.view.card().note or note
+        end)
+        assert.is_not_nil(string.find(note, "Type /reload", 1, true))
     end)
 
     it("does not come for a character that has used it, and then there is no frame of ours", function()
@@ -84,13 +79,13 @@ describe("Sundry's welcome", function()
         assert.equals(0, game.events.tickers())
     end)
 
-    it("opens with /dui sundry welcome, and /dui sundry alone opens the options", function()
+    it("starts its tour with /dui sundry tour, and /dui sundry alone opens the options", function()
         local game = start({ char = {} })
         game.dui.fake.commands.sundry("")
         assert.equals("Sundry.overview", game.dui.fake.opened.page)
         assert.is_false(game.view.up())
-        game.dui.fake.commands.sundry("Welcome")
-        assert.equals("Welcome", game.view.title())
+        game.dui.fake.commands.sundry("Tour")
+        assert.equals("Sundry, a tour", game.view.card().name)
     end)
 
     it("has its buttons and the switch for the news on the Overview page", function()

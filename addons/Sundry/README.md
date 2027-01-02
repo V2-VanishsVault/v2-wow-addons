@@ -14,7 +14,6 @@ Status: early development (0.x). It is being built, and nobody has tried it in t
 | --- | --- | --- |
 | Picture at each level | Takes a screenshot 1.5 seconds after you gain a level. You find it in the game's Screenshots folder. Two levels at once give one picture | Built, not tested in the game yet |
 | Macros that keep up | Macros for food, drink, healing potion, mana potion and bandage. Each always uses the best one in your bags. You make each with a button, then drop it on your action bar. A macro you changed yourself is left alone | Built, not tested in the game yet |
-| Riding set | Puts on one of your equipment sets when you mount, and your own gear again when you dismount. Not in dungeons and battlegrounds, unless you want that. Gear cannot change in a fight: it waits for the end | Built, not tested in the game yet |
 | Invite by whisper | Invites a friend or guild member who whispers you a word, such as "inv". You pick the words, and may let everyone in. Not in dungeons, raids and battlegrounds, and not by Battle.net whisper | Built, not tested in the game yet |
 | Trade log | Keeps your last 200 trades on each character: who, what and how much gold. The list stays on your computer | Built, not tested in the game yet |
 

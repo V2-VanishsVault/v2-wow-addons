@@ -8,83 +8,130 @@ local Overview = {
     line = "A handful of little helpers. Turn on the ones you want, and forget about them.",
     needs = "Needs DaylightUI.",
     mascot = "Interface\\AddOns\\Sundry\\Media\\mascot.png",
-    right = 512 / 512, -- how much of the file's width he takes
+    right = 463 / 512, -- how much of the file's width he takes
     width = 240,
-    height = 240,
+    height = 265,
     features = {
-        {
-            title = "Macros that keep up",
-            text = "One macro each for food, drink, potions and bandages. It always uses the best you carry.",
-        },
-        {
-            title = "Dressed to ride",
-            text = "Your riding gear goes on when you mount. Your own gear comes back when you get off.",
-        },
-        {
-            title = "Friends in, trades kept",
-            text = "A friend whispers inv and is invited. Your trades stay in a list: who, what and how much gold.",
-        },
-        {
-            title = "A picture of each new level",
-            text = "A screenshot is taken by itself whenever you gain a level.",
-        },
+        { title = "Macros that keep up", page = "Sundry.bags", key = "macros" },
+        { title = "Thanks for a buff", page = "Sundry.players", key = "thanks" },
+        { title = "Invite by whisper", page = "Sundry.players", key = "invite" },
+        { title = "Trade log", page = "Sundry.players", key = "trades" },
+        { title = "Level pictures", page = "Sundry.moments", key = "levelPicture" },
     },
 }
 ns.Overview = Overview
 
-local WIDE, HIGH = Overview.width, Overview.height -- the mascot as it is shown
-local GAP = 24 -- between the mascot and the words
-local LEAST, MOST = 260, 640 -- the least room for words beside him, and the longest line
+local WIDE, HIGH = Overview.width, Overview.height -- the mascot's own size
+local SHOWN = 150 -- how high he stands beside the first words
+local GAP, PAD = 12, 10 -- between the parts, and inside a cell
+local LEAST, MOST = 170, 640 -- the narrowest cell, and the longest line
 -- The space above each kind of text.
-local ABOVE = { headline = 0, line = 6, title = 16, text = 3, needs = 18 }
+local ABOVE = { headline = 0, line = 6, needs = 10, title = 0 }
 
---- Makes the mascot and the words on parent. newText(parent, kind) makes a font string for a "headline", "line",
---- "title", "text" or "needs". Gives draw(width), which lays them out from the top left corner and returns the height.
-function Overview.Make(parent, newText)
+--- Makes the page on parent: the mascot with the first words and the button that starts the tour, and below them the
+--- name of each feature, where a click opens its page (ADR-0221). look.Text(parent, kind) makes a font string for a
+--- "headline", "line", "needs" or "title", look.Button(parent, words, click) a button, or nil where there is no tour.
+--- look.Open(feature) opens a page. columns = the most cells side by side. Gives draw(width), which lays all of it out
+--- from the top left corner and returns the height.
+function Overview.Make(parent, look, columns)
     local mascot = parent:CreateTexture(nil, "ARTWORK")
     mascot:SetTexture(Overview.mascot)
     mascot:SetTexCoord(0, Overview.right, 0, 1)
-    mascot:SetSize(WIDE, HIGH)
-    local texts = {}
-    local function add(kind, words)
-        local text = newText(parent, kind)
+    local shownWide = math.ceil(WIDE * SHOWN / HIGH)
+    mascot:SetSize(shownWide, SHOWN)
+
+    local function add(host, kind, words)
+        local text = look.Text(host, kind)
         text:SetJustifyH("LEFT")
         text:SetWordWrap(true)
         text:SetText(words)
-        texts[#texts + 1] = { region = text, words = words, above = ABOVE[kind] }
+        return { region = text, words = words, above = ABOVE[kind] }
     end
-    add("headline", Overview.headline)
-    add("line", Overview.line)
-    for _, feature in ipairs(Overview.features) do
-        add("title", feature.title)
-        add("text", feature.text)
+    local function put(region, x, y)
+        region:ClearAllPoints()
+        region:SetPoint("TOPLEFT", region:GetParent(), "TOPLEFT", x, -y)
     end
-    add("needs", Overview.needs)
+    -- Gives the texts their width, and their words once more: a text that got them while hidden can measure as one line
+    -- that is cut off. Returns the height of all of them.
+    local function measure(texts, width)
+        local high = 0
+        for _, entry in ipairs(texts) do
+            entry.region:SetWidth(math.max(1, math.min(MOST, width)))
+            entry.region:SetText(entry.words)
+            entry.height = math.ceil(entry.region:GetStringHeight())
+            high = high + entry.above + entry.height
+        end
+        return high
+    end
+    local function stack(texts, x, y)
+        for _, entry in ipairs(texts) do
+            y = y + entry.above
+            put(entry.region, x, y)
+            y = y + entry.height
+        end
+        return y
+    end
+
+    local first = {
+        add(parent, "headline", Overview.headline),
+        add(parent, "line", Overview.line),
+        add(parent, "needs", Overview.needs),
+    }
+    local start = look.Button(parent, "Start the tour")
+    local cells = {}
+    for i, feature in ipairs(Overview.features) do
+        local cell = CreateFrame("Button", nil, parent)
+        cell.texts = { add(cell, "title", feature.title) }
+        local back = cell:CreateTexture(nil, "BACKGROUND")
+        back:SetAllPoints(cell)
+        back:SetColorTexture(1, 1, 1, 0.04)
+        cell:SetScript("OnEnter", function()
+            back:SetColorTexture(1, 1, 1, 0.12)
+        end)
+        cell:SetScript("OnLeave", function()
+            back:SetColorTexture(1, 1, 1, 0.04)
+        end)
+        cell:SetScript("OnClick", function()
+            look.Open(feature)
+        end)
+        cells[i] = cell
+    end
 
     return function(width)
-        local beside = width >= WIDE + GAP + LEAST
-        local left, y = beside and WIDE + GAP or 0, beside and 0 or HIGH + GAP
-        mascot:ClearAllPoints()
-        mascot:SetPoint("TOPLEFT", parent, "TOPLEFT", beside and 0 or math.max(0, (width - WIDE) / 2), 0)
-        for _, entry in ipairs(texts) do
-            local text = entry.region
-            y = y + entry.above
-            text:ClearAllPoints()
-            text:SetPoint("TOPLEFT", parent, "TOPLEFT", left, -y)
-            text:SetWidth(math.min(MOST, math.max(1, width - left)))
-            -- The words once more, now that the width is known: a text that got them while hidden can measure as one
-            -- line that is cut off.
-            text:SetText(entry.words)
-            y = y + math.ceil(text:GetStringHeight())
+        local beside = width >= shownWide + 2 * GAP + LEAST
+        local left = beside and shownWide + 2 * GAP or 0
+        put(mascot, beside and 0 or math.max(0, (width - shownWide) / 2), 0)
+        local high = measure(first, width - left)
+        local all = high + (start and GAP + start:GetHeight() or 0)
+        local y = stack(first, left, beside and math.max(0, math.floor((SHOWN - all) / 2)) or SHOWN + GAP)
+        if start then
+            put(start, left, y + GAP)
         end
-        return math.max(y, HIGH)
+        y = beside and math.max(SHOWN, all) or SHOWN + GAP + all
+
+        local side = math.max(1, math.min(columns, math.floor((width + GAP) / (LEAST + GAP))))
+        local wide = (width - (side - 1) * GAP) / side
+        for from = 1, #cells, side do
+            y = y + GAP
+            local tall = 0
+            for i = from, math.min(from + side - 1, #cells) do
+                tall = math.max(tall, measure(cells[i].texts, wide - 2 * PAD) + 2 * PAD)
+            end
+            for i = from, math.min(from + side - 1, #cells) do
+                cells[i]:SetSize(wide, tall)
+                put(cells[i], (i - from) * (wide + GAP), y)
+                stack(cells[i].texts, PAD, PAD)
+            end
+            y = y + tall
+        end
+        return y
     end
 end
 
 local ADDON = ...
-local PAD = 14 -- as DaylightUI's rows
-local SIZES = { headline = "title", line = "body", title = "head", text = "body", needs = "small" }
-local COLORS = { headline = "TITLE", line = "LABEL", title = "VALUE", text = "TEXT", needs = "LABEL" }
+local EDGE = 14 -- as DaylightUI's rows
+local SIZES = { headline = "title", line = "body", title = "body", needs = "small" }
+local COLORS = { headline = "TITLE", line = "LABEL", title = "VALUE", needs = "LABEL" }
 
 --- The page for DaylightUI's options: one card with one "custom" row. API = DaylightUI.API. It reads nothing of ours
 --- that loads later, so Core/Plugin.lua can register it.
@@ -99,19 +146,51 @@ function Overview.Page(API)
     end
     local function lay(view, width)
         view.width = width
-        view.height = view.draw(math.max(1, width - 2 * PAD)) + 2 * PAD
+        view.height = view.draw(math.max(1, width - 2 * EDGE)) + 2 * EDGE
+    end
+
+    -- The window for the tour, the news and the overlaps (ADR-0198). It loads after us, and maybe not at all.
+    local function window()
+        local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
+        return lib and lib.offers and lib.offers[ADDON] and lib or nil
+    end
+    local function away()
+        return window() == nil
+    end
+    local function opens(what)
+        return function()
+            local lib = window()
+            if lib then
+                lib.Open(ADDON, what)
+            end
+        end
     end
 
     local function build(row)
-        local view = { width = 0, height = Overview.height + 2 * PAD, texts = {} }
+        local view = { width = 0, height = Overview.height + 2 * EDGE, texts = {} }
         local host = CreateFrame("Frame", nil, row)
-        host:SetPoint("TOPLEFT", row, "TOPLEFT", PAD, -PAD)
-        host:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -PAD, PAD)
-        view.draw = Overview.Make(host, function(parent, kind)
+        host:SetPoint("TOPLEFT", row, "TOPLEFT", EDGE, -EDGE)
+        host:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -EDGE, EDGE)
+        local look = {}
+        function look.Text(parent, kind)
             local text = API.Text(parent, SIZES[kind])
             view.texts[#view.texts + 1] = { region = text, color = COLORS[kind] }
             return text
-        end)
+        end
+        function look.Button(parent, words)
+            if away() then
+                return nil
+            end
+            local button = API.Button(parent, words, 24)
+            button:SetWidth(140)
+            button:SetScript("OnClick", opens("tour"))
+            API.MainButton(button, true)
+            return button
+        end
+        function look.Open(feature)
+            API.OpenOptions(feature.page, feature.key)
+        end
+        view.draw = Overview.Make(host, look, 3)
         views[row] = view
         -- The options window has another width. On our own frame: the row's scripts are DaylightUI's. The page is
         -- measured again in the next frame, because it is being laid out right now.
@@ -144,23 +223,6 @@ function Overview.Page(API)
         return view.height
     end
 
-    -- The window for the welcome, the news and the overlaps (ADR-0198). It loads after us, and maybe not at all.
-    local function window()
-        local lib = LibStub and LibStub:GetLibrary("V2Welcome-1.0", true)
-        return lib and lib.offers and lib.offers[ADDON] and lib or nil
-    end
-    local function away()
-        return window() == nil
-    end
-    local function opens(what)
-        return function()
-            local lib = window()
-            if lib then
-                lib.Open(ADDON, what)
-            end
-        end
-    end
-
     return {
         id = "overview",
         label = "Overview",
@@ -172,7 +234,7 @@ function Overview.Page(API)
                     {
                         type = "custom",
                         label = "Overview",
-                        search = "overview features help",
+                        search = "overview features help tour start welcome",
                         build = build,
                         update = update,
                         height = height,
@@ -180,17 +242,8 @@ function Overview.Page(API)
                 },
             },
             {
-                label = "Welcome and news",
+                label = "News and overlaps",
                 items = {
-                    {
-                        type = "button",
-                        label = "Welcome",
-                        text = "Open",
-                        desc = "Shows what " .. Overview.title .. " can do, with a switch for each part.",
-                        search = "welcome tour start features",
-                        func = opens("welcome"),
-                        hidden = away,
-                    },
                     {
                         type = "button",
                         label = "What's new",

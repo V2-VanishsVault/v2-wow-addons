@@ -20,11 +20,12 @@ describe("the Overview page", function()
     it("promises nothing that waits for a test in the game", function()
         local game = Boot.start(Harness)
         local words = {}
-        for _, feature in ipairs(game.ns.Overview.features) do
-            words[#words + 1] = string.lower(feature.title .. " " .. feature.text)
+        for _, stop in ipairs(game.ns.WelcomeWords.stops) do
+            words[#words + 1] = string.lower(stop.title .. " " .. stop.text)
         end
         local all = table.concat(words, " ")
-        for _, word in ipairs({ "buff", "sound", "battleground" }) do
+        assert.is_not_nil(string.find(all, "thanks for a buff", 1, true))
+        for _, word in ipairs({ "sound", "battleground" }) do
             assert.is_nil(string.find(all, word, 1, true), word)
         end
     end)

@@ -377,16 +377,6 @@ files["addons/Sundry/Macros.lua"] = {
         "PickupMacro",
     },
 }
-files["addons/Sundry/Riding.lua"] = {
-    -- DaylightArmory: another author's AddOn. Only asked whether it saves gear by itself, never written to.
-    read_globals = {
-        "C_EquipmentSet",
-        "CursorHasItem",
-        "DaylightArmory",
-        "IsInventoryItemLocked",
-        "UnitIsDeadOrGhost",
-    },
-}
 files["addons/Sundry/Invite.lua"] = { read_globals = { "Ambiguate", "IsGuildMember", "LE_PARTY_CATEGORY_HOME" } }
 files["addons/Sundry/Trades.lua"] = {
     read_globals = {
